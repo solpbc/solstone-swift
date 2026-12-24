@@ -491,6 +491,7 @@ final class JournalPageKeeperTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(200))
             XCTAssertTrue(webView.accessibilityElementsHidden, "\(cover): it could be read through the cover")
             XCTAssertEqual(Self.holdsKeyboard(webView), cover == "failed", "\(cover): the keyboard")
+            XCTAssertEqual(webView.window == nil, cover != "failed", "\(cover): VoiceOver goes into the page's own lock dialog as long as the page is in the window")
             let draft = "document.getElementById('draft').value"
             if cover == "failed" {
                 let words = try await webView.evaluateJavaScript(draft) as? String
@@ -499,6 +500,9 @@ final class JournalPageKeeperTests: XCTestCase {
                 try await Task.sleep(for: .milliseconds(200))
                 let left = try await webView.evaluateJavaScript(draft) as? String
                 XCTAssertEqual(left, "put back", "leaving the field did nothing here, so this shows nothing")
+            } else {
+                let left = try await webView.evaluateJavaScript(draft) as? String
+                XCTAssertEqual(left, "put back", "\(cover): the page never heard that its field was left")
             }
             XCTAssertFalse(Self.isTouched(webView, in: stage.window), "\(cover): it could be tapped through the cover")
             XCTAssertFalse(stage.keeper.isCovered, "\(cover): the page's own cover hid it, so this shows nothing")
@@ -518,6 +522,263 @@ final class JournalPageKeeperTests: XCTestCase {
             XCTAssertTrue(Self.isTouched(webView, in: stage.window), "it couldn't be tapped with nothing over it")
             XCTAssertEqual(stage.server.loads(of: "/"), 1)
         }
+    }
+
+    /// The page is out of the window under the device lock. It has to come back as it was, at the
+    /// size the pane has by then, and to be in sight when it must ask for the PIN.
+    func testThePageComesBackAsItWasAfterTheDeviceLock() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var hasPasscode = true
+        let preference = DashboardLockPreference(directory: directory, capability: { (hasPasscode, nil) }) { _ in true }
+        await preference.setEnabled(true)
+        for isOlder in [false, true] {
+            hasPasscode = true
+            preference.refresh()
+            let stage = try await self.stage(page: isOlder ? Self.olderPage : Self.page, takesPart: !isOlder, keeper: JournalPageKeeper(keepsPages: true, makeAdmission: { DashboardAdmission(preference: preference) }))
+            defer { stage.end() }
+            await stage.keeper.admission.unlock()
+            let (webView, _) = try await self.readyPage(on: stage)
+            try await self.waitUntil { !stage.keeper.isCovered && webView.window != nil && Self.isTouched(webView, in: stage.window) }
+            let container = try XCTUnwrap(webView.superview as? JournalWebContainer)
+            _ = try await webView.evaluateJavaScript("document.body.style.height = '4000px'; scrollTo(0, 900); 0")
+            try await Task.sleep(for: .milliseconds(200))
+            let look = "[marker, Math.round(scrollY), innerWidth, innerHeight, document.visibilityState].join()"
+            let before = try await webView.evaluateJavaScript(look) as? String
+            XCTAssertEqual(before?.contains(",900,"), true, "it never scrolled, so this shows less than it says")
+
+            for round in 1...3 {
+                stage.keeper.admission.deviceLocked()
+                try await self.waitUntil { webView.window == nil }
+                XCTAssertNil(webView.window, "round \(round)")
+                XCTAssertTrue(container.webView === webView, "round \(round): its pane lost it")
+                XCTAssertTrue(stage.webViews.isEmpty, "round \(round): another web view is in the window")
+                await stage.keeper.admission.unlock()
+                try await self.waitUntil { webView.window != nil && Self.isTouched(webView, in: stage.window) }
+                XCTAssertTrue(webView.superview === container, "round \(round): it stayed away after the unlock")
+                XCTAssertTrue(Self.isTouched(webView, in: stage.window), "round \(round): it couldn't be tapped after the unlock")
+                XCTAssertFalse(webView.accessibilityElementsHidden, "round \(round)")
+                XCTAssertEqual(webView.frame, container.bounds, "round \(round)")
+            }
+            var after: String?
+            for _ in 0..<100 {
+                after = try await webView.evaluateJavaScript(look) as? String
+                if after == before { break }
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            XCTAssertEqual(after, before)
+            XCTAssertEqual(stage.server.loads(of: "/"), 1)
+
+            // The device's passcode is taken away while it is locked, so the journal's PIN takes over.
+            // This page never confirms it, so the cover of the handoff stays.
+            guard !isOlder else { continue }
+            _ = try await webView.callAsyncJavaScript("""
+                window.solDashboardLock = { deviceUnlockVersion: 1, deviceState() { throw new Error('made up'); }, deviceScreenLocked() {} };
+                await solstoneJournalHost.send({ type: 'dashboardLock.policy', id: 'p', version: 1, pinEnabled: true, timeoutSeconds: 300 });
+                """, contentWorld: .page)
+            stage.keeper.admission.deviceLocked()
+            try await self.waitUntil { webView.window == nil }
+            XCTAssertNil(webView.window)
+            hasPasscode = false
+            preference.refresh()
+            try await self.waitUntil { stage.keeper.admission.pinHandoffPending && webView.window != nil }
+            XCTAssertTrue(stage.keeper.admission.pinHandoffPending)
+            XCTAssertTrue(stage.keeper.admission.covered)
+            XCTAssertNotNil(webView.window, "the page that has to ask for the PIN can't be seen")
+        }
+    }
+
+    /// With the lock on, every page starts behind it, and an older one may have a PIN of its own on
+    /// top. It is in the window until it has checked itself, and neither may end at the card for a
+    /// page that doesn't answer.
+    func testAPageThatStartsOrReturnsBehindTheDeviceLockIsReadyAfterTheUnlock() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let preference = DashboardLockPreference(directory: directory, capability: { (true, nil) }) { _ in true }
+        await preference.setEnabled(true)
+        for isOlder in [false, true] {
+            let stage = try await self.stage(page: isOlder ? Self.olderPage : Self.page, takesPart: !isOlder, keeper: JournalPageKeeper(keepsPages: true, makeAdmission: { DashboardAdmission(preference: preference) }))
+            defer { stage.end() }
+            try await self.waitUntil { stage.webViews.first?.superview is JournalWebContainer }
+            let container = try XCTUnwrap(stage.webViews.first?.superview as? JournalWebContainer)
+            let webView = try XCTUnwrap(container.webView)
+            try await self.waitForReady(webView)
+            let marker = try await webView.evaluateJavaScript("marker") as? Double
+            XCTAssertTrue(stage.keeper.admission.covered)
+            try await self.waitUntil { !stage.keeper.isCovered && webView.window == nil }
+            XCTAssertFalse(stage.keeper.isCovered, "it never got to check itself")
+            XCTAssertNil(webView.window, "it stayed in reach of VoiceOver behind the lock")
+
+            // Away and back: it has to be in the window to check itself, and out again after.
+            let scene = try XCTUnwrap(stage.window.windowScene)
+            NotificationCenter.default.post(name: UIScene.didEnterBackgroundNotification, object: scene)
+            XCTAssertTrue(container.isCovered)
+            XCTAssertTrue(webView.superview === container, "it would take itself for hidden and never answer")
+            if isOlder { stage.server.lock = .pin }
+            NotificationCenter.default.post(name: UIScene.willEnterForegroundNotification, object: scene)
+            XCTAssertTrue(container.isCovered, "it was shown before anything was known of its lock")
+            try await self.waitUntil { (!container.isCovered && webView.window == nil) || self.isStalled(stage.keeper) }
+            XCTAssertFalse(self.isStalled(stage.keeper), "it didn't answer behind the lock")
+            XCTAssertFalse(container.isCovered)
+            XCTAssertNil(webView.window)
+
+            // The pane is closed and opened behind the lock too.
+            if !isOlder {
+                stage.shell.close()
+                try await self.waitUntil { stage.keeper.hasHiddenPage }
+                XCTAssertNil(container.webView, "a pane that has gone still holds the page")
+                stage.shell.open()
+                try await self.waitUntil { !stage.keeper.hasHiddenPage && !stage.keeper.isCovered && webView.window == nil }
+                XCTAssertFalse(stage.keeper.isCovered)
+                XCTAssertNil(webView.window)
+            }
+
+            await stage.keeper.admission.unlock()
+            try await self.waitUntil { webView.window != nil && Self.isTouched(webView, in: stage.window) }
+            XCTAssertNotNil(webView.window)
+            XCTAssertTrue(Self.isTouched(webView, in: stage.window), "it couldn't be tapped after the unlock")
+            let now = try await webView.evaluateJavaScript("marker") as? Double
+            XCTAssertEqual(now, marker, "it was loaded again")
+            if isOlder {
+                let asksForPIN = try await webView.evaluateJavaScript("root.hasAttribute('data-dashboard-covered') && screen.open") as? Bool
+                XCTAssertEqual(asksForPIN, true, "the device's unlock opened a journal that asks for its own PIN")
+            }
+        }
+    }
+
+    /// The old pane may be drawn once more before it goes. A page that has ended under the lock
+    /// must not come back into the window with that, whatever ended it.
+    func testAPageThatEndsBehindTheDeviceLockNeverComesBack() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let preference = DashboardLockPreference(directory: directory, capability: { (true, nil) }) { _ in true }
+        await preference.setEnabled(true)
+        for (end, isOlder) in [("at once", false), ("refused", false), ("refused", true), ("another port", false), ("another port", true)] {
+            let name = "\(end), older: \(isOlder)"
+            let stage = try await self.stage(page: isOlder ? Self.olderPage : Self.page, takesPart: !isOlder, keeper: JournalPageKeeper(keepsPages: true, makeAdmission: { DashboardAdmission(preference: preference) }))
+            defer { stage.end() }
+            await stage.keeper.admission.unlock()
+            let (webView, _) = try await self.readyPage(on: stage)
+            try await self.waitUntil { !stage.keeper.isCovered && webView.window != nil }
+            let container = try XCTUnwrap(webView.superview as? JournalWebContainer)
+            stage.keeper.admission.deviceLocked()
+            try await self.waitUntil { webView.window == nil }
+            XCTAssertNil(webView.window, name)
+
+            var other: FenceServer?
+            defer { other?.stop() }
+            switch end {
+            case "at once": stage.keeper.endPage(because: "refused")
+            case "refused": stage.tunnel.forceRefusedForTesting()
+            default:
+                let server = try FenceServer(page: isOlder ? Self.olderPage : Self.page)
+                server.saysItWaits = !isOlder
+                server.delay = 0.5
+                other = server
+                stage.tunnel.forceConnected(port: Int(try await server.start()), via: .lan)
+            }
+            if end != "at once" {
+                try await self.waitUntil {
+                    XCTAssertNil(webView.window, "\(name): it came back before it had ended")
+                    return stage.keeper.page?.webView !== webView
+                }
+            }
+            XCTAssertFalse(stage.keeper.page?.webView === webView, name)
+            // Unlocked and drawn before the pane has been taken away.
+            container.isBehindLock = false
+            container.isCovered = false
+            XCTAssertNil(webView.superview, "\(name): the ended page is back in the window")
+            await stage.keeper.admission.unlock()
+            for _ in 0..<40 {
+                XCTAssertNil(webView.window, "\(name): the ended page came back later")
+                try await Task.sleep(for: .milliseconds(20))
+            }
+
+            guard let other else { continue }
+            // The page that takes its place is an ordinary one, and usable.
+            try await self.waitUntil { stage.webViews.count == 1 && stage.keeper.loadState == .loaded && !stage.keeper.isCovered }
+            let next = try XCTUnwrap(stage.webViews.first, name)
+            XCTAssertFalse(next === webView, name)
+            try await self.waitUntil { Self.isTouched(next, in: stage.window) }
+            XCTAssertTrue(Self.isTouched(next, in: stage.window), name)
+            XCTAssertEqual(other.loads(of: "/"), 1, name)
+        }
+    }
+
+    /// Loading while the lock is up, the first time and again: the page is in the window until it is
+    /// done, and out of it after, with no more than the load itself to say so.
+    func testAPageThatLoadsBehindTheDeviceLockLeavesTheWindowWhenItIsDone() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let preference = DashboardLockPreference(directory: directory, capability: { (true, nil) }) { _ in true }
+        await preference.setEnabled(true)
+        for isOlder in [false, true] {
+            let stage = try await self.stage(page: isOlder ? Self.olderPage : Self.page, takesPart: !isOlder, keeper: JournalPageKeeper(keepsPages: true, makeAdmission: { DashboardAdmission(preference: preference) }), isOpen: false)
+            defer { stage.end() }
+            stage.server.delay = 0.7
+            stage.shell.open()
+            for load in 1...2 {
+                if load == 2 { stage.keeper.reloadToken += 1 }
+                try await self.waitUntil { stage.webViews.first?.isLoading == true }
+                let webView = try XCTUnwrap(stage.webViews.first, "older: \(isOlder), load \(load): a page that is loading isn't in the window")
+                XCTAssertTrue(webView.isLoading, "older: \(isOlder), load \(load)")
+                XCTAssertTrue(stage.keeper.admission.covered)
+                try await self.waitUntil { !webView.isLoading && !stage.keeper.isCovered && webView.window == nil }
+                XCTAssertFalse(webView.isLoading)
+                XCTAssertNil(webView.window, "older: \(isOlder), load \(load): it stayed in the window")
+                XCTAssertFalse(self.isStalled(stage.keeper), "older: \(isOlder), load \(load)")
+                XCTAssertEqual(stage.server.loads(of: "/"), load, "older: \(isOlder)")
+            }
+            await stage.keeper.admission.unlock()
+            try await self.waitUntil { stage.webViews.first.map { Self.isTouched($0, in: stage.window) } == true }
+            XCTAssertEqual(stage.webViews.count, 1)
+            XCTAssertFalse(stage.keeper.isCovered)
+        }
+
+        // The same without anything that draws the pane again.
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = UIViewController()
+        window.isHidden = false
+        defer { window.isHidden = true }
+        let container = JournalWebContainer(frame: window.bounds)
+        try XCTUnwrap(window.rootViewController?.view).addSubview(container)
+        container.isBehindLock = true
+        let bare = WKWebView(frame: .zero)
+        bare.loadHTMLString("<p>made up</p>", baseURL: nil)
+        container.show(bare)
+        XCTAssertTrue(bare.superview === container, "it has only begun to load")
+        try await self.waitUntil { !bare.isLoading && bare.superview == nil }
+        XCTAssertNil(bare.superview, "nothing took it out of the window once it had loaded")
+        XCTAssertTrue(container.webView === bare)
+    }
+
+    /// The unlock panel over a picker or an alert finds its window through the page.
+    func testThePageStaysUnderAnAlertBehindTheDeviceLock() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let preference = DashboardLockPreference(directory: directory, capability: { (true, nil) }) { _ in true }
+        await preference.setEnabled(true)
+        let stage = try await self.stage(keeper: JournalPageKeeper(keepsPages: true, makeAdmission: { DashboardAdmission(preference: preference) }))
+        defer { stage.end() }
+        await stage.keeper.admission.unlock()
+        let (webView, _) = try await self.readyPage(on: stage)
+        try await self.waitUntil { !stage.keeper.isCovered && webView.window != nil }
+        let scene = try XCTUnwrap(stage.window.windowScene)
+        var top = try XCTUnwrap(stage.window.rootViewController)
+        while let next = top.presentedViewController { top = next }
+        let alert = UIAlertController(title: "made up", message: nil, preferredStyle: .alert)
+        top.present(alert, animated: false)
+        try await self.waitUntil { alert.viewIfLoaded?.window != nil }
+        let windows = scene.windows.count
+        stage.keeper.admission.deviceLocked()
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertNotNil(webView.window, "the panel over the alert can't be found without the page")
+        XCTAssertEqual(scene.windows.count, windows + 1, "nothing covers the alert")
+        await stage.keeper.admission.unlock()
+        try await self.waitUntil { scene.windows.count == windows }
+        XCTAssertEqual(scene.windows.count, windows)
+        XCTAssertNotNil(webView.window)
+        alert.dismiss(animated: false)
     }
 
     /// The journal stops accepting this device while its page is open and a field is half typed. The
@@ -623,7 +884,10 @@ final class JournalPageKeeperTests: XCTestCase {
         XCTAssertTrue(stage.keeper.hasHiddenPage)
         XCTAssertFalse(stage.keeper.admission.admitted)
         stage.shell.open()
-        try await self.waitUntil { !stage.keeper.isCovered }
+        try await self.waitUntil { !stage.keeper.isCovered && webView.window == nil }
+        XCTAssertFalse(stage.keeper.isCovered, "a page that comes back behind the lock never got to check itself")
+        XCTAssertNil(webView.window, "a kept page came back in reach of VoiceOver behind the lock")
+        XCTAssertFalse(stage.keeper.hasHiddenPage, "it counts as put away while its pane is open")
         XCTAssertTrue(stage.keeper.admission.covered, "a kept page came back unlocked")
 
         // What was noted behind the unlock ended with it, so a page that dies now starts over.

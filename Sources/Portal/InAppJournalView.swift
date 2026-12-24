@@ -95,6 +95,7 @@ struct JournalWebView: UIViewRepresentable {
     func makeUIView(context: Context) -> JournalWebContainer {
         let container = JournalWebContainer()
         container.isBehindCover = context.environment.isBehindCover
+        container.isBehindLock = context.environment.isBehindLock
         if self.showKeptPage(in: container, coordinator: context.coordinator) { return container }
         // The page before this one may have ended by no doing of the owner's.
         let place = self.keeper?.takeLeftPlace(for: self.identity, url: self.url)
@@ -271,6 +272,7 @@ struct JournalWebView: UIViewRepresentable {
 
     func updateUIView(_ container: JournalWebContainer, context: Context) {
         container.isBehindCover = context.environment.isBehindCover
+        container.isBehindLock = context.environment.isBehindLock
         if self.keeper?.isClosing == true { return }
         if container.webView == nil, self.keeper?.hasHiddenPage == true {
             _ = self.showKeptPage(in: container, coordinator: context.coordinator)

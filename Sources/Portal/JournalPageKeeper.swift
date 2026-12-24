@@ -222,6 +222,7 @@ final class JournalPageKeeper {
     /// The page is in this view now.
     func show(in container: JournalWebContainer) {
         let isMoving = self.container != nil && self.container !== container
+        if isMoving { self.container?.letGoOfPage() }
         self.container = container
         container.isCovered = self.isCovered
         // A check begun in another pane was about that pane.
@@ -326,6 +327,7 @@ final class JournalPageKeeper {
         webView.accessibilityElementsHidden = true
         self.sizeOutOfSight = webView.bounds.size
         webView.removeFromSuperview()
+        self.container?.letGoOfPage()
         self.container = nil
         self.fence.hold(webView)
         self.vacancies += 1
@@ -834,7 +836,9 @@ final class JournalPageKeeper {
     }
 
     private func forgetPage() {
-        // Its pane draws the old document for a moment longer. If that was covered, it stays so.
+        // Its pane draws the old document for a moment longer. If that was covered, it stays so,
+        // and if it was out of the window, it doesn't come back.
+        self.container?.pageEnded()
         self.container = nil
         self.forgetPlace()
         self.endedPreparation()
@@ -891,7 +895,16 @@ final class JournalWebContainer: UIView {
     private let cover = UIView()
     private weak var observedScene: UIWindowScene?
 
+    /// The page while the lock keeps it out of the window. It is still this view's.
+    private var pageOutside: WKWebView?
+    private var hasPageEnded = false
+    private var loadingObservation: NSKeyValueObservation?
+
     var webView: WKWebView? {
+        self.pageInside ?? self.pageOutside
+    }
+
+    private var pageInside: WKWebView? {
         self.subviews.lazy.compactMap { $0 as? WKWebView }.first
     }
 
@@ -900,12 +913,57 @@ final class JournalWebContainer: UIView {
             self.cover.isHidden = !self.isCovered
             self.bringSubviewToFront(self.cover)
             self.hideFromAssistiveTech()
+            self.placePage()
         }
     }
 
     /// Something outside this view lies over the page: a lock, or a card about the connection.
     var isBehindCover = false {
         didSet { self.hideFromAssistiveTech() }
+    }
+
+    /// The app's own lock lies over the page. The journal shows a lock page of its own then, as an
+    /// open dialog, and VoiceOver goes into that however the web view is hidden. It never gets to
+    /// the app's unlock button, so the page is taken out of the window instead.
+    /// Under a card about the connection it stays, with the keyboard and what is being typed.
+    var isBehindLock = false {
+        didSet { self.placePage() }
+    }
+
+    /// Outside the window a page takes itself for hidden, so it stays while it loads and until it
+    /// has checked itself. It also stays under a picker or an alert, which are found through it
+    /// and have an unlock panel of their own.
+    private func placePage() {
+        guard !self.hasPageEnded, let webView = self.webView else { return }
+        if self.isBehindLock, !self.isCovered, !webView.isLoading, !self.hasPanelAbove {
+            guard webView.superview === self else { return }
+            self.pageOutside = webView
+            webView.removeFromSuperview()
+        } else if webView === self.pageOutside {
+            self.show(webView)
+        }
+    }
+
+    private var hasPanelAbove: Bool {
+        var responder: UIResponder? = self
+        while let next = responder?.next {
+            if let controller = next as? UIViewController { return controller.presentedViewController != nil }
+            responder = next
+        }
+        return false
+    }
+
+    /// Another view shows the page now, or nobody does.
+    func letGoOfPage() {
+        self.pageOutside = nil
+        self.loadingObservation = nil
+    }
+
+    /// The page is still this view's to clear away, and is never put back into the window. Ending
+    /// it loads an empty document, which would look like a page that has to be there to load.
+    func pageEnded() {
+        self.hasPageEnded = true
+        self.loadingObservation = nil
     }
 
     /// Assistive tech must not read what can't be seen.
@@ -930,7 +988,13 @@ final class JournalWebContainer: UIView {
         webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         // Only ever hides it. Whether a page that was kept may be read is the keeper's to say.
         if self.isCovered || self.isBehindCover { webView.accessibilityElementsHidden = true }
+        self.pageOutside = nil
+        self.hasPageEnded = false
         self.insertSubview(webView, belowSubview: self.cover)
+        // A load can begin and end without this view being drawn again.
+        self.loadingObservation = webView.observe(\.isLoading) { [weak self] _, _ in
+            Task { @MainActor in self?.placePage() }
+        }
     }
 
     /// Only the background counts. Control Center, banners and system prompts make a window
