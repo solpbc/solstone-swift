@@ -6,9 +6,11 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+## [2.0.45 (201)] - 2026-12-24
+
 ### Added
 
-- the solstone app on iphone, ipad and apple watch, and its Safari extension, now come in Brazilian Portuguese.
+- the solstone app on iphone, ipad and apple watch, and the solstone extension in Safari, now come in Brazilian Portuguese.
 
 ### Changed
 
@@ -16,14 +18,15 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
-- on iphone and ipad, lines that count things now read right when there is only one, such as "1 of 1 note in your journal".
-- on iphone and ipad, in languages other than English, lines that count things, such as how many folders are on, now use the right form when there is only one, and lines about alerts now read as one natural sentence.
-- on iphone and ipad, in languages other than English, the note that a folder overlaps with another folder or your Obsidian vault now reads right.
+- the message asking to use your microphone now says glows use it in voice mode. the message still says what you share goes into your journal, and where it stays until then. during a glow, typing on your iphone or ipad, or tapping the middle of your watch screen, turns the microphone off, as before.
+- on iphone and ipad, lines that count things now read right when there is only one, such as "1 of 1 note in your journal". in languages other than English, lines about how many folders are on do too, lines about alerts now read naturally, and the note that a folder overlaps with another folder or your Obsidian vault now reads right.
 - on iphone, the watch page now shows the solstone version on your watch as soon as you've opened the app there. before, it waited for a first watch recording, so it never showed if you only used glow on apple watch.
-- on iphone and ipad, the "try now", "send again to review" and "review in your journal" buttons for a file now have spoken names that start with the words you see, so VoiceOver reads them the same way.
-- the message asking to use your microphone now says glows use it in voice mode. typing on your iphone or ipad, or tapping the middle of your watch screen, already turned it off.
+- in languages other than English, the watch page's version details, update steps and waiting-to-sync line on iphone now show in your language.
 - on apple watch, in German and Hindi, "heavy day" under "my period" now clearly means heavy flow.
 - on iphone and ipad, when an Obsidian vault has the same name as one you shared from another device, the "continue with this vault?" question now shows the day the other one was last shared, such as "november 8". it used to show a long timestamp.
+- on iphone and ipad, the "try now", "send again to review" and "review in your journal" buttons for a file now have VoiceOver names that start with the words you see.
+- on iphone and ipad, when something you do in the solstone extension in Safari doesn't work, such as pausing or adding a site, it now shows an error instead of failing silently or saying it worked.
+- on iphone and ipad, when Safari pages have waited more than a week, the solstone extension now asks you to open the solstone app to check on them, instead of saying they go into your journal when you do.
 
 ## [2.0.44 (200)] - 2026-12-22
 
