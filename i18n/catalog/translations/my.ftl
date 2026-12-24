@@ -4141,7 +4141,7 @@ ios.tunnel.attempt.network = ကွန်ရက်: { $network }
 ios.tunnel.attempt.noneheard = { $time } အထိ မည်သည့်လမ်းကြောင်းမျှ တုံ့ပြန်ချက် မပို့ပါ
 ios.tunnel.attempt.notdialed = ခေါ်ဆိုမှု မစတင်ရသေးပါ
 ios.tunnel.attempt.outcome = ရလဒ်: { $outcome }
-ios.tunnel.attempt.routesheard = ပြီးဆုံးချိန်အထိ တုံ့ပြန်ခဲ့သည့် လမ်းကြောင်းများ: { $dialed } အနက် { $heard }
+ios.tunnel.attempt.routesheard = ပြီးဆုံးချိန်အထိ တင်ပြခဲ့သည့် လမ်းကြောင်းများ: { $dialed } အနက် { $heard }
 ios.tunnel.attempt.sincelaunch = အက်ပ် ဖွင့်ချိန်မှစ၍ ချိတ်ဆက်မှု ကြိုးပမ်းချက်များ: { $breakdown }
 ios.tunnel.attempt.started = စတင်ချိန် { $time }
 ios.tunnel.disconnecteddetail = { $identity } by={ $reason }

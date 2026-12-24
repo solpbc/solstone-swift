@@ -12590,7 +12590,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "review in your journal: ⁨%1$@⁩"
+            "value": "revisar no seu diário: ⁨%1$@⁩"
           }
         },
         "te": {
@@ -13220,7 +13220,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "send again to review: ⁨%1$@⁩"
+            "value": "enviar de novo para revisão: ⁨%1$@⁩"
           }
         },
         "te": {
@@ -16426,7 +16426,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "try now: ⁨%1$@⁩"
+            "value": "tentar agora: ⁨%1$@⁩"
           }
         },
         "te": {
@@ -17014,7 +17014,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "some of what you shared since yesterday didn't reach it."
+            "value": "einiges von dem, was du seit gestern geteilt hast, hat es nicht erreicht."
           }
         },
         "en-US": {
@@ -17026,55 +17026,55 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "some of what you shared since yesterday didn't reach it."
+            "value": "parte de lo que compartiste desde ayer no llegó a tu diario."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "some of what you shared since yesterday didn't reach it."
+            "value": "une partie de ce que tu as partagé depuis hier n’y est pas arrivée."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "some of what you shared since yesterday didn't reach it."
+            "value": "बीते कल से आपने जो साझा किया, उसमें से कुछ आपके जर्नल तक नहीं पहुँचा।"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "some of what you shared since yesterday didn't reach it."
+            "value": "parte di ciò che hai condiviso da ieri non è arrivata nel tuo diario."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "some of what you shared since yesterday didn't reach it."
+            "value": "မနေ့ကတည်းက မျှဝေခဲ့သည့် အရာအချို့ ဂျာနယ်ထဲ မရောက်ခဲ့ပါ။"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "some of what you shared since yesterday didn't reach it."
+            "value": "parte do que você compartilhou desde ontem não chegou até ele."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "some of what you shared since yesterday didn't reach it."
+            "value": "మీరు నిన్న నుండి పంచుకున్నదానిలో కొంత మీ జర్నల్‌కు చేరలేదు."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "some of what you shared since yesterday didn't reach it."
+            "value": "บางส่วนที่คุณแชร์ตั้งแต่เมื่อวานส่งไปไม่ถึง"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "some of what you shared since yesterday didn't reach it."
+            "value": "自昨天以来，你分享的内容有一部分没有送到 journal。"
           }
         }
       }
@@ -60564,7 +60564,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "overlaps with your ⁨%1$@⁩ folder."
+            "value": "überschneidet sich mit deinem Ordner \"⁨%1$@⁩\"."
           }
         },
         "en-US": {
@@ -60576,55 +60576,55 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "overlaps with your ⁨%1$@⁩ folder."
+            "value": "se superpone con tu carpeta ⁨%1$@⁩."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "overlaps with your ⁨%1$@⁩ folder."
+            "value": "chevauche ton dossier ⁨%1$@⁩."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "overlaps with your ⁨%1$@⁩ folder."
+            "value": "आपके फ़ोल्डर \"⁨%1$@⁩\" के साथ फ़ाइलें साझा करता है।"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "overlaps with your ⁨%1$@⁩ folder."
+            "value": "si sovrappone alla cartella ⁨%1$@⁩."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "overlaps with your ⁨%1$@⁩ folder."
+            "value": "သင့် ⁨%1$@⁩ ဖိုင်တွဲနှင့် ထပ်နေသည်။"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "overlaps with your ⁨%1$@⁩ folder."
+            "value": "se sobrepõe à sua pasta ⁨%1$@⁩."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "overlaps with your ⁨%1$@⁩ folder."
+            "value": "మీ ⁨%1$@⁩ ఫోల్డర్‌తో ఓవర్‌ల్యాప్ అవుతుంది."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "overlaps with your ⁨%1$@⁩ folder."
+            "value": "ทับซ้อนกับโฟลเดอร์ ⁨%1$@⁩ ของคุณ"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "overlaps with your ⁨%1$@⁩ folder."
+            "value": "与你的 ⁨%1$@⁩ 文件夹重叠。"
           }
         }
       }
@@ -60634,7 +60634,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "overlaps with your Obsidian vault (⁨%1$@⁩)."
+            "value": "überschneidet sich mit deinem Obsidian-Vault (⁨%1$@⁩)."
           }
         },
         "en-US": {
@@ -60646,55 +60646,55 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "overlaps with your Obsidian vault (⁨%1$@⁩)."
+            "value": "se superpone con tu bóveda de Obsidian (⁨%1$@⁩)."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "overlaps with your Obsidian vault (⁨%1$@⁩)."
+            "value": "chevauche ton coffre Obsidian (⁨%1$@⁩)."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "overlaps with your Obsidian vault (⁨%1$@⁩)."
+            "value": "आपके Obsidian वॉल्ट (⁨%1$@⁩) के साथ फ़ाइलें साझा करता है।"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "overlaps with your Obsidian vault (⁨%1$@⁩)."
+            "value": "si sovrappone al tuo vault di Obsidian (⁨%1$@⁩)."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "overlaps with your Obsidian vault (⁨%1$@⁩)."
+            "value": "သင့် Obsidian vault (⁨%1$@⁩) နှင့် ထပ်နေသည်။"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "overlaps with your Obsidian vault (⁨%1$@⁩)."
+            "value": "se sobrepõe ao seu cofre do Obsidian (⁨%1$@⁩)."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "overlaps with your Obsidian vault (⁨%1$@⁩)."
+            "value": "మీ Obsidian వాల్ట్‌తో (⁨%1$@⁩) ఓవర్‌ల్యాప్ అవుతుంది."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "overlaps with your Obsidian vault (⁨%1$@⁩)."
+            "value": "ทับซ้อนกับ Obsidian vault (⁨%1$@⁩) ของคุณ"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "overlaps with your Obsidian vault (⁨%1$@⁩)."
+            "value": "与你的 Obsidian 仓库（⁨%1$@⁩）重叠。"
           }
         }
       }
@@ -60704,7 +60704,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "this folder overlaps with your ⁨%1$@⁩ folder."
+            "value": "dieser Ordner überschneidet sich mit deinem Ordner \"⁨%1$@⁩\"."
           }
         },
         "en-US": {
@@ -60716,55 +60716,55 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "this folder overlaps with your ⁨%1$@⁩ folder."
+            "value": "esta carpeta se superpone con tu carpeta ⁨%1$@⁩."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "this folder overlaps with your ⁨%1$@⁩ folder."
+            "value": "ce dossier chevauche ton dossier ⁨%1$@⁩."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "this folder overlaps with your ⁨%1$@⁩ folder."
+            "value": "यह फ़ोल्डर आपके फ़ोल्डर \"⁨%1$@⁩\" के साथ फ़ाइलें साझा करता है।"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "this folder overlaps with your ⁨%1$@⁩ folder."
+            "value": "questa cartella si sovrappone alla cartella ⁨%1$@⁩."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "this folder overlaps with your ⁨%1$@⁩ folder."
+            "value": "ဤဖိုင်တွဲသည် သင့် ⁨%1$@⁩ ဖိုင်တွဲနှင့် ထပ်နေသည်။"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "this folder overlaps with your ⁨%1$@⁩ folder."
+            "value": "esta pasta se sobrepõe à sua pasta ⁨%1$@⁩."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "this folder overlaps with your ⁨%1$@⁩ folder."
+            "value": "ఈ ఫోల్డర్ మీ ⁨%1$@⁩ ఫోల్డర్‌తో ఓవర్‌ల్యాప్ అవుతుంది."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "this folder overlaps with your ⁨%1$@⁩ folder."
+            "value": "โฟลเดอร์นี้ทับซ้อนกับโฟลเดอร์ ⁨%1$@⁩ ของคุณ"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "this folder overlaps with your ⁨%1$@⁩ folder."
+            "value": "此文件夹与你的 ⁨%1$@⁩ 文件夹重叠。"
           }
         }
       }
@@ -60774,7 +60774,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "this folder overlaps with your Obsidian vault (⁨%1$@⁩)."
+            "value": "dieser Ordner überschneidet sich mit deinem Obsidian-Vault (⁨%1$@⁩)."
           }
         },
         "en-US": {
@@ -60786,55 +60786,55 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "this folder overlaps with your Obsidian vault (⁨%1$@⁩)."
+            "value": "esta carpeta se superpone con tu bóveda de Obsidian (⁨%1$@⁩)."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "this folder overlaps with your Obsidian vault (⁨%1$@⁩)."
+            "value": "ce dossier chevauche ton coffre Obsidian (⁨%1$@⁩)."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "this folder overlaps with your Obsidian vault (⁨%1$@⁩)."
+            "value": "यह फ़ोल्डर आपके Obsidian वॉल्ट (⁨%1$@⁩) के साथ फ़ाइलें साझा करता है।"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "this folder overlaps with your Obsidian vault (⁨%1$@⁩)."
+            "value": "questa cartella si sovrappone al tuo vault di Obsidian (⁨%1$@⁩)."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "this folder overlaps with your Obsidian vault (⁨%1$@⁩)."
+            "value": "ဤဖိုင်တွဲသည် သင့် Obsidian vault (⁨%1$@⁩) နှင့် ထပ်နေသည်။"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "this folder overlaps with your Obsidian vault (⁨%1$@⁩)."
+            "value": "esta pasta se sobrepõe ao seu cofre do Obsidian (⁨%1$@⁩)."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "this folder overlaps with your Obsidian vault (⁨%1$@⁩)."
+            "value": "ఈ ఫోల్డర్ మీ Obsidian వాల్ట్‌తో (⁨%1$@⁩) ఓవర్‌ల్యాప్ అవుతుంది."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "this folder overlaps with your Obsidian vault (⁨%1$@⁩)."
+            "value": "โฟลเดอร์นี้ทับซ้อนกับ Obsidian vault (⁨%1$@⁩) ของคุณ"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "this folder overlaps with your Obsidian vault (⁨%1$@⁩)."
+            "value": "此文件夹与你的 Obsidian 仓库（⁨%1$@⁩）重叠。"
           }
         }
       }
@@ -129098,7 +129098,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app takes in audio when you turn audio on and during glows in voice mode. what you share goes into your journal, or stays on this device until you connect one."
+            "value": "o app solstone recebe áudio quando você ativa o áudio e durante glows no modo de voz. o que você compartilha vai para o seu diário, ou fica neste dispositivo até você conectar um."
           }
         },
         "te": {
@@ -129378,7 +129378,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app takes in audio from a moment you start on your watch and during glows in voice mode. what you share stays on the watch until it can go to your iphone, and from there into your journal."
+            "value": "o app solstone recebe áudio de um momento que você começa no seu relógio e durante glows no modo de voz. o que você compartilha fica no relógio até poder ir para o seu iphone, e de lá para o seu diário."
           }
         },
         "te": {
@@ -179454,7 +179454,7 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ပြီးဆုံးချိန်အထိ တုံ့ပြန်ခဲ့သည့် လမ်းကြောင်းများ: ⁨%2$@⁩ အနက် ⁨%1$@⁩"
+            "value": "ပြီးဆုံးချိန်အထိ တင်ပြခဲ့သည့် လမ်းကြောင်းများ: ⁨%2$@⁩ အနက် ⁨%1$@⁩"
           }
         },
         "pt-BR": {
