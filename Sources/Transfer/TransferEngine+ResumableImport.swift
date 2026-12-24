@@ -1268,7 +1268,8 @@ extension TransferEngine {
         self.lastEventSummary = "paused"
         self.pendingStatusSnapshot = self.snapshot()
         Task { await self.flushStatusUpdate() }
-        self.scheduleRetryTimer()
+        // Its place is free, and another item may be waiting for it.
+        self.scheduleWork()
     }
 
     func pauseUnstartedItemForTransientRetry(itemID: UUID, reason: TransferTransientReason) {
@@ -1302,7 +1303,7 @@ extension TransferEngine {
             detail: retryDetail
         )
         self.scheduleStatusUpdate(summary: self.lastEventSummary)
-        self.scheduleRetryTimer()
+        self.scheduleWork()
     }
 
     private func handleResumableAuthHold(itemID: UUID, statusCode: Int) async {
