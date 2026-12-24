@@ -42,19 +42,19 @@ ios.addmore.search.label = cari sumber dan impor
 
 ios.addmore.search.placeholder = cari perangkat, aplikasi, atau ekspor…
 
-ios.addmore.section.activeipad = sudah ada di iPad ini
+ios.addmore.section.activeipad = sudah ada di ipad ini
 
-ios.addmore.section.activeiphone = sudah ada di iPhone ini
+ios.addmore.section.activeiphone = sudah ada di iphone ini
 
 ios.addmore.section.importers = impor dari aplikasi lain
 
-ios.addmore.section.otherdevices = tersedia di perangkat lain Anda
+ios.addmore.section.otherdevices = tersedia di perangkat Anda yang lain
 
 ios.addmore.section.syncs = hubungkan ke jurnal Anda
 
-ios.addmore.section.thisipad = tambahkan di iPad ini
+ios.addmore.section.thisipad = tambahkan di ipad ini
 
-ios.addmore.section.thisiphone = tambahkan di iPhone ini
+ios.addmore.section.thisiphone = tambahkan di iphone ini
 
 ios.addmore.sync.hint = membuka { $name } di jurnal Anda.
 
@@ -108,7 +108,7 @@ ios.app.audiostoppeditself = audio berhenti sendiri
 
 ios.app.awaitingmarkconfirmationline = menunggu Anda mengonfirmasi tanda jurnal Anda
 
-ios.app.awaitingmarkconfirmationsubline = yang sedang menunggu tidak masuk ke jurnal Anda sebelum Anda mengonfirmasinya.
+ios.app.awaitingmarkconfirmationsubline = yang sedang menunggu tidak akan masuk ke jurnal Anda sampai Anda melakukannya.
 
 ios.app.backgroundsynccardbody = sinkronisasi dapat terus berjalan setelah Anda beralih ke aplikasi lain, selama sistem mengizinkannya.
 
@@ -160,7 +160,7 @@ ios.app.dropbutton = membuang ini dari perangkat ini.
 
 ios.app.elapsedaccessibilitylabel = { $observerActiveSubtext } selama { $formatted }
 
-ios.app.enrolledcontent = membuka Pengaturan iOS untuk akses mikrofon.
+ios.app.enrolledcontent = membuka Pengaturan ios untuk akses mikrofon.
 
 ios.app.enrollingsubtextpaired = menyiapkan…
 
@@ -178,7 +178,7 @@ ios.app.exportbgsystempausedtitle = penyimpanan dijeda
 
 ios.app.exportbgsystempreparing = menyiapkan salinan
 
-ios.app.exportbgsystemstoppedsubtitle = tidak disimpan
+ios.app.exportbgsystemstoppedsubtitle = tidak tersimpan
 
 ios.app.exportbgsystemstoppedtitle = penyimpanan dihentikan
 
@@ -258,13 +258,13 @@ ios.app.importcanceltitle = batalkan { $name }?
 
 ios.app.importexpired = kedaluwarsa
 
-ios.app.importfaultexpired = impor yang belum selesai ini kedaluwarsa setelah terlalu lama menunggu. coba lagi untuk memulai ulang.
+ios.app.importfaultexpired = impor yang belum selesai ini kedaluwarsa setelah menunggu terlalu lama. coba lagi untuk memulai dari awal.
 
-ios.app.importfaultintegrity = file tidak sampai secara utuh. coba kirim lagi.
+ios.app.importfaultintegrity = file tidak sampai dalam keadaan utuh. coba kirim lagi.
 
 ios.app.importfaultspace = ruang kosong di tempat jurnal Anda berada tidak cukup untuk file { $total } ini. kosongkan ruang di sana atau tunggu impor lain selesai, lalu coba lagi.
 
-ios.app.importfaultunreadable = file ini tidak lagi dapat dibaca di perangkat ini. keluarkan dan pilih file lagi.
+ios.app.importfaultunreadable = file ini tidak lagi dapat dibaca di perangkat ini. keluarkan dan pilih file itu lagi.
 
 ios.app.importfileshint = memilih file untuk diimpor.
 
@@ -308,9 +308,9 @@ ios.app.importremoveaction = keluarkan
 
 ios.app.importremoveactionlabel = keluarkan { $name }
 
-ios.app.importremovebodylocal = ini menghapus salinan di perangkat ini, sehingga tidak akan sampai ke jurnal Anda.
+ios.app.importremovebodylocal = ini menghapus salinan di perangkat ini, jadi tidak akan sampai ke jurnal Anda.
 
-ios.app.importremovebodymissing = salinannya sudah tidak ada, jadi ini hanya membersihkannya dari sini.
+ios.app.importremovebodymissing = salinan sudah tidak ada, jadi ini hanya membersihkannya dari sini.
 
 ios.app.importremovebodyreview = ini menghapus salinan di perangkat ini. salinan yang menunggu di jurnal Anda tetap di sana sampai Anda membuangnya atau salinan itu kedaluwarsa.
 
@@ -322,7 +322,7 @@ ios.app.importreviewaction = tinjau di jurnal Anda
 
 ios.app.importreviewactionlabel = tinjau di jurnal Anda: { $name }
 
-ios.app.importreviewdetail = disimpan di jurnal Anda. pratinjau lalu konfirmasi untuk memulai.
+ios.app.importreviewdetail = disimpan di jurnal Anda. pratinjau dan konfirmasi untuk memulai.
 
 ios.app.importreviewdetailexpiry = disimpan di jurnal Anda. tinjau dalam satu jam sebelum jurnal Anda menghapus salinan yang menunggu.
 
@@ -334,7 +334,7 @@ ios.app.importrowpaused = dijeda di { $sent } dari { $total }. akan dilanjutkan 
 
 ios.app.importrowprogress = { $sent } dari { $total } ({ $percent }%)
 
-ios.app.importrowresuming = melanjutkan dari { $sent } dari { $total }
+ios.app.importrowresuming = melanjutkan dari posisi { $sent } dari { $total }
 
 ios.app.importsendagainaction = kirim ulang untuk ditinjau
 
@@ -350,7 +350,7 @@ ios.app.importstatusleadready = { $count ->
     *[other] { $count } impor siap ditinjau
 }
 
-ios.app.importstatusleadreadysubline = buka impor untuk meninjau dan memulainya.
+ios.app.importstatusleadreadysubline = buka impor untuk meninjau dan memulai.
 
 ios.app.importstatuspillready = { $count ->
     *[other] { $count } siap ditinjau
@@ -373,7 +373,7 @@ ios.app.importtilepaused = dijeda
 ios.app.importtileprogress = { $sent } dari { $total }
 
 ios.app.importtileprogressmore = { $count ->
-    *[other] { $sent } dari { $total } · { $count } lagi menunggu
+    *[other] { $sent } dari { $total } · { $count } lainnya menunggu
 }
 
 ios.app.importtilereadycount = { $count ->
@@ -396,7 +396,7 @@ ios.app.importtitle = impor
 
 ios.app.importtrynowactionlabel = coba sekarang: { $name }
 
-ios.app.importwaitingdetail = menunggu masuk ke jurnal Anda
+ios.app.importwaitingdetail = menunggu dikirim ke jurnal Anda
 
 ios.app.importwaitingforreviewheading = menunggu tinjauan Anda
 
@@ -746,13 +746,13 @@ ios.app.sourcestatereadytosetuplabel = siap diatur
 
 ios.app.stalllastreached = terakhir dijangkau { $relative }.
 
-ios.app.stallpairagaindetail = periksa apakah jurnal Anda sedang berjalan dan tidak diblokir firewall. jika Anda terhubung langsung, periksa apakah jurnal Anda berada di jaringan yang sama dengan perangkat ini. jika alamat jurnal berubah, pemasangan ulang akan memperbaruinya.
+ios.app.stallpairagaindetail = pastikan jurnal Anda berjalan dan tidak diblokir firewall. jika Anda terhubung langsung, pastikan jurnal Anda berada di jaringan yang sama dengan perangkat ini. jika alamatnya berubah, pemasangan ulang akan memperbaruinya.
 
 ios.app.stalltrieseveryaddress = aplikasi mencoba setiap alamat yang diberikan jurnal Anda ke perangkat ini.
 
 ios.app.stalltryinglabel = mencoba…
 
-ios.app.standingsyncfootnote.native = apa yang Anda bagikan masuk ke jurnal Anda selama aplikasi solstone terbuka, dan di latar belakang saat iOS mengizinkannya.
+ios.app.standingsyncfootnote.native = apa yang Anda bagikan masuk ke jurnal Anda selama aplikasi solstone terbuka, dan di latar belakang saat ios mengizinkannya.
 
 ios.app.start = mulai
 
@@ -810,7 +810,7 @@ ios.app.watchactivationlabel = aktivasi
 
 ios.app.watchactivationnotactivated = belum diaktifkan
 
-ios.app.watchappupdatehowtobody = dekatkan jam tangan Anda ke iPhone ini. jika solstone aktif, ketuk hentikan di jam tangan Anda. jika masih belum diperbarui, matikan lalu nyalakan lagi jam tangan Anda. setelah diperbarui, buka solstone lalu ketuk mulai lagi. apa pun yang belum dikirim tetap berada di jam tangan.
+ios.app.watchappupdatehowtobody = dekatkan jam tangan Anda ke iphone ini. jika solstone aktif, ketuk hentikan di jam tangan Anda. jika masih belum diperbarui, matikan lalu nyalakan lagi jam tangan Anda. setelah diperbarui, buka solstone lalu ketuk mulai lagi. apa pun yang belum dikirim tetap berada di jam tangan.
 
 ios.app.watchappupdatehowtosummary = jika tidak diperbarui sendiri
 
@@ -872,11 +872,11 @@ ios.app.watchdiagnosticsphoneledgerretainedentrieslabel = entri tersimpan di cat
 
 ios.app.watchdiagnosticsrelayassessmentlabel = penilaian relai
 
-ios.app.watchdiagnosticsstageiphonestaging = penerimaan + penyiapan iPhone
+ios.app.watchdiagnosticsstageiphonestaging = penerimaan + penyiapan iphone
 
 ios.app.watchdiagnosticsstagejournalhandoff = transfer ke jurnal
 
-ios.app.watchdiagnosticsstagereportenvironment = laporan + lingkungan iPhone
+ios.app.watchdiagnosticsstagereportenvironment = laporan + lingkungan iphone
 
 ios.app.watchdiagnosticsstageretentionapplequeue = penyimpanan jam tangan + antrean Apple
 
@@ -956,13 +956,13 @@ ios.app.watchpairedwithphonelabel = dipasangkan dengan perangkat ini
 
 ios.app.watchpanelrunning = berjalan
 
-ios.app.watchpipelineabandoned = tidak pernah sampai ke iPhone Anda
+ios.app.watchpipelineabandoned = tidak pernah sampai ke iphone Anda
 
 ios.app.watchpipelineabandonedsubtext = audio sudah dihapus dari jam tangan Anda
 
-ios.app.watchpipelineconfirming = mengonfirmasi dengan iPhone Anda
+ios.app.watchpipelineconfirming = mengonfirmasi dengan iphone Anda
 
-ios.app.watchpipelinehandedoff = diserahkan ke iPhone Anda
+ios.app.watchpipelinehandedoff = diserahkan ke iphone Anda
 
 ios.app.watchpipelinehandoffstucknextstep = biarkan aplikasi solstone terbuka di sini selama jurnal Anda mengejar ketertinggalan.
 
@@ -1016,7 +1016,7 @@ ios.app.watchsetupinstallsubline = di Jam Tangan Saya, gulir ke App yang Tersedi
 
 ios.app.watchsetupinstalltitle = instal aplikasi solstone dari app Watch
 
-ios.app.watchsetupnowatchbody = pasangkan Apple Watch ke perangkat ini dan aplikasi solstone dapat ikut di pergelangan tangan Anda. semua bagian lain di solstone berfungsi tanpa jam tangan.
+ios.app.watchsetupnowatchbody = pasangkan apple watch ke perangkat ini dan aplikasi solstone dapat ikut di pergelangan tangan Anda. semua bagian lain di solstone berfungsi tanpa jam tangan.
 
 ios.app.watchsetupopensubline = aplikasi solstone melakukan kontak dengan perangkat ini saat pertama kali dibuka.
 
@@ -1054,7 +1054,7 @@ ios.app.watchstatusunreadable = status tidak dapat dibaca
 
 ios.app.watchsteadycaughtupsentence = semua dari jam tangan Anda sudah ada di jurnal Anda.
 
-ios.app.watchsteadydetailssummary = menunggu sinkronisasi: { $watchWaiting } di jam tangan Anda, { $phoneWaiting } di iPhone ini
+ios.app.watchsteadydetailssummary = menunggu sinkronisasi: { $watchWaiting } di jam tangan Anda, { $phoneWaiting } di iphone ini
 
 ios.app.watchsteadyobservingheadline = aktif saat ini
 
@@ -1070,7 +1070,7 @@ ios.app.watchversion.behind = jam tangan Anda belum memiliki versi terbaru.
 
 ios.app.watchversion.current = jam tangan Anda memiliki versi terbaru.
 
-ios.app.watchversion.latest = terbaru untuk iPhone ini
+ios.app.watchversion.latest = terbaru untuk iphone ini
 
 ios.app.watchversion.notreported = belum dilaporkan
 
@@ -1080,7 +1080,7 @@ ios.app.watchversion.unknown = buka solstone di jam tangan Anda dan versinya aka
 
 ios.app.watchversion.watch = di jam tangan Anda
 
-ios.app.watchwaitingforphone = menunggu iPhone Anda
+ios.app.watchwaitingforphone = menunggu iphone Anda
 
 ios.app.whatiswaitingsection = yang menunggu
 
@@ -1116,9 +1116,9 @@ ios.dashboard.heading = dasbor jurnal Anda terkunci
 
 ios.dashboard.method = buka kunci dengan { $biometric }
 
-ios.dashboard.note.ipad = aplikasi menggunakan { $biometric } atau kode sandi iPad Anda sebelum membuka dasbor di iPad ini. berfungsi dengan atau tanpa PIN jurnal.
+ios.dashboard.note.ipad = aplikasi menggunakan { $biometric } atau kode sandi ipad Anda sebelum membuka dasbor di ipad ini. berfungsi dengan atau tanpa PIN jurnal.
 
-ios.dashboard.note.iphone = aplikasi menggunakan { $biometric } atau kode sandi iPhone Anda sebelum membuka dasbor di iPhone ini. berfungsi dengan atau tanpa PIN jurnal.
+ios.dashboard.note.iphone = aplikasi menggunakan { $biometric } atau kode sandi iphone Anda sebelum membuka dasbor di iphone ini. berfungsi dengan atau tanpa PIN jurnal.
 
 ios.dashboard.passcode = buka kunci dengan kode sandi Anda
 
@@ -1312,7 +1312,7 @@ ios.folders.attention.reason = aplikasi solstone tidak lagi dapat membuka { $fol
 
 ios.folders.attention.tile = tidak dapat membuka { $folder }.
 
-ios.folders.backfillstatus = hari-hari lama diproses setelah hari-hari terbaru. ikuti progresnya di Status di jurnal Anda.
+ios.folders.backfillstatus = hari-hari sebelumnya diproses setelah hari-hari terakhir. ikuti progresnya di status pada jurnal Anda.
 
 ios.folders.bringinmany = masukkan { $count } item
 
@@ -1330,9 +1330,9 @@ ios.folders.chooseatleastone = pilih setidaknya satu jenis untuk dimasukkan.
 
 ios.folders.choosefolder = pilih folder
 
-ios.folders.cloud.confirmbody.ipad = mengaktifkan ini hanya mengunduh file yang isinya dapat masuk. setiap file masuk ke jurnal Anda, lalu unduhannya dihapus dari iPad ini. file Anda tetap di iCloud, tidak berubah. folder besar dapat memakai banyak data, jadi Wi-Fi paling baik.
+ios.folders.cloud.confirmbody.ipad = mengaktifkan ini hanya mengunduh file yang isinya dapat masuk. setiap file masuk ke jurnal Anda, lalu unduhannya dihapus dari ipad ini. file Anda tetap di iCloud, tidak berubah. folder besar dapat memakai banyak data, jadi Wi-Fi paling baik.
 
-ios.folders.cloud.confirmbody.iphone = mengaktifkan ini hanya mengunduh file yang isinya dapat masuk. setiap file masuk ke jurnal Anda, lalu unduhannya dihapus dari iPhone ini. file Anda tetap di iCloud, tidak berubah. folder besar dapat memakai banyak data, jadi Wi-Fi paling baik.
+ios.folders.cloud.confirmbody.iphone = mengaktifkan ini hanya mengunduh file yang isinya dapat masuk. setiap file masuk ke jurnal Anda, lalu unduhannya dihapus dari iphone ini. file Anda tetap di iCloud, tidak berubah. folder besar dapat memakai banyak data, jadi Wi-Fi paling baik.
 
 ios.folders.cloud.confirmsize = sekitar { $size } untuk diunduh.
 
@@ -1346,9 +1346,9 @@ ios.folders.cloud.heading = iCloud
 
 ios.folders.cloud.offnote = file yang hanya ada di iCloud tidak dapat masuk sampai Anda mengaktifkan ini.
 
-ios.folders.cloud.onnote.ipad = hanya file yang isinya dapat masuk yang diunduh. setiap file masuk ke jurnal Anda, lalu unduhannya dihapus dari iPad ini.
+ios.folders.cloud.onnote.ipad = hanya file yang isinya dapat masuk yang diunduh. setiap file masuk ke jurnal Anda, lalu unduhannya dihapus dari ipad ini.
 
-ios.folders.cloud.onnote.iphone = hanya file yang isinya dapat masuk yang diunduh. setiap file masuk ke jurnal Anda, lalu unduhannya dihapus dari iPhone ini.
+ios.folders.cloud.onnote.iphone = hanya file yang isinya dapat masuk yang diunduh. setiap file masuk ke jurnal Anda, lalu unduhannya dihapus dari iphone ini.
 
 ios.folders.cloud.previewoff = { $count ->
     *[other] { $display } lagi hanya ada di iCloud ({ $size })
@@ -1368,11 +1368,11 @@ ios.folders.estdays = { $count ->
     *[other] { $display } hari
 }
 
-ios.folders.estgloss = file yang diubah dalam rentang 5 menit berbagi satu segmen. file khusus detail tidak memakai pemikiran.
+ios.folders.estgloss = file yang diubah dalam rentang 5 menit berbagi satu segmen. file yang masuk hanya sebagai detail tidak memerlukan pemikiran.
 
 ios.folders.estheading = perkiraan pekerjaan di jurnal Anda
 
-ios.folders.estoffline = perkiraan jurnal tidak tersedia selama jurnal Anda offline. Anda tetap dapat memberi konfirmasi dan file akan menunggu di perangkat ini.
+ios.folders.estoffline = perkiraan jurnal tidak tersedia selama jurnal Anda offline. Anda tetap dapat mengonfirmasi dan file akan menunggu di perangkat ini.
 
 ios.folders.estsegments = { $count ->
     *[other] ~{ $display } segmen
@@ -1382,7 +1382,7 @@ ios.folders.estthoughts = { $count ->
     *[other] ~{ $display } pemikiran
 }
 
-ios.folders.estunpaired = hubungkan jurnal untuk melihat perkiraan. Anda tetap dapat memberi konfirmasi dan file akan menunggu di perangkat ini.
+ios.folders.estunpaired = hubungkan jurnal untuk melihat perkiraan. Anda tetap dapat mengonfirmasi dan file akan menunggu di perangkat ini.
 
 ios.folders.estvalues = { $segments } · { $days } · { $thoughts }
 
@@ -1408,9 +1408,9 @@ ios.folders.fallbackone = isi 1 file tidak dapat ditambahkan, jadi hanya detailn
 
 ios.folders.finishsetup = selesaikan penyiapan { $folder }.
 
-ios.folders.honesty.ipad = aplikasi ini memeriksa selama terbuka. iPadOS juga dapat mengizinkan pemeriksaan di latar belakang, sehingga perubahan dapat memerlukan waktu untuk sampai ke jurnal Anda.
+ios.folders.honesty.ipad = aplikasi ini memeriksa selama terbuka. ipados juga dapat mengizinkan pemeriksaan di latar belakang, sehingga perubahan dapat memerlukan waktu untuk sampai ke jurnal Anda.
 
-ios.folders.honesty.iphone = aplikasi ini memeriksa selama terbuka. iOS juga dapat mengizinkan pemeriksaan di latar belakang, sehingga perubahan dapat memerlukan waktu untuk sampai ke jurnal Anda.
+ios.folders.honesty.iphone = aplikasi ini memeriksa selama terbuka. ios juga dapat mengizinkan pemeriksaan di latar belakang, sehingga perubahan dapat memerlukan waktu untuk sampai ke jurnal Anda.
 
 ios.folders.intro = selama sumber ini aktif, aplikasi solstone menerima perubahan dari folder yang Anda pilih dan menambahkannya ke jurnal Anda dalam segmen lima menit.
 
@@ -1424,7 +1424,7 @@ ios.folders.kind.notes = catatan
 
 ios.folders.kind.notes.desc = catatan Markdown dan teks. perubahan masuk saat Anda mengeditnya.
 
-ios.folders.kind.other = file lainnya (hanya nama dan detail)
+ios.folders.kind.other = file lain (hanya nama dan detail)
 
 ios.folders.kind.other.desc = penginstal, audio, video, dan file lainnya. hanya nama, ukuran, dan detail file yang masuk, tidak pernah isi file.
 
@@ -1440,7 +1440,7 @@ ios.folders.kind.transcripts = transkrip
 
 ios.folders.kind.transcripts.desc = subtitel dan transkrip yang disimpan.
 
-ios.folders.kindsgoingforward = perubahan pada jenis ini berlaku mulai sekarang. yang sudah ada di jurnal Anda tetap ada.
+ios.folders.kindsgoingforward = perubahan pada jenis ini berlaku ke depannya. yang sudah ada di jurnal Anda tetap ada.
 
 ios.folders.label = folder
 
@@ -1450,7 +1450,7 @@ ios.folders.needattentionmany = { $count } folder perlu perhatian
 
 ios.folders.norepeat = item yang sudah ada di jurnal Anda tidak dimasukkan lagi.
 
-ios.folders.nothinguntilconfirm = tidak ada dari folder ini yang masuk sampai Anda memberi konfirmasi.
+ios.folders.nothinguntilconfirm = tidak ada dari folder ini yang masuk sampai Anda mengonfirmasi.
 
 ios.folders.off = folder ini nonaktif. yang sudah ada di jurnal Anda tetap ada.
 
@@ -1472,11 +1472,11 @@ ios.folders.overlapchoose = pilih folder lain
 
 ios.folders.overlapfact.folder = tumpang tindih dengan folder { $name } Anda.
 
-ios.folders.overlapfact.obsidian = tumpang tindih dengan vault Obsidian ({ $name }) Anda.
+ios.folders.overlapfact.obsidian = tumpang tindih dengan vault Obsidian Anda ({ $name }).
 
 ios.folders.overlapheading.folder = folder ini tumpang tindih dengan folder { $name } Anda.
 
-ios.folders.overlapheading.obsidian = folder ini tumpang tindih dengan vault Obsidian ({ $name }) Anda.
+ios.folders.overlapheading.obsidian = folder ini tumpang tindih dengan vault Obsidian Anda ({ $name }).
 
 ios.folders.overlapoverride = tetap gunakan folder ini
 
@@ -1494,21 +1494,21 @@ ios.folders.photos.chooseinjournal = pilih apa yang masuk
 
 ios.folders.photos.chooseolderinjournal = pilih foto lama di jurnal Anda
 
-ios.folders.photos.exportgeneric = ini terlihat seperti ekspor foto. buka jurnal Anda untuk detail.
+ios.folders.photos.exportgeneric = ini terlihat seperti ekspor foto. buka jurnal Anda untuk detailnya.
 
-ios.folders.photos.exporttakeout = ini terlihat seperti ekspor Google Takeout. buka jurnal Anda untuk detail.
+ios.folders.photos.exporttakeout = ini terlihat seperti ekspor Google Takeout. buka jurnal Anda untuk detailnya.
 
-ios.folders.photos.futureonlynote = berlaku untuk foto baru yang ditambahkan mulai sekarang. foto lama tetap seperti semula kecuali Anda memindainya untuk dipilih di jurnal Anda.
+ios.folders.photos.futureonlynote = berlaku untuk foto baru yang ditambahkan ke depannya. foto lama tetap seperti semula kecuali Anda memindainya untuk dipilih di jurnal Anda.
 
 ios.folders.photos.heading = foto di folder ini
 
 ios.folders.photos.interpretation = jenis folder ini
 
-ios.folders.photos.interpretationnote = koleksi foto pribadi memungkinkan jurnal Anda memilih dari foto bertanggal di folder ini. folder campuran mengecualikan foto kecuali bertanggal dan memiliki peringkat positif, keterangan, atau kata kunci, atau Anda menyertakannya di jurnal Anda.
+ios.folders.photos.interpretationnote = koleksi foto pribadi memungkinkan jurnal Anda memilih dari foto bertanggal di folder ini. folder campuran tidak menyertakan foto kecuali foto itu bertanggal dan memiliki peringkat positif, keterangan, atau kata kunci, atau Anda menyertakannya di jurnal Anda.
 
 ios.folders.photos.keeporiginals = simpan file foto asli
 
-ios.folders.photos.keeporiginalsnote = salinan kecil foto pilihan masuk secara default. mengaktifkan ini menyimpan file asli (maksimal 64 MB dalam format yang didukung) mulai sekarang untuk foto yang baru dipilih. foto yang sudah ada di jurnal Anda tetap seperti semula.
+ios.folders.photos.keeporiginalsnote = salinan kecil dari foto yang dipilih masuk secara default. mengaktifkan opsi ini menyimpan file asli (maksimal 64 MB dalam format yang didukung) ke depannya untuk foto yang baru dipilih. foto yang sudah ada di jurnal Anda tetap seperti semula.
 
 ios.folders.photos.mixed = folder campuran
 
@@ -1518,19 +1518,19 @@ ios.folders.photos.personal = koleksi foto pribadi
 
 ios.folders.photos.scanolder = pindai foto lama
 
-ios.folders.photos.setupintro = aplikasi solstone memindai detail foto terlebih dahulu agar jurnal Anda dapat menghitung yang ada di sini. tidak ada foto yang masuk sampai Anda memilih seberapa jauh ke belakang di jurnal Anda.
+ios.folders.photos.setupintro = aplikasi solstone memindai detail foto terlebih dahulu agar jurnal Anda dapat menghitung apa yang ada di sini. tidak ada foto yang masuk sampai Anda memilih di jurnal Anda seberapa jauh ke belakang.
 
 ios.folders.photos.statuschoose = pemindaian selesai. buka jurnal Anda untuk melihat jumlah dan memilih apa yang masuk.
 
 ios.folders.photos.statuscounts = { $selected ->
-    *[other] { $inJournal } dari { $selectedDisplay } foto pilihan di jurnal Anda
+   *[other] { $inJournal } dari { $selectedDisplay } foto yang dipilih sudah ada di jurnal Anda
 }
 
 ios.folders.photos.statusinjournal = { $count ->
     *[other] { $display } foto di jurnal Anda
 }
 
-ios.folders.photos.statusnone = belum ada foto pilihan.
+ios.folders.photos.statusnone = belum ada foto yang dipilih.
 
 ios.folders.photos.statusolderscanned = foto lama sudah dipindai. buka jurnal Anda untuk melihat jumlah dan memilih seberapa jauh ke belakang.
 
@@ -1553,24 +1553,24 @@ ios.folders.photos.statusundated = { $count ->
 }
 
 ios.folders.photos.statuswaiting.ipad = { $count ->
-    *[other] { $display } foto menunggu di iPad ini
+    *[other] { $display } foto menunggu di ipad ini
 }
 
 ios.folders.photos.statuswaiting.iphone = { $count ->
-    *[other] { $display } foto menunggu di iPhone ini
+    *[other] { $display } foto menunggu di iphone ini
 }
 
 ios.folders.photos.statuswaitingnew = menunggu foto baru.
 
 ios.folders.photos.useselection = pilih foto bersama jurnal Anda
 
-ios.folders.photos.useselectionoff = foto yang ada tetap seperti semula. mengaktifkan ini berlaku hanya untuk foto baru yang ditambahkan mulai sekarang.
+ios.folders.photos.useselectionoff = foto yang sudah ada tetap seperti semula. mengaktifkan ini hanya berlaku untuk foto baru yang ditambahkan ke depannya.
 
-ios.folders.photos.useselectionon = aplikasi solstone membaca detail foto agar jurnal Anda dapat memilih foto mana yang dimasukkan sebelum aplikasi membaca file lengkap.
+ios.folders.photos.useselectionon = aplikasi solstone membaca detail foto agar jurnal Anda dapat memilih foto mana yang akan dimasukkan sebelum aplikasi membaca file lengkapnya.
 
-ios.folders.pickerhelper.ipad = pilih folder di File. folder lokal di iPad ini berfungsi paling baik; jika aplikasi lain menolak akses, aplikasi solstone akan memberi tahu Anda.
+ios.folders.pickerhelper.ipad = pilih folder di File. folder lokal di ipad ini berfungsi paling baik; jika aplikasi lain menolak akses, aplikasi solstone akan memberi tahu Anda.
 
-ios.folders.pickerhelper.iphone = pilih folder di File. folder lokal di iPhone ini berfungsi paling baik; jika aplikasi lain menolak akses, aplikasi solstone akan memberi tahu Anda.
+ios.folders.pickerhelper.iphone = pilih folder di File. folder lokal di iphone ini berfungsi paling baik; jika aplikasi lain menolak akses, aplikasi solstone akan memberi tahu Anda.
 
 ios.folders.preview = pratinjau
 
@@ -1586,11 +1586,11 @@ ios.folders.previewmetapart = { $count ->
     *[other] { $display } file lain (hanya detail)
 }
 
-ios.folders.previewspan = { $items } · { $start } hingga { $end }
+ios.folders.previewspan = { $items } · { $start } sampai { $end }
 
 ios.folders.refusedlocal = aplikasi solstone tidak dapat membuka folder ini. pilih folder lain.
 
-ios.folders.refusedprovider = aplikasi penyimpanan tersebut tidak mengizinkan aplikasi solstone membuka folder ini. pilih folder di perangkat ini.
+ios.folders.refusedprovider = aplikasi penyimpanan itu tidak mengizinkan aplikasi solstone membuka folder ini. pilih folder di perangkat ini.
 
 ios.folders.remove = keluarkan folder
 
@@ -1680,7 +1680,7 @@ ios.heldaudio.empty = file melaporkan tidak ada panjang, tidak ada frame audio
 
 ios.heldaudio.failed = tidak dapat membuat salinan. coba lagi.
 
-ios.heldaudio.floor = panjang tersimpan di batas bawah 1 s
+ios.heldaudio.floor = panjang tersimpan di batas minimum 1 s
 
 ios.heldaudio.format = bukan 16 kHz mono AAC
 
@@ -1806,7 +1806,7 @@ ios.location.balanceddefaultbadge = disarankan
 
 ios.location.balancedlabel = tempat + perjalanan
 
-ios.location.batteryhonesty = pengaturan lebih lengkap berjalan di latar belakang dan menggunakan lebih banyak baterai. iOS menampilkan panah lokasinya setiap kali lokasi aktif.
+ios.location.batteryhonesty = pengaturan lebih lengkap berjalan di latar belakang dan menggunakan lebih banyak baterai. ios menampilkan panah lokasinya setiap kali lokasi aktif.
 
 ios.location.body2 = Aplikasi mulai menambahkan pembaruan lokasi ke jurnal Anda.
 
@@ -1826,15 +1826,15 @@ ios.location.deliveryquietline = tidak ada yang menunggu saat ini.
 
 ios.location.deliverysendingtemplate.native = { $slot0 }N{ $slot1 } lokasi { $slot2 }update{ $slot3 } dalam perjalanan ke jurnal Anda.
 
-ios.location.downgrade.complete = Anda memilih { $tier }, tetapi iOS belum mengizinkannya. jurnal Anda akan menampilkan bagian yang kosong.
+ios.location.downgrade.complete = Anda memilih { $tier }, tetapi ios belum mengizinkannya. jurnal Anda akan menampilkan bagian yang kosong.
 
-ios.location.downgradebodytemplate.native = Anda memilih { $slot0 }tier{ $slot1 }, tetapi iOS belum mengizinkannya. jurnal Anda akan menampilkan bagian yang kosong.
+ios.location.downgradebodytemplate.native = Anda memilih { $slot0 }tier{ $slot1 }, tetapi ios belum mengizinkannya. jurnal Anda akan menampilkan bagian yang kosong.
 
-ios.location.faultactionhint = Meminta akses lokasi kepada iOS.
+ios.location.faultactionhint = Meminta akses lokasi kepada ios.
 
-ios.location.faultactionhint2 = Mengubah tingkat detail ke yang diizinkan iOS.
+ios.location.faultactionhint2 = Mengubah tingkat detail ke yang diizinkan ios.
 
-ios.location.faultactionhint3 = Membuka Pengaturan iOS untuk akses lokasi.
+ios.location.faultactionhint3 = Membuka Pengaturan ios untuk akses lokasi.
 
 ios.location.fullbody = gambaran lengkap dan mendetail tentang tempat hari Anda berlangsung. menggunakan lebih banyak baterai.
 
@@ -1846,7 +1846,7 @@ ios.location.lightbody = tempat Anda singgah — rumah, kantor, acara.
 
 ios.location.lightlabel = hanya tempat
 
-ios.location.locationattentionbelowchosen = iOS mengizinkan lebih sedikit daripada yang Anda pilih.
+ios.location.locationattentionbelowchosen = ios mengizinkan lebih sedikit daripada yang Anda pilih.
 
 ios.location.locationattentiondenied = akses lokasi nonaktif.
 
@@ -1862,7 +1862,7 @@ ios.location.matchtoallowedaction = sesuaikan dengan yang diizinkan
 
 ios.location.onitsway = dalam perjalanan
 
-ios.location.openiossettings = buka Pengaturan iOS
+ios.location.openiossettings = buka Pengaturan ios
 
 ios.location.pauseslocationupdatestoyour = Menjeda pembaruan lokasi ke jurnal Anda.
 
@@ -1932,7 +1932,7 @@ ios.onboarding.body7 = selamat datang di solstone.
 
 ios.onboarding.computer = di komputer mana jurnal Anda akan berada?
 
-ios.onboarding.dashboard = buka dasbor jurnal Anda di komputer tempat jurnal berjalan atau di perangkat lain yang sudah dipasangkan dengannya.
+ios.onboarding.dashboard = buka dasbor jurnal Anda di komputer tempat jurnal itu berjalan atau di perangkat mana pun yang sudah dipasangkan dengannya.
 
 ios.onboarding.demodevices = perangkat
 
@@ -1940,17 +1940,17 @@ ios.onboarding.demonetwork = jaringan
 
 ios.onboarding.demopair = pasangkan perangkat
 
-ios.onboarding.dependency = hubungkan jurnal Anda untuk menyiapkan ini. Anda dapat terus mengumpulkan kenangan di perangkat ini sementara waktu.
+ios.onboarding.dependency = hubungkan jurnal Anda untuk menyiapkan ini. Anda dapat tetap mengumpulkan kenangan di perangkat ini sementara itu.
 
-ios.onboarding.devices = di tampilan jaringan, gulir ke perangkat lalu pilih pasangkan perangkat.
+ios.onboarding.devices = di tampilan jaringan, gulir ke bagian perangkat dan pilih pasangkan perangkat.
 
-ios.onboarding.havejournal = saya sudah memiliki jurnal
+ios.onboarding.havejournal = saya sudah punya jurnal
 
 ios.onboarding.help = tunjukkan di mana
 
 ios.onboarding.journallivespromise = jurnal Anda selalu pribadi, hanya milik Anda.
 
-ios.onboarding.linux = Linux
+ios.onboarding.linux = linux
 
 ios.onboarding.localintro = Anda dapat mulai sekarang. kenangan Anda menunggu di perangkat ini sampai Anda menghubungkan jurnal Anda.
 
@@ -1958,7 +1958,7 @@ ios.onboarding.localwaiting = { $count ->
     *[other] { $value0 } kenangan menunggu
 }
 
-ios.onboarding.mac = Mac
+ios.onboarding.mac = mac
 
 ios.onboarding.more = di ponsel, mulai dari "lainnya".
 
@@ -1974,9 +1974,9 @@ ios.onboarding.starthint = membuka beranda tanpa menghubungkan jurnal
 
 ios.onboarding.startlocal = mari mulai mengingat
 
-ios.onboarding.syncmark = saat Anda memberi konfirmasi, kenangan Anda yang menunggu akan masuk ke jurnal ini.
+ios.onboarding.syncmark = saat Anda mengonfirmasi, kenangan Anda yang menunggu akan masuk ke jurnal ini.
 
-ios.onboarding.windows = Windows
+ios.onboarding.windows = windows
 
 ios.pairing.approval.checking = memeriksa koneksi…
 
@@ -1990,15 +1990,15 @@ ios.pairing.approval.ended = pemasangan ini sudah berakhir
 
 ios.pairing.approval.full = { $color1 } { $picture1 } { $angle1 }° · { $color2 } { $picture2 } { $angle2 }° · { $word1 } · { $word2 }
 
-ios.pairing.approval.invalid = tautan pemasangan ini tidak akan berfungsi. dapatkan yang baru dari jurnal Anda.
+ios.pairing.approval.invalid = tautan pemasangan ini tidak akan berfungsi. dapatkan tautan baru dari jurnal Anda.
 
-ios.pairing.approval.mismatch = kedua tanda tidak cocok. dapatkan tautan pemasangan baru dari jurnal Anda.
+ios.pairing.approval.mismatch = tanda tidak cocok. dapatkan tautan pemasangan baru dari jurnal Anda.
 
-ios.pairing.approval.pending = progres Anda berada di perangkat ini. coba lagi untuk menyelesaikan pemasangan.
+ios.pairing.approval.pending = progres Anda ada di perangkat ini. coba lagi untuk menyelesaikan pemasangan.
 
 ios.pairing.approval.unknown = tidak dapat memverifikasi koneksi
 
-ios.pairing.approval.unreadable = tidak dapat menampilkan tanda jurnal Anda. coba lagi sebelum Anda memasangkan perangkat ini.
+ios.pairing.approval.unreadable = tidak dapat menampilkan tanda jurnal Anda. coba lagi sebelum memasangkan.
 
 ios.pairing.back = kembali
 
@@ -2050,7 +2050,7 @@ ios.pairing.message3 = tidak dapat terhubung ke jurnal Anda di { $targetAddress 
 
 ios.pairing.message4 = tidak dapat terhubung ke jurnal Anda. pastikan jurnal berjalan dan berada di Wi-Fi yang sama, lalu coba lagi. mengaktifkan jaringan pribadi di jurnal Anda memungkinkan perangkat Anda menjangkaunya dari mana saja.
 
-ios.pairing.message5 = tidak dapat terhubung ke jurnal Anda. pastikan jurnal berjalan, lalu coba lagi.
+ios.pairing.message5 = tidak dapat terhubung ke jurnal Anda. pastikan jurnal sedang berjalan, lalu coba lagi.
 
 ios.pairing.message6 = koneksi ke jurnal Anda terputus sebelum jurnal menjawab. coba lagi.
 
@@ -2116,7 +2116,7 @@ ios.photos.fact.staysifdeleted = foto yang sudah ada di jurnal Anda tetap di san
 
 ios.photos.hint.scan = memindai detail perpustakaan foto Anda agar Anda dapat membuka jurnal Anda dan memilih apa yang masuk.
 
-ios.photos.hint.turnon = meminta akses ke foto Anda kepada iOS.
+ios.photos.hint.turnon = meminta akses ke foto Anda kepada ios.
 
 ios.photos.label = foto
 
@@ -2124,13 +2124,13 @@ ios.photos.page.alreadygranted = akses foto sudah aktif untuk aplikasi solstone.
 
 ios.photos.page.checkretrying = aplikasi solstone tidak dapat memeriksa foto baru. aplikasi akan mencoba lagi pada pemeriksaan berikutnya.
 
-ios.photos.page.honesty = iOS mengizinkan aplikasi solstone memeriksa foto baru hanya saat aplikasi berjalan, jadi salinan pilihan mungkin perlu waktu untuk sampai ke jurnal Anda.
+ios.photos.page.honesty = ios mengizinkan aplikasi solstone memeriksa foto baru hanya saat aplikasi berjalan, jadi salinan pilihan mungkin perlu waktu untuk sampai ke jurnal Anda.
 
 ios.photos.page.progresscount = { $count ->
     *[other] { $done } dari { $total } foto diperiksa
 }
 
-ios.photos.page.scandone = pemindaian selesai. tidak ada foto yang masuk sampai Anda memilih seberapa jauh ke belakang di jurnal Anda.
+ios.photos.page.scandone = pemindaian selesai. tidak ada foto yang masuk sampai Anda memilih di jurnal Anda seberapa jauh ke belakang.
 
 ios.photos.page.scanning.progresscount = { $count ->
     *[other] memindai { $checked } dari { $total } item… hanya detail, belum ada foto yang dimasukkan. biarkan aplikasi solstone terbuka sampai pemindaian selesai.
@@ -2144,19 +2144,19 @@ ios.photos.page.steady.widen = terkini. perluas rentang, lihat jumlah yang tidak
 
 ios.photos.page.whatittakesin = selama sumber ini aktif, aplikasi solstone membaca detail item yang terlihat di perpustakaan Anda agar jurnal Anda dapat memilih foto mana yang termasuk dalam hari-hari Anda. aplikasi solstone lalu menerima salinan kecil hanya dari foto-foto tersebut dan menambahkannya ke jurnal Anda. file asli tetap di perpustakaan Anda, foto tersembunyi tidak pernah dibaca, dan tidak ada yang diubah di perpustakaan Anda.
 
-ios.photos.reason.albumcheck = jurnal Anda tidak dapat mengonfirmasi foto mana yang Anda ambil, sehingga sinkronisasi foto berhenti agar tidak ada foto Anda yang terlewat. periksa pembaruan solstone.
+ios.photos.reason.albumcheck = jurnal Anda tidak dapat mengonfirmasi foto mana yang Anda ambil, sehingga sinkronisasi foto berhenti agar tidak melewatkan foto Anda. periksa pembaruan solstone.
 
 ios.photos.reason.checkfailed = aplikasi solstone tidak dapat memeriksa foto baru. aplikasi akan mencoba lagi pada pemeriksaan berikutnya. yang sudah ada di jurnal Anda tetap ada.
 
-ios.photos.reason.declined = aplikasi solstone tidak dapat membaca foto Anda. izinkan akses penuh di Pengaturan iOS untuk mengaktifkannya.
+ios.photos.reason.declined = aplikasi solstone tidak dapat membaca foto Anda. izinkan Akses Penuh di Pengaturan ios untuk mengaktifkannya.
 
 ios.photos.reason.journaltooold = menunggu pembaruan jurnal.
 
-ios.photos.reason.limitedlater = iOS membagikan hanya foto yang Anda pilih, sehingga foto baru tidak dapat masuk. izinkan akses penuh di Pengaturan iOS.
+ios.photos.reason.limitedlater = ios membagikan hanya foto yang Anda pilih, sehingga foto baru tidak dapat masuk. izinkan akses penuh di Pengaturan ios.
 
-ios.photos.reason.limitedprompt = iOS membagikan hanya foto yang Anda pilih, sehingga aplikasi solstone tidak dapat memindai perpustakaan Anda. izinkan akses penuh di Pengaturan iOS untuk mengaktifkannya.
+ios.photos.reason.limitedprompt = ios membagikan hanya foto yang Anda pilih, sehingga aplikasi solstone tidak dapat memindai perpustakaan Anda. izinkan akses penuh di Pengaturan ios untuk mengaktifkannya.
 
-ios.photos.reason.offlater = akses foto nonaktif di Pengaturan iOS, sehingga tidak ada yang baru masuk. yang sudah ada di jurnal Anda tetap ada.
+ios.photos.reason.offlater = akses foto nonaktif di Pengaturan ios, sehingga tidak ada yang baru masuk. yang sudah ada di jurnal Anda tetap ada.
 
 ios.photos.reason.scanfailed = aplikasi solstone tidak dapat menyelesaikan pemindaian perpustakaan Anda. aplikasi akan mencoba lagi pada pemeriksaan berikutnya.
 
@@ -2258,13 +2258,13 @@ ios.source.attention.spoken = perlu perhatian.
 
 ios.source.garmin.appmissing = solstone belum terinstal di jam tangan Anda. instal dari Connect IQ Store.
 
-ios.source.garmin.awaitingfirstcheckin = belum ada sinyal dari jam tangan Anda. dekatkan jam tangan Anda ke iPhone ini dan buka aplikasi solstone di jam tangan Anda untuk melakukan kontak.
+ios.source.garmin.awaitingfirstcheckin = belum ada sinyal dari jam tangan Anda. dekatkan jam tangan Anda ke iphone ini dan buka aplikasi solstone di jam tangan Anda untuk melakukan kontak.
 
-ios.source.garmin.bluetoothdenied = akses Bluetooth nonaktif untuk solstone. aktifkan di Pengaturan agar audio dapat berpindah dari jam tangan Anda ke iPhone ini.
+ios.source.garmin.bluetoothdenied = akses Bluetooth nonaktif untuk solstone. aktifkan di Pengaturan agar audio dapat berpindah dari jam tangan Anda ke iphone ini.
 
-ios.source.garmin.bluetoothoff = Bluetooth nonaktif di iPhone ini. aktifkan Bluetooth agar audio dapat berpindah dari jam tangan Anda.
+ios.source.garmin.bluetoothoff = Bluetooth nonaktif di iphone ini. aktifkan Bluetooth agar audio dapat berpindah dari jam tangan Anda.
 
-ios.source.garmin.bluetoothrestricted = pembatasan di iPhone ini memblokir Bluetooth untuk solstone, sehingga audio tidak dapat berpindah dari jam tangan Anda.
+ios.source.garmin.bluetoothrestricted = pembatasan di iphone ini memblokir Bluetooth untuk solstone, sehingga audio tidak dapat berpindah dari jam tangan Anda.
 
 ios.source.garmin.changewatch = ganti jam tangan Garmin
 
@@ -2282,7 +2282,7 @@ ios.source.garmin.heldminutes = { $count ->
 
 ios.source.garmin.heldonwatch = tersimpan di jam tangan
 
-ios.source.garmin.hop = audio berpindah dari jam tangan Anda melalui Bluetooth ke aplikasi solstone di iPhone ini, lalu ke jurnal Anda.
+ios.source.garmin.hop = audio berpindah dari jam tangan Anda melalui Bluetooth ke aplikasi solstone di iphone ini, lalu ke jurnal Anda.
 
 ios.source.garmin.justnow = baru saja
 
@@ -2290,9 +2290,9 @@ ios.source.garmin.lastcontact = kontak terakhir
 
 ios.source.garmin.linkstalled = tautan Bluetooth ke jam tangan Anda macet. coba lagi untuk menghubungkan kembali agar audio terus berpindah. audio yang disimpan tetap di jam tangan Anda sampai saat itu.
 
-ios.source.garmin.norecent = belum ada kontak terbaru. dekatkan jam tangan Anda ke iPhone ini dan buka aplikasi solstone di jam tangan Anda. jika Anda menutup aplikasi solstone di iPhone ini dari pengalih aplikasi, membiarkannya terbuka di sini memungkinkan jam tangan Anda melakukan kontak. audio yang disimpan tetap di jam tangan dan iPhone Anda.
+ios.source.garmin.norecent = belum ada kontak terbaru. dekatkan jam tangan Anda ke iphone ini dan buka aplikasi solstone di jam tangan Anda. jika Anda menutup aplikasi solstone di iphone ini dari pengalih aplikasi, membiarkannya terbuka di sini memungkinkan jam tangan Anda melakukan kontak. audio yang disimpan tetap di jam tangan dan iphone Anda.
 
-ios.source.garmin.notpaired = pilih jam tangan Garmin Anda di Garmin Connect agar audio dapat berpindah ke iPhone ini.
+ios.source.garmin.notpaired = pilih jam tangan Garmin Anda di Garmin Connect agar audio dapat berpindah ke iphone ini.
 
 ios.source.garmin.notyet = belum
 
@@ -2300,7 +2300,7 @@ ios.source.garmin.opensettings = buka Pengaturan
 
 ios.source.garmin.openstore = buka Connect IQ Store
 
-ios.source.garmin.phonetooold = perbarui aplikasi solstone di iPhone ini agar yang tersimpan dapat berpindah.
+ios.source.garmin.phonetooold = perbarui aplikasi solstone di iphone ini agar yang tersimpan dapat berpindah.
 
 ios.source.garmin.startonwatch = mulai dan hentikan audio dari aplikasi solstone di jam tangan Anda.
 
@@ -2318,15 +2318,15 @@ ios.source.garmin.tile.ready = siap di jam tangan Anda
 
 ios.source.garmin.tile.setup = pilih jam tangan di Garmin Connect
 
-ios.source.garmin.twowatches.body = aplikasi solstone bekerja dengan satu jam tangan per iPhone. iPhone ini sudah memiliki Apple Watch yang dipasangkan, sehingga penyiapan jam tangan Garmin tidak tersedia di sini.
+ios.source.garmin.twowatches.body = aplikasi solstone bekerja dengan satu jam tangan per iphone. iphone ini sudah memiliki apple watch yang dipasangkan, sehingga penyiapan jam tangan Garmin tidak tersedia di sini.
 
-ios.source.garmin.twowatches.title = Apple Watch sudah dipasangkan
+ios.source.garmin.twowatches.title = apple watch sudah dipasangkan
 
-ios.source.garmin.unpairedjournal = hubungkan iPhone ini ke jurnal agar audio jam tangan yang disimpan memiliki tujuan.
+ios.source.garmin.unpairedjournal = hubungkan iphone ini ke jurnal agar audio jam tangan yang disimpan memiliki tujuan.
 
-ios.source.garmin.waitingonphone = menunggu di iPhone ini
+ios.source.garmin.waitingonphone = menunggu di iphone ini
 
-ios.source.garmin.watchfull = penyimpanan jam tangan Anda penuh. dekatkan jam tangan Anda ke iPhone ini dengan aplikasi solstone terbuka agar audio yang disimpan dapat berpindah.
+ios.source.garmin.watchfull = penyimpanan jam tangan Anda penuh. dekatkan jam tangan Anda ke iphone ini dengan aplikasi solstone terbuka agar audio yang disimpan dapat berpindah.
 
 ios.source.garmin.watchtooold = perbarui aplikasi solstone di jam tangan Anda agar yang tersimpan dapat berpindah.
 
@@ -2468,7 +2468,7 @@ ios.tunnel.disconnecteddetail = { $identity } by={ $reason }
 
 ios.tunnel.exportlabel = koneksi gagal
 
-ios.tunnel.exportlabel2 = lain
+ios.tunnel.exportlabel2 = lainnya
 
 ios.tunnel.exportlabel3 = pemulihan jalur
 
@@ -2564,7 +2564,7 @@ ios.tunnel.usermessage3 = koneksi terputus.
 
 ios.tunnel.usermessage4 = tidak dapat memverifikasi jurnal ini.
 
-ios.watchconnectivity.notavailableoniphone = tidak tersedia di iPhone
+ios.watchconnectivity.notavailableoniphone = tidak tersedia di iphone
 
 ios.watchconnectivity.watchconnectivityunavailable = konektivitas jam tangan tidak tersedia
 
@@ -2578,11 +2578,11 @@ ios.webtile.bar.more = opsi lainnya
 
 ios.webtile.bar.reload = muat ulang
 
-ios.webtile.busy = terlalu banyak petak yang terbuka di jurnal Anda. tutup yang tidak digunakan, atau coba lagi nanti.
+ios.webtile.busy = terlalu banyak petak yang terbuka di jurnal Anda. tutup salah satu yang tidak Anda gunakan, atau coba lagi nanti.
 
 ios.webtile.cantopen = petak ini tidak dapat dibuka saat ini. coba lagi sebentar lagi.
 
-ios.webtile.closed = petak ini tertutup. buka lagi dari beranda jika masih ada.
+ios.webtile.closed = petak ini ditutup. buka lagi dari beranda jika masih ada.
 
 ios.webtile.menu.manage = kelola di petak
 
