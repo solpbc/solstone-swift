@@ -735,8 +735,14 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
         try await self.deliverAfterInterruptedChunk(nextRetrySteps: [0.5, 0])
     }
 
+    /// Asking for the connection takes longer here than the wait for the next try.
     @MainActor
-    private func deliverAfterInterruptedChunk(nextRetrySteps: [TimeInterval]) async throws {
+    func testAnUploadThatComesDueWhileTheQueueIsLookedThroughGoesOn() async throws {
+        try await self.deliverAfterInterruptedChunk(nextRetrySteps: [0.01], resolvingTakes: .milliseconds(30))
+    }
+
+    @MainActor
+    private func deliverAfterInterruptedChunk(nextRetrySteps: [TimeInterval], resolvingTakes: Duration = .zero) async throws {
         let unit = 256 * 1024
         let id = Self.uuid(48)
         let payload = Self.deterministicData(count: 16 * unit, seed: 48)
@@ -788,7 +794,7 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
         let stored = try spool.initialize(now: Self.baseDate).queued.first?.manifest.saveThenStart?.resumable
         XCTAssertEqual(stored?.remoteOffset, 0)
         XCTAssertEqual(stored?.interruptedChunkBytes, 4 * unit)
-        await resolver.switchTo(Self.endpoint(port: 19002, instanceID: "journal-A"))
+        await resolver.switchTo(Self.endpoint(port: 19002, instanceID: "journal-A"), resolvingTakes: resolvingTakes)
         routeAvailable.withLock { $0 = true }
         let next = self.makeEngine(spool: spool, endpointResolver: resolver, retrySteps: nextRetrySteps)
         try await next.start()
@@ -809,23 +815,31 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
     func testAnUploadThatIsDueButHeldIsNotLookedAtAgainAndAgain() async throws {
         let id = Self.uuid(49)
         let payload = Self.deterministicData(count: 128 * 1024, seed: 49)
+        let journal = OSAllocatedUnfairLock(initialState: MockResumableJournalState(
+            advertiseCapability: true, thresholdBytes: 64 * 1024, chunkBytes: 64 * 1024
+        ))
         let isReachable = OSAllocatedUnfairLock(initialState: true)
         let looks = OSAllocatedUnfairLock(initialState: 0)
-        TransferURLProtocol.handler = { _, _ in
-            isReachable.withLock { $0 = false }
-            throw URLError(.networkConnectionLost)
+        TransferURLProtocol.handler = { request, body in
+            if request.httpMethod == "PUT" { throw URLError(.networkConnectionLost) }
+            return Self.handleMockJournal(request: request, body: body, state: journal)
         }
         let resolver = MutableEndpointResolver(endpoint: Self.endpoint(port: 19001, instanceID: "journal-A")) {
             looks.withLock { $0 += 1 }
             return isReachable.withLock { $0 }
         }
-        let engine = self.makeEngine(endpointResolver: resolver)
+        let engine = self.makeEngine(endpointResolver: resolver, retrySteps: [1])
         try await engine.start()
         await engine.noteNewConnectionEstablished(pairingIdentity: "pairing-A")
         _ = try await engine.enqueue(
             manifest: self.shareFileManifest(itemID: id, filename: "held.zip", byteCount: payload.count),
             payloads: ["file": payload]
         )
+        // It fails while the journal can still be reached. Only then does it get a next try.
+        try await transferTestWaitFor("its next try is planned") {
+            await engine.itemSnapshot(itemID: id)?.manifest.nextAttemptAt != nil
+        }
+        isReachable.withLock { $0 = false }
         try await transferTestWaitFor("due while the journal is out of reach") {
             guard let due = await engine.itemSnapshot(itemID: id)?.manifest.nextAttemptAt else { return false }
             return due < Date().addingTimeInterval(-0.1)
@@ -833,6 +847,52 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
         let before = looks.withLock { $0 }
         try await Task.sleep(for: .milliseconds(300))
         XCTAssertLessThanOrEqual(looks.withLock { $0 } - before, 1)
+        let held = await engine.itemSnapshot(itemID: id)
+        XCTAssertEqual(held?.state, .queued)
+        await engine.pause()
+    }
+
+    /// One upload runs at a time. When it fails, the one behind it goes, without waiting for its next try.
+    @MainActor
+    func testAnUploadWaitingForAPlaceTakesItWhenTheOtherFails() async throws {
+        let failing = Self.uuid(52)
+        let waiting = Self.uuid(51) // Made at the same moment, so the lower number comes first in the queue.
+        let payload = Self.deterministicData(count: 128 * 1024, seed: 51)
+        let journal = OSAllocatedUnfairLock(initialState: MockResumableJournalState(
+            advertiseCapability: true, thresholdBytes: 64 * 1024, chunkBytes: 64 * 1024
+        ))
+        let isHeld = OSAllocatedUnfairLock(initialState: false)
+        TransferURLProtocol.handler = { request, body in
+            if request.httpMethod == "PUT", request.url?.path.contains("/upload-1") == true {
+                isHeld.withLock { $0 = true }
+                return TransferURLProtocol.hold(request)
+            }
+            return Self.handleMockJournal(request: request, body: body, state: journal)
+        }
+        let engine = self.makeEngine(retrySteps: [60])
+        try await engine.start()
+        await engine.noteNewConnectionEstablished(pairingIdentity: "pairing-A")
+        _ = try await engine.enqueue(
+            manifest: self.shareFileManifest(itemID: failing, filename: "failing.zip", byteCount: payload.count),
+            payloads: ["file": payload]
+        )
+        try await transferTestWaitFor("the first is on its way") { isHeld.withLock { $0 } }
+        _ = try await engine.enqueue(
+            manifest: self.shareFileManifest(itemID: waiting, filename: "waiting.zip", byteCount: payload.count),
+            payloads: ["file": payload]
+        )
+        try await transferTestWaitFor("no place for the second") { await !engine.isSchedulingTransfers }
+        let isWaiting = await engine.itemSnapshot(itemID: waiting)
+        XCTAssertEqual(isWaiting?.state, .queued)
+
+        TransferURLProtocol.completeHeld(statusCode: 503, data: Data())
+        try await transferTestWaitFor("the second has gone") {
+            await engine.snapshot().counters.deliveredCount == 1
+        }
+        let gone = await engine.itemSnapshot(itemID: waiting)
+        XCTAssertNil(gone)
+        let failed = await engine.itemSnapshot(itemID: failing)
+        XCTAssertEqual(failed?.state, .queued)
         await engine.pause()
     }
 
@@ -1726,18 +1786,21 @@ private actor MutableEndpointResolver: TransferEndpointResolver {
     private var currentEndpoint: TransferResolvedEndpoint
 
     private let available: @Sendable () -> Bool
+    private var resolvingTakes: Duration = .zero
 
     init(endpoint: TransferResolvedEndpoint, available: @escaping @Sendable () -> Bool = { true }) {
         self.available = available
         self.currentEndpoint = endpoint
     }
 
-    func switchTo(_ next: TransferResolvedEndpoint) {
+    func switchTo(_ next: TransferResolvedEndpoint, resolvingTakes: Duration = .zero) {
         self.currentEndpoint = next
+        self.resolvingTakes = resolvingTakes
     }
 
     func resolve(_ descriptor: TransferEndpointDescriptor) async -> TransferEndpointResolution {
-        available() ? .available(self.currentEndpoint) : .unavailable("disconnected")
+        if self.resolvingTakes > .zero { try? await Task.sleep(for: self.resolvingTakes) }
+        return available() ? .available(self.currentEndpoint) : .unavailable("disconnected")
     }
 
     func isCurrent(_ endpoint: TransferResolvedEndpoint) async -> Bool {
