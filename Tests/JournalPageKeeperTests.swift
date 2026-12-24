@@ -1047,6 +1047,44 @@ final class JournalPageKeeperTests: XCTestCase {
         XCTAssertFalse(stage.keeper.isCovered, "loading the page afresh left it covered")
     }
 
+    /// A page that can't tell yet how it is locked works, and goes on asking the journal itself. So
+    /// however often the owner tries again, it is only asked, because loading it afresh would lose
+    /// what they typed. One that says nothing is still given up on.
+    func testAPageThatStillAnswersIsNeverLoadedAfresh() async throws {
+        let stage = try await self.stage(keeper: JournalPageKeeper(keepsPages: true, revealLimit: .milliseconds(400)))
+        defer { stage.end() }
+        let (webView, marker) = try await self.readyPage(on: stage)
+        _ = try await webView.evaluateJavaScript("document.getElementById('draft').value = 'half typed'; answerWith = 'unverified'; 0")
+        stage.shell.close()
+        try await self.waitUntil { stage.keeper.hasHiddenPage }
+        stage.shell.open()
+        try await self.waitUntil { self.isStalled(stage.keeper) }
+        for round in 1...4 {
+            XCTAssertTrue(stage.keeper.askAgain(), "try \(round): it would have been loaded again")
+            try await self.waitUntil { self.isStalled(stage.keeper) }
+            XCTAssertTrue(self.isStalled(stage.keeper), "try \(round): it was shown without knowing its lock")
+        }
+
+        _ = try await webView.evaluateJavaScript("answerWith = ''; 0")
+        XCTAssertTrue(stage.keeper.askAgain())
+        try await self.waitUntil { self.isStalled(stage.keeper) }
+        XCTAssertFalse(stage.keeper.askAgain(), "there would be no way out of it")
+
+        // It says something after all, so it isn't given up on.
+        _ = try await webView.evaluateJavaScript("answerWith = 'unverified'; settle(last); answerWith = 'content'; 0")
+        var isAsked = false
+        try await self.waitUntil {
+            isAsked = isAsked || stage.keeper.askAgain()
+            return isAsked
+        }
+        XCTAssertTrue(isAsked, "it answers, and would have been loaded again")
+        try await self.waitUntil { !stage.keeper.isCovered }
+        XCTAssertFalse(stage.keeper.isCovered)
+        let after = try await webView.evaluateJavaScript("[marker, document.getElementById('draft').value]") as? [Any]
+        XCTAssertEqual(after?.first as? Double, marker)
+        XCTAssertEqual(after?.last as? String, "half typed")
+    }
+
     /// A page that locks itself says so before it has drawn that. Its web view shows the last
     /// picture until then, which is of what the lock is to hold back.
     func testAPageThatLocksItselfIsSeenOnlyOnceItHasDrawnThat() async throws {

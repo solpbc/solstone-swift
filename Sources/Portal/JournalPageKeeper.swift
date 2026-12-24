@@ -85,7 +85,7 @@ final class JournalPageKeeper {
     @ObservationIgnored private(set) var isClosing = false
     /// Where the open that brought a kept page back thinks it is. The page itself stayed put.
     @ObservationIgnored private var returnedURL: URL?
-    /// How often the page has been asked since it came back and hasn't said it is ready.
+    /// How often the page has been asked since it came back and has said nothing.
     @ObservationIgnored private var stalls = 0 { didSet { if self.stalls == 0 { self.hasAskedLate = false } } }
     /// The wait for a picture that ran out of time, and whether one that came after was made use of.
     @ObservationIgnored private var overdue: UInt64?
@@ -583,7 +583,11 @@ final class JournalPageKeeper {
         guard Self.reveals(state, answers: answers, ticket: ticket) else {
             self.revealDeadline?.cancel()
             self.revealDeadline = nil
-            return self.stall(ticket)
+            self.stall(ticket)
+            // It works, and goes on asking the journal itself. So the owner's next try only asks it
+            // too, however many there were, and what they typed isn't lost.
+            self.stalls = min(self.stalls, 1)
+            return
         }
         // Nothing typed before a lock is put back behind it.
         if state == .locked { self.forgetPlace() }
