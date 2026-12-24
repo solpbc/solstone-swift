@@ -3105,7 +3105,10 @@ final class JournalPageKeeperTests: XCTestCase {
             XCTAssertEqual(stage.keeper.loadState, .loaded, name)
             XCTAssertNil(stage.keeper.rebuild, name)
             let webView = try XCTUnwrap(stage.webViews.first, name)
-            XCTAssertFalse(webView.accessibilityElementsHidden, name)
+            // What lay over the page goes a moment after the page's own cover.
+            let limit = ContinuousClock.now + .seconds(1)
+            while webView.accessibilityElementsHidden, ContinuousClock.now < limit { try await Task.sleep(for: .milliseconds(5)) }
+            XCTAssertFalse(webView.accessibilityElementsHidden, "\(name): it couldn't be read while it was shown")
             try await Task.sleep(for: .milliseconds(400))
             let text = try await webView.evaluateJavaScript("document.getElementById('journal-search-query').value + scrollY") as? String
             XCTAssertEqual(text, "0", "\(name): something was put back into it")
