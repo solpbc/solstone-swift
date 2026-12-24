@@ -3032,8 +3032,15 @@ final class JournalPageKeeperTests: XCTestCase {
             let visibility = try await webView.evaluateJavaScript("solstoneJournalHost.continuity.visibility") as? String
             XCTAssertEqual(visibility, "visible", "ready \(isReady)")
             try await self.waitUntil { stage.server.count(of: "/seen") > 0 }
-            let numbers = try await webView.evaluateJavaScript("shownAs.join()") as? String ?? ""
-            XCTAssertEqual(stage.server.count(of: "/seen"), 1, "ready \(isReady), told as \(numbers)")
+            // It is asked again if it came before its pane could be drawn. A third time would show by now.
+            try await Task.sleep(for: .milliseconds(300))
+            let numbers = try await webView.evaluateJavaScript("shownAs") as? [Int] ?? []
+            let told = "ready \(isReady), told as \(numbers)"
+            try await self.waitUntil { stage.server.count(of: "/seen") >= numbers.count }
+            XCTAssertTrue((1...2).contains(numbers.count), told)
+            XCTAssertTrue(zip(numbers, numbers.dropFirst()).allSatisfy { $0 + 1 == $1 }, told)
+            XCTAssertEqual(stage.server.count(of: "/seen"), numbers.count, told)
+            XCTAssertEqual(stage.server.loads(of: "/app/import/"), 1, told)
         }
     }
 
