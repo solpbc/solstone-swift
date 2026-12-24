@@ -1087,7 +1087,8 @@ final class JournalPageKeeperTests: XCTestCase {
     }
 
     /// A page can work and never get any further, for one if part of it didn't load. The owner has
-    /// two ways out of that, one more try and closing the journal.
+    /// two ways out of that, trying again until it is loaded afresh, and closing the journal after
+    /// one try.
     func testAPageThatNeverKnowsItsLockCanBeLeft() async throws {
         for way in ["trying again", "closing"] {
             let stage = try await self.stage(keeper: JournalPageKeeper(keepsPages: true, revealLimit: .milliseconds(400)))
@@ -1099,6 +1100,8 @@ final class JournalPageKeeperTests: XCTestCase {
             stage.shell.open()
             try await self.waitUntil { self.isStalled(stage.keeper) }
             if way == "closing" {
+                XCTAssertTrue(stage.keeper.askAgain())
+                try await self.waitUntil { self.isStalled(stage.keeper) }
                 stage.shell.close()
                 try await self.waitUntil { stage.webViews.isEmpty }
                 XCTAssertFalse(stage.keeper.hasHiddenPage, "the journal would open on the same page again")
@@ -1120,6 +1123,35 @@ final class JournalPageKeeperTests: XCTestCase {
             XCTAssertNotEqual(now, marker, "\(way): it is still the page that can't be shown")
             XCTAssertFalse(stage.keeper.isCovered, "\(way): it is stuck behind the cover")
         }
+    }
+
+    /// Out of reach of the journal no page knows its lock. That says nothing against the page, so
+    /// closing the journal then doesn't cost the owner what they typed.
+    func testAPageThatWasOnlyOutOfReachKeepsItsWords() async throws {
+        let stage = try await self.stage(keeper: JournalPageKeeper(keepsPages: true, revealLimit: .milliseconds(400)))
+        defer { stage.end() }
+        let (webView, marker) = try await self.readyPage(on: stage)
+        let port = try XCTUnwrap(stage.tunnel.activeConnection?.port)
+        _ = try await webView.evaluateJavaScript("document.getElementById('draft').value = 'half typed'; answerWith = 'unverified'; 0")
+        stage.shell.close()
+        try await self.waitUntil { stage.keeper.hasHiddenPage }
+        stage.tunnel.forceDisconnectedForUITest()
+        stage.shell.open()
+        try await self.waitUntil { self.isStalled(stage.keeper) }
+        XCTAssertTrue(self.isStalled(stage.keeper), "this has to be about a page that couldn't be shown")
+        stage.shell.close()
+        try await self.waitUntil { stage.webViews.isEmpty }
+        XCTAssertTrue(stage.keeper.hasHiddenPage, "it was let go because there was no connection")
+
+        _ = try? await webView.evaluateJavaScript("answerWith = 'content'; 0")
+        stage.tunnel.forceConnected(port: port, via: .lan)
+        stage.shell.open()
+        try await self.waitUntil { !stage.webViews.isEmpty && !stage.keeper.isCovered && stage.keeper.loadState == .loaded }
+        XCTAssertFalse(stage.keeper.isCovered)
+        let after = try await stage.webViews.first?.evaluateJavaScript("[window.marker, document.getElementById('draft').value]") as? [Any]
+        XCTAssertEqual(after?.first as? Double, marker, "it is another page")
+        XCTAssertEqual(after?.last as? String, "half typed")
+        XCTAssertEqual(stage.server.loads(of: "/"), 1)
     }
 
     /// A page that locks itself says so before it has drawn that. Its web view shows the last

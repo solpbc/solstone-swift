@@ -325,9 +325,10 @@ final class JournalPageKeeper {
     /// The pane showing `webView` has gone. True if the page is kept; otherwise the caller ends it.
     func keep(_ webView: WKWebView, canReturn: Bool) -> Bool {
         guard let page = self.page, page.webView === webView else { return false }
-        // One that couldn't be shown isn't kept either. Opening the journal again gives a new one.
-        var isStalled: Bool { if case .stalled = self.reveal { true } else { false } }
-        guard self.keepsPages, self.mayKeep, canReturn, !isStalled, self.loadState == .loaded, !page.coordinator.isTornDown,
+        // One that still didn't know its lock after the owner tried again isn't kept, so opening the
+        // journal again gives a new one. One that was only out of reach is, with what is typed there.
+        var isGivenUp: Bool { if case .stalled = self.reveal { self.unprovedTries > 0 } else { false } }
+        guard self.keepsPages, self.mayKeep, canReturn, !isGivenUp, self.loadState == .loaded, !page.coordinator.isTornDown,
               let continuity = page.coordinator.importHost?.continuity, continuity.isTakingPart
         else {
             self.reset()
