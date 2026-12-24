@@ -362,6 +362,9 @@ struct JournalWebView: UIViewRepresentable {
         @MainActor var isKeepable = true
         /// Opened before the owner asked. It may load itself and nothing else.
         @MainActor var isUnseen = false
+        /// Nobody has asked for the page yet, or the owner has closed it or left the app. It opens
+        /// nothing outside itself.
+        @MainActor private var isOutOfSight: Bool { self.isUnseen || self.importHost?.continuity?.visibility == .hidden }
         /// Whether the document on screen is one that says when it is ready to be seen. Nil while
         /// there is none.
         @MainActor private(set) var documentTakesPart: Bool?
@@ -717,7 +720,11 @@ struct JournalWebView: UIViewRepresentable {
                 localeLanguage: self.localeLanguage
             )
             self.session = session
-            self.activationRouter = JournalWebActivationRouter(session: session, opener: self.opener)
+            let opener = self.opener
+            self.activationRouter = JournalWebActivationRouter(session: session, opener: { [weak self] url in
+                guard let self, !self.isOutOfSight else { return false }
+                return await opener(url)
+            })
             return session
         }
 
@@ -838,7 +845,7 @@ struct JournalWebView: UIViewRepresentable {
             windowFeatures: WKWindowFeatures
         ) -> WKWebView? {
             MainActor.assumeIsolated {
-                guard !self.isTornDown, !self.isUnseen, let router = self.activationRouter else { return nil }
+                guard !self.isTornDown, !self.isOutOfSight, let router = self.activationRouter else { return nil }
                 return router.handleNewWindow(request: navigationAction.request)
             }
         }

@@ -934,7 +934,9 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
         let generation = navigationGeneration
         let script = "window.solstoneDashboardDocument === " + Self.json(document)
         guard (try? await webView.evaluateJavaScript(script)) as? Bool == true,
-              !isTornDown, generation == navigationGeneration, dashboard.activeHost === self else { return .failure(Refusal(message: "unavailable")) }
+              !isTornDown, generation == navigationGeneration, dashboard.activeHost === self,
+              // The owner may have closed the page since it asked.
+              mayAsk(for: type) else { return .failure(Refusal(message: "unavailable")) }
         switch type {
         case "dashboardLock.policy":
             guard let pin = message["pinEnabled"] as? NSNumber, CFGetTypeID(pin) == CFBooleanGetTypeID(),
@@ -987,6 +989,21 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
         let message: String
     }
 
+    /// A page nobody looks at opens nothing. One nobody has asked for yet may say how it is. One the
+    /// owner has closed, or left with the app, may also follow and end what it had begun.
+    private func mayAsk(for type: String?) -> Bool {
+        var allowed = ["dashboardLock.policy", "host.ready", "notice.selection"]
+        switch self.continuity?.visibility {
+        case .preparing: break
+        case .hidden:
+            allowed += ["dashboardLock.lock", "host.status", "tile.covered"]
+            if let auth = self.authHost?.contract { allowed.append(auth.cancel) }
+            if let export = self.exportHost?.contract { allowed += [export.status, export.cancel] }
+        case .visible, .retired, nil: return true
+        }
+        return type.map(allowed.contains) ?? false
+    }
+
     /// The page's packet, `{documentId, message}`, after the frame and origin checks. Returns the
     /// reply as JSON text.
     func handle(packet: String) async -> Result<String, Refusal> {
@@ -1000,10 +1017,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
             return .failure(Refusal(message: "invalid message"))
         }
         if let type = message["type"] as? String, type.hasPrefix("dashboardLock.") {
-            // A page nobody has asked for yet may say which locks it has, and set nothing off.
-            guard self.continuity?.visibility != .preparing || type == "dashboardLock.policy" else {
-                return .failure(Refusal(message: "unavailable"))
-            }
+            guard self.mayAsk(for: type) else { return .failure(Refusal(message: "unavailable")) }
             return await handleDashboard(type, message: message, document: documentID)
         }
         // Before a new document is taken in below, which ends what the old one was doing. An old
@@ -1011,11 +1025,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
         if let type = message["type"] as? String, type.hasPrefix("continuity.") {
             return await self.handleContinuity(message, document: documentID)
         }
-        // Nobody has asked for this page yet, so it may say how it is and nothing else.
-        if self.continuity?.visibility == .preparing,
-           !["host.ready", "notice.selection"].contains(message["type"] as? String) {
-            return .failure(Refusal(message: "unavailable"))
-        }
+        guard self.mayAsk(for: message["type"] as? String) else { return .failure(Refusal(message: "unavailable")) }
         if documentID != self.documentID {
             // A new journal document. Anything the old one was waiting on no longer has a page.
             self.documentID = documentID

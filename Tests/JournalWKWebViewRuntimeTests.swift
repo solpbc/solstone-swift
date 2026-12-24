@@ -832,6 +832,36 @@ final class JournalWKWebViewRuntimeTests: XCTestCase {
         XCTAssertEqual(recorder.openedURLs.count, 3)
     }
 
+    /// A tap just before the journal was closed can come through afterwards.
+    func testAPageThatIsPutAwayOpensNoLink() async throws {
+        let fixture = try LoopbackJournalFixture()
+        let port = try await fixture.start()
+        defer { fixture.stop() }
+        let recorder = RuntimeJournalRecorder()
+        let journal = try await self.makeJournal(port: port, recorder: recorder, allowsJavaScriptWindows: true)
+        defer { journal.teardown() }
+        let host = try XCTUnwrap(JournalImportHost(entryURL: try XCTUnwrap(journal.webView.url), intake: nil))
+        let continuity = JournalContinuity(visibility: .visible, availability: .available)
+        host.continuity = continuity
+        journal.coordinator.importHost = host
+
+        continuity.show(as: .hidden)
+        for link in [
+            "document.getElementById('blank').click()", "window.open('https://example.test/open')",
+            "location.href = 'https://example.test/here'",
+        ] {
+            _ = try await journal.webView.evaluateJavaScript("\(link); 0")
+            try await Task.sleep(for: .milliseconds(400))
+            XCTAssertEqual(recorder.openedURLs, [], link)
+            recorder.openedURLs = []
+        }
+
+        continuity.show(as: .visible)
+        _ = try await journal.webView.evaluateJavaScript("document.getElementById('blank').click()")
+        try await self.waitForOpenCount(1, recorder: recorder)
+        XCTAssertEqual(recorder.openedURLs, [try XCTUnwrap(URL(string: "https://example.test/blank"))])
+    }
+
     func testConfirmAndPromptDrawAPanelAndAnswerWhatTheOwnerChose() async throws {
         let fixture = try LoopbackJournalFixture()
         let port = try await fixture.start()

@@ -92,6 +92,46 @@ final class JournalImportHostTests: XCTestCase {
         XCTAssertEqual(presented, 0)
     }
 
+    /// The owner has closed it, or left the app. What it was doing can still be followed and ended.
+    func testAPageThatIsPutAwayCanOpenNothing() async throws {
+        var presented = 0
+        let host = try XCTUnwrap(JournalImportHost(
+            entryURL: self.entryURL, intake: FakeImportIntake(), presentPicker: { _ in presented += 1; return false },
+            exportTransferManager: JournalExportTransferManager(platformName: "ios")
+        ))
+        let continuity = JournalContinuity(visibility: .visible, availability: .available)
+        host.continuity = continuity
+        var tiles = 0
+        host.openTileAction = { _, _ in tiles += 1; return .opened }
+        let auth = try XCTUnwrap(host.authHost).contract
+        let export = try XCTUnwrap(host.exportHost).contract
+        let refused = Result<String, JournalImportHost.Refusal>.failure(.init(message: "unavailable"))
+        func ask(_ type: String) async throws -> Result<String, JournalImportHost.Refusal> {
+            var message = self.pickCase
+            message["type"] = type
+            message["tileId"] = "sample"
+            message["item"] = UUID().uuidString.lowercased()
+            return await host.handle(packet: try self.packet(message))
+        }
+        continuity.show(as: .hidden)
+        for type in [
+            "import.pick", "tile.open", auth.prepare, auth.authorize,
+            export.start, export.resume, export.pause, export.reveal,
+        ] {
+            let answer = try await ask(type)
+            XCTAssertEqual(answer, refused, type)
+        }
+        XCTAssertEqual(presented, 0)
+        XCTAssertEqual(tiles, 0)
+        for type in ["host.ready", "host.status", "tile.covered", auth.cancel, export.status, export.cancel] {
+            let answer = try await ask(type)
+            XCTAssertNotEqual(answer, refused, type)
+        }
+        continuity.show(as: .visible)
+        let prepared = try await ask(auth.prepare)
+        XCTAssertNotEqual(prepared, refused, "it can't open anything in the open journal either")
+    }
+
     func testPickedFilesQueueWithTheirNamesAreaAndWholeContext() async throws {
         let intake = FakeImportIntake()
         var presented: UIDocumentPickerViewController?
@@ -403,6 +443,29 @@ final class JournalImportHostTests: XCTestCase {
         }
         XCTAssertFalse(dashboard.settingsPresented, "a page nobody has seen opened settings")
         XCTAssertFalse(dashboard.covered, "a page nobody has seen locked the dashboard")
+        // One the owner has closed may still lock, and opens nothing. That holds as well if they
+        // close it while the app is making sure that the page is the one that asks.
+        let continuity = JournalContinuity(visibility: .visible, availability: .available)
+        host.continuity = continuity
+        for closesMeanwhile in [false, true] {
+            continuity.show(as: closesMeanwhile ? .visible : .hidden)
+            // The page is busy once it has asked, so the app has to wait for it.
+            let answer = Task { try await web.callAsyncJavaScript(
+                """
+                const answer = solstoneJournalHost.send({type: 'dashboardLock.openSettings', id: 'late', version: 1});
+                const end = Date.now() + 800;
+                while (Date.now() < end) {}
+                return answer.then(() => 'answered', () => 'refused');
+                """,
+                contentWorld: .page
+            ) as? String }
+            try await Task.sleep(for: .milliseconds(300))
+            continuity.show(as: .hidden)
+            let said = try await answer.value
+            XCTAssertEqual(said, "refused", "closed meanwhile: \(closesMeanwhile)")
+            XCTAssertFalse(dashboard.settingsPresented, "a closed page opened settings, closed meanwhile: \(closesMeanwhile)")
+            dashboard.settingsPresented = false
+        }
         host.continuity = nil
         _ = try await web.callAsyncJavaScript("""
             await solstoneJournalHost.send({type:'dashboardLock.openSettings', id:'s', version:1});
