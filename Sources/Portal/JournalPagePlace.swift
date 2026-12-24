@@ -7,7 +7,8 @@ import WebKit
 /// Where the owner was in the journal, so a page the system or a new port took away can be put
 /// back there once. It is held in memory only, for one page, and is never stored, logged or sent.
 struct JournalPagePlace: Equatable {
-    /// What was typed into Search and not yet searched for.
+    /// What stands in the Search box, searched for already or not. It is only put back there, so
+    /// results come back as a search that is yet to be sent.
     struct Draft: Equatable {
         var text: String
         var selectionStart: Int

@@ -21,8 +21,8 @@ final class JournalPageKeeperTests: XCTestCase {
         const say = (type, more) => host.send({ type, id: type + count, version: 1, session: host.continuity.session, sequence: ++count, ...more });
         // What the app last said: with the document, in its answer to `ready` or in a message. Only
         // something newer counts, as on the journal's own page.
-        window.known = host.continuity;
-        const learn = (state) => { if (state.sequence > window.known.sequence) window.known = state; };
+        window.lastSaid = host.continuity;
+        const learn = (state) => { if (state.sequence > window.lastSaid.sequence) window.lastSaid = state; };
         const settle = (sequence) => { if (window.answerWith) say('continuity.settled', { answers: sequence, state: window.answerWith }); };
         window.settle = settle;
         addEventListener('solstone-journal-continuity', ({ detail }) => {
@@ -635,7 +635,7 @@ final class JournalPageKeeperTests: XCTestCase {
     /// covered until it is there, and where the owner was. Not behind a lock.
     func testABlockedPageThatReloadsItselfComesBackWhereItWas() async throws {
         let fence = JournalPageFence.shared
-        for moment in ["in front", "closed", "in the background", "now locked", "now refused"] {
+        for moment in ["in front", "closed", "in the background", "now locked", "now refused", "now answered 401"] {
             let stage = try await self.stage()
             defer { stage.end() }
             let (webView, marker) = try await self.readyPage(on: stage)
@@ -650,6 +650,7 @@ final class JournalPageKeeperTests: XCTestCase {
             await fence.block()
             if moment == "now locked" { stage.server.page = Self.page.replacingOccurrences(of: "?? 'content'", with: "?? 'locked'") }
             if moment == "now refused" { stage.server.pageStatus = 403 }
+            if moment == "now answered 401" { stage.server.pageStatus = 401 }
             let asked = stage.server.total
             _ = try? await webView.evaluateJavaScript("location.reload(); 0")
             try await Task.sleep(for: .milliseconds(400))
@@ -714,7 +715,7 @@ final class JournalPageKeeperTests: XCTestCase {
         gate.open()
         try await Task.sleep(for: .milliseconds(300))
         XCTAssertFalse(stage.keeper.isCovered)
-        let visibility = try await webView.evaluateJavaScript("known.visibility") as? String
+        let visibility = try await webView.evaluateJavaScript("lastSaid.visibility") as? String
         XCTAssertEqual(visibility, "visible", "it is seen and doesn't know it")
         XCTAssertGreaterThan(stage.server.count(of: "/seen"), seen)
     }
@@ -763,6 +764,8 @@ final class JournalPageKeeperTests: XCTestCase {
             stage.server.delay = 0
             center.post(name: UIScene.didEnterBackgroundNotification, object: scene)
             await fence.block()
+            let still = try await webView.evaluateJavaScript("marker") as? Double
+            XCTAssertEqual(still, marker, "\(moment): the page was replaced too soon to test anything")
             if moment == "ended" { stage.server.ignoresMarks = true; await fence.open(port: stage.server.port); await fence.block() }
             stage.server.ignoresMarks = false
             stage.server.delay = 1
@@ -1023,9 +1026,10 @@ final class JournalPageKeeperTests: XCTestCase {
             switch cause {
             case "marks unanswered": stage.server.ignoresMarks = true
             case "busy script":
-                // At once and not with a timer, which a page out of any window only gets to later. It
-                // would have said by then that it waits for nothing.
-                webView.evaluateJavaScript("{ const end = Date.now() + 6000; while (Date.now() < end) {} } 0") { _, _ in }
+                // At once and not with a timer, which a page out of any window only gets to later. And
+                // for longer than a closed page has in all: 5 s for replies, then 2.7 s to say that
+                // it waits for nothing. One that says so in time is rightly kept.
+                webView.evaluateJavaScript("{ const end = Date.now() + 12000; while (Date.now() < end) {} } 0") { _, _ in }
                 try await Task.sleep(for: .milliseconds(50))
             case "cookie not cleared": fence.deleteCookie = { _, _ in }
             default: break
@@ -2389,10 +2393,10 @@ final class JournalPageKeeperTests: XCTestCase {
         XCTFail("the page never became ready")
     }
 
-    /// What was asked for since, without what the page asks by itself all the time. One of those
-    /// can still be on its way when its page is gone.
+    /// What was asked for since, without what the page asks by itself all the time and the app's
+    /// check of a block. One of those can still be on its way when its page is gone.
     private static func asked(of server: FenceServer, since count: Int) -> String {
-        server.paths.dropFirst(count).filter { $0 != "/ping" }.joined(separator: " ")
+        server.asked(since: count).filter { $0 != "/ping" }.joined(separator: " ")
     }
 
     private func isAsking(_ server: FenceServer) async throws -> Bool {

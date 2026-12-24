@@ -481,6 +481,51 @@ final class JournalPageFenceTests: XCTestCase {
         }
     }
 
+    /// The page may be opened again, or ended, while the app looks whether the port is its own. The
+    /// proof isn't asked of a page in use, and nothing is taken out of it.
+    func testAPageOpenedAgainWhileItsPortIsLookedAtIsLeftAlone() async throws {
+        for moment in ["opened again", "ended"] {
+            let server = try FenceServer(page: """
+                <!doctype html><html><head><style>
+                @font-face { font-family: Late; src: url('/late.woff2') format('woff2'); }
+                p { color: black; }
+                </style></head><body><p>words</p><div style="height:20000px"></div>
+                <img id="far" loading="lazy" width="50" height="50" src="/far.png">
+                <script>setInterval(() => fetch('/ping').catch(() => {}), 50);</script></body></html>
+                """)
+            let port = try await server.start()
+            defer { server.stop() }
+            let fence = JournalPageFence()
+            await fence.prepare()
+            let (webView, window) = try await self.loadedPage(server: server, port: port)
+            defer { Self.close(window) }
+            var retired = 0
+            fence.add(webView, port: Int(port), handlers: .init(retire: { retired += 1 }))
+            var look: CheckedContinuation<Void, Never>?
+            fence.isOurs = { _ in
+                if look == nil { await withCheckedContinuation { look = $0 } }
+                return true
+            }
+            let blocking = Task { await fence.block() }
+            try await self.waitUntil { look != nil }
+            XCTAssertTrue(fence.isBlocked(webView), moment)
+            if moment == "ended" { fence.retire(webView) } else { await fence.open(port: Int(port)) }
+            XCTAssertFalse(fence.isBlocked(webView), moment)
+            try XCTUnwrap(look).resume()
+            await blocking.value
+            try await Task.sleep(for: .milliseconds(300))
+            XCTAssertEqual(server.heads, 0, "\(moment): the proof was asked for all the same")
+            if moment == "opened again" {
+                let picture = try await webView.evaluateJavaScript("document.getElementById('far').getAttribute('src') ?? ''") as? String
+                XCTAssertEqual(picture, "/far.png", "a picture was taken out of a page in use")
+                let rules = try await webView.evaluateJavaScript("[...document.styleSheets].map((sheet) => sheet.cssRules.length).join()") as? String
+                XCTAssertEqual(rules, "2", "a font was taken out of a page in use")
+            }
+            XCTAssertEqual(retired, moment == "ended" ? 1 : 0, moment)
+            fence.retireAll()
+        }
+    }
+
     /// The cookie leaves with the block and comes back only with the port, whatever is on its way.
     func testTheCookieIsGoneBeforeThePortIs() async throws {
         let server = try FenceServer()
@@ -967,6 +1012,109 @@ final class JournalPageFenceTests: XCTestCase {
         } after: { _, _ in }
     }
 
+    /// The check that a port is the app's can miss, and then nobody has asked its page. That page
+    /// may still have saves waiting, so the time is held until it was asked or iOS calls time.
+    func testBackgroundTimeIsHeldForAPageNobodyCouldAsk() async throws {
+        for moment in ["one look misses", "it is never seen again"] {
+            try await self.withWaitingSaves("ask(0, 14, 'hang')", sent: 6) { fence, _, server in
+                var missed = 0
+                fence.isOurs = { port in
+                    // The proof has been sent by then, so the pages wait for their replies.
+                    guard server.heads > 0, moment != "one look misses" || missed == 0 else {
+                        return await LoopbackPort.isServedByThisApp(port)
+                    }
+                    missed += 1
+                    return false
+                }
+                let ios = BackgroundTime()
+                let time = JournalPageBackgroundTime(fence: fence, system: ios.system)
+                time.appLeft()
+                await time.disconnectAfterPages {}
+                try await Task.sleep(for: .seconds(1))
+                // Asked again soon, even with its connections still open.
+                XCTAssertGreaterThan(missed, moment == "one look misses" ? 0 : 1, "\(moment): it was looked at once only")
+                XCTAssertEqual(ios.returned, [], "\(moment): the time was given back with saves still waiting")
+                XCTAssertEqual(server.linkEnds, 0, "\(moment): the link was ended with time left")
+                guard ios.returned.isEmpty else { return }
+                if moment == "one look misses" {
+                    // The journal answers at last.
+                    server.endLink()
+                    try await self.waitUntil { !ios.returned.isEmpty }
+                } else {
+                    try XCTUnwrap(ios.timeCalled)()
+                }
+                XCTAssertEqual(ios.returned, [1], moment)
+                XCTAssertEqual(server.linkEnds, 1, moment)
+                XCTAssertGreaterThanOrEqual(server.accepted, 14, "\(moment): some are still waiting")
+            } after: { _, _ in }
+        }
+    }
+
+    /// Whoever has the port instead of the app gets nothing at all, and the page is ended, at the
+    /// latest when iOS calls time. One look that misses costs the owner nothing.
+    func testNothingIsSentToAPortThatIsNotShownToBeOurs() async throws {
+        for moment in ["lost before the app leaves", "lost while it waits for replies", "one look misses"] {
+            let server = try FenceServer(page: Self.savingPage)
+            let port = try await server.start()
+            let fence = JournalPageFence(drainLimit: .milliseconds(300), replyLimit: .seconds(1))
+            await fence.prepare()
+            fence.bind(server)
+            let (webView, window) = try await self.loadedPage(server: server, port: port)
+            defer { Self.close(window) }
+            var retired = 0
+            fence.add(webView, port: Int(port), handlers: .init(retire: { retired += 1 }))
+            _ = try await webView.evaluateJavaScript("clearInterval(timer); ask(0, 1, 'hang'); 0")
+            try await self.waitUntil { server.saves("/hang") == 1 }
+            try await Task.sleep(for: .milliseconds(150))
+
+            var standIn: FenceServer?
+            var looks = 0
+            fence.isOurs = { port in
+                looks += 1
+                if moment == "one look misses", looks == 1 { return false }
+                // The stand-in runs in this process too, so only the test can tell them apart.
+                guard standIn == nil else { return false }
+                return await LoopbackPort.isServedByThisApp(port)
+            }
+            let lose = {
+                server.stop()
+                standIn = try await self.takeOver(port)
+                server.dropConnections()
+            }
+            let ios = BackgroundTime()
+            let time = JournalPageBackgroundTime(fence: fence, system: ios.system)
+            let asked = server.total
+            if moment == "lost before the app leaves" { try await lose() }
+            time.appLeft()
+            switch moment {
+            case "lost before the app leaves":
+                try await self.waitUntil { !ios.returned.isEmpty }
+                XCTAssertEqual(retired, 1, "\(moment): a page not shown to be blocked was left")
+            case "lost while it waits for replies":
+                // The app has checked the block, on a port that was still its own.
+                try await self.waitUntil { server.total > asked }
+                try await Task.sleep(for: .milliseconds(200))
+                try await lose()
+                try await Task.sleep(for: .seconds(2))
+                XCTAssertEqual(ios.returned, [], "\(moment): the time was given back with a page nobody could ask")
+                XCTAssertEqual(retired, 0, moment)
+                try XCTUnwrap(ios.timeCalled)()
+                XCTAssertEqual(retired, 1, "\(moment): the app is suspended with the page still there")
+            default:
+                try await self.waitUntil { !ios.returned.isEmpty }
+                XCTAssertEqual(retired, 0, "\(moment): the owner's page was ended for it")
+            }
+            XCTAssertEqual(ios.returned, [1], moment)
+            try await Task.sleep(for: .milliseconds(800))
+            XCTAssertEqual(standIn?.total ?? 0, 0, "\(moment): it reached whoever has the port now")
+            XCTAssertEqual(standIn?.marks ?? 0, 0, moment)
+            XCTAssertEqual(standIn?.accepted ?? 0, 0, "\(moment): something connected to it")
+            fence.retireAll()
+            server.stop()
+            standIn?.stop()
+        }
+    }
+
     /// iOS calls time on an earlier trip to the background, with the app in front or away again.
     func testAnEarlierTripsTimeDoesNotTouchALaterOne() async throws {
         try await self.withWaitingSaves("ask(0, 3, 'hang')", sent: 3) { fence, webView, server in
@@ -1121,6 +1269,134 @@ final class JournalPageFenceTests: XCTestCase {
             XCTAssertEqual(standIn.total, 0, "\(name): it reached whoever has the port now")
             standIn.stop()
         }
+    }
+
+    /// What a look at the port saw says nothing about a page that is ended while it looks. That page
+    /// may have sent something since.
+    func testALookAtThePortDoesNotSpeakForAPageEndedSince() async throws {
+        for moment in ["in the same closing", "opened and closed again"] {
+            let server = try FenceServer()
+            let port = Int(try await server.start())
+            defer { server.stop() }
+            let fence = JournalPageFence(drainLimit: .milliseconds(300))
+            await fence.prepare()
+            fence.bind(server)
+            var count = 0
+            var looks = 0
+            var look: CheckedContinuation<Void, Never>?
+            fence.connections = { _ in
+                let seen = count
+                looks += 1
+                // The second is made when the port has been silent long enough, and held up.
+                if looks == 1 { try? await Task.sleep(for: .milliseconds(320)) }
+                if looks == 2 { await withCheckedContinuation { look = $0 } }
+                return seen
+            }
+            let early = WKWebView(), late = WKWebView()
+            for webView in [early, late] { fence.add(webView, port: port, handlers: .init()) }
+            fence.retire(early)
+            var closing = fence.beginClosing()
+            let emptying = Task { [closing] in await fence.emptyQueues(during: closing) }
+            try await self.waitUntil { look != nil }
+            if moment == "opened and closed again" {
+                await fence.open(port: port)
+                closing = fence.beginClosing()
+            }
+            fence.retire(late)
+            count = 1
+            try XCTUnwrap(look).resume()
+            await emptying.value
+            try await self.expectWaiting(fence, during: closing, moment) { count = 0 }
+        }
+    }
+
+    /// A look says what it saw when it was made. One whose answer comes late is no silence, however
+    /// long that took.
+    func testOneSlowLookIsNoSilence() async throws {
+        let server = try FenceServer()
+        let port = Int(try await server.start())
+        defer { server.stop() }
+        let fence = JournalPageFence(drainLimit: .milliseconds(300))
+        await fence.prepare()
+        fence.bind(server)
+        var count = 0
+        fence.connections = { _ in
+            let seen = count
+            if seen == 0 {
+                // What was waiting is on its way before this one has its answer.
+                count = 1
+                try? await Task.sleep(for: .milliseconds(400))
+            }
+            return seen
+        }
+        let webView = WKWebView()
+        fence.add(webView, port: port, handlers: .init())
+        fence.retire(webView)
+        let closing = fence.beginClosing()
+        await fence.emptyQueues(during: closing)
+        XCTAssertEqual(count, 1, "nobody looked")
+        try await self.expectWaiting(fence, during: closing, "one look") {
+            fence.connections = { _ in 0 }
+        }
+    }
+
+    /// A page's marks speak for the pages of its store that were ended before it was asked, and for
+    /// none that is ended while they are out.
+    func testAPagesMarksDoNotSpeakForAPageEndedSince() async throws {
+        let server = try FenceServer(page: Self.savingPage)
+        let port = try await server.start()
+        defer { server.stop() }
+        let fence = JournalPageFence(drainLimit: .milliseconds(500))
+        await fence.prepare()
+        fence.bind(server)
+        let store = WKWebsiteDataStore.nonPersistent()
+        let (asked, askedWindow) = try await self.loadedPage(server: server, port: port, store: store)
+        let (late, lateWindow) = try await self.loadedPage(server: server, port: port, store: store)
+        defer { Self.close(askedWindow); Self.close(lateWindow) }
+        for webView in [asked, late] {
+            fence.add(webView, port: Int(port), handlers: .init())
+            _ = try await webView.evaluateJavaScript("clearInterval(timer); 0")
+        }
+        try await Task.sleep(for: .milliseconds(100))
+        server.forget()
+        // Only this one is blocked, and shown to be.
+        fence.hold(asked)
+        try await self.waitUntil { server.total > 0 }
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertTrue(fence.isBlocked(asked))
+        XCTAssertFalse(fence.isBlocked(late))
+        var count = 0
+        fence.connections = { _ in count }
+        server.markDelay = 0.4
+        let closing = fence.beginClosing()
+        let emptying = Task { await fence.emptyQueues(during: closing) }
+        try await self.waitUntil { server.marks > 0 }
+        XCTAssertGreaterThan(server.marks, 0, "nobody was asked")
+        fence.retire(late)
+        count = 1
+        await emptying.value
+        XCTAssertTrue(fence.isBlocked(asked), "it was ended, so its marks weren't answered")
+        try await self.expectWaiting(fence, during: closing, "marks") { count = 0 }
+    }
+
+    /// Something may still be waiting, until the port falls silent.
+    private func expectWaiting(
+        _ fence: JournalPageFence,
+        during closing: JournalPageFence.Closing,
+        _ moment: String,
+        fallSilent: @MainActor () -> Void
+    ) async throws {
+        var isOver = false
+        let waiting = Task {
+            await fence.waitUntilNothingWaits(during: closing)
+            isOver = true
+        }
+        try await Task.sleep(for: .milliseconds(600))
+        XCTAssertFalse(isOver, "\(moment): the page ended last was forgotten")
+        fallSilent()
+        try await self.waitUntil { isOver }
+        XCTAssertTrue(isOver, "\(moment): it never ended")
+        await waiting.value
     }
 
     /// Something the app can't stop keeps a connection open. It is neither waited for for ever nor
@@ -1568,6 +1844,7 @@ private final class CookieGate {
 nonisolated final class FenceServer: @unchecked Sendable {
     private struct State {
         var paths: [String] = []
+        var methods: [String] = []
         var cookies: [Bool] = []
         var loads: [String] = []
         var totalAtMark: Int?
@@ -1576,6 +1853,8 @@ nonisolated final class FenceServer: @unchecked Sendable {
         var startup: CheckedContinuation<UInt16, any Error>?
         var hangsUp = false
         var ignoresMarks = false
+        var markDelay = 0.0
+        var redirects = false
         var saysItWaits = true
         var pageStatus = 200
         var isOutOfReach = false
@@ -1605,12 +1884,31 @@ nonisolated final class FenceServer: @unchecked Sendable {
     private let state = OSAllocatedUnfairLock(uncheckedState: State())
 
     var paths: [String] { self.state.withLockUnchecked { $0.paths } }
+    /// What was asked for from `count` on, without the app's own `HEAD` that checks a block.
+    func asked(since count: Int) -> [String] {
+        self.state.withLockUnchecked { state in
+            zip(state.paths, state.methods).dropFirst(count).filter { $0.1 != "HEAD" }.map(\.0)
+        }
+    }
     var total: Int { self.paths.count }
+    var heads: Int { self.state.withLockUnchecked { $0.methods.filter { $0 == "HEAD" }.count } }
+    var port: Int { Int(self.listener.port?.rawValue ?? 0) }
     var lastArrival: ContinuousClock.Instant? { self.state.withLockUnchecked { $0.lastArrival } }
+    /// In seconds.
+    var markDelay: Double {
+        get { self.state.withLockUnchecked { $0.markDelay } }
+        set { self.state.withLockUnchecked { $0.markDelay = newValue } }
+    }
     /// Leaves a page's marks unanswered, so it can never be shown that it waits for nothing.
     var ignoresMarks: Bool {
         get { self.state.withLockUnchecked { $0.ignoresMarks } }
         set { self.state.withLockUnchecked { $0.ignoresMarks = newValue } }
+    }
+
+    /// Sends whatever is asked on to `/ping`.
+    var redirects: Bool {
+        get { self.state.withLockUnchecked { $0.redirects } }
+        set { self.state.withLockUnchecked { $0.redirects = newValue } }
     }
 
     /// Whether each request carried the capability cookie, in the order they came.
@@ -1680,6 +1978,7 @@ nonisolated final class FenceServer: @unchecked Sendable {
     func forget() {
         self.state.withLockUnchecked {
             $0.paths = []
+            $0.methods = []
             $0.cookies = []
             $0.loads = []
             $0.accepted = 0
@@ -1708,7 +2007,6 @@ nonisolated final class FenceServer: @unchecked Sendable {
     var markCookies: [Bool] { self.state.withLockUnchecked { $0.markCookies } }
     /// A connection can be cut before its request is read, so this counts what was opened.
     var accepted: Int { self.state.withLockUnchecked { $0.accepted } }
-    var port: Int { Int(self.listener.port?.rawValue ?? 0) }
     func saves(_ path: String) -> Int { self.paths.filter { $0.hasPrefix(path) }.count }
     var statusReads: Int { self.state.withLockUnchecked { $0.statusReads } }
 
@@ -1816,10 +2114,13 @@ nonisolated final class FenceServer: @unchecked Sendable {
             if path == JournalPageFence.markPath {
                 self.state.withLockUnchecked { $0.markCookies.append(text.contains(LoopbackCapability.process.cookieHeaderValue)) }
                 if self.ignoresMarks { return }
-                return self.answer(path, on: connection)
+                let delay = self.markDelay
+                guard delay > 0 else { return self.answer(path, on: connection) }
+                return DispatchQueue.global().asyncAfter(deadline: .now() + delay) { self.answer(path, on: connection) }
             }
             self.state.withLockUnchecked {
                 $0.paths.append(path)
+                $0.methods.append(String(parts.first ?? ""))
                 if parts.first == "GET" { $0.loads.append(path) }
                 $0.cookies.append(text.contains(LoopbackCapability.process.cookieHeaderValue))
                 $0.lastArrival = ContinuousClock.now
@@ -1842,6 +2143,10 @@ nonisolated final class FenceServer: @unchecked Sendable {
 
     private func answer(_ path: String, on connection: NWConnection) {
         if path.hasPrefix("/hang") { return }
+        if path == "/redirect" || (self.redirects && path != "/ping") {
+            let reply = "HTTP/1.1 302 Found\r\nLocation: /ping\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            return connection.send(content: Data(reply.utf8), completion: .contentProcessed { _ in connection.cancel() })
+        }
         if path == "/events" {
             self.state.withLockUnchecked { $0.streams.append(connection) }
             let head = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-store\r\n\r\nretry: 100\n\ndata: open\n\n"

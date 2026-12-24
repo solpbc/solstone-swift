@@ -66,6 +66,13 @@ final class JournalPageFence {
         fileprivate let visit: UInt64
     }
 
+    /// A page being asked whether it still waits for something.
+    private struct Asking {
+        let task: Task<Bool, Never>
+        /// The ended pages it speaks for too. One that is ended later may have sent more.
+        let strays: Set<UInt64>
+    }
+
     private struct Page {
         let id: UInt64
         weak var webView: WKWebView?
@@ -82,7 +89,7 @@ final class JournalPageFence {
         /// When it last got its cookie back because it was refused.
         var lastRestore: ContinuousClock.Instant?
         /// Finding out whether it has.
-        var asking: Task<Bool, Never>?
+        var asking: Asking?
         /// Kept behind a closed journal. Opening the port doesn't open it; a release does.
         var isHeld = false
         /// Numbers the last time this page was put away or taken out again.
@@ -119,6 +126,10 @@ final class JournalPageFence {
     /// Replaceable so a test can hold it up. It has asked by the time it returns.
     var deleteCookie: @MainActor (WKHTTPCookieStore, @escaping @MainActor () -> Void) -> Void = JournalPageFence.deleteCapabilityCookie
     private let portAnswers: @MainActor (Int, Duration) async -> Bool
+    /// Replaceable so a test can have it miss.
+    var isOurs: @MainActor (Int) async -> Bool = { await LoopbackPort.isServedByThisApp($0) }
+    /// Replaceable so a test can hold it up.
+    var connections: @MainActor (Int) async -> Int = { await LoopbackPort.connectionsFromElsewhere(to: $0) }
     private var pages: [ObjectIdentifier: Page] = [:]
     private var rules: WKContentRuleList?
     private var compiling: Task<WKContentRuleList?, Never>?
@@ -137,6 +148,7 @@ final class JournalPageFence {
     private let retired = NSHashTable<WKWebView>.weakObjects()
     /// A page that was ended with something perhaps still waiting to be sent to its port.
     private struct Stray {
+        let id: UInt64
         weak var store: WKHTTPCookieStore?
         let port: Int
     }
@@ -376,17 +388,20 @@ final class JournalPageFence {
         }
     }
 
-    /// Something a page asked for may still be waiting for a port.
-    var isWaiting: Bool { !self.strays.isEmpty }
-
     /// Returns once nothing that pages had asked for is still waiting, however long the journal
     /// takes to answer, or once pages are opened again. The link stays as it is.
     func waitUntilNothingWaits(during closing: Closing) async {
         var pause: Duration = .milliseconds(50)
-        while self.closing == closing, self.isWaiting {
+        while self.closing == closing {
+            self.prune()
+            // Nobody could ask these, because their port wasn't shown to be the app's.
+            let unasked = Set(self.pages.values.filter { !$0.isQuiet }.map(\.port))
+            let ports = unasked.union(self.strays.map(\.port))
+            guard !ports.isEmpty else { return }
             await Self.pause(for: pause)
             pause = min(pause * 2, .seconds(2))
-            for port in Set(self.strays.map(\.port)) where await LoopbackPort.connectionsFromElsewhere(to: port) == 0 {
+            for port in ports {
+                if !unasked.contains(port), await self.connections(port) > 0 { continue }
                 await self.emptyQueue(of: port) { self.closing == closing }
             }
         }
@@ -408,6 +423,7 @@ final class JournalPageFence {
         let deadline = ContinuousClock.now + Self.lastLimit
         var quietSince = ContinuousClock.now
         repeat {
+            let looked = ContinuousClock.now
             for port in ports where LoopbackPort.countFromElsewhere(to: port) > 0 {
                 quietSince = .now
                 if !ended.contains(port), self.bridges[port]?.endLink() ?? true {
@@ -415,7 +431,7 @@ final class JournalPageFence {
                     ended.insert(port)
                 }
             }
-            if quietSince.duration(to: .now) >= Self.quietTime {
+            if quietSince.duration(to: looked) >= Self.quietTime {
                 self.strays.removeAll { ports.contains($0.port) }
                 return
             }
@@ -504,17 +520,27 @@ final class JournalPageFence {
             }
         }
         defer { ending.cancel() }
-        if !self.isOutOfTime, await LoopbackPort.isServedByThisApp(port), isCurrent() { await self.endRequests(on: port) }
+        if !self.isOutOfTime, await self.isOurs(port), isCurrent() { await self.endRequests(on: port) }
 
         // Ended pages have nothing to ask with. WebKit sends what is waiting as soon as a
         // connection is free, so a while without any means there is nothing.
         let hasEnded = isUrgent || self.isPairingOver || self.isOutOfTime
         let deadline = max(ContinuousClock.now, hasEnded ? began : began + self.drainLimit) + Self.endLimit
         var quietSince = ContinuousClock.now
-        while isCurrent(), self.strays.contains(where: { $0.port == port }) {
-            if await LoopbackPort.connectionsFromElsewhere(to: port) > 0 { quietSince = .now }
-            if quietSince.duration(to: .now) >= Self.quietTime {
-                self.strays.removeAll { $0.port == port }
+        var known: Set<UInt64> = []
+        while isCurrent() {
+            let ended = Set(self.strays.filter { $0.port == port }.map(\.id))
+            guard !ended.isEmpty else { return }
+            // One ended since the last look gets all of that time too.
+            if !ended.isSubset(of: known) { quietSince = .now }
+            known = ended
+            // The silence counts up to the look, not to its answer, which may come late.
+            let looked = ContinuousClock.now
+            if await self.connections(port) > 0 { quietSince = .now }
+            // Overtaken while it looked, so what it saw says nothing about now.
+            guard isCurrent() else { return }
+            if quietSince.duration(to: looked) >= Self.quietTime {
+                self.strays.removeAll { known.contains($0.id) }
             } else if ContinuousClock.now >= deadline {
                 journalWebLog.notice("something may still be waiting for the port")
                 return
@@ -539,7 +565,7 @@ final class JournalPageFence {
         // One whose old document is still there may add to the queue.
         let isAlone = !self.retired.allObjects.contains { $0.isLoading }
         let limit = self.drainLimit + Self.endLimit
-        var endings: [(key: ObjectIdentifier, blockID: UInt64, task: Task<Bool, Never>)] = []
+        var endings: [(key: ObjectIdentifier, blockID: UInt64, asking: Asking)] = []
         for (key, page) in self.pages where page.port == port {
             guard page.isProven, !page.isQuiet, let blockID = page.blockID, let webView = page.webView else { continue }
             // Another close may be asking already, and stopping the page again would cut that off.
@@ -548,9 +574,11 @@ final class JournalPageFence {
                 continue
             }
             webView.stopLoading()
-            let asking = Task {
+            let task = Task {
                 let began = ContinuousClock.now
-                let isDone = await self.ask(webView, Self.marks(port: port, limit: limit), limit: limit)
+                let isDone = await self.ask(webView, Self.marks(port: port, limit: limit), limit: limit) {
+                    self.pages[key]?.blockID == blockID
+                }
                 if !isDone {
                     // Close to the limit means that the page said nothing at all.
                     let waited = Int(began.duration(to: .now) / .milliseconds(1))
@@ -558,17 +586,19 @@ final class JournalPageFence {
                 }
                 return isDone
             }
+            // Pages with the same store share its queue.
+            let strays = isAlone ? self.strays.filter { $0.port == port && $0.store != nil && $0.store === page.store } : []
+            let asking = Asking(task: task, strays: Set(strays.map(\.id)))
             self.pages[key]?.asking = asking
             endings.append((key, blockID, asking))
         }
         for ending in endings {
-            let isDone = await ending.task.value
+            let isDone = await ending.asking.task.value
             guard let page = self.pages[ending.key], page.blockID == ending.blockID, !page.isQuiet else { continue }
             self.pages[ending.key]?.asking = nil
             guard isDone else { self.retire(ending.key, reason: "requests-open", keepsPlace: true); continue }
             self.pages[ending.key]?.isQuiet = true
-            // Pages with the same store share its queue.
-            if isAlone { self.strays.removeAll { $0.port == port && $0.store != nil && $0.store === page.store } }
+            self.strays.removeAll { ending.asking.strays.contains($0.id) }
         }
     }
 
@@ -592,7 +622,7 @@ final class JournalPageFence {
                 if page.handlers.isLoading() { self.pages[key]?.needsReload = true }
             }
             guard !page.isProven else { continue }
-            proofs.append((key, blockID, Task { await self.showsBlocked(webView, port: page.port) }))
+            proofs.append((key, blockID, Task { await self.showsBlocked(webView, port: page.port) { self.pages[key]?.blockID == blockID } }))
         }
         for proof in proofs {
             let isShown = await proof.task.value
@@ -778,8 +808,10 @@ final class JournalPageFence {
     /// The page is gone, and something of it may not be. While the port is the app's that is as it
     /// should be, so nothing is done about it until the port is given up.
     private func noteStray(_ page: Page) {
-        guard !page.isQuiet, !self.strays.contains(where: { $0.port == page.port && $0.store === page.store }) else { return }
-        self.strays.append(Stray(store: page.store, port: page.port))
+        guard !page.isQuiet else { return }
+        // It takes the place of an earlier one, so nothing seen or asked before now speaks for it.
+        self.strays.removeAll { $0.port == page.port && $0.store === page.store }
+        self.strays.append(Stray(id: self.nextID(), store: page.store, port: page.port))
     }
 
     /// The page checks its lock as soon as it is back in view. If it was still blocked then, it
@@ -813,8 +845,12 @@ final class JournalPageFence {
     /// same thing at the same time, and only counts the failure if the port did answer.
     ///
     /// It holds back what would get past the block first, and counts for nothing if any is left.
-    private func showsBlocked(_ webView: WKWebView, port: Int) async -> Bool {
-        async let answers = self.portAnswers(port, self.proofLimit)
+    private func showsBlocked(_ webView: WKWebView, port: Int, while isCurrent: @escaping @MainActor () -> Bool) async -> Bool {
+        // Nothing goes to a port that isn't shown to be the app's. One look can miss it.
+        var isOurs = await self.isOurs(port)
+        if !isOurs, isCurrent() { isOurs = await self.isOurs(port) }
+        guard isOurs else { return false }
+        async let answers = self.answers(port, while: isCurrent)
         let failed = await self.ask(
             webView,
             Self.holdBack + """
@@ -825,10 +861,16 @@ final class JournalPageFence {
                 return error instanceof TypeError;
             }
             """,
-            limit: self.proofLimit
+            limit: self.proofLimit,
+            while: isCurrent
         )
         let isAnswering = await answers
         return failed && isAnswering
+    }
+
+    private func answers(_ port: Int, while isCurrent: @MainActor () -> Bool) async -> Bool {
+        guard isCurrent() else { return false }
+        return await self.portAnswers(port, self.proofLimit)
     }
 
     /// Takes the fonts nothing has drawn yet, and the images nothing has scrolled to, out of the
@@ -921,8 +963,16 @@ final class JournalPageFence {
 
     /// False if the page says so, or if it doesn't answer in time. One that is suspended or gone
     /// may never answer.
-    private func ask(_ webView: WKWebView, _ script: String, limit: Duration) async -> Bool {
+    private func ask(
+        _ webView: WKWebView,
+        _ script: String,
+        limit: Duration,
+        while isCurrent: @escaping @MainActor () -> Bool = { true }
+    ) async -> Bool {
         let asked = Task { @MainActor in
+            // It runs later than it was made. A page that was opened meanwhile, and may be in view,
+            // is left alone.
+            guard isCurrent() else { return false }
             let result = try? await webView.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: Self.world)
             return result as? Bool ?? false
         }
