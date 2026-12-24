@@ -30270,6 +30270,18 @@
       "resource": "m696f732e70616972696e672e67656e657269632e796f7572",
       "namespace": "ios.pairing.generic",
       "owner": "ios",
+      "tombstone": true,
+      "replacement": "ios.pairing.generic.yourjournal",
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.pairing.generic.yourjournal",
+      "resource": "m696f732e70616972696e672e67656e657269632e796f75726a6f75726e616c",
+      "namespace": "ios.pairing.generic",
+      "owner": "ios",
       "tombstone": false,
       "replacement": null,
       "format_intent": "text",

@@ -2042,7 +2042,7 @@ ios.pairing.forgetfirst = este dispositivo já está pareado. esqueça o seu di�
 
 ios.pairing.generic.spoken = o seu diário, ainda sem configurar
 
-ios.pairing.generic.your = seu
+ios.pairing.generic.yourjournal = seu · diário
 
 ios.pairing.localnetworkoff = o acesso à rede local está desativado para o app solstone, então não foi possível conectar ao seu diário. ative o solstone em Ajustes › Privacidade e Segurança › Rede Local e tente novamente.
 

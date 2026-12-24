@@ -2020,7 +2020,7 @@ ios.pairing.forgetfirst = perangkat ini sudah dipasangkan. lupakan jurnal Anda s
 
 ios.pairing.generic.spoken = jurnal Anda, belum disiapkan
 
-ios.pairing.generic.your = Anda
+ios.pairing.generic.yourjournal = jurnal · Anda
 
 ios.pairing.localnetworkoff = akses jaringan lokal nonaktif untuk aplikasi solstone, sehingga tidak dapat terhubung ke jurnal Anda. aktifkan solstone di Pengaturan › Privasi & Keamanan › Jaringan Lokal, lalu coba lagi.
 

@@ -2373,7 +2373,7 @@ ios.pairing.errormessage = gib einen gültigen Kopplungslink ein.
 
 ios.pairing.generic.spoken = dein Journal, noch nicht eingerichtet
 
-ios.pairing.generic.your = dein
+ios.pairing.generic.yourjournal = dein · Journal
 
 ios.pairing.localnetworkoff = der Zugriff auf das lokale Netzwerk ist für die solstone-App ausgeschaltet. deshalb konnte sie dein Journal nicht erreichen. schalte solstone unter Einstellungen › Datenschutz & Sicherheit › Lokales Netzwerk ein und versuch es erneut.
 

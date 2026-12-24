@@ -2327,7 +2327,7 @@ ios.pairing.errormessage = ป้อนลิงก์จับคู่ที�
 
 ios.pairing.generic.spoken = journal ของคุณยังไม่ได้ตั้งค่า
 
-ios.pairing.generic.your = ของคุณ
+ios.pairing.generic.yourjournal = journal · ของคุณ
 
 ios.pairing.localnetworkoff = ปิดสิทธิ์เครือข่ายในพื้นที่ของแอป solstone จึงเชื่อมต่อกับ journal ของคุณไม่ได้ เปิด solstone ใน "การตั้งค่า › ความเป็นส่วนตัวและความปลอดภัย › เครือข่ายในพื้นที่" แล้วลองอีกครั้ง
 

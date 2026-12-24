@@ -3085,7 +3085,7 @@ ios.diagnostics.reason.count = { $space0 }{ $count } × { $reason }
 
 ios.push.fallbackbody.native = 你有一条新通知。
 
-ios.pairing.generic.your = 你的
+ios.pairing.generic.yourjournal = 你的 · journal
 
 ios.pairing.generic.spoken = 你的 journal，还没设置好
 

@@ -137387,72 +137387,72 @@
         }
       }
     },
-    "m696f732e70616972696e672e67656e657269632e796f7572": {
+    "m696f732e70616972696e672e67656e657269632e796f75726a6f75726e616c": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "dein"
+            "value": "dein · Journal"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "your"
+            "value": "your · journal"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "tu"
+            "value": "tu · diario"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ton"
+            "value": "ton · journal"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "आपका"
+            "value": "आपका · जर्नल"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "tuo"
+            "value": "tuo · diario"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "သင့်"
+            "value": "သင့် · ဂျာနယ်"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "seu"
+            "value": "seu · diário"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "మీ"
+            "value": "మీ · జర్నల్"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ของคุณ"
+            "value": "journal · ของคุณ"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的"
+            "value": "你的 · journal"
           }
         }
       }

@@ -6,7 +6,7 @@ import Foundation
 /// Visual and spoken contract for the generic mark (nil / absent / malformed / not-committed).
 /// Dash units and palette hexes live here, not in `MarkGeometry`.
 nonisolated enum JournalMarkGeneric {
-    static let words = [AppStrings.ios_pairing_generic_your(), AppStrings.ios_services_journalline()]
+    static let words = pair(from: AppStrings.ios_pairing_generic_yourjournal())
     static let spokenValue = AppStrings.ios_pairing_generic_spoken()
     static let awaitingConfirmationSpokenValue = AppStrings.ios_pairing_yourjournalmarknotconfirmed()
     /// The dashes are drawn on paper, so they need to clear 3:1 against paper, not against
@@ -23,6 +23,11 @@ nonisolated enum JournalMarkGeneric {
     static let dashOnUnits: CGFloat = 3.2
     static let dashOffUnits: CGFloat = 2.4
     static let dashReferenceSide: CGFloat = 27
+
+    /// The two words of one translated phrase, so each language puts them in its own order.
+    static func pair(from phrase: String) -> [String] {
+        phrase.split(separator: "\u{00B7}").map { $0.trimmingCharacters(in: .whitespaces) }
+    }
 
     static func dashOn(side: CGFloat) -> CGFloat {
         Self.dashOnUnits * side / Self.dashReferenceSide

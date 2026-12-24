@@ -3121,7 +3121,7 @@ ios.diagnostics.reason.count = { $space0 }{ $count } × { $reason }
 
 ios.push.fallbackbody.native = အသိပေးချက်အသစ် ရှိသည်။
 
-ios.pairing.generic.your = သင့်
+ios.pairing.generic.yourjournal = သင့် · ဂျာနယ်
 
 ios.pairing.generic.spoken = သင့်ဂျာနယ်၊ ကနဦး စီစဉ်မသတ်မှတ်ရသေးပါ
 

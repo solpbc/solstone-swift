@@ -1970,7 +1970,7 @@ ios.pairing.errormessage = inserisci un link di abbinamento valido.
 
 ios.pairing.generic.spoken = il tuo diario, non ancora configurato
 
-ios.pairing.generic.your = tuo
+ios.pairing.generic.yourjournal = tuo · diario
 
 ios.pairing.mark = marca
 

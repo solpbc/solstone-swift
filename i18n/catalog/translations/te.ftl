@@ -3114,7 +3114,7 @@ ios.diagnostics.reason.count = { $space0 }{ $count } × { $reason }
 
 ios.push.fallbackbody.native = మీకు కొత్త నోటిఫికేషన్ ఉంది.
 
-ios.pairing.generic.your = మీ
+ios.pairing.generic.yourjournal = మీ · జర్నల్
 
 ios.pairing.generic.spoken = మీ జర్నల్, ఇంకా సెటప్ కాలేదు
 

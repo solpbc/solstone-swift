@@ -3271,8 +3271,8 @@ nonisolated enum AppStrings {
     static func ios_pairing_forgetfirst_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e666f726765746669727374") }
     static func ios_pairing_generic_spoken() -> String { render("m696f732e70616972696e672e67656e657269632e73706f6b656e", []) }
     static func ios_pairing_generic_spoken_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e67656e657269632e73706f6b656e") }
-    static func ios_pairing_generic_your() -> String { render("m696f732e70616972696e672e67656e657269632e796f7572", []) }
-    static func ios_pairing_generic_your_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e67656e657269632e796f7572") }
+    static func ios_pairing_generic_yourjournal() -> String { render("m696f732e70616972696e672e67656e657269632e796f75726a6f75726e616c", []) }
+    static func ios_pairing_generic_yourjournal_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e67656e657269632e796f75726a6f75726e616c") }
     static func ios_pairing_localnetworkoff() -> String { render("m696f732e70616972696e672e6c6f63616c6e6574776f726b6f6666", []) }
     static func ios_pairing_localnetworkoff_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e6c6f63616c6e6574776f726b6f6666") }
     static func ios_pairing_mark() -> String { render("m696f732e70616972696e672e6d61726b", []) }

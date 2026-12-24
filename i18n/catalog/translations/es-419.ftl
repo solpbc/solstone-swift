@@ -3168,7 +3168,7 @@ ios.diagnostics.reason.count = { $space0 }{ $count } × { $reason }
 
 ios.push.fallbackbody.native = tienes una notificación nueva.
 
-ios.pairing.generic.your = tu
+ios.pairing.generic.yourjournal = tu · diario
 
 ios.pairing.generic.spoken = tu diario, todavía sin configurar
 

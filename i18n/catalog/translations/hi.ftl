@@ -3122,7 +3122,7 @@ ios.diagnostics.reason.count = { $space0 }{ $count } × { $reason }
 
 ios.push.fallbackbody.native = आपके पास एक नई सूचना है।
 
-ios.pairing.generic.your = आपका
+ios.pairing.generic.yourjournal = आपका · जर्नल
 
 ios.pairing.generic.spoken = आपका जर्नल, सेटअप अभी बाकी है
 
