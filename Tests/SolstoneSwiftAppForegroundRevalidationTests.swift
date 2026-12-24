@@ -188,6 +188,38 @@ nonisolated final class SolstoneSwiftAppForegroundRevalidationTests: XCTestCase 
         await manager.disconnect(reason: .backgroundDrain)
     }
 
+    /// On a busy device one look can miss a listener that is still there. That mustn't cost the
+    /// connection, and with it whatever is being sent.
+    @MainActor
+    func testOneMissedLookAtThePortKeepsTheConnection() async {
+        TunnelProbeURLProtocol.reset()
+        TunnelProbeURLProtocol.handler = { request in
+            (
+                HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                Data("ok".utf8)
+            )
+        }
+        let session = Self.probeSession()
+        defer {
+            session.invalidateAndCancel()
+            TunnelProbeURLProtocol.reset()
+        }
+        let transport = MockCFTunnelTransport()
+        let manager = self.makeManager(transport: transport, probeSession: session)
+        manager.receiveScenePhase(.active)
+        manager.forceConnected(port: 8080, via: .lan)
+        manager.receiveScenePhase(.background)
+        manager.receiveScenePhase(.active)
+        let looks = transport.portChecks.count
+        transport.servesPort = { _ in transport.portChecks.count > looks + 1 }
+        let isHeld = await manager.revalidateConnectedTunnelForForeground()
+        XCTAssertTrue(isHeld)
+        XCTAssertGreaterThan(transport.portChecks.count, looks, "it never looked, so this shows nothing")
+        XCTAssertEqual(transport.disconnectCallCount, 0)
+        manager.cancelReconnect()
+        await manager.disconnect(reason: .backgroundDrain)
+    }
+
     /// What was learned about the port holds only while nothing changed. Each case changes
     /// something while the answer is on its way, and the answer must be thrown away.
     @MainActor
@@ -227,7 +259,8 @@ nonisolated final class SolstoneSwiftAppForegroundRevalidationTests: XCTestCase 
             }
             let result = await manager.probeConnection()
             XCTAssertEqual(result?.alive, false, "\(change)")
-            XCTAssertEqual(transport.portChecks.count, 2, "\(change)")
+            // The first answer is too old, and it takes two more to find that the port is lost.
+            XCTAssertEqual(transport.portChecks.count, 3, "\(change)")
             XCTAssertEqual(TunnelProbeURLProtocol.capturedRequests.count, 0, "the capability was sent on an old answer: \(change)")
             XCTAssertEqual(opened, [], "pages were opened on an old answer: \(change)")
             manager.cancelReconnect()

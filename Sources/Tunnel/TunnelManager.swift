@@ -2249,7 +2249,11 @@ final class TunnelManager {
             let edges = self.backgroundEdges
             if self.portSeenDuring == edges { return true }
             let began = ContinuousClock.now
-            guard await self.transport.servesLoopbackPort(port) else {
+            // A busy device can miss a listener that is still there, and giving it up ends every
+            // transfer on it. So it is lost only if a second look doesn't find it either.
+            var isServed = await self.transport.servesLoopbackPort(port)
+            if !isServed { isServed = await self.transport.servesLoopbackPort(port) }
+            guard isServed else {
                 log.notice("[solstone-swift] the loopback port is no longer this app's")
                 return false
             }
