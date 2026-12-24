@@ -13,9 +13,9 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 ### Changed
 
 - on iphone, ipad and apple watch, wording in Spanish, French, German and Italian is corrected and reads more naturally. a few lines in Simplified Chinese, Burmese and Telugu are corrected too.
-- on iphone and ipad, with your journal on 2.0.120 or later, reopening your journal can now bring back the page you had open, as you left it, once the app reaches your journal. if you use dashboard lock or a journal PIN, you may need to unlock it first. the page may still have to load again. then it usually goes back to the same view and day, with your words back in the search box, but other text you hadn't saved is lost. after a lock, or if the app has quit, you may lose your place and your search too.
+- on iphone and ipad, with your journal on 2.0.120 or later, reopening your journal can now bring back the page you had open, as you left it, once the app reaches your journal. the page may still have to load again. then it usually goes back to the same view and day, with your words back in the search box, but other text you hadn't saved is lost. after dashboard lock or a journal PIN, or if the app has quit, you may lose your place and your search too.
 - on iphone and ipad, with your journal on 2.0.120 or later, the app can load the today view while you're on home, so it may already be there the first time you open your journal. it tries at most once each time the app starts, on wifi or cellular, and not in low power or low data mode, or on a personal hotspot. with a journal PIN, the today view only loads once you open your journal.
-- on iphone and ipad, your open journal page is now covered in the app switcher once the app is in the background, and stays covered when you come back until your journal answers, even if you don't use dashboard lock or a journal PIN.
+- on iphone and ipad, your open journal page is now covered in the app switcher once the app is in the background, and stays covered when you come back until the app reaches your journal, even if you don't use dashboard lock or a journal PIN.
 
 ### Fixed
 
@@ -28,7 +28,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 - the message asking to use your microphone now says glows use it in voice mode. typing on your iphone or ipad, or tapping the middle of your watch screen, already turned it off.
 - on apple watch, in German and Hindi, "heavy day" under "my period" now clearly means heavy flow.
 - on iphone and ipad, when an Obsidian vault has the same name as one you shared from another device, the "continue with this vault?" question now shows the day the other one was last shared, such as "november 8". it used to show a long timestamp.
-- on iphone and ipad, if your device stops the journal page you have open, the app now loads it again by itself. it used to show an error and wait for you to try again.
+- on iphone and ipad, if your device stops the journal page you have open, the app now usually loads it again by itself. it used to show an error and wait for you to try again.
 - on iphone and ipad, if you use dashboard lock and VoiceOver, swiping forward on the locked dashboard now takes you to the unlock button. before, VoiceOver could go to a second lock message hidden behind the first, with no unlock button.
 
 ## [2.0.44 (200)] - 2026-12-22
