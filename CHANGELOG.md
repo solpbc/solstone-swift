@@ -17,7 +17,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 - this is a security fix. it matters if you set a journal PIN somewhere else, such as in a browser, while the solstone app on your iphone or ipad had a journal page open in the background. that page could still be seen in the app switcher. when you came back to the app, it stayed up for a few seconds before the app asked for your PIN, or longer, such as when the app was slow to reach your journal. anyone holding your unlocked iphone or ipad could have read that page, including anything you had typed on it. your journal can't tell whether this happened. the app now covers the page once the app is in the background, and keeps it covered until the PIN screen is up.
 - on iphone and ipad, if your device stops the journal page you have open, the app now usually loads it again by itself. it used to show an error and wait for you to try again.
 - on iphone and ipad, if you use dashboard lock and VoiceOver, swiping forward on the locked dashboard now takes you to the unlock button. before, VoiceOver could go to a second lock message hidden behind the first, with no unlock button.
-- on iphone and ipad, something that couldn't go to your journal the first time could stay waiting until something else got syncing going again, such as a new connection. the app now tries again as soon as it's due.
+- on iphone and ipad, a recording, photo or file that couldn't go to your journal the first time could stay waiting until something else got syncing going again, such as a new connection. the app now tries again by itself.
 
 ## [2.0.45 (201)] - 2026-12-24
 
