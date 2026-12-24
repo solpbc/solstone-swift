@@ -21,6 +21,9 @@ nonisolated final class LoopbackGuard: @unchecked Sendable {
     struct Link: Equatable, Sendable {
         let port: Int
         fileprivate let id: UInt64
+        fileprivate let key: LoopbackCapability
+
+        static func == (one: Link, other: Link) -> Bool { one.id == other.id && one.port == other.port }
     }
 
     private struct Look {
@@ -80,10 +83,10 @@ nonisolated final class LoopbackGuard: @unchecked Sendable {
     // MARK: The bridge and the app
 
     /// The bridge has bound `port`. Nothing has been seen of it yet, so the first request looks.
-    func bound(port: Int) -> Link {
+    func bound(port: Int, key: LoopbackCapability) -> Link {
         self.state.withLockUnchecked { state in
             state.lastID &+= 1
-            let link = Link(port: port, id: state.lastID)
+            let link = Link(port: port, id: state.lastID, key: key)
             state.link = link
             state.seen = nil
             return link
@@ -219,7 +222,7 @@ nonisolated final class LoopbackGuard: @unchecked Sendable {
                   let entry = state.entries[pass.id], !entry.isOver, entry.task == nil, entry.hold.isValid,
                   self.isKnown(pass.link, in: state) else { return nil }
             var request = request
-            request.setValue(LoopbackCapability.process.cookieHeaderValue, forHTTPHeaderField: "Cookie")
+            request.setValue(pass.link.key.cookieHeaderValue, forHTTPHeaderField: "Cookie")
             // The cookie jar can never replace the header.
             request.httpShouldHandleCookies = false
             let task = make(request)
@@ -265,7 +268,7 @@ nonisolated final class LoopbackGuard: @unchecked Sendable {
     }
 
     private func link(at port: Int) -> Link? {
-        if self.allowsAnyPort { return Link(port: port, id: 0) }
+        if self.allowsAnyPort, let key = LoopbackCapability.standIn { return Link(port: port, id: 0, key: key) }
         return self.state.withLockUnchecked { $0.link }.flatMap { $0.port == port ? $0 : nil }
     }
 
@@ -307,5 +310,15 @@ nonisolated final class LoopbackGuard: @unchecked Sendable {
             return task
         }
         return await task.value
+    }
+}
+
+nonisolated extension LoopbackCapability {
+    /// For a port that no bridge of the app's has bound, which only tests have. Nil in any other run.
+    static let standIn: LoopbackCapability? = SolstoneSwiftApp.isUnitTest || SolstoneSwiftApp.isIntegrationMode ? .fresh() : nil
+
+    /// The app's own bridge turned the request away. That says nothing about the pairing.
+    static func isRefused(_ response: HTTPURLResponse) -> Bool {
+        response.statusCode == 403 && response.value(forHTTPHeaderField: "X-SPL-Loopback-Refused") != nil
     }
 }

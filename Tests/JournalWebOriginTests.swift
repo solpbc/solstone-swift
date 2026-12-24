@@ -94,6 +94,36 @@ nonisolated final class JournalWebOriginTests: XCTestCase {
         await holder.stopLoopbackBridge()
     }
 
+    /// The port is often the same one again. The key never is.
+    @MainActor
+    func testEachConnectionHasAKeyOfItsOwn() async throws {
+        let sessions = OSAllocatedUnfairLock(uncheckedState: [FakeTunnelSession]())
+        var bound: [JournalBoundPort] = []
+        let transport = CFTunnelTransport(
+            loadPairing: { Self.fixturePairing() },
+            makeSession: { _ in
+                let session = FakeTunnelSession()
+                sessions.withLockUnchecked { $0.append(session) }
+                return session
+            },
+            origins: Self.isolatedOrigins(),
+            giveUpPort: { _ in true },
+            portBound: { bound.append($0) }
+        )
+        for _ in 1...3 {
+            _ = try await Self.connect(transport)
+            await transport.disconnect()
+        }
+        XCTAssertEqual(Set(bound.map(\.port)).count, 1, "this has to be about one port")
+        var keys: [String] = []
+        for session in sessions.withLockUnchecked({ $0 }) {
+            let key = await session.capability
+            keys.append(try XCTUnwrap(key).cookieHeaderValue)
+        }
+        XCTAssertEqual(Set(keys).count, 3)
+        XCTAssertFalse("\(bound) \(sessions)".contains("spl_loopback="))
+    }
+
     /// Its bridge holds the port until nothing is waiting for it, and only its own link is ended.
     @MainActor
     func testTheBridgeStopsOnlyOnceThePortIsGivenUp() async throws {
@@ -118,7 +148,7 @@ nonisolated final class JournalWebOriginTests: XCTestCase {
                 events.append("\(port) \(before ?? -1) \(await closing?.disconnectCallCount ?? -1)")
                 return true
             },
-            portBound: { links[$0] = $1; return JournalBoundPort(port: $0, endLink: $1) }
+            portBound: { links[$0.port] = $0.endLink }
         )
         var ports: [Int] = []
         for turn in 1...2 {
@@ -155,7 +185,7 @@ nonisolated final class JournalWebOriginTests: XCTestCase {
                 asked.append(port)
                 return isFree || port != asked[0]
             },
-            portBound: { links[$0] = $1; return JournalBoundPort(port: $0, endLink: $1) }
+            portBound: { links[$0.port] = $0.endLink }
         )
         let port = try await Self.connect(transport)
         let began = ContinuousClock.now

@@ -11,14 +11,19 @@ import WebKit
 @MainActor
 final class JournalBoundPort {
     let port: Int
+    /// The journal behind it. A page of another one never gets the key.
+    fileprivate let journal: String
+    fileprivate let key: LoopbackCapability
     /// Ends the link behind the port, so that its bridge refuses everything at once. True once it
     /// has. Done when it returns.
-    fileprivate nonisolated let endLink: @Sendable () -> Bool
+    nonisolated let endLink: @Sendable () -> Bool
     /// The app is done with it for good. No page may use it again.
     fileprivate var isGivenUp = false
 
-    init(port: Int, endLink: @escaping @Sendable () -> Bool) {
+    init(port: Int, journal: String, key: LoopbackCapability, endLink: @escaping @Sendable () -> Bool) {
         self.port = port
+        self.journal = journal
+        self.key = key
         self.endLink = endLink
     }
 
@@ -78,6 +83,8 @@ final class JournalPageFence {
         weak var webView: WKWebView?
         weak var store: WKHTTPCookieStore?
         let port: Int
+        /// The journal it was loaded from.
+        let journal: String?
         let handlers: Handlers
         /// Numbers this stretch of being blocked. Nil while the page may ask.
         var blockID: UInt64?
@@ -122,7 +129,7 @@ final class JournalPageFence {
     private let restoreSpacing: Duration
     private let compileRules: @MainActor () async -> WKContentRuleList?
     /// Replaceable so a test can hold a cookie write up.
-    var writeCookie: @MainActor (WKWebView) async -> Void
+    var writeCookie: @MainActor (WKWebView, LoopbackCapability) async -> Void
     /// Replaceable so a test can hold it up. It has asked by the time it returns.
     var deleteCookie: @MainActor (WKHTTPCookieStore, @escaping @MainActor () -> Void) -> Void = JournalPageFence.deleteCapabilityCookie
     private let portAnswers: @MainActor (Int, Duration) async -> Bool
@@ -168,7 +175,7 @@ final class JournalPageFence {
         replyLimit: Duration = .seconds(5),
         restoreSpacing: Duration = .seconds(10),
         compileRules: @escaping @MainActor () async -> WKContentRuleList? = JournalPageFence.compileBlockingRules,
-        writeCookie: @escaping @MainActor (WKWebView) async -> Void = JournalPageFence.writeCapabilityCookie,
+        writeCookie: @escaping @MainActor (WKWebView, LoopbackCapability) async -> Void = JournalPageFence.writeCapabilityCookie,
         portAnswers: @escaping @MainActor (Int, Duration) async -> Bool = JournalPageFence.portAnswers
     ) {
         self.proofLimit = proofLimit
@@ -197,7 +204,7 @@ final class JournalPageFence {
         self.prune()
         var page = Page(
             id: self.nextID(), webView: webView, store: webView.configuration.websiteDataStore.httpCookieStore,
-            port: port, handlers: handlers
+            port: port, journal: self.bridges[port]?.journal, handlers: handlers
         )
         if self.closing != nil {
             page.blockID = self.nextID()
@@ -284,9 +291,13 @@ final class JournalPageFence {
                 continue
             }
             let decision = self.decision
-            await self.writeCookie(webView)
+            let hasKey = await self.giveKey(to: webView)
             guard self.stands(release, for: key) else { return false }
             guard self.decision == decision else { continue }
+            guard hasKey else {
+                self.retire(key, reason: "no-key")
+                return false
+            }
             if self.pages[key]?.blockID != nil { self.unblock(key) }
             return true
         }
@@ -299,7 +310,18 @@ final class JournalPageFence {
     func writeCookieIfOpen(_ webView: WKWebView) async {
         guard !self.isBlocked(webView), !self.retired.contains(webView) else { return }
         self.stores.add(webView.configuration.websiteDataStore.httpCookieStore)
-        await self.writeCookie(webView)
+        _ = await self.giveKey(to: webView)
+    }
+
+    /// Writes the key of the bridge that is at the page's port now. Which one that is, is looked up
+    /// only here. False if there is none for it, as for a page of another journal.
+    private func giveKey(to webView: WKWebView) async -> Bool {
+        guard let page = self.pages[ObjectIdentifier(webView)] else { return false }
+        var key = LoopbackCapability.standIn
+        if let bridge = self.bridges[page.port] { key = bridge.journal == page.journal && !bridge.isGivenUp ? bridge.key : nil }
+        guard let key else { return false }
+        await self.writeCookie(webView, key)
+        return true
     }
 
     /// The page was refused for want of its cookie. Writes it again. True if it may simply try
@@ -323,8 +345,7 @@ final class JournalPageFence {
             self.pages[key]?.lastRestore = .now
         }
         let decision = self.decision
-        await self.writeCookie(webView)
-        guard let current = self.pages[key] else { return false }
+        guard await self.giveKey(to: webView), let current = self.pages[key] else { return false }
         return isSame() && current.blockID == nil && self.decision == decision
     }
 
@@ -442,14 +463,10 @@ final class JournalPageFence {
         journalWebLog.error("something may still be waiting for the port as the app is suspended")
     }
 
-    /// The app's bridge has bound `port`. Until the port is given up, `endLink` ends the link
-    /// behind it and leaves the bridge up.
-    @discardableResult
-    func bound(port: Int, endLink: @escaping @Sendable () -> Bool) -> JournalBoundPort {
-        let bridge = JournalBoundPort(port: port, endLink: endLink)
-        self.bridges[port] = bridge
+    /// The app's bridge has bound its port, and keeps it until it is given up.
+    func bound(_ bridge: JournalBoundPort) {
+        self.bridges[bridge.port] = bridge
         self.isPairingOver = false
-        return bridge
     }
 
     /// Blocks every page, for a port that is about to be let go for good. True once nothing is
@@ -735,10 +752,14 @@ final class JournalPageFence {
             // Look the page up again each time: any of this can have changed during a wait.
             guard let page = self.pages[key], !page.isHeld, let blockID = page.blockID,
                   let webView = page.webView else { continue }
-            await self.writeCookie(webView)
+            let hasKey = await self.giveKey(to: webView)
             guard self.decision == decision else { return }
             guard let current = self.pages[key], current.id == page.id, current.blockID == blockID,
                   !current.isHeld else { continue }
+            guard hasKey else {
+                self.retire(key, reason: "no-key")
+                continue
+            }
             self.unblock(key)
             guard self.decision == decision else { return }
         }
@@ -1002,12 +1023,13 @@ final class JournalPageFence {
     }
 
     private static func deleteCapabilityCookie(_ store: WKHTTPCookieStore, done: @escaping @MainActor () -> Void) {
-        guard let cookie = LoopbackCapability.process.httpCookie() else { return done() }
+        // Whatever its value, it is found by its name and address.
+        guard let cookie = LoopbackCapability.fresh().httpCookie() else { return done() }
         store.delete(cookie) { done() }
     }
 
-    private static func writeCapabilityCookie(_ webView: WKWebView) async {
-        guard let cookie = LoopbackCapability.process.httpCookie() else { return }
+    private static func writeCapabilityCookie(_ webView: WKWebView, key: LoopbackCapability) async {
+        guard let cookie = key.httpCookie() else { return }
         await webView.configuration.websiteDataStore.httpCookieStore.setCookie(cookie)
     }
 }

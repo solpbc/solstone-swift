@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
+import SolstoneSPL
 import os
 
 nonisolated extension LoopbackGuard {
@@ -99,7 +100,10 @@ private nonisolated final class LoopbackReceiver: NSObject, URLSessionDataDelega
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {
         let (response, data, isTruncated) = self.state.withLockUnchecked { ($0.response, $0.data, $0.isTruncated) }
-        if let response, error == nil || isTruncated {
+        if let http = response as? HTTPURLResponse, LoopbackCapability.isRefused(http) {
+            // No caller may take it for the journal's answer.
+            self.finish(.failure(LoopbackGuard.refusal))
+        } else if let response, error == nil || isTruncated {
             self.finish(.success(LoopbackGuard.Reply(data: data, response: response, isTruncated: isTruncated)))
         } else {
             self.finish(.failure(error ?? URLError(.badServerResponse)))

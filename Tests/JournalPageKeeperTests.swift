@@ -365,13 +365,13 @@ final class JournalPageKeeperTests: XCTestCase {
         private var untilHeld: Int?
 
         init() {
-            JournalPageFence.shared.writeCookie = { [write] webView in
+            JournalPageFence.shared.writeCookie = { [write] webView, key in
                 self.untilHeld = self.untilHeld.map { $0 - 1 }
                 if !self.isOpen || self.untilHeld == 0 {
                     self.waiting += 1
                     await withCheckedContinuation { self.held.append($0) }
                 }
-                await write(webView)
+                await write(webView, key)
             }
         }
 

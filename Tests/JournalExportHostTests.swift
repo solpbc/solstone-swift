@@ -244,6 +244,53 @@ final class JournalExportHostTests: XCTestCase {
         XCTAssertEqual(requests[1].ifRange, etag)
     }
 
+    func testTheAppsOwnRefusalPausesAnExportAndSaysNothingOfThePairing() async throws {
+        let payload = Data("irrelevant".utf8)
+        let expectedSHA = Self.sha256Hex(payload)
+        let exportID = "exp_ios_refused_1"
+        let server = try IOSLoopbackExportServer(
+            payload: payload,
+            etag: "\"sha256-\(expectedSHA)\"",
+            fixedStatus: 403,
+            fixedHeader: "X-SPL-Loopback-Refused: 1\r\n"
+        )
+        defer { server.stop() }
+
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ios-export-refused-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        let manager = JournalExportTransferManager(
+            platformName: "ios",
+            prepareRequest: { _ in },
+            volumeSpaceProbe: { _ in 100_000_000 }
+        )
+        let host = try XCTUnwrap(JournalImportHost(
+            entryURL: server.baseURL,
+            intake: ExportTestFakeIntake(),
+            exportTransferManager: manager,
+            exportLiveBaseURL: { server.baseURL },
+            exportTransportKind: { "local" },
+            exportFolderPicker: { folder }
+        ))
+
+        _ = try await self.send([
+            "type": "export.start",
+            "id": "refused-start",
+            "export_id": exportID,
+            "download_path": "/app/export/api/ready/\(exportID)/download",
+            "filename": "solstone-journal-refused.zip",
+            "size_bytes": 1024,
+            "sha256": expectedSHA,
+            "etag": "\"sha256-\(expectedSHA)\"",
+        ], to: host)
+
+        let paused = try await self.waitForPhase(manager, in: ["error", "saved", "paused"])
+        XCTAssertEqual(paused.phase, "paused")
+        XCTAssertNil(paused.errorCode)
+    }
+
     func testAnExportWaitsWhileThePortIsNotOurs() async throws {
         let payload = Data("made up".utf8)
         let sha = Self.sha256Hex(payload)

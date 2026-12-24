@@ -368,7 +368,8 @@ nonisolated final class AuthenticatedHomeClient: Sendable {
                     let isAdmitted = admit {
                         let task = LoopbackGuard.shared.start(outbound, with: pass) { request in
                             session.dataTask(with: request) { _, response, error in
-                                if let http = response as? HTTPURLResponse { continuation.resume(returning: http.statusCode) }
+                                if let http = response as? HTTPURLResponse, !LoopbackCapability.isRefused(http) { continuation.resume(returning: http.statusCode) }
+                                else if response is HTTPURLResponse { continuation.resume(throwing: LoopbackGuard.refusal) }
                                 else { continuation.resume(throwing: error ?? URLError(.badServerResponse)) }
                             }
                         }

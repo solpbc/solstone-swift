@@ -5,6 +5,7 @@ import CryptoKit
 import Darwin
 import Foundation
 import SolstoneMobile
+import SolstoneSPL
 import Observation
 import os
 import UIKit
@@ -1195,6 +1196,7 @@ final class JournalExportTransferManager {
                 }
                 let status = http.statusCode
 
+                if LoopbackCapability.isRefused(http) { throw LoopbackGuard.refusal }
                 if status == 401 || status == 403 {
                     Self.coordinatedRemove(at: partURL)
                     self.finishFailure(exportID: request.exportID, generation: generation, code: "export_requester_revoked")

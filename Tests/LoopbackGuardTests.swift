@@ -118,6 +118,37 @@ final class LoopbackGuardTests: XCTestCase {
         task?.cancel()
     }
 
+    /// The key is the one of the bridge the request was let through for.
+    func testEachBridgesRequestsCarryItsOwnKey() async throws {
+        let keys = [LoopbackCapability.fresh(), .fresh()]
+        for key in keys {
+            let link = self.sut.bound(port: 50123, key: key)
+            let pass = try await self.sut.pass(for: Self.request(port: 50123).url)
+            var made: String?
+            let task = self.sut.start(Self.request(port: 50123), with: pass) { request in
+                made = request.value(forHTTPHeaderField: "Cookie")
+                return self.session.dataTask(with: request)
+            }
+            task?.cancel()
+            XCTAssertEqual(made, key.cookieHeaderValue)
+            await self.sut.close(link)
+        }
+    }
+
+    /// The bridge's own refusal looks like a journal that has removed this device.
+    func testTheBridgesOwnRefusalIsNeverTheJournalsAnswer() async throws {
+        let (server, sut) = try await self.server()
+        defer { server.stop() }
+        server.refusesKeys = true
+        do {
+            _ = try await sut.send(Self.request(port: server.port, path: "/ping"), in: self.session)
+            XCTFail("it was handed on as an answer")
+        } catch {
+            XCTAssertEqual((error as? URLError)?.code, .cannotConnectToHost)
+        }
+        XCTAssertEqual(server.total, 1)
+    }
+
     func testNoOtherHostGetsTheKey() async {
         _ = self.sut.bound(port: 50123)
         for address in ["http://192.168.1.20:50123/", "https://example.com/", "http://localhost:50123/"] {
@@ -586,7 +617,10 @@ final class LoopbackGuardTests: XCTestCase {
             XCTAssertEqual(probe?.alive, true)
             try await Task.sleep(for: .milliseconds(300))
             for number in 0..<4 { XCTAssertEqual(server.count(of: "/once-\(number)"), 1, "\(connection), \(number)") }
-            XCTAssertFalse(server.cookies.contains(false), "one of them had no key")
+            // The address list is read through the app's one guard, which in a test isn't this one.
+            let keyless = zip(server.paths, server.cookies)
+                .filter { !$0.1 && $0.0 != "/app/network/local-endpoints" }.map(\.0)
+            XCTAssertEqual(keyless, [], "these hadn't this link's key")
 
             await tunnel.disconnect(reason: .backgroundDrain)
             let sent = server.total
@@ -595,6 +629,7 @@ final class LoopbackGuardTests: XCTestCase {
             XCTAssertEqual(server.total, sent)
         }
         XCTAssertEqual(servers.withLock { $0.count }, 2)
+        XCTAssertEqual(Set(servers.withLock { $0.map(\.key.cookieHeaderValue) }).count, 2, "two links had the same key")
         servers.withLock { $0 }.forEach { $0.stop() }
     }
 
@@ -645,15 +680,16 @@ final class LoopbackGuardTests: XCTestCase {
         let transport = CFTunnelTransport(
             loadPairing: { pairing },
             makeSession: { _ in
-                FakeTunnelSession(ownBridge: {
+                FakeTunnelSession(ownBridge: { key in
                     let server = try FenceServer(page: "ok")
+                    server.key = key
                     servers.withLock { $0.append(server) }
                     return try await server.start()
                 })
             },
             origins: JournalWebOriginStore(defaults: defaults),
             giveUpPort: { await fence.giveUp($0) },
-            portBound: { fence.bound(port: $0, endLink: $1) },
+            portBound: { fence.bound($0) },
             loopback: sut
         )
         return TunnelManager(

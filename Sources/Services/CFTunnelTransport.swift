@@ -241,7 +241,7 @@ final class CFTunnelTransport: Transporting {
     private let giveUpPort: @MainActor (JournalBoundPort) async -> Bool
     /// Told of each port the bridge binds, with what ends the link behind it.
     @ObservationIgnored
-    private let portBound: @MainActor (Int, @escaping @Sendable () -> Bool) -> JournalBoundPort
+    private let portBound: @MainActor (JournalBoundPort) -> Void
     @ObservationIgnored
     private var boundPort: JournalBoundPort?
     @ObservationIgnored
@@ -256,9 +256,7 @@ final class CFTunnelTransport: Transporting {
         origins: JournalWebOriginStore = .shared,
         orphanPurgeBarrier: InnerTLSOrphanPurgeBarrier = .shared,
         giveUpPort: @escaping @MainActor (JournalBoundPort) async -> Bool = { await JournalPageFence.shared.giveUp($0) },
-        portBound: @escaping @MainActor (Int, @escaping @Sendable () -> Bool) -> JournalBoundPort = {
-            JournalPageFence.shared.bound(port: $0, endLink: $1)
-        },
+        portBound: @escaping @MainActor (JournalBoundPort) -> Void = { JournalPageFence.shared.bound($0) },
         loopback: LoopbackGuard = .shared
     ) {
         self.loopback = loopback
@@ -438,10 +436,11 @@ final class CFTunnelTransport: Transporting {
         // the port the last bridge had keeps the page's cache and storage.
         let preferredPort = self.origins.preferredPort(for: journalInstanceID)
         let port: Int
+        let key = LoopbackCapability.fresh()
         do {
             let binding = try await session.startLoopbackBridge(
                 preferredPort: preferredPort,
-                capability: .process,
+                capability: key,
                 onPeerStreamReset: { [diagnosticLog] reason in
                     let kind = JournalLinkEventKind(peerReset: reason)
                     let timestamp = Date()
@@ -452,8 +451,10 @@ final class CFTunnelTransport: Transporting {
             )
             try self.checkCurrent(epoch)
             port = Int(binding.port)
-            self.boundPort = self.portBound(port) { session.endLink() }
-            self.loopbackLink = self.loopback.bound(port: port)
+            let bridge = JournalBoundPort(port: port, journal: journalInstanceID, key: key) { session.endLink() }
+            self.boundPort = bridge
+            self.portBound(bridge)
+            self.loopbackLink = self.loopback.bound(port: port, key: key)
             self.origins.recordPort(binding.port, for: journalInstanceID)
             if preferredPort != nil, let fallback = binding.fallback {
                 self.noteOriginChanged(fallback)

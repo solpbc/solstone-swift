@@ -100,7 +100,7 @@ final class JournalPageFenceTests: XCTestCase {
         let server = try FenceServer()
         let port = try await server.start()
         defer { server.stop() }
-        let fence = JournalPageFence(writeCookie: { webView in
+        let fence = JournalPageFence(writeCookie: { webView, _ in
             try? await Task.sleep(for: .milliseconds(400))
             guard let cookie = LoopbackCapability.process.httpCookie() else { return }
             await webView.configuration.websiteDataStore.httpCookieStore.setCookie(cookie)
@@ -175,7 +175,7 @@ final class JournalPageFenceTests: XCTestCase {
         let server = try FenceServer()
         let port = try await server.start()
         defer { server.stop() }
-        let fence = JournalPageFence(writeCookie: { _ in try? await Task.sleep(for: .milliseconds(400)) })
+        let fence = JournalPageFence(writeCookie: { _, _ in try? await Task.sleep(for: .milliseconds(400)) })
         await fence.prepare()
         let (webView, window) = try await self.loadedPage(server: server, port: port)
         defer { Self.close(window) }
@@ -229,7 +229,7 @@ final class JournalPageFenceTests: XCTestCase {
         let port = try await server.start()
         defer { server.stop() }
         let gate = CookieGate()
-        let fence = JournalPageFence(writeCookie: { _ in await gate.write() })
+        let fence = JournalPageFence(writeCookie: { _, _ in await gate.write() })
         await fence.prepare()
         let (first, firstWindow) = try await self.loadedPage(server: server, port: port)
         defer { Self.close(firstWindow) }
@@ -257,7 +257,7 @@ final class JournalPageFenceTests: XCTestCase {
         defer { server.stop() }
         let (webView, window) = try await self.loadedPage(server: server, port: port)
         defer { Self.close(window) }
-        let fence = JournalPageFence(writeCookie: { _ in XCTFail("a page on the old port was given the cookie") })
+        let fence = JournalPageFence(writeCookie: { _, _ in XCTFail("a page on the old port was given the cookie") })
         await fence.prepare()
         var retired = 0
         fence.add(webView, port: Int(port), handlers: .init(retire: { retired += 1 }))
@@ -866,6 +866,117 @@ final class JournalPageFenceTests: XCTestCase {
             let isGivenUp = await fence.giveUp(second)
             XCTAssertTrue(isGivenUp, moment)
         }
+    }
+
+    // MARK: - A key for each bridge
+
+    private static func keys(in webView: WKWebView) async -> [String] {
+        await webView.configuration.websiteDataStore.httpCookieStore.allCookies()
+            .filter { $0.name == LoopbackCapability.cookieName }.map { "\($0.name)=\($0.value)" }
+    }
+
+    /// The same journal is reached again on the same port. The page carries on as it was, with the
+    /// new bridge's key, and a page of any other journal gets nothing.
+    func testAKeptPageGetsTheNextBridgesKeyAndNoOtherPageDoes() async throws {
+        let server = try FenceServer(page: Self.savingPage)
+        let port = Int(try await server.start())
+        defer { server.stop() }
+        let fence = JournalPageFence()
+        await fence.prepare()
+        let (first, second, other) = (LoopbackCapability.fresh(), LoopbackCapability.fresh(), LoopbackCapability.fresh())
+        fence.bound(JournalBoundPort(port: port, journal: "one", key: first) { true })
+        let (webView, window) = try await self.loadedPage(server: server, port: UInt16(port))
+        defer { Self.close(window) }
+        var retired = 0
+        fence.add(webView, port: port, handlers: .init(retire: { retired += 1 }))
+        await fence.writeCookieIfOpen(webView)
+        var keys = await Self.keys(in: webView)
+        XCTAssertEqual(keys, [first.cookieHeaderValue])
+        _ = try await webView.evaluateJavaScript("window.typed = 'made up'; 0")
+
+        await fence.block()
+        keys = await Self.keys(in: webView)
+        XCTAssertEqual(keys, [])
+        fence.bound(JournalBoundPort(port: port, journal: "one", key: second) { true })
+        await fence.open(port: port)
+        keys = await Self.keys(in: webView)
+        XCTAssertEqual(keys, [second.cookieHeaderValue])
+        let typed = try await webView.evaluateJavaScript("typed") as? String
+        XCTAssertEqual(typed, "made up", "it was loaded again")
+        XCTAssertEqual(retired, 0)
+
+        // Another journal is at the port now. Nobody has said yet that this page is over.
+        await fence.block()
+        fence.bound(JournalBoundPort(port: port, journal: "two", key: other) { true })
+        // The page asks for its cookie while it is blocked, which has to wait until it is decided.
+        var isRestored: Bool?
+        Task { isRestored = await fence.restoreCookie(of: webView) }
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertNil(isRestored)
+        await fence.open(port: port)
+        XCTAssertEqual(retired, 1, "a page of another journal was opened")
+        try await self.waitUntil { isRestored != nil }
+        XCTAssertEqual(isRestored, false)
+        await fence.writeCookieIfOpen(webView)
+        keys = await Self.keys(in: webView)
+        XCTAssertEqual(keys, [], "it was given the other journal's key")
+    }
+
+    /// The same for a page that was put away and is shown again, or that asks for its cookie back.
+    func testAPagePutAwayIsNotShownOnAnotherJournalsBridge() async throws {
+        let server = try FenceServer(page: Self.savingPage)
+        let port = Int(try await server.start())
+        defer { server.stop() }
+        let fence = JournalPageFence()
+        await fence.prepare()
+        let (first, other) = (LoopbackCapability.fresh(), LoopbackCapability.fresh())
+        fence.bound(JournalBoundPort(port: port, journal: "one", key: first) { true })
+        let (webView, window) = try await self.loadedPage(server: server, port: UInt16(port))
+        defer { Self.close(window) }
+        var retired = 0
+        fence.add(webView, port: port, handlers: .init(retire: { retired += 1 }))
+        await fence.writeCookieIfOpen(webView)
+        fence.bound(JournalBoundPort(port: port, journal: "two", key: other) { true })
+        let isRestored = await fence.restoreCookie(of: webView)
+        XCTAssertFalse(isRestored, "it was told to try again")
+        XCTAssertEqual(retired, 0)
+        let release = try XCTUnwrap(fence.beginRelease(webView))
+        let isShown = await fence.finish(release, of: webView)
+        XCTAssertFalse(isShown, "it was shown again")
+        XCTAssertEqual(retired, 1)
+        let keys = await Self.keys(in: webView)
+        XCTAssertFalse(keys.contains(other.cookieHeaderValue))
+    }
+
+    /// A write of the cookie is still under way when its bridge goes. It is of no use after.
+    func testAWriteThatEndsLateLeavesNoKeyOfTheNextBridge() async throws {
+        let gate = CookieGate()
+        var written: [LoopbackCapability] = []
+        let fence = JournalPageFence(writeCookie: { webView, key in
+            await gate.write()
+            written.append(key)
+            if let cookie = key.httpCookie() { await webView.configuration.websiteDataStore.httpCookieStore.setCookie(cookie) }
+        })
+        await fence.prepare()
+        let server = try FenceServer(page: Self.savingPage)
+        let port = Int(try await server.start())
+        defer { server.stop() }
+        let (first, second) = (LoopbackCapability.fresh(), LoopbackCapability.fresh())
+        fence.bound(JournalBoundPort(port: port, journal: "one", key: first) { true })
+        let (webView, window) = try await self.loadedPage(server: server, port: UInt16(port))
+        defer { Self.close(window) }
+        fence.add(webView, port: port, handlers: .init())
+        let writing = Task { await fence.writeCookieIfOpen(webView) }
+        try await self.waitUntil { gate.writes == 1 }
+        fence.retireAll()
+        fence.bound(JournalBoundPort(port: port, journal: "two", key: second) { true })
+        gate.releaseAll()
+        await writing.value
+        await fence.open(port: port)
+        await fence.writeCookieIfOpen(webView)
+        XCTAssertEqual(written, [first])
+        let keys = await Self.keys(in: webView)
+        XCTAssertFalse(keys.contains(second.cookieHeaderValue))
     }
 
     // MARK: - Background time
@@ -1846,6 +1957,7 @@ nonisolated final class FenceServer: @unchecked Sendable {
         var paths: [String] = []
         var methods: [String] = []
         var cookies: [Bool] = []
+        var key = LoopbackCapability.process
         var loads: [String] = []
         var totalAtMark: Int?
         var lastArrival: ContinuousClock.Instant?
@@ -1869,6 +1981,7 @@ nonisolated final class FenceServer: @unchecked Sendable {
         var connections: [NWConnection] = []
         var accepted = 0
         var linkEnds = 0
+        var refusesKeys = false
     }
 
     static let page = """
@@ -1911,7 +2024,13 @@ nonisolated final class FenceServer: @unchecked Sendable {
         set { self.state.withLockUnchecked { $0.redirects = newValue } }
     }
 
-    /// Whether each request carried the capability cookie, in the order they came.
+    /// The key this port's requests should carry.
+    var key: LoopbackCapability {
+        get { self.state.withLockUnchecked { $0.key } }
+        set { self.state.withLockUnchecked { $0.key = newValue } }
+    }
+
+    /// Whether each request carried that key, in the order they came.
     var cookies: [Bool] { self.state.withLockUnchecked { $0.cookies } }
     var totalAtMark: Int? { self.state.withLockUnchecked { $0.totalAtMark } }
     func mark() { self.state.withLockUnchecked { $0.totalAtMark = $0.paths.count } }
@@ -2074,6 +2193,17 @@ nonisolated final class FenceServer: @unchecked Sendable {
         set { self.state.withLockUnchecked { $0.isOutOfReach = newValue } }
     }
 
+    /// What the bridge says to a request without its key.
+    var refusesKeys: Bool {
+        get { self.state.withLockUnchecked { $0.refusesKeys } }
+        set { self.state.withLockUnchecked { $0.refusesKeys = newValue } }
+    }
+
+    private func refuseKey(on connection: NWConnection) {
+        let reply = "HTTP/1.1 403 Forbidden\r\nX-SPL-Loopback-Refused: 1\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+        connection.send(content: Data(reply.utf8), completion: .contentProcessed { _ in connection.cancel() })
+    }
+
     /// Accept from now on, but never answer.
     func hangUp() { self.state.withLockUnchecked { $0.hangsUp = true } }
 
@@ -2106,13 +2236,14 @@ nonisolated final class FenceServer: @unchecked Sendable {
                 return self.receive(on: connection, buffered: request)
             }
             let text = String(decoding: request, as: UTF8.self)
+            let key = self.key.cookieHeaderValue
             let line = text.split(separator: "\r\n").first ?? ""
             let parts = line.split(separator: " ")
             let path = parts.count > 1 ? String(parts[1]) : "unreadable"
             if path == "/api/system/status" { return self.answerStatus(on: connection) }
             if path == "/api/dashboard-lock" { return self.answerLock(on: connection) }
             if path == JournalPageFence.markPath {
-                self.state.withLockUnchecked { $0.markCookies.append(text.contains(LoopbackCapability.process.cookieHeaderValue)) }
+                self.state.withLockUnchecked { $0.markCookies.append(text.contains(key)) }
                 if self.ignoresMarks { return }
                 let delay = self.markDelay
                 guard delay > 0 else { return self.answer(path, on: connection) }
@@ -2122,11 +2253,12 @@ nonisolated final class FenceServer: @unchecked Sendable {
                 $0.paths.append(path)
                 $0.methods.append(String(parts.first ?? ""))
                 if parts.first == "GET" { $0.loads.append(path) }
-                $0.cookies.append(text.contains(LoopbackCapability.process.cookieHeaderValue))
+                $0.cookies.append(text.contains(key))
                 $0.lastArrival = ContinuousClock.now
             }
             if self.state.withLockUnchecked({ $0.hangsUp }) { return connection.cancel() }
             if self.linkEnds > 0 { return self.failRequest(on: connection) }
+            if self.refusesKeys { return self.refuseKey(on: connection) }
             self.answer(path, on: connection)
         }
     }
