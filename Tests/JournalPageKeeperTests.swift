@@ -15,6 +15,8 @@ final class JournalPageKeeperTests: XCTestCase {
         window.marker = Math.random();
         window.answerWith = sessionStorage.getItem('answerWith') ?? 'content';
         window.told = [];
+        // The number of each time it was told that it is on screen.
+        window.shownAs = [];
         const host = window.solstoneJournalHost;
         let count = 0;
         let availability = host.continuity.availability;
@@ -35,13 +37,13 @@ final class JournalPageKeeperTests: XCTestCase {
             // A connection coming or going isn't the page being shown again.
             const isShown = detail.visibility === 'visible' && detail.availability === availability;
             availability = detail.availability;
-            if (isShown) { fetch('/seen'); settle(detail.sequence); }
+            if (isShown) { window.shownAs.push(detail.sequence); fetch('/seen'); settle(detail.sequence); }
         });
         say('continuity.ready').then((state) => {
             window.isReady = true;
             learn(state);
             settle(state.sequence);
-            if (state.visibility === 'visible') fetch('/seen');
+            if (state.visibility === 'visible') { window.shownAs.push(state.sequence); fetch('/seen'); }
         });
         setInterval(() => fetch('/ping').catch(() => {}), 50);
         new EventSource('/events');
@@ -2916,7 +2918,8 @@ final class JournalPageKeeperTests: XCTestCase {
             let visibility = try await webView.evaluateJavaScript("solstoneJournalHost.continuity.visibility") as? String
             XCTAssertEqual(visibility, "visible", "ready \(isReady)")
             try await self.waitUntil { stage.server.count(of: "/seen") > 0 }
-            XCTAssertEqual(stage.server.count(of: "/seen"), 1, "ready \(isReady)")
+            let numbers = try await webView.evaluateJavaScript("shownAs.join()") as? String ?? ""
+            XCTAssertEqual(stage.server.count(of: "/seen"), 1, "ready \(isReady), told as \(numbers)")
         }
     }
 
