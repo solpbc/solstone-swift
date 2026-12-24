@@ -1050,9 +1050,9 @@ final class JournalPageKeeperTests: XCTestCase {
     }
 
     /// A page that can't tell yet how it is locked works, and goes on asking the journal itself. So
-    /// however often the owner tries again, it is only asked, because loading it afresh would lose
-    /// what they typed. One that says nothing is still given up on.
-    func testAPageThatStillAnswersIsNeverLoadedAfresh() async throws {
+    /// the owner's first three tries only ask it, because loading it afresh would lose what they
+    /// typed. One that says nothing is given up on sooner.
+    func testAPageThatStillAnswersIsOnlyAskedOnTheFirstThreeTries() async throws {
         let stage = try await self.stage(keeper: JournalPageKeeper(keepsPages: true, revealLimit: .milliseconds(400)))
         defer { stage.end() }
         let (webView, marker) = try await self.readyPage(on: stage)
@@ -1061,30 +1061,65 @@ final class JournalPageKeeperTests: XCTestCase {
         try await self.waitUntil { stage.keeper.hasHiddenPage }
         stage.shell.open()
         try await self.waitUntil { self.isStalled(stage.keeper) }
-        for round in 1...4 {
+        for round in 1...3 {
             XCTAssertTrue(stage.keeper.askAgain(), "try \(round): it would have been loaded again")
             try await self.waitUntil { self.isStalled(stage.keeper) }
             XCTAssertTrue(self.isStalled(stage.keeper), "try \(round): it was shown without knowing its lock")
         }
-
-        _ = try await webView.evaluateJavaScript("answerWith = ''; 0")
-        XCTAssertTrue(stage.keeper.askAgain())
-        try await self.waitUntil { self.isStalled(stage.keeper) }
-        XCTAssertFalse(stage.keeper.askAgain(), "there would be no way out of it")
-
-        // It says something after all, so it isn't given up on.
-        _ = try await webView.evaluateJavaScript("answerWith = 'unverified'; settle(last); answerWith = 'content'; 0")
-        var isAsked = false
-        try await self.waitUntil {
-            isAsked = isAsked || stage.keeper.askAgain()
-            return isAsked
-        }
-        XCTAssertTrue(isAsked, "it answers, and would have been loaded again")
+        // The journal answers it after all.
+        _ = try await webView.evaluateJavaScript("answerWith = 'content'; settle(last); 0")
         try await self.waitUntil { !stage.keeper.isCovered }
         XCTAssertFalse(stage.keeper.isCovered)
         let after = try await webView.evaluateJavaScript("[marker, document.getElementById('draft').value]") as? [Any]
         XCTAssertEqual(after?.first as? Double, marker)
         XCTAssertEqual(after?.last as? String, "half typed")
+
+        // It gets its tries anew each time, but falls silent on the first one.
+        _ = try await webView.evaluateJavaScript("answerWith = 'unverified'; 0")
+        stage.shell.close()
+        try await self.waitUntil { stage.keeper.hasHiddenPage }
+        stage.shell.open()
+        try await self.waitUntil { self.isStalled(stage.keeper) }
+        _ = try await webView.evaluateJavaScript("answerWith = ''; 0")
+        XCTAssertTrue(stage.keeper.askAgain())
+        try await self.waitUntil { self.isStalled(stage.keeper) }
+        XCTAssertFalse(stage.keeper.askAgain(), "there would be no way out of it")
+    }
+
+    /// A page can work and never get any further, for one if part of it didn't load. The owner has
+    /// two ways out of that, one more try and closing the journal.
+    func testAPageThatNeverKnowsItsLockCanBeLeft() async throws {
+        for way in ["trying again", "closing"] {
+            let stage = try await self.stage(keeper: JournalPageKeeper(keepsPages: true, revealLimit: .milliseconds(400)))
+            defer { stage.end() }
+            let (webView, marker) = try await self.readyPage(on: stage)
+            _ = try await webView.evaluateJavaScript("answerWith = 'unverified'; 0")
+            stage.shell.close()
+            try await self.waitUntil { stage.keeper.hasHiddenPage }
+            stage.shell.open()
+            try await self.waitUntil { self.isStalled(stage.keeper) }
+            if way == "closing" {
+                stage.shell.close()
+                try await self.waitUntil { stage.webViews.isEmpty }
+                XCTAssertFalse(stage.keeper.hasHiddenPage, "the journal would open on the same page again")
+                stage.shell.open()
+            } else {
+                for _ in 1...3 where stage.keeper.askAgain() {
+                    try await self.waitUntil { self.isStalled(stage.keeper) }
+                }
+                XCTAssertFalse(stage.keeper.askAgain(), "there would be no way out of it")
+                // As Try again does it.
+                stage.keeper.reloadToken += 1
+            }
+            var now: Double?
+            for _ in 0..<250 where now == nil || now == marker || stage.keeper.isCovered {
+                try await Task.sleep(for: .milliseconds(20))
+                now = try? await stage.webViews.first?.evaluateJavaScript("window.marker") as? Double
+            }
+            XCTAssertNotNil(now, way)
+            XCTAssertNotEqual(now, marker, "\(way): it is still the page that can't be shown")
+            XCTAssertFalse(stage.keeper.isCovered, "\(way): it is stuck behind the cover")
+        }
     }
 
     /// A page that locks itself says so before it has drawn that. Its web view shows the last

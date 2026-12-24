@@ -86,7 +86,18 @@ final class JournalPageKeeper {
     /// Where the open that brought a kept page back thinks it is. The page itself stayed put.
     @ObservationIgnored private var returnedURL: URL?
     /// How often the page has been asked since it came back and has said nothing.
-    @ObservationIgnored private var stalls = 0 { didSet { if self.stalls == 0 { self.hasAskedLate = false } } }
+    @ObservationIgnored private var stalls = 0 {
+        didSet {
+            guard self.stalls == 0 else { return }
+            self.hasAskedLate = false
+            self.unprovedTicket = nil
+            self.unprovedTries = 0
+        }
+    }
+    /// The last showing for which the page said that it doesn't know its lock, and how often the
+    /// owner has tried again over such an answer.
+    @ObservationIgnored private var unprovedTicket: Int?
+    @ObservationIgnored private var unprovedTries = 0
     /// The wait for a picture that ran out of time, and whether one that came after was made use of.
     @ObservationIgnored private var overdue: UInt64?
     @ObservationIgnored private var hasAskedLate = false
@@ -314,7 +325,9 @@ final class JournalPageKeeper {
     /// The pane showing `webView` has gone. True if the page is kept; otherwise the caller ends it.
     func keep(_ webView: WKWebView, canReturn: Bool) -> Bool {
         guard let page = self.page, page.webView === webView else { return false }
-        guard self.keepsPages, self.mayKeep, canReturn, self.loadState == .loaded, !page.coordinator.isTornDown,
+        // One that couldn't be shown isn't kept either. Opening the journal again gives a new one.
+        var isStalled: Bool { if case .stalled = self.reveal { true } else { false } }
+        guard self.keepsPages, self.mayKeep, canReturn, !isStalled, self.loadState == .loaded, !page.coordinator.isTornDown,
               let continuity = page.coordinator.importHost?.continuity, continuity.isTakingPart
         else {
             self.reset()
@@ -584,9 +597,10 @@ final class JournalPageKeeper {
             self.revealDeadline?.cancel()
             self.revealDeadline = nil
             self.stall(ticket)
-            // It works, and goes on asking the journal itself. So the owner's next try only asks it
-            // too, however many there were, and what they typed isn't lost.
+            // It works, and most likely goes on asking the journal itself. So it isn't taken for one
+            // that says nothing.
             self.stalls = min(self.stalls, 1)
+            self.unprovedTicket = ticket
             return
         }
         // Nothing typed before a lock is put back behind it.
@@ -709,9 +723,16 @@ final class JournalPageKeeper {
     /// only asked. Closing the journal ends it. A file has nothing to lose, and gives way to the page
     /// the journal was opened on.
     func askAgain() -> Bool {
-        guard case .stalled = self.reveal, let coordinator = self.page?.coordinator else { return false }
+        guard case .stalled(let ticket) = self.reveal, let coordinator = self.page?.coordinator else { return false }
         if coordinator.importHost?.continuity?.documentID != nil {
-            guard self.stalls < 2 else { return false }
+            if self.unprovedTicket == ticket {
+                // It answers, so what is typed there is worth a few tries. It may never get any
+                // further, though, for one if part of it didn't load.
+                guard self.unprovedTries < 3 else { return false }
+                self.unprovedTries += 1
+            } else {
+                guard self.stalls < 2 else { return false }
+            }
         } else {
             let mayHoldWords = self.olderPageResponds && !self.isLoadedForPIN && coordinator.documentIsPage
             guard coordinator.documentTakesPart == false, self.stalls < 2 || mayHoldWords else { return false }
