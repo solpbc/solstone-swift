@@ -842,6 +842,43 @@ nonisolated final class KeyedPhase2Tests: XCTestCase {
         }
     }
 
+    /// A PIN session that has lost its slot stops before it asks for a proof, so it can't dial
+    /// again. Only then is its link gone, and only then may the next one have its place.
+    func testEndingAPINSessionsLinkFirstTakesItsSlot() async throws {
+        let (_, slot, confirmed, _) = try Self.makeConfirmedSlot()
+        let projected = try XCTUnwrap(slot.storedPairingProjection(from: confirmed))
+        let spy = Phase2CustodySpy()
+        let drops = OSAllocatedUnfairLock<[Bool]>(initialState: [])
+        let isLinkGone = OSAllocatedUnfairLock(initialState: false)
+        let session = KeyedTunnelSession(
+            pairing: projected,
+            makeCustody: { spy },
+            openSession: { _ in 900_004 },
+            applyKeepalive: { _, _, _, _ in },
+            teardownSession: { _ in KeyedConnection.releaseReservation() },
+            dropLink: { sessionID in
+                XCTAssertEqual(sessionID, 900_004)
+                drops.withLock { $0.append(spy.current()) }
+                return isLinkGone.withLock { $0 }
+            }
+        )
+        XCTAssertTrue(session.endLink(), "it has no link yet")
+        XCTAssertEqual(drops.withLock { $0 }, [])
+        _ = try await session.connect(endpoints: [])
+        XCTAssertTrue(KeyedConnection.isReservedForTesting)
+
+        XCTAssertFalse(session.endLink(), "the link is still up")
+        XCTAssertEqual(drops.withLock { $0 }, [false], "it was asked to reconnect with its slot still in place")
+        XCTAssertTrue(KeyedConnection.isReservedForTesting, "its place was given away with the link still up")
+
+        isLinkGone.withLock { $0 = true }
+        XCTAssertTrue(session.endLink())
+        XCTAssertFalse(KeyedConnection.isReservedForTesting)
+        XCTAssertEqual(drops.withLock { $0 }, [false, false])
+        await session.disconnect()
+        XCTAssertFalse(KeyedConnection.isReservedForTesting)
+    }
+
     func testKeyedTunnelSessionMidConnectKeepaliveConvergence() async throws {
         let (_, slot, confirmed, _) = try Self.makeConfirmedSlot()
         let projected = try XCTUnwrap(slot.storedPairingProjection(from: confirmed))

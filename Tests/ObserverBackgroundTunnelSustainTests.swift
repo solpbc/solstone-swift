@@ -61,6 +61,40 @@ final class ObserverBackgroundTunnelSustainTests: XCTestCase {
         _ = await rig.observerManager.stopSession()
     }
 
+    /// The journal's pages save what they have over this connection as the app leaves. If it is
+    /// back before they are done, the connection is wanted after all.
+    func testTheConnectionWaitsForTheJournalsPagesToLeave() async throws {
+        for meanwhile in ["nothing", "the app comes back", "the app is about to be back", "something needs it"] {
+            var leaving: [CheckedContinuation<Void, Never>] = []
+            var isNeeded = false
+            let rig = try await self.makeRig(
+                paired: true, bootstrapInitially: true, connectInitially: true,
+                disconnectAfterPages: { disconnect in
+                    await withCheckedContinuation { leaving.append($0) }
+                    await disconnect()
+                },
+                isSustainingElsewhere: { isNeeded }
+            )
+            let coordinator = try XCTUnwrap(rig.coordinator)
+            rig.tunnelManager.receiveScenePhase(.background)
+            coordinator.startBackgroundDrain()
+            let drain = try XCTUnwrap(coordinator.backgroundDrainTask)
+            try await Self.waitUntil("the pages are waited for") { leaving.count == 1 }
+            try await Task.sleep(for: .milliseconds(200))
+            XCTAssertEqual(rig.transport.disconnectCallCount, 0, "it was cut with the pages still saving")
+            if meanwhile == "the app comes back" {
+                rig.tunnelManager.receiveScenePhase(.active)
+                coordinator.cancelBackgroundDrain()
+            }
+            if meanwhile == "the app is about to be back" { rig.tunnelManager.receiveScenePhase(.inactive) }
+            isNeeded = meanwhile == "something needs it"
+            leaving.forEach { $0.resume() }
+            await drain.value
+            XCTAssertEqual(rig.transport.disconnectCallCount, meanwhile == "nothing" ? 1 : 0, meanwhile)
+            XCTAssertEqual(rig.tunnelManager.state.isConnected, meanwhile != "nothing", meanwhile)
+        }
+    }
+
     func testBackgroundStopSessionDrainsClosingAudioSegmentUnderBackgroundTaskBeforeDisconnect() async throws {
         let rig = try await self.makeRig(paired: true, bootstrapInitially: true, connectInitially: true)
         let coordinator = try XCTUnwrap(rig.coordinator)
@@ -656,7 +690,9 @@ private extension ObserverBackgroundTunnelSustainTests {
         paired: Bool,
         bootstrapInitially: Bool,
         connectInitially: Bool,
-        fallbackScenePhase: TunnelScenePhase = .active
+        fallbackScenePhase: TunnelScenePhase = .active,
+        disconnectAfterPages: @escaping @MainActor (_ disconnect: @MainActor () async -> Void) async -> Void = { await $0() },
+        isSustainingElsewhere: @escaping @MainActor () -> Bool = { false }
     ) async throws -> SustainRig {
         TransferURLProtocol.reset()
         TransferURLProtocol.handler = { request, body in
@@ -828,7 +864,7 @@ private extension ObserverBackgroundTunnelSustainTests {
             allowsActivity: { true },
             isObserverSustaining: { observerManager.isSustainingBackground },
             isAnyBackgroundSustaining: {
-                isBackgroundTunnelSustained(
+                isSustainingElsewhere() || isBackgroundTunnelSustained(
                     locationSustaining: locationManager.isSustainingBackground,
                     finishSyncingActive: false,
                     observerAudioSustaining: observerManager.isSustainingBackground
@@ -867,6 +903,7 @@ private extension ObserverBackgroundTunnelSustainTests {
                     watchDrain: nil
                 )
             },
+            disconnectAfterPages: disconnectAfterPages,
             fallbackScenePhase: { fallbackScenePhase },
             makeAsserter: { asserter },
             clock: ImmediateWakeObserverClock(),

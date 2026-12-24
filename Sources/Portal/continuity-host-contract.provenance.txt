@@ -1,0 +1,4 @@
+repository: solpbc/solstone-journal
+commit: 754dbe57ed2874b6705fcd24f1402eb5fbc177d7
+path: contracts/journal-web-host/continuity-host-contract.json
+sha256: 622dc56be0a31a2b2d47d2842216645e83365c0f1ac95acac3d1fae878e091d0

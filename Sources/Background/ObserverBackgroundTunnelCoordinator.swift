@@ -22,6 +22,7 @@ final class ObserverBackgroundTunnelCoordinator {
     private let inFlight: () -> Int
     private let backoff: () -> TransferBackoffStatus
     private let driveDrain: () async -> Void
+    private let disconnectAfterPages: @MainActor (_ disconnect: @MainActor () async -> Void) async -> Void
     private let fallbackScenePhase: @MainActor () -> TunnelScenePhase
     private let makeAsserter: @MainActor () -> any BackgroundTaskAsserting
     private let clock: any ObserverClock
@@ -53,6 +54,9 @@ final class ObserverBackgroundTunnelCoordinator {
         inFlight: @escaping () -> Int,
         backoff: @escaping () -> TransferBackoffStatus,
         driveDrain: @escaping () async -> Void,
+        disconnectAfterPages: @escaping @MainActor (_ disconnect: @MainActor () async -> Void) async -> Void = {
+            await JournalPageBackgroundTime.shared.disconnectAfterPages($0)
+        },
         fallbackScenePhase: @escaping @MainActor () -> TunnelScenePhase = { ObserverBackgroundTunnelCoordinator.applicationScenePhase() },
         makeAsserter: @escaping @MainActor () -> any BackgroundTaskAsserting = { UIBackgroundTaskAsserter() },
         clock: any ObserverClock = SystemObserverClock(),
@@ -76,6 +80,7 @@ final class ObserverBackgroundTunnelCoordinator {
         self.inFlight = inFlight
         self.backoff = backoff
         self.driveDrain = driveDrain
+        self.disconnectAfterPages = disconnectAfterPages
         self.fallbackScenePhase = fallbackScenePhase
         self.makeAsserter = makeAsserter
         self.clock = clock
@@ -166,7 +171,13 @@ final class ObserverBackgroundTunnelCoordinator {
                 await self.driveDrain()
             },
             disconnect: { [weak self] in
-                await self?.disconnectTunnelNow()
+                // The journal's pages save what they have as the app leaves, over this connection.
+                await self?.disconnectAfterPages {
+                    // Back in front, or needed in the background, so the connection is wanted.
+                    guard let self, !Task.isCancelled, self.effectiveScenePhase() == .background,
+                          !self.isAnyBackgroundSustaining() else { return }
+                    await self.disconnectTunnelNow()
+                }
             },
             asserter: self.makeAsserter(),
             clock: self.clock,

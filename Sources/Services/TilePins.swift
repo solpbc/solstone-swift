@@ -190,6 +190,8 @@ nonisolated struct TilesStatusReading: Equatable, Sendable {
     let availability: TilesAvailability
     /// Passed through exactly as the journal sends it; home never interprets it.
     let dashboardLockRevision: String?
+    /// The journal's pages can be told that nobody is looking at them.
+    var pagesCanWait = false
 
     static func decode(_ data: Data) -> TilesStatusReading? {
         try? JSONDecoder().decode(Wire.self, from: data).reading
@@ -208,16 +210,17 @@ nonisolated struct TilesStatusReading: Equatable, Sendable {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             let capabilities = (try? container.decodeIfPresent([String].self, forKey: .capabilities)) ?? nil
             let lock = Self.scalar(container, .dashboardLockRevision)
+            let canWait = capabilities?.contains(JournalPreparation.capability) == true
             guard capabilities?.contains("tiles") == true, container.contains(.tilesPinsRev) else {
-                self.reading = TilesStatusReading(availability: .off, dashboardLockRevision: lock)
+                self.reading = TilesStatusReading(availability: .off, dashboardLockRevision: lock, pagesCanWait: canWait)
                 return
             }
             if try container.decodeNil(forKey: .tilesPinsRev) {
-                self.reading = TilesStatusReading(availability: .unreadable, dashboardLockRevision: lock)
+                self.reading = TilesStatusReading(availability: .unreadable, dashboardLockRevision: lock, pagesCanWait: canWait)
                 return
             }
             let rev = try container.decode(String.self, forKey: .tilesPinsRev)
-            self.reading = TilesStatusReading(availability: .on(rev), dashboardLockRevision: lock)
+            self.reading = TilesStatusReading(availability: .on(rev), dashboardLockRevision: lock, pagesCanWait: canWait)
         }
 
         private static func scalar(_ container: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> String? {
@@ -395,6 +398,7 @@ final class TilePinsStore {
     @ObservationIgnored private var checkTask: Task<Void, Never>?
     @ObservationIgnored var admitted: () -> Bool = { false }
     @ObservationIgnored private var debugLocked = false
+    private var waitingLink: SharedSources.Connection?
 
     init(
         credentials: PairingCredentialStore,
@@ -407,6 +411,12 @@ final class TilePinsStore {
         credentials.registerOnCredentialInvalidation { [weak self] in self?.forget() }
         credentials.registerOnCredentialReplacement { [weak self] in self?.forget() }
         credentials.registerOnNewPairing { [weak self] in self?.forget() }
+    }
+
+    /// The connection whose journal said its pages can wait to be looked at, while it is still
+    /// the one in use. Nil until that journal has been read on it.
+    var linkWhosePagesCanWait: SharedSources.Connection? {
+        self.waitingLink.flatMap { self.isCurrent($0) ? $0 : nil }
     }
 
     // MARK: what home and the tile view read
@@ -682,6 +692,8 @@ final class TilePinsStore {
             return
         }
         self.dashboardLockRevision = reading.dashboardLockRevision
+        let waitingLink = reading.pagesCanWait ? link : nil
+        if self.waitingLink != waitingLink { self.waitingLink = waitingLink }
         self.answered = true
         let opener = WebTileOpener.shared
         if opener.config?.tilePins === self {

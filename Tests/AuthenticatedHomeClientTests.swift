@@ -77,6 +77,43 @@ final class AuthenticatedHomeClientTests: XCTestCase {
         super.tearDown()
     }
 
+    /// Only the journal's own answer says that there is no PIN. Anything near it says nothing.
+    func testOnlyAWholeAnswerSaysWhetherThereIsAPIN() async throws {
+        let cases: [(Int, String, AuthenticatedHomeClient.DashboardPIN?)] = [
+            (200, #"{"enabled":false,"revision":"off","timeout_seconds":60}"#, .off),
+            (200, #"{"enabled":true,"revision":"made-up"}"#, .on),
+            (404, "", .notThere),
+            (404, #"{"enabled":false,"revision":"off"}"#, .notThere),
+            (200, #"{"enabled":0,"revision":"off"}"#, nil),
+            (200, #"{"enabled":1,"revision":"made-up"}"#, nil),
+            (200, #"{"enabled":"false","revision":"off"}"#, nil),
+            (200, #"{"enabled":null,"revision":"off"}"#, nil),
+            (200, #"{"enabled":false}"#, nil),
+            (200, #"{"enabled":false,"revision":""}"#, nil),
+            (200, #"{"enabled":false,"revision":0}"#, nil),
+            (200, #"{"revision":"off"}"#, nil),
+            (200, #"[{"enabled":false,"revision":"off"}]"#, nil),
+            (200, #"{"enabled":false,"revision":"o"#, nil),
+            (200, "", nil),
+            (204, "", nil),
+            (403, #"{"enabled":false,"revision":"off"}"#, nil),
+            (503, #"{"enabled":false,"revision":"off"}"#, nil),
+        ]
+        for (code, body, expected) in cases {
+            MockURLProtocol.requestHandler = { request in
+                let url = try XCTUnwrap(request.url)
+                XCTAssertEqual(url.path, "/api/dashboard-lock")
+                XCTAssertEqual(request.cachePolicy, .reloadIgnoringLocalCacheData)
+                return (try XCTUnwrap(HTTPURLResponse(url: url, statusCode: code, httpVersion: nil, headerFields: nil)), Data(body.utf8))
+            }
+            let answer = await self.makeTestClient().fetchDashboardPIN(localPort: 7071)
+            XCTAssertEqual(answer, expected, "\(code) \(body)")
+        }
+        MockURLProtocol.requestHandler = { _ in throw URLError(.networkConnectionLost) }
+        let nothing = await self.makeTestClient().fetchDashboardPIN(localPort: 7071)
+        XCTAssertNil(nothing)
+    }
+
     func testEmptyAboutVersionKeepsFixedWireValue() async throws {
         for version in ["", "v"] {
             let data = try JSONSerialization.data(withJSONObject: [

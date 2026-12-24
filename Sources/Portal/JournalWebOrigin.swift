@@ -146,6 +146,7 @@ enum JournalWebDataStore {
     /// Unpairing forgets the pairing's port and clears its data store.
     static func forgetPairing(origins: JournalWebOriginStore = .shared) {
         origins.forget()
+        JournalPageFence.shared.retireAll()
         Task { @MainActor in
             // The journal pane is dismantled on the next layout pass after the
             // pairing clears; clear once it can no longer write to the store.

@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 @testable import solstone_swift
+import os
 @testable import SolstoneSPL
 import XCTest
 
@@ -91,6 +92,100 @@ nonisolated final class JournalWebOriginTests: XCTestCase {
         XCTAssertTrue(diagnostics.events.contains { $0.message == "journal page started fresh" && $0.detail == "reason=port-in-use" })
         await transport.disconnect()
         await holder.stopLoopbackBridge()
+    }
+
+    /// Its bridge holds the port until nothing is waiting for it, and only its own link is ended.
+    @MainActor
+    func testTheBridgeStopsOnlyOnceThePortIsGivenUp() async throws {
+        var links: [Int: @Sendable () -> Bool] = [:]
+        var events: [String] = []
+        let sessions = OSAllocatedUnfairLock(uncheckedState: [FakeTunnelSession]())
+        let transport = CFTunnelTransport(
+            loadPairing: { Self.fixturePairing() },
+            makeSession: { _ in
+                let session = FakeTunnelSession()
+                sessions.withLockUnchecked { $0.append(session) }
+                return session
+            },
+            origins: Self.isolatedOrigins(),
+            giveUpPort: { bridge in
+                let port = bridge.port
+                let closing = sessions.withLockUnchecked { $0.last }
+                let before = await closing?.disconnectCallCount
+                let hasEnded = links[port]?()
+                XCTAssertEqual(hasEnded, true)
+                try? await Task.sleep(for: .milliseconds(100))
+                events.append("\(port) \(before ?? -1) \(await closing?.disconnectCallCount ?? -1)")
+                return true
+            },
+            portBound: { links[$0] = $1; return JournalBoundPort(port: $0, endLink: $1) }
+        )
+        var ports: [Int] = []
+        for turn in 1...2 {
+            ports.append(try await Self.connect(transport))
+            await transport.disconnect()
+            let made = sessions.withLockUnchecked { $0 }
+            XCTAssertEqual(made.count, turn)
+            for session in made {
+                let (ends, closes) = (session.endLinkCallCount, await session.disconnectCallCount)
+                XCTAssertEqual(ends, 1)
+                XCTAssertEqual(closes, 1)
+            }
+        }
+        XCTAssertEqual(events, ports.map { "\($0) 0 0" })
+    }
+
+    /// Something may still be sent to the old port, so it isn't let go, and nobody waits for it.
+    @MainActor
+    func testAPortThatIsStillWaitedForIsKeptUntilItIsNot() async throws {
+        var isFree = false
+        var asked: [Int] = []
+        var links: [Int: @Sendable () -> Bool] = [:]
+        let sessions = OSAllocatedUnfairLock(uncheckedState: [FakeTunnelSession]())
+        let transport = CFTunnelTransport(
+            loadPairing: { Self.fixturePairing() },
+            makeSession: { _ in
+                let session = FakeTunnelSession()
+                sessions.withLockUnchecked { $0.append(session) }
+                return session
+            },
+            origins: Self.isolatedOrigins(),
+            giveUpPort: { bridge in
+                let port = bridge.port
+                asked.append(port)
+                return isFree || port != asked[0]
+            },
+            portBound: { links[$0] = $1; return JournalBoundPort(port: $0, endLink: $1) }
+        )
+        let port = try await Self.connect(transport)
+        let began = ContinuousClock.now
+        await transport.disconnect()
+        XCTAssertLessThan(began.duration(to: .now), .seconds(1), "the owner had to wait for it")
+        let closing = try XCTUnwrap(sessions.withLockUnchecked { $0.first })
+        var calls = await closing.disconnectCallCount
+        XCTAssertEqual(calls, 0)
+
+        let next = try await Self.connect(transport)
+        XCTAssertNotEqual(next, port, "the port was let go")
+        // Each port ends its own link and no other.
+        let hasEnded = links[port]?()
+        XCTAssertEqual(hasEnded, true)
+        let newer = try XCTUnwrap(sessions.withLockUnchecked { $0.last })
+        let ends = [closing.endLinkCallCount, newer.endLinkCallCount]
+        XCTAssertEqual(ends, [1, 0])
+        try await Task.sleep(for: .milliseconds(1_300))
+        XCTAssertGreaterThan(asked.filter { $0 == port }.count, 1, "it was never asked about again")
+        calls = await closing.disconnectCallCount
+        XCTAssertEqual(calls, 0)
+
+        isFree = true
+        let deadline = ContinuousClock.now + .seconds(5)
+        while calls == 0, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(20))
+            calls = await closing.disconnectCallCount
+        }
+        XCTAssertEqual(calls, 1)
+        await transport.disconnect()
     }
 
     func testADifferentJournalStartsAFreshOriginAndQueuesTheOldStore() {

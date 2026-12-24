@@ -310,6 +310,20 @@ final class TunnelManager {
         }
     }
     @ObservationIgnored var onStateChanged: (@MainActor (TunnelState) -> Void)?
+    /// The app has bound this loopback port, and nothing has been told about it yet.
+    @ObservationIgnored var onPortBound: @MainActor (Int) -> Void = { port in
+        JournalPageFence.shared.retirePages(notOn: port)
+    }
+    /// The app is known to hold this loopback port while in front: it has just bound it, or a
+    /// connection to it was seen to arrive here since the app last left the background.
+    @ObservationIgnored var onPortHeld: @MainActor (Int) -> Void = { port in
+        JournalPageFence.shared.beginOpening(port: port)
+    }
+    /// Rises each time the app enters the background and each time it leaves. iOS may take the
+    /// listener in between, so nothing learned about the port holds across a change.
+    @ObservationIgnored private var backgroundEdges: UInt64 = 0
+    /// The stretch in front during which the current port was seen to be ours.
+    @ObservationIgnored private var portSeenDuring: UInt64?
     /// The direct addresses the last dial tried when it reached none of them.
     private(set) var lastFailedDial: TriedAddresses?
     /// Peers that answered where the paired journal was expected, one per address, direct addresses
@@ -671,6 +685,9 @@ final class TunnelManager {
         self.hasReceivedScenePhase = true
         self.scenePhase = phase
         let inBackground = phase == .background
+        if inBackground != priorSceneWasBackground {
+            self.backgroundEdges &+= 1
+        }
         if inBackground {
             self.recentConnections.noteAlive(self.lastHeardAt)
         }
@@ -1232,6 +1249,7 @@ final class TunnelManager {
                     attemptPairingGen = migratedSnapshot.pairingGeneration
                     attemptMutationGen = migratedSnapshot.accessMutationGeneration
                 }
+                let edgesAtDial = self.backgroundEdges
                 let localPort = try await self.connectWithReactiveTokenRefresh(epoch: epoch, permit: permit) { accepted in
                     attemptPairingGen = accepted.pairingGeneration
                     attemptMutationGen = accepted.accessMutationGeneration
@@ -1269,7 +1287,9 @@ final class TunnelManager {
                 self.connectedPairingGen = finalSnap.pairingGeneration
                 self.connectedMutationGen = finalSnap.accessMutationGeneration
 #endif
+                self.onPortBound(localPort)
                 self.state = .connected(localPort: localPort, via: endpoint)
+                self.notePortBound(localPort, dialedDuring: edgesAtDial)
                 self.recentConnections.open(
                     route: endpoint == .lan
                         ? RecentConnection.directRoute(scope: self.connectedDirectEndpoint?.scope)
@@ -1742,6 +1762,38 @@ final class TunnelManager {
     /// due when it was. A dial still running at that time takes the retry's place, and a later
     /// failure backs off as usual.
     func wakeForOpen() async {
+        guard let retry = self.takeSleepingRetry() else { return }
+        log.notice("[solstone-swift] open woke a sleeping retry due in \(max(Self.milliseconds(for: self.clock.monotonicNow().duration(to: retry.dueAt)), 0), privacy: .public) ms")
+        await self.connect(aheadOfRetry: true)
+    }
+
+    /// The journal page on screen has a read that can't get through. Joins a dial already under
+    /// way, wakes one sleeping retry, or has a connection that still looks fine checked now
+    /// instead of at its next turn. It shares the limits of an open, and never drops a connection
+    /// itself, since a transfer may be using it. True if something is being done.
+    func wakeForPage() -> Bool {
+        guard self.ageGate.allowsActivity(),
+              self.effectiveScenePhase == .active,
+              self.isNetworkSatisfied != false else { return false }
+        if self.activeConnection != nil {
+            guard self.takeOpenWake() else { return false }
+            self.resumeForegroundProbe()
+            return true
+        }
+        if self.connectTask != nil { return true }
+        guard let retry = self.takeSleepingRetry() else { return false }
+        log.notice("[solstone-swift] a blocked page woke a sleeping retry")
+        Task {
+            // The retry may have fired, or the app may have left, before this could begin.
+            guard self.armedRetry?.dueAt == retry.dueAt, self.connectTask == nil, self.retryTask != nil,
+                  self.effectiveScenePhase == .active else { return }
+            await self.connect(aheadOfRetry: true)
+        }
+        return true
+    }
+
+    /// The retry now asleep, if it may be woken. Counts against the limits.
+    private func takeSleepingRetry() -> ArmedRetry? {
         guard self.ageGate.allowsActivity(),
               // why: a tap can still be queued when the app stops being active; the retry covers it.
               self.effectiveScenePhase == .active,
@@ -1749,22 +1801,25 @@ final class TunnelManager {
               self.connectTask == nil,
               self.retryTask != nil,
               let retry = self.armedRetry,
-              self.isArmedRetryCurrent else { return }
+              self.isArmedRetryCurrent else { return nil }
         switch self.state {
         case .disconnected:
             break
         case .error(let error) where error.isRetryable:
             break
         case .connecting, .waitingForHome, .connected, .error:
-            return
+            return nil
         }
+        return self.takeOpenWake() ? retry : nil
+    }
+
+    private func takeOpenWake() -> Bool {
         let now = self.clock.monotonicNow()
         self.recentOpenWakes.removeAll { $0.duration(to: now) >= openWakeWindow }
-        if let last = self.recentOpenWakes.last, last.duration(to: now) < openWakeSpacing { return }
-        guard self.recentOpenWakes.count < openWakeLimit else { return }
+        if let last = self.recentOpenWakes.last, last.duration(to: now) < openWakeSpacing { return false }
+        guard self.recentOpenWakes.count < openWakeLimit else { return false }
         self.recentOpenWakes.append(now)
-        log.notice("[solstone-swift] open woke a sleeping retry due in \(max(Self.milliseconds(for: now.duration(to: retry.dueAt)), 0), privacy: .public) ms")
-        await self.connect(aheadOfRetry: true)
+        return true
     }
 
     func redriveFromWaitingForHome(reason: RedriveTrigger) async {
@@ -1839,12 +1894,17 @@ final class TunnelManager {
         self.connectionEpoch += 1
         self.ordinaryAdmissionClosed = false
         self.state = .connected(localPort: port, via: via)
+        self.notePortBound(port, dialedDuring: self.backgroundEdges)
         // Forced connections run no probe; treat them as answering for as long as they last.
         self.lastHeardAt = .distantFuture
     }
 
     func forceDisconnectedForUITest() {
         self.state = .disconnected
+    }
+
+    func forceRefusedForTesting() {
+        self.state = .error(.revoked)
     }
 
     /// One sighting that claimed a jid at a direct address, and one through the relay that claimed nothing.
@@ -2168,6 +2228,49 @@ final class TunnelManager {
         self.lastHeardAt = Date()
     }
 
+    /// A port bound by a dial that ran entirely in front is ours. If the app was away for any of
+    /// it, the listener may be gone already, so look first.
+    private func notePortBound(_ port: Int, dialedDuring edges: UInt64) {
+        self.portSeenDuring = nil
+        guard self.effectiveScenePhase != .background else { return }
+        if edges == self.backgroundEdges {
+            self.portSeenDuring = edges
+            self.onPortHeld(port)
+        } else {
+            Task { _ = await self.stillHoldsPort(port) }
+        }
+    }
+
+    /// iOS may take the listener from a suspended app, and another app may then hold its port. So
+    /// after any time in the background the port counts as ours only once it is seen to be.
+    private func stillHoldsPort(_ port: Int) async -> Bool {
+        guard let epoch = self.activeConnection?.epoch else { return false }
+        for _ in 0..<3 {
+            let edges = self.backgroundEdges
+            if self.portSeenDuring == edges { return true }
+            let began = ContinuousClock.now
+            // A busy device can miss a listener that is still there, and giving it up ends every
+            // transfer on it. So it is lost only if a second look doesn't find it either.
+            var isServed = await self.transport.servesLoopbackPort(port)
+            if !isServed { isServed = await self.transport.servesLoopbackPort(port) }
+            guard isServed else {
+                log.notice("[solstone-swift] the loopback port is no longer this app's")
+                return false
+            }
+            guard self.activeConnection?.epoch == epoch else { return false }
+            // The answer is from before the app last left or came back. Coming back to a suspended
+            // app can run this before the scene phase changes, but then far too long has passed.
+            guard self.backgroundEdges == edges, began.duration(to: .now) < .seconds(1) else { continue }
+            // In the background it can be suspended again at any time, so there it is asked anew.
+            if self.effectiveScenePhase != .background {
+                self.portSeenDuring = edges
+                self.onPortHeld(port)
+            }
+            return true
+        }
+        return false
+    }
+
     func probeConnection() async -> (alive: Bool, latency: Duration)? {
         guard case .connected(let localPort, _) = self.state else { return nil }
         let active = self.activeConnection
@@ -2183,6 +2286,7 @@ final class TunnelManager {
             case nonHTTP
             case error(Error)
             case unavailable
+            case portLost
 
             func render() -> String {
                 switch self {
@@ -2192,7 +2296,7 @@ final class TunnelManager {
                     AppStrings.ios_tunnel_detail3()
                 case .error(let error):
                     AppStrings.ios_tunnel_detail2("\(String(describing: error))")
-                case .unavailable:
+                case .unavailable, .portLost:
                     AppStrings.ios_tunnel_detail()
                 }
             }
@@ -2201,7 +2305,13 @@ final class TunnelManager {
         let alive: Bool
         let probeDetail: ProbeDetail
         var listenerGeneration: Int?
-        if let url = self.probeURLBuilder(localPort) {
+        // The probe carries the capability, so it may only go to a listener of ours.
+        let holdsPort = await self.stillHoldsPort(localPort)
+        guard self.isCurrentAttempt(attemptEpoch), self.journalFingerprint == fingerprint else { return nil }
+        if !holdsPort {
+            alive = false
+            probeDetail = .portLost
+        } else if let url = self.probeURLBuilder(localPort) {
             var request = URLRequest(url: url)
             request.httpMethod = "GET"
             // 6s, not 3s: this lightweight status probe shares the mux connection with

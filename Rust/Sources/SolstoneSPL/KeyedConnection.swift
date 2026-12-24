@@ -96,6 +96,9 @@ private struct DestroyReceipt: Decodable { let destroyed: Bool }
 
 public actor KeyedConnection {
     private static let reserved = OSAllocatedUnfairLock(initialState: false)
+    /// Sessions whose link has ended for good before they were disposed of. Each gave the
+    /// reservation back then, and it may be another's by now.
+    private static let endedEarly = OSAllocatedUnfairLock(initialState: Set<UInt64>())
     private let box: SessionHandleBox
     private var closed = false
 
@@ -159,8 +162,13 @@ public actor KeyedConnection {
         reserved.withLock { $0 }
     }
 
+    static func releaseReservation(before id: UInt64) {
+        guard endedEarly.withLock({ $0.insert(id).inserted }) else { return }
+        releaseReservation()
+    }
+
     static func dispose(_ id: UInt64) -> Bool {
-        defer { releaseReservation() }
+        defer { if endedEarly.withLock({ $0.remove(id) }) == nil { releaseReservation() } }
         let receipt: DestroyReceipt? = try? FFIBridge.callUnit { spl_session_destroy(id) }
         return receipt?.destroyed == true
     }
@@ -196,6 +204,7 @@ public actor KeyedTunnelSession: TunnelSessioning, LoopbackBridging {
     private let openSession: @Sendable (any KeyedCustody) -> UInt64
     private let applyKeepalive: @Sendable (UInt64, UInt64, Int, Bool) async -> Void
     private let teardownSession: @Sendable (UInt64) -> Void
+    private let dropLink: @Sendable (UInt64) -> Bool
     private let handleBox = SessionHandleBox()
 
     private let stateStream: AsyncStream<TunnelState>
@@ -203,7 +212,12 @@ public actor KeyedTunnelSession: TunnelSessioning, LoopbackBridging {
     private let connectionModeStream: AsyncStream<ConnectionMode?>
     private let connectionModeContinuation: AsyncStream<ConnectionMode?>.Continuation
 
-    private var custody: (any KeyedCustody)?
+    /// Behind a lock, so that `endLink` needn't wait for its turn.
+    private let custodyLock = OSAllocatedUnfairLock<(any KeyedCustody)?>(uncheckedState: nil)
+    private var custody: (any KeyedCustody)? {
+        get { custodyLock.withLockUnchecked { $0 } }
+        set { custodyLock.withLockUnchecked { $0 = newValue } }
+    }
     private var keepaliveInterval: Duration
     private var pushedKeepaliveMS: UInt64?
     private var keepaliveSyncInFlight = false
@@ -243,7 +257,8 @@ public actor KeyedTunnelSession: TunnelSessioning, LoopbackBridging {
         makeCustody: @escaping @Sendable () throws -> any KeyedCustody,
         openSession: @escaping @Sendable (any KeyedCustody) -> UInt64,
         applyKeepalive: @escaping @Sendable (UInt64, UInt64, Int, Bool) async -> Void,
-        teardownSession: @escaping @Sendable (UInt64) -> Void
+        teardownSession: @escaping @Sendable (UInt64) -> Void,
+        dropLink: @escaping @Sendable (UInt64) -> Bool = { SPLSessionFFI.dropLink(sessionID: $0) }
     ) {
         self.pairing = pairing
         self.policy = policy
@@ -251,6 +266,7 @@ public actor KeyedTunnelSession: TunnelSessioning, LoopbackBridging {
         self.openSession = openSession
         self.applyKeepalive = applyKeepalive
         self.teardownSession = teardownSession
+        self.dropLink = dropLink
         self.keepaliveInterval = policy.keepalive.interval
 
         let state = AsyncStream<TunnelState>.makeStream()
@@ -395,6 +411,17 @@ public actor KeyedTunnelSession: TunnelSessioning, LoopbackBridging {
     public func stopLoopbackBridge() async {
         guard let sid = handleBox.currentSessionID else { return }
         await SPLSessionFFI.stopLoopbackBridge(sessionID: sid)
+    }
+
+    public nonisolated func endLink() -> Bool {
+        guard let sid = handleBox.currentSessionID else { return true }
+        // Without a current slot it stops before it asks for a proof, so it never dials again.
+        guard let custody = custodyLock.withLockUnchecked({ $0 }) else { return false }
+        custody.cancel()
+        guard !custody.current(), self.dropLink(sid) else { return false }
+        // If it is being disposed of meanwhile, that gives the reservation back.
+        if handleBox.currentSessionID == sid { KeyedConnection.releaseReservation(before: sid) }
+        return true
     }
 
     public func setKeepaliveInterval(_ interval: Duration) async {

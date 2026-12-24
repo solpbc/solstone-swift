@@ -57,6 +57,84 @@ final class TunnelOpenWakeTests: TunnelRetryTestCase {
         await rig.manager.disconnect(reason: .backgroundDrain)
     }
 
+    // MARK: - A page that is stuck
+
+    func testAStuckPageWakesOneSleepingRetryWithinTheSameLimits() async {
+        let rig = self.makeRig()
+        await rig.manager.connect()
+        await self.run(rig, until: 17_000)
+        XCTAssertEqual(rig.dials.times, [0, 1_000, 6_000, 16_000])
+        var accepted = 0
+        for at in stride(from: 17_000, to: 26_000, by: 250) {
+            await self.run(rig, until: at)
+            if rig.manager.wakeForPage() { accepted += 1 }
+            await self.settle(rig)
+        }
+        XCTAssertEqual(accepted, 3)
+        XCTAssertEqual(rig.dials.times, [0, 1_000, 6_000, 16_000, 17_000, 18_500, 20_000])
+        // The retry they ran ahead of still stands, and an open now has no wake left either.
+        await rig.manager.wakeForOpen()
+        await self.run(rig, until: 47_000)
+        XCTAssertEqual(rig.dials.times, [0, 1_000, 6_000, 16_000, 17_000, 18_500, 20_000, 46_000])
+        await rig.manager.disconnect(reason: .backgroundDrain)
+    }
+
+    func testAStuckPageJoinsADialAlreadyUnderWay() async {
+        let rig = self.makeRig()
+        await rig.manager.connect()
+        await self.run(rig, until: 3_000)
+        rig.transport.suspendConnectUntilDisconnect = true
+        let wake = Task { await rig.manager.wakeForOpen() }
+        await self.settle(rig)
+        XCTAssertTrue(rig.manager.wakeForPage())
+        await self.settle(rig)
+        XCTAssertEqual(rig.dials.times, [0, 1_000, 3_000])
+        rig.transport.suspendConnectUntilDisconnect = false
+        rig.transport.failSuspendedConnect(error: SessionError.unreachable)
+        await wake.value
+        await rig.manager.disconnect(reason: .backgroundDrain)
+    }
+
+    func testAStuckPageDialsNothingInTheBackgroundOrWithTheNetworkDown() async {
+        let rig = self.makeRig()
+        await rig.manager.connect()
+        rig.manager.startNetworkMonitoring()
+        await self.setNetwork(rig, isUp: true)
+        await self.run(rig, until: 3_000)
+        let dials = rig.dials.times
+        // Accepted, then the app leaves before the dial could begin.
+        XCTAssertTrue(rig.manager.wakeForPage())
+        rig.manager.receiveScenePhase(.background)
+        await self.settle(rig)
+        XCTAssertFalse(rig.manager.wakeForPage())
+        await self.settle(rig)
+        XCTAssertEqual(rig.dials.times, dials)
+
+        rig.manager.receiveScenePhase(.active)
+        await self.setNetwork(rig, isUp: false)
+        XCTAssertFalse(rig.manager.wakeForPage())
+        await self.settle(rig)
+        XCTAssertEqual(rig.dials.times.filter { $0 <= 3_000 }, dials)
+        await rig.manager.disconnect(reason: .backgroundDrain)
+    }
+
+    func testAStuckPageNeverDropsAConnectionThatLooksFine() async {
+        let rig = self.makeRig()
+        rig.transport.nextResult = .success(5_400)
+        await rig.manager.connect()
+        let epoch = rig.manager.activeConnection?.epoch
+        XCTAssertNotNil(epoch)
+        XCTAssertTrue(rig.manager.wakeForPage())
+        XCTAssertFalse(rig.manager.wakeForPage(), "it can be asked for as often as a page likes")
+        await self.settle(rig)
+        XCTAssertEqual(rig.manager.activeConnection?.epoch, epoch)
+        XCTAssertEqual(rig.transport.connectCallCount, 1)
+        await self.run(rig, until: rig.now + 20_000)
+        rig.manager.receiveScenePhase(.background)
+        XCTAssertFalse(rig.manager.wakeForPage(), "it was checked for a page nobody can see")
+        await rig.manager.disconnect(reason: .backgroundDrain)
+    }
+
     // MARK: - The passive schedule
 
     func testPassiveDialsKeepTheirTable() async {

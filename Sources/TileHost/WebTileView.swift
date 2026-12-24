@@ -29,7 +29,9 @@ private struct WebTileSurface: UIViewRepresentable {
         return container
     }
 
-    func updateUIView(_ uiView: UIView, context: Context) {}
+    func updateUIView(_ uiView: UIView, context: Context) {
+        uiView.accessibilityElementsHidden = context.environment.isBehindCover
+    }
 }
 
 /// Notes every touch that starts in the tile without taking part in it: it never recognizes,
