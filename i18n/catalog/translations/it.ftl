@@ -4806,3 +4806,13 @@ ios.watch.count.waitingtocomeover = { $count ->
     [many] { $count } sul tuo orologio, in attesa di invio. tieni vicino l'orologio.
    *[other] { $count } sul tuo orologio, in attesa di invio. tieni vicino l'orologio.
     }
+
+ios.app.journalgapsinceyesterday = parte di ciò che hai condiviso da ieri non è arrivata nel tuo diario.
+
+ios.folders.overlapfact.folder = si sovrappone alla cartella { $name }.
+
+ios.folders.overlapfact.obsidian = si sovrappone al tuo vault di Obsidian ({ $name }).
+
+ios.folders.overlapheading.folder = questa cartella si sovrappone alla cartella { $name }.
+
+ios.folders.overlapheading.obsidian = questa cartella si sovrappone al tuo vault di Obsidian ({ $name }).

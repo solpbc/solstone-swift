@@ -4705,3 +4705,13 @@ ios.watch.count.waitingtocomeover = { $count ->
     [one] { $count } आपकी घड़ी पर है, आने की प्रतीक्षा में। अपनी घड़ी पास रखें।
    *[other] { $count } आपकी घड़ी पर हैं, आने की प्रतीक्षा में। अपनी घड़ी पास रखें।
     }
+
+ios.app.journalgapsinceyesterday = बीते कल से आपने जो साझा किया, उसमें से कुछ आपके जर्नल तक नहीं पहुँचा।
+
+ios.folders.overlapfact.folder = आपके फ़ोल्डर "{ $name }" के साथ फ़ाइलें साझा करता है।
+
+ios.folders.overlapfact.obsidian = आपके Obsidian वॉल्ट ({ $name }) के साथ फ़ाइलें साझा करता है।
+
+ios.folders.overlapheading.folder = यह फ़ोल्डर आपके फ़ोल्डर "{ $name }" के साथ फ़ाइलें साझा करता है।
+
+ios.folders.overlapheading.obsidian = यह फ़ोल्डर आपके Obsidian वॉल्ट ({ $name }) के साथ फ़ाइलें साझा करता है।

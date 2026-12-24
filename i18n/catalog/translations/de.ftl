@@ -4709,3 +4709,13 @@ ios.watch.count.waitingtocomeover = { $count ->
     [one] { $count } auf deiner Uhr wartet darauf, herüberzukommen. behalte deine Uhr in der Nähe.
    *[other] { $count } auf deiner Uhr warten darauf, herüberzukommen. behalte deine Uhr in der Nähe.
     }
+
+ios.app.journalgapsinceyesterday = einiges von dem, was du seit gestern geteilt hast, hat es nicht erreicht.
+
+ios.folders.overlapfact.folder = überschneidet sich mit deinem Ordner "{ $name }".
+
+ios.folders.overlapfact.obsidian = überschneidet sich mit deinem Obsidian-Vault ({ $name }).
+
+ios.folders.overlapheading.folder = dieser Ordner überschneidet sich mit deinem Ordner "{ $name }".
+
+ios.folders.overlapheading.obsidian = dieser Ordner überschneidet sich mit deinem Obsidian-Vault ({ $name }).

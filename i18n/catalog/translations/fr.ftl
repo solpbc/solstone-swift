@@ -4806,3 +4806,13 @@ ios.watch.count.waitingtocomeover = { $count ->
     [many] { $count } sur ta montre, en attente de transfert. garde ta montre à proximité.
    *[other] { $count } sur ta montre, en attente de transfert. garde ta montre à proximité.
     }
+
+ios.app.journalgapsinceyesterday = une partie de ce que tu as partagé depuis hier n’y est pas arrivée.
+
+ios.folders.overlapfact.folder = chevauche ton dossier { $name }.
+
+ios.folders.overlapfact.obsidian = chevauche ton coffre Obsidian ({ $name }).
+
+ios.folders.overlapheading.folder = ce dossier chevauche ton dossier { $name }.
+
+ios.folders.overlapheading.obsidian = ce dossier chevauche ton coffre Obsidian ({ $name }).

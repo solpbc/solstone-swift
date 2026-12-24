@@ -4611,3 +4611,13 @@ ios.watch.count.waitingfromwatch = { $count ->
 ios.watch.count.waitingtocomeover = { $count ->
    *[other] 手表上有 { $count } 项等待传过来。让手表保持在附近。
     }
+
+ios.app.journalgapsinceyesterday = 自昨天以来，你分享的内容有一部分没有送到 journal。
+
+ios.folders.overlapfact.folder = 与你的 { $name } 文件夹重叠。
+
+ios.folders.overlapfact.obsidian = 与你的 Obsidian 仓库（{ $name }）重叠。
+
+ios.folders.overlapheading.folder = 此文件夹与你的 { $name } 文件夹重叠。
+
+ios.folders.overlapheading.obsidian = 此文件夹与你的 Obsidian 仓库（{ $name }）重叠。

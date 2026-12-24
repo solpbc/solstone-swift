@@ -4714,3 +4714,13 @@ ios.watch.count.waitingtocomeover = { $count ->
     [one] మీ వాచ్‌లో { $count } ఇక్కడికి రావడానికి వేచి ఉంది. మీ వాచ్‌ను దగ్గర ఉంచండి.
    *[other] మీ వాచ్‌లో { $count } ఇక్కడికి రావడానికి వేచి ఉన్నాయి. మీ వాచ్‌ను దగ్గర ఉంచండి.
     }
+
+ios.app.journalgapsinceyesterday = మీరు నిన్న నుండి పంచుకున్నదానిలో కొంత మీ జర్నల్‌కు చేరలేదు.
+
+ios.folders.overlapfact.folder = మీ { $name } ఫోల్డర్‌తో ఓవర్‌ల్యాప్ అవుతుంది.
+
+ios.folders.overlapfact.obsidian = మీ Obsidian వాల్ట్‌తో ({ $name }) ఓవర్‌ల్యాప్ అవుతుంది.
+
+ios.folders.overlapheading.folder = ఈ ఫోల్డర్ మీ { $name } ఫోల్డర్‌తో ఓవర్‌ల్యాప్ అవుతుంది.
+
+ios.folders.overlapheading.obsidian = ఈ ఫోల్డర్ మీ Obsidian వాల్ట్‌తో ({ $name }) ఓవర్‌ల్యాప్ అవుతుంది.

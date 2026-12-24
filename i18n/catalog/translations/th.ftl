@@ -4032,7 +4032,7 @@ ios.onboarding.demodevices = อุปกรณ์
 ios.onboarding.demonetwork = เครือข่าย
 ios.onboarding.demopair = จับคู่อุปกรณ์
 ios.onboarding.dependency = เชื่อมต่อกับ journal ของคุณเพื่อตั้งค่านี้ ระหว่างนี้คุณยังเก็บความทรงจำไว้บนอุปกรณ์นี้ต่อไปได้
-ios.onboarding.devices = ในมุมมองเครือข่าย เลื่อนไปที่อุปกรณ์ แล้วเลือก "จับคู่อุปกรณ์"
+ios.onboarding.devices = ในหน้าเครือข่าย เลื่อนไปที่อุปกรณ์ แล้วเลือก "จับคู่อุปกรณ์"
 ios.onboarding.havejournal = ฉันมี journal อยู่แล้ว
 ios.onboarding.help = แสดงให้ดูว่าอยู่ที่ไหน
 ios.onboarding.linux = linux
@@ -4598,3 +4598,13 @@ ios.watch.count.waitingfromwatch = { $count ->
 ios.watch.count.waitingtocomeover = { $count ->
    *[other] รอส่งจากนาฬิกา { $count } รายการ วางนาฬิกาไว้ใกล้เครื่อง
     }
+
+ios.app.journalgapsinceyesterday = บางส่วนที่คุณแชร์ตั้งแต่เมื่อวานส่งไปไม่ถึง
+
+ios.folders.overlapfact.folder = ทับซ้อนกับโฟลเดอร์ { $name } ของคุณ
+
+ios.folders.overlapfact.obsidian = ทับซ้อนกับ Obsidian vault ({ $name }) ของคุณ
+
+ios.folders.overlapheading.folder = โฟลเดอร์นี้ทับซ้อนกับโฟลเดอร์ { $name } ของคุณ
+
+ios.folders.overlapheading.obsidian = โฟลเดอร์นี้ทับซ้อนกับ Obsidian vault ({ $name }) ของคุณ

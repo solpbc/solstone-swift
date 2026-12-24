@@ -1474,7 +1474,7 @@ ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = o app 
 
 ios.metadata.solstoneswift.nslocationwheninuseusagedescription = o app solstone recebe a informação de onde você está, como parte do que você compartilha com ele. o que você compartilha fica neste dispositivo até você conectar um diário para que isso chegue até ele. você escolhe o quanto, e pode mudar isso quando quiser.
 
-ios.metadata.solstoneswift.nsmicrophoneusagedescription = o app solstone recebe áudio quando você ativa o áudio e durante os glows que você abre. o que você compartilha vai para o seu diário, ou fica neste dispositivo até você conectar um.
+ios.metadata.solstoneswift.nsmicrophoneusagedescription = o app solstone recebe áudio quando você ativa o áudio e durante glows no modo de voz. o que você compartilha vai para o seu diário, ou fica neste dispositivo até você conectar um.
 
 ios.metadata.solstoneswift.nsphotolibraryusagedescription = o app solstone lê detalhes das fontes de fotos que você ativa, e recebe só capturas de tela ou cópias pequenas das fotos que o seu diário escolhe, adicionando-as ao seu diário. nada na sua biblioteca é alterado, e fotos ocultas nunca são lidas.
 
@@ -1482,7 +1482,7 @@ ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
 ios.metadata.solstonewatch.nslocationwheninuseusagedescription = o app solstone recebe a informação de onde você está, como parte do que você compartilha com ele durante um momento que você começa no seu relógio. o que você compartilha fica no relógio até poder ir para o seu iphone, e de lá para o seu diário.
 
-ios.metadata.solstonewatch.nsmicrophoneusagedescription = o app solstone recebe áudio de um momento que você começa no seu relógio e durante os glows que você abre. o que você compartilha fica no relógio até poder ir para o seu iphone, e de lá para o seu diário.
+ios.metadata.solstonewatch.nsmicrophoneusagedescription = o app solstone recebe áudio de um momento que você começa no seu relógio e durante glows no modo de voz. o que você compartilha fica no relógio até poder ir para o seu iphone, e de lá para o seu diário.
 
 ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 

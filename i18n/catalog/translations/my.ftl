@@ -1620,7 +1620,7 @@ ios.pairing.message8 = ထိုလိပ်စာက ဤစက်ကို ပ�
 
 ios.pairing.message9 = ထိုတွဲချိတ်လင့်ခ်က ဖွင့်မရသော လိပ်စာကို ညွှန်းသည်။ သင့်ဂျာနယ်မှ လင့်ခ်ကို ထပ်ကူးပြီး ထပ်စမ်းပါ။
 
-ios.pairing.pairingcontent = တွဲချိတ်မှု အမှား : { $errorMessage }
+ios.pairing.pairingcontent = တွဲချိတ်မှု အမှား: { $errorMessage }
 
 ios.pairing.pairingcontent3 = ဤစက်ကို တွဲချိတ်
 
@@ -4136,16 +4136,16 @@ ios.tunnel.attempt.dialstarted = ခေါ်ဆိုမှု စတင်ခ�
 ios.tunnel.attempt.ended = ပြီးဆုံးချိန် { $time }
 ios.tunnel.attempt.lastfailedheader = နောက်ဆုံး မအောင်မြင်သည့် ချိတ်ဆက်မှု ကြိုးပမ်းချက်:
 ios.tunnel.attempt.lastheader = နောက်ဆုံး ချိတ်ဆက်မှု ကြိုးပမ်းချက်:
-ios.tunnel.attempt.logmessage = ချိတ်ဆက်မှု ကြိုးပမ်းချက် ပြီးဆုံး : { $outcome }
+ios.tunnel.attempt.logmessage = ချိတ်ဆက်မှု ကြိုးပမ်းချက် ပြီးဆုံး: { $outcome }
 ios.tunnel.attempt.network = ကွန်ရက်: { $network }
 ios.tunnel.attempt.noneheard = { $time } အထိ မည်သည့်လမ်းကြောင်းမျှ တုံ့ပြန်ချက် မပို့ပါ
 ios.tunnel.attempt.notdialed = ခေါ်ဆိုမှု မစတင်ရသေးပါ
 ios.tunnel.attempt.outcome = ရလဒ်: { $outcome }
-ios.tunnel.attempt.routesheard = ပြီးဆုံးချိန်အထိ တုံ့ပြန်ခဲ့သည့် လမ်းကြောင်းများ : { $dialed } အနက် { $heard }
-ios.tunnel.attempt.sincelaunch = အက်ပ် ဖွင့်ချိန်မှစ၍ ချိတ်ဆက်မှု ကြိုးပမ်းချက်များ : { $breakdown }
+ios.tunnel.attempt.routesheard = ပြီးဆုံးချိန်အထိ တုံ့ပြန်ခဲ့သည့် လမ်းကြောင်းများ: { $dialed } အနက် { $heard }
+ios.tunnel.attempt.sincelaunch = အက်ပ် ဖွင့်ချိန်မှစ၍ ချိတ်ဆက်မှု ကြိုးပမ်းချက်များ: { $breakdown }
 ios.tunnel.attempt.started = စတင်ချိန် { $time }
 ios.tunnel.disconnecteddetail = { $identity } by={ $reason }
-ios.tunnel.recent.header = မကြာသေးမီက ချိတ်ဆက်မှုများ :
+ios.tunnel.recent.header = မကြာသေးမီက ချိတ်ဆက်မှုများ:
 ios.tunnel.recent.notrecorded = မှတ်ထားခြင်း မရှိပါ
 ios.tunnel.recent.openrow = ချိတ်ဆက်ချိန် { $connected } · နောက်ဆုံး အသက်ဝင်ချိန် { $alive } · { $route } · { $network } · ဖွင့်ထားဆဲ
 ios.tunnel.recent.row = ချိတ်ဆက်ချိန် { $connected } · နောက်ဆုံး အသက်ဝင်ချိန် { $alive } · ပြီးဆုံးသိရှိချိန် { $ended } · { $route } · { $network } · end={ $reason }
@@ -4662,3 +4662,13 @@ ios.watch.count.waitingfromwatch = { $count ->
 ios.watch.count.waitingtocomeover = { $count ->
    *[other] လက်ပတ်နာရီတွင် { $count } ခု ရွှေ့ယူရန် စောင့်နေသည်။ လက်ပတ်နာရီကို အနီးတွင် ထားပါ။
     }
+
+ios.app.journalgapsinceyesterday = မနေ့ကတည်းက မျှဝေခဲ့သည့် အရာအချို့ ဂျာနယ်ထဲ မရောက်ခဲ့ပါ။
+
+ios.folders.overlapfact.folder = သင့် { $name } ဖိုင်တွဲနှင့် ထပ်နေသည်။
+
+ios.folders.overlapfact.obsidian = သင့် Obsidian vault ({ $name }) နှင့် ထပ်နေသည်။
+
+ios.folders.overlapheading.folder = ဤဖိုင်တွဲသည် သင့် { $name } ဖိုင်တွဲနှင့် ထပ်နေသည်။
+
+ios.folders.overlapheading.obsidian = ဤဖိုင်တွဲသည် သင့် Obsidian vault ({ $name }) နှင့် ထပ်နေသည်။

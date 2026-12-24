@@ -320,7 +320,7 @@ ios.app.importremovetitle = remover { $name }?
 
 ios.app.importreviewaction = revisar no seu diário
 
-ios.app.importreviewactionlabel = revisar { $name } no seu diário
+ios.app.importreviewactionlabel = revisar no seu diário: { $name }
 
 ios.app.importreviewdetail = salva no seu diário. veja a prévia e confirme para começar.
 
@@ -338,7 +338,7 @@ ios.app.importrowresuming = retomando a partir de { $sent } de { $total }
 
 ios.app.importsendagainaction = enviar de novo para revisão
 
-ios.app.importsendagainactionlabel = enviar { $name } de novo para revisão
+ios.app.importsendagainactionlabel = enviar de novo para revisão: { $name }
 
 ios.app.importsendingdetail = enviando para o seu diário…
 
@@ -408,7 +408,7 @@ ios.app.importtilewaitingforjournal = aguardando o seu diário
 
 ios.app.importtitle = importação
 
-ios.app.importtrynowactionlabel = tentar { $name } novamente
+ios.app.importtrynowactionlabel = tentar agora: { $name }
 
 ios.app.importwaitingdetail = aguardando envio ao seu diário
 
@@ -2675,3 +2675,13 @@ ios.sourceintakeformatting.minutesago = { $count ->
     [many] há { $count } min
    *[other] há { $count } min
     }
+
+ios.app.journalgapsinceyesterday = parte do que você compartilhou desde ontem não chegou até ele.
+
+ios.folders.overlapfact.folder = se sobrepõe à sua pasta { $name }.
+
+ios.folders.overlapfact.obsidian = se sobrepõe ao seu cofre do Obsidian ({ $name }).
+
+ios.folders.overlapheading.folder = esta pasta se sobrepõe à sua pasta { $name }.
+
+ios.folders.overlapheading.obsidian = esta pasta se sobrepõe ao seu cofre do Obsidian ({ $name }).
