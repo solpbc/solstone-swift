@@ -631,7 +631,7 @@ nonisolated final class NoticeLiveTests: XCTestCase {
                 seenNoCookies.withLock { $0 = true }
             }
             switch idx {
-            case 1, 5:
+            case 1, 5, 6:
                 // True 302 redirect via URLProtocol.wasRedirectedTo (invokes URLSessionTaskDelegate).
                 let evilURL = URL(string: "http://127.0.0.1:9999/evil")!
                 let resp = HTTPURLResponse(
@@ -690,15 +690,20 @@ nonisolated final class NoticeLiveTests: XCTestCase {
         let elapsed = ContinuousClock.now - start
         XCTAssertLessThan(elapsed, .seconds(2))
 
-        // Negative twin proving falsification: without JournalVersionRedirectDelegate, URLSession follows /evil.
+        // A session that would follow doesn't get to: the request brings its own refusal.
         let permissiveConfig = URLSessionConfiguration.ephemeral
         permissiveConfig.protocolClasses = [NoticeTransportURLProtocol.self]
         let permissiveSession = URLSession(configuration: permissiveConfig, delegate: nil, delegateQueue: nil)
         defer { permissiveSession.invalidateAndCancel() }
-        let followed = try await AuthenticatedHomeClient.cappedLoopbackGET(
+        let refused = try await AuthenticatedHomeClient.cappedLoopbackGET(
             in: permissiveSession, localPort: 8474, path: "/api/notifications?limit=1", timeout: .seconds(5), maxBytes: 65_536
         )
-        XCTAssertEqual(followed.status, 200)
+        XCTAssertEqual(refused.status, 302)
+        XCTAssertFalse(requestedEvil.withLock { $0 })
+        // Negative twin: the same session, asked directly, goes to /evil.
+        let url = try XCTUnwrap(URL(string: "http://127.0.0.1:8474/api/notifications?limit=1"))
+        let (_, followed) = try await permissiveSession.data(from: url)
+        XCTAssertEqual((followed as? HTTPURLResponse)?.statusCode, 200)
         XCTAssertTrue(requestedEvil.withLock { $0 })
 
         XCTAssertEqual(factoryCount.withLock { $0 }, 1)

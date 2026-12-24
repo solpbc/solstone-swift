@@ -60,10 +60,10 @@ nonisolated struct DeviceMigrationJournalClient: DeviceMigrationJournalAccess {
             request.httpBody = body
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
-        request.attachLoopbackCapability()
         do {
-            let (data, response) = try await self.session.data(for: request)
-            guard let http = response as? HTTPURLResponse else {
+            let reply = try await LoopbackGuard.shared.send(request, in: self.session)
+            let data = reply.data
+            guard let http = reply.response as? HTTPURLResponse else {
                 return .unavailable
             }
             guard http.statusCode == 200 else {

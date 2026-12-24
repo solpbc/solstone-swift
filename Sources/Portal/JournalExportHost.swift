@@ -253,7 +253,8 @@ nonisolated final class IOSExportStreamDelegate: NSObject, URLSessionDataDelegat
     private let lowWaterBytes: Int
     private let shouldCancelAtHeaders: (@Sendable (HTTPURLResponse) -> Bool)?
 
-    private var attachedTask: URLSessionDataTask?
+    private(set) var attachedTask: URLSessionDataTask?
+    private var pass: LoopbackGuard.Pass?
     private var responseContinuation: CheckedContinuation<(HTTPURLResponse, IOSBoundedExportStream), Error>?
     private var pendingResponse: HTTPURLResponse?
     private var deliveredResponse = false
@@ -285,17 +286,21 @@ nonisolated final class IOSExportStreamDelegate: NSObject, URLSessionDataDelegat
         return self.peakBufferedBytes
     }
 
-    /// Starts `task` AFTER installing the response waiter so fast loopback responses
+    /// Starts the task AFTER installing the response waiter so fast loopback responses
     /// cannot race ahead of continuation registration.
-    func startAndAwaitResponse(task: URLSessionDataTask) async throws -> (HTTPURLResponse, IOSBoundedExportStream) {
+    func startAndAwaitResponse(
+        _ request: URLRequest,
+        in session: URLSession,
+        with pass: LoopbackGuard.Pass
+    ) async throws -> (HTTPURLResponse, IOSBoundedExportStream) {
         let stream = IOSBoundedExportStream(delegate: self)
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 self.lock.lock()
-                self.attachedTask = task
+                self.pass = pass
                 if self.isCancelled {
                     self.lock.unlock()
-                    task.cancel()
+                    pass.end()
                     continuation.resume(throwing: CancellationError())
                     return
                 }
@@ -318,7 +323,15 @@ nonisolated final class IOSExportStreamDelegate: NSObject, URLSessionDataDelegat
                 }
                 self.responseContinuation = continuation
                 self.lock.unlock()
-                task.resume()
+                // Known before it starts, so a reader that catches up at once can resume it.
+                let task = pass.owner.start(request, with: pass) { request in
+                    let task = session.dataTask(with: request)
+                    self.lock.lock()
+                    if !self.isCancelled { self.attachedTask = task }
+                    self.lock.unlock()
+                    return task
+                }
+                if task == nil { self.failAll(pass.refusal) }
             }
         } onCancel: {
             self.cancelStream()
@@ -376,7 +389,6 @@ nonisolated final class IOSExportStreamDelegate: NSObject, URLSessionDataDelegat
     }
 
     func cancelStream() {
-        var taskToCancel: URLSessionDataTask?
         var respCont: CheckedContinuation<(HTTPURLResponse, IOSBoundedExportStream), Error>?
         var readCont: CheckedContinuation<Data?, Error>?
         self.lock.lock()
@@ -389,7 +401,7 @@ nonisolated final class IOSExportStreamDelegate: NSObject, URLSessionDataDelegat
         self.chunkHead = 0
         self.bufferedBytes = 0
         self.isTaskSuspended = false
-        taskToCancel = self.attachedTask
+        let pass = self.pass
         self.attachedTask = nil
         respCont = self.responseContinuation
         self.responseContinuation = nil
@@ -397,7 +409,8 @@ nonisolated final class IOSExportStreamDelegate: NSObject, URLSessionDataDelegat
         self.pendingRead = nil
         self.lock.broadcast()
         self.lock.unlock()
-        taskToCancel?.cancel()
+        // Whether its task has started or is about to.
+        pass?.cancel()
         respCont?.resume(throwing: CancellationError())
         readCont?.resume(throwing: CancellationError())
     }
@@ -450,7 +463,12 @@ nonisolated final class IOSExportStreamDelegate: NSObject, URLSessionDataDelegat
                 self.lock.lock()
                 continue
             }
-            self.lock.wait()
+            // The guard waits for this task to end, and it can't while this waits for a reader.
+            if dataTask.state == .canceling || dataTask.error != nil {
+                self.lock.unlock()
+                return
+            }
+            self.lock.wait(until: Date(timeIntervalSinceNow: 0.05))
         }
         if self.isCancelled || self.isCompleted {
             self.lock.unlock()
@@ -477,15 +495,29 @@ nonisolated final class IOSExportStreamDelegate: NSObject, URLSessionDataDelegat
         readCont?.resume(returning: data)
     }
 
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        // One could name a port that isn't ours.
+        completionHandler(nil)
+    }
+
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         self.lock.lock()
         let wasHeaderCancel = self.cancelledAtHeaders
+        let pass = self.pass
+        self.pass = nil
         self.lock.unlock()
+        defer { pass?.end() }
         if wasHeaderCancel {
             return
         }
         if let error {
-            self.failAll(error)
+            self.failAll(pass?.outcome(of: error) ?? error)
             return
         }
         var respCont: CheckedContinuation<(HTTPURLResponse, IOSBoundedExportStream), Error>?
@@ -607,7 +639,6 @@ final class JournalExportTransferManager {
         var cancelFlag = IOSExportCancellationFlag()
         var task: Task<Void, Never>?
         var session: URLSession?
-        var dataTask: URLSessionDataTask?
         var streamDelegate: IOSExportStreamDelegate?
         var userPaused = false
         var userCancelled = false
@@ -618,6 +649,7 @@ final class JournalExportTransferManager {
     @ObservationIgnored private let volumeSpaceProbe: JournalExportVolumeSpaceProbe
     @ObservationIgnored private let onChunkWritten: (@Sendable () async -> Void)?
     @ObservationIgnored private let onVerifyChunkRead: (@Sendable (Int64) -> Void)?
+    @ObservationIgnored private let loopback: LoopbackGuard
     @ObservationIgnored private let publishGate = IOSExportPublishGate()
     @ObservationIgnored private var attemptGeneration: UInt64 = 0
     @ObservationIgnored private var active: ActiveTransfer?
@@ -632,11 +664,13 @@ final class JournalExportTransferManager {
 
     init(
         platformName: String = UIDevice.current.userInterfaceIdiom == .pad ? "ipados" : "ios",
-        prepareRequest: @escaping JournalExportRequestPreparer = { $0.attachLoopbackCapability() },
+        prepareRequest: @escaping JournalExportRequestPreparer = { _ in },
         volumeSpaceProbe: @escaping JournalExportVolumeSpaceProbe = JournalExportVolumeSpace.availableBytes(for:),
         onChunkWritten: (@Sendable () async -> Void)? = nil,
-        onVerifyChunkRead: (@Sendable (Int64) -> Void)? = nil
+        onVerifyChunkRead: (@Sendable (Int64) -> Void)? = nil,
+        loopback: LoopbackGuard = .shared
     ) {
+        self.loopback = loopback
         self.platformName = platformName
         self.prepareRequest = prepareRequest
         self.volumeSpaceProbe = volumeSpaceProbe
@@ -940,11 +974,9 @@ final class JournalExportTransferManager {
         current.generation = self.attemptGeneration
         current.userPaused = true
         current.streamDelegate?.cancelStream()
-        current.dataTask?.cancel()
         current.session?.invalidateAndCancel()
         current.task?.cancel()
         current.streamDelegate = nil
-        current.dataTask = nil
         current.session = nil
         current.task = nil
         self.active = current
@@ -1032,7 +1064,6 @@ final class JournalExportTransferManager {
         self.publishGate.invalidateIfCurrent(transfer.generation)
         mutable.cancelFlag.cancel()
         mutable.streamDelegate?.cancelStream()
-        mutable.dataTask?.cancel()
         mutable.session?.invalidateAndCancel()
         mutable.task?.cancel()
         if deletePart {
@@ -1064,7 +1095,6 @@ final class JournalExportTransferManager {
 
         current.cancelFlag.cancel()
         current.streamDelegate?.cancelStream()
-        current.dataTask?.cancel()
         current.session?.invalidateAndCancel()
         current.task?.cancel()
         self.attemptGeneration &+= 1
@@ -1147,18 +1177,18 @@ final class JournalExportTransferManager {
         }
         prepare(&urlRequest)
 
-        let dataTask = session.dataTask(with: urlRequest)
+        let outbound = urlRequest
         current.session = session
-        current.dataTask = dataTask
         current.streamDelegate = delegate
 
-        let task = Task { [weak self] in
+        let task = Task { [weak self, loopback] in
             defer {
                 delegate.cancelStream()
                 session.finishTasksAndInvalidate()
             }
             do {
-                let (http, stream) = try await delegate.startAndAwaitResponse(task: dataTask)
+                let pass = try await loopback.pass(for: outbound.url)
+                let (http, stream) = try await delegate.startAndAwaitResponse(outbound, in: session, with: pass)
                 guard let self, self.isCurrentGeneration(exportID: request.exportID, generation: generation) else {
                     delegate.cancelStream()
                     return
@@ -1442,7 +1472,6 @@ final class JournalExportTransferManager {
         else { return }
         current.bytesWritten = bytesWritten
         current.task = nil
-        current.dataTask = nil
         current.session = nil
         current.streamDelegate = nil
         self.active = current

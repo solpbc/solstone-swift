@@ -927,14 +927,13 @@ nonisolated final class AuthenticatedFoldersClient: FoldersTransport, @unchecked
         for (header, value) in additionalHeaders {
             request.setValue(value, forHTTPHeaderField: header)
         }
-        request.attachLoopbackCapability()
 
         let session = self.sessionFactory(timeout)
         defer { session.invalidateAndCancel() }
         do {
-            let (data, response) = try await session.data(for: request)
-            guard let http = response as? HTTPURLResponse else { return nil }
-            return (data, http.statusCode, http.value(forHTTPHeaderField: "Retry-After"))
+            let reply = try await LoopbackGuard.shared.send(request, in: session)
+            guard let http = reply.response as? HTTPURLResponse else { return nil }
+            return (reply.data, http.statusCode, http.value(forHTTPHeaderField: "Retry-After"))
         } catch {
             return nil
         }
@@ -976,14 +975,13 @@ nonisolated final class AuthenticatedFoldersClient: FoldersTransport, @unchecked
             request.setValue(value, forHTTPHeaderField: header)
         }
         request.httpBody = body
-        request.attachLoopbackCapability()
 
         let session = self.sessionFactory(timeout)
         defer { session.invalidateAndCancel() }
         do {
-            let (data, response) = try await session.data(for: request)
-            guard let http = response as? HTTPURLResponse else { return nil }
-            return (data, http.statusCode, http.value(forHTTPHeaderField: "Retry-After"))
+            let reply = try await LoopbackGuard.shared.send(request, in: session)
+            guard let http = reply.response as? HTTPURLResponse else { return nil }
+            return (reply.data, http.statusCode, http.value(forHTTPHeaderField: "Retry-After"))
         } catch {
             return nil
         }

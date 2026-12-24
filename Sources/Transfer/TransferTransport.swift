@@ -75,6 +75,7 @@ nonisolated final class TransferTransport: @unchecked Sendable {
         TransferResolvedEndpoint,
         @Sendable () -> Void
     ) async -> Bool
+    private let loopback: LoopbackGuard
     private let localeLanguage: @Sendable () -> String
 
     init(
@@ -84,8 +85,10 @@ nonisolated final class TransferTransport: @unchecked Sendable {
             TransferResolvedEndpoint,
             @Sendable () -> Void
         ) async -> Bool = { _, start in start(); return true },
-        localeLanguage: @escaping @Sendable () -> String = { AppStrings.language }
+        localeLanguage: @escaping @Sendable () -> String = { AppStrings.language },
+        loopback: LoopbackGuard = .shared
     ) {
+        self.loopback = loopback
         // A stalled request gives up after 60 seconds without data. A whole upload keeps the
         // system's own limit of days, so a long Apple Health export that keeps moving finishes.
         sessionConfiguration.timeoutIntervalForRequest = 60
@@ -134,7 +137,10 @@ nonisolated final class TransferTransport: @unchecked Sendable {
             return TransferHTTPResult(statusCode: nil, issue: .transport("invalid url"))
         }
 
-        let upload = TransferTaskContinuation()
+        guard let pass = try? await self.loopback.pass(for: url) else {
+            return TransferHTTPResult(statusCode: nil, issue: .notSent)
+        }
+        let upload = TransferTaskContinuation(pass: pass)
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 guard upload.install(continuation) else { return }
@@ -157,39 +163,40 @@ nonisolated final class TransferTransport: @unchecked Sendable {
                         case .start:
                             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
                         }
-                        request.attachLoopbackCapability()
                         request.attachJournalLocale(language: self.localeLanguage())
                         switch body {
                         case .file(let bodyURL):
                             // Delegate-handled uploadTask guarantees URLSessionTaskDelegate
                             // didSendBodyData callbacks and enforces maximumResponseBytes.
-                            let task = self.session.uploadTask(with: request, fromFile: bodyURL)
-                            let taskID = task.taskIdentifier
-                            self.sessionDelegate.register(
-                                taskID: taskID,
-                                body: nil,
-                                upload: upload,
-                                onBytesSent: onBytesSent
-                            )
                             // The production admission callback holds the credential
                             // mutation lock through task publication, without an await
-                            // between the ownership check and this resume.
-                            upload.start(task, onCancel: { [sessionDelegate = self.sessionDelegate] in
+                            // between the ownership check and this start.
+                            upload.start(request, onCancel: { [sessionDelegate = self.sessionDelegate] taskID in
                                 sessionDelegate.cancel(taskID: taskID)
-                            })
+                            }) { request in
+                                let task = self.session.uploadTask(with: request, fromFile: bodyURL)
+                                self.sessionDelegate.register(
+                                    taskID: task.taskIdentifier,
+                                    body: nil,
+                                    upload: upload,
+                                    onBytesSent: onBytesSent
+                                )
+                                return task
+                            }
                         case .streamed(let streamedBody):
                             request.setValue("\(streamedBody.contentLength)", forHTTPHeaderField: "Content-Length")
-                            let task = self.session.uploadTask(withStreamedRequest: request)
-                            let taskID = task.taskIdentifier
-                            self.sessionDelegate.register(
-                                taskID: taskID,
-                                body: streamedBody,
-                                upload: upload,
-                                onBytesSent: onBytesSent
-                            )
-                            upload.start(task, onCancel: { [sessionDelegate = self.sessionDelegate] in
+                            upload.start(request, onCancel: { [sessionDelegate = self.sessionDelegate] taskID in
                                 sessionDelegate.cancel(taskID: taskID)
-                            })
+                            }) { request in
+                                let task = self.session.uploadTask(withStreamedRequest: request)
+                                self.sessionDelegate.register(
+                                    taskID: task.taskIdentifier,
+                                    body: streamedBody,
+                                    upload: upload,
+                                    onBytesSent: onBytesSent
+                                )
+                                return task
+                            }
                         }
                     }
                     if !admitted { upload.finish(TransferHTTPResult(statusCode: nil, issue: .cancelled)) }
@@ -217,7 +224,10 @@ nonisolated final class TransferTransport: @unchecked Sendable {
         guard let url = endpoint.url(path: path, queryItems: queryItems) else {
             return TransferHTTPResult(statusCode: nil, issue: .transport("invalid url"))
         }
-        let pending = TransferTaskContinuation()
+        guard let pass = try? await self.loopback.pass(for: url) else {
+            return TransferHTTPResult(statusCode: nil, issue: .notSent)
+        }
+        let pending = TransferTaskContinuation(pass: pass)
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 guard pending.install(continuation) else { return }
@@ -235,31 +245,29 @@ nonisolated final class TransferTransport: @unchecked Sendable {
                             }
                             request.setValue(nil, forHTTPHeaderField: "Expect")
                             request.setValue(nil, forHTTPHeaderField: "Transfer-Encoding")
-                            request.attachLoopbackCapability()
                             request.attachJournalLocale(language: self.localeLanguage())
                             if let body, path.hasPrefix(GlowWire.root + "/") {
                                 request.setValue("\(body.count)", forHTTPHeaderField: "Content-Length")
-                                let task = self.session.uploadTask(with: request, from: body)
-                                let taskID = task.taskIdentifier
-                                self.sessionDelegate.register(taskID: taskID, body: nil, upload: pending)
-                                pending.start(task, onCancel: { [sessionDelegate = self.sessionDelegate] in
+                                pending.start(request, onCancel: { [sessionDelegate = self.sessionDelegate] taskID in
                                     sessionDelegate.cancel(taskID: taskID)
-                                })
+                                }) { request in
+                                    let task = self.session.uploadTask(with: request, from: body)
+                                    self.sessionDelegate.register(taskID: task.taskIdentifier, body: nil, upload: pending)
+                                    return task
+                                }
                             } else if let body {
                                 request.setValue("\(body.count)", forHTTPHeaderField: "Content-Length")
-                                let task = self.session.uploadTask(with: request, from: body) { data, response, error in
-                                    autoreleasepool {
-                                        pending.finish(Self.result(data: data, response: response, error: error))
+                                pending.start(request) { request in
+                                    self.session.uploadTask(with: request, from: body) { data, response, error in
+                                        autoreleasepool { pending.finish(data: data, response: response, error: error) }
                                     }
                                 }
-                                pending.start(task)
                             } else {
-                                let task = self.session.dataTask(with: request) { data, response, error in
-                                    autoreleasepool {
-                                        pending.finish(Self.result(data: data, response: response, error: error))
+                                pending.start(request) { request in
+                                    self.session.dataTask(with: request) { data, response, error in
+                                        autoreleasepool { pending.finish(data: data, response: response, error: error) }
                                     }
                                 }
-                                pending.start(task)
                             }
                         }
                     }
@@ -408,8 +416,8 @@ private nonisolated final class TransferTransportSessionDelegate: NSObject, URLS
         willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
         completionHandler: @escaping (URLRequest?) -> Void
     ) {
-        let glow = task.originalRequest?.url?.path.hasPrefix(GlowWire.root + "/") == true
-        completionHandler(glow ? nil : request)
+        // One could name a port that isn't ours.
+        completionHandler(nil)
     }
 
     func cancel(taskID: Int) {
@@ -537,7 +545,7 @@ private nonisolated final class TransferTransportSessionDelegate: NSObject, URLS
             entry.upload.finish(TransferHTTPResult(statusCode: nil, issue: .transport("response too large")))
             return
         }
-        entry.upload.finish(TransferTransport.result(data: entry.data, response: entry.response, error: error))
+        entry.upload.finish(data: entry.data, response: entry.response, error: error)
     }
 }
 
@@ -545,11 +553,13 @@ private nonisolated final class TransferTransportSessionDelegate: NSObject, URLS
 /// task must start synchronously inside credential admission; cancellation and
 /// completion exchange the continuation once under this lock.
 private nonisolated final class TransferTaskContinuation: @unchecked Sendable {
+    private let pass: LoopbackGuard.Pass
     private let lock = NSLock()
     private var continuation: CheckedContinuation<TransferHTTPResult, Never>?
-    private var task: URLSessionTask?
     private var cancelCleanup: (@Sendable () -> Void)?
     private var completed = false
+
+    init(pass: LoopbackGuard.Pass) { self.pass = pass }
 
     func install(_ continuation: CheckedContinuation<TransferHTTPResult, Never>) -> Bool {
         let installed = self.lock.withLock {
@@ -561,25 +571,37 @@ private nonisolated final class TransferTaskContinuation: @unchecked Sendable {
         return installed
     }
 
-    func start(_ task: URLSessionTask, onCancel: (@Sendable () -> Void)? = nil) {
+    /// `make` runs with the guard's lock held, and the task it returns is started before it lets go.
+    func start(
+        _ request: URLRequest,
+        onCancel: (@Sendable (Int) -> Void)? = nil,
+        make: (URLRequest) -> URLSessionTask
+    ) {
+        guard let task = self.pass.owner.start(request, with: self.pass, make: make) else {
+            let isCancelled = self.pass.refusal.code == .cancelled
+            return self.finish(TransferHTTPResult(statusCode: nil, issue: isCancelled ? .cancelled : .notSent))
+        }
+        let taskID = task.taskIdentifier
+        let cleanUp = onCancel.map { onCancel in { @Sendable in onCancel(taskID) } }
         let alreadyCompleted: Bool = self.lock.withLock {
             guard !self.completed else { return true }
-            self.task = task
-            self.cancelCleanup = onCancel
-            task.resume()
+            self.cancelCleanup = cleanUp
             return false
         }
-        if alreadyCompleted {
-            onCancel?()
-            task.cancel()
-        }
+        // It was cancelled as it started, or has ended.
+        if alreadyCompleted { cleanUp?() }
+    }
+
+    /// The task has ended by itself, or the guard has cut it.
+    func finish(data: Data?, response: URLResponse?, error: (any Error)?) {
+        self.finish(TransferTransport.result(data: data, response: response, error: error.map(self.pass.outcome(of:))))
     }
 
     func finish(_ result: TransferHTTPResult) {
+        defer { self.pass.end() }
         let continuation = self.lock.withLock {
             guard !self.completed else { return nil as CheckedContinuation<TransferHTTPResult, Never>? }
             self.completed = true
-            self.task = nil
             self.cancelCleanup = nil
             let continuation = self.continuation
             self.continuation = nil
@@ -589,23 +611,18 @@ private nonisolated final class TransferTaskContinuation: @unchecked Sendable {
     }
 
     func cancel() {
+        self.pass.cancel()
         let pending = self.lock.withLock {
             guard !self.completed else {
-                return (
-                    nil as URLSessionTask?,
-                    nil as (@Sendable () -> Void)?,
-                    nil as CheckedContinuation<TransferHTTPResult, Never>?
-                )
+                return (nil as (@Sendable () -> Void)?, nil as CheckedContinuation<TransferHTTPResult, Never>?)
             }
             self.completed = true
-            let pending = (self.task, self.cancelCleanup, self.continuation)
-            self.task = nil
+            let pending = (self.cancelCleanup, self.continuation)
             self.cancelCleanup = nil
             self.continuation = nil
             return pending
         }
-        pending.1?()
-        pending.0?.cancel()
-        pending.2?.resume(returning: TransferHTTPResult(statusCode: nil, issue: .cancelled))
+        pending.0?()
+        pending.1?.resume(returning: TransferHTTPResult(statusCode: nil, issue: .cancelled))
     }
 }

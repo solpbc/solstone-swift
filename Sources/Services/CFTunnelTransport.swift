@@ -220,6 +220,11 @@ final class CFTunnelTransport: Transporting {
     @ObservationIgnored
     private var sessionEpoch: UInt64 = 0
     @ObservationIgnored
+    private let loopback: LoopbackGuard
+    /// The app's requests may use the bridge while this is set.
+    @ObservationIgnored
+    private var loopbackLink: LoopbackGuard.Link?
+    @ObservationIgnored
     private var stateTask: Task<Void, Never>?
     @ObservationIgnored
     private var connectionModeTask: Task<Void, Never>?
@@ -253,8 +258,10 @@ final class CFTunnelTransport: Transporting {
         giveUpPort: @escaping @MainActor (JournalBoundPort) async -> Bool = { await JournalPageFence.shared.giveUp($0) },
         portBound: @escaping @MainActor (Int, @escaping @Sendable () -> Bool) -> JournalBoundPort = {
             JournalPageFence.shared.bound(port: $0, endLink: $1)
-        }
+        },
+        loopback: LoopbackGuard = .shared
     ) {
+        self.loopback = loopback
         self.appConfig = appConfig
         self.diagnosticLog = diagnosticLog
         self.loadPairing = loadPairing
@@ -309,6 +316,11 @@ final class CFTunnelTransport: Transporting {
             return port
         } catch {
             await connectWindow.close()
+            // Unless a later connection has taken over, whose link this then is.
+            if epoch == self.sessionEpoch, let link = self.loopbackLink {
+                self.loopbackLink = nil
+                await self.loopback.close(link)
+            }
             await session.disconnect()
             throw error
         }
@@ -441,6 +453,7 @@ final class CFTunnelTransport: Transporting {
             try self.checkCurrent(epoch)
             port = Int(binding.port)
             self.boundPort = self.portBound(port) { session.endLink() }
+            self.loopbackLink = self.loopback.bound(port: port)
             self.origins.recordPort(binding.port, for: journalInstanceID)
             if preferredPort != nil, let fallback = binding.fallback {
                 self.noteOriginChanged(fallback)
@@ -473,6 +486,10 @@ final class CFTunnelTransport: Transporting {
         )
     }
 
+    private nonisolated static func endRequests(on link: LoopbackGuard.Link?, of loopback: LoopbackGuard) async {
+        if let link { await loopback.close(link) }
+    }
+
     public func disconnect() async {
         self.sessionEpoch &+= 1
         let closingGeneration = self.generationSnapshot.activeGeneration
@@ -494,14 +511,22 @@ final class CFTunnelTransport: Transporting {
                 lastClosedGeneration: closingGeneration
             )
         }
+        // The app's own requests end side by side with the pages.
+        let closingLink = self.loopbackLink
+        self.loopbackLink = nil
+        async let requestsEnded: Void = Self.endRequests(on: closingLink, of: self.loopback)
         if let closingSession {
             // The port is ours until this bridge stops, so nothing may be waiting for it then.
-            if let closingPort, !(await self.giveUpPort(closingPort)) {
-                self.keep(closingSession, until: closingPort)
-            } else {
+            let isGivenUp = if let closingPort { await self.giveUpPort(closingPort) } else { true }
+            await requestsEnded
+            if isGivenUp {
                 await closingSession.stopLoopbackBridge()
                 await closingSession.disconnect()
+            } else if let closingPort {
+                self.keep(closingSession, until: closingPort)
             }
+        } else {
+            await requestsEnded
         }
         await self.drainAttemptUpdates(task: closingUpdates)
     }

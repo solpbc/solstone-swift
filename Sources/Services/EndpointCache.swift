@@ -79,12 +79,11 @@ public actor EndpointCache {
         let startedGeneration = generation
         let url = URL(string: "http://127.0.0.1:\(port)/app/network/local-endpoints")!
         var request = URLRequest(url: url)
-        request.attachLoopbackCapability()
-        let (data, response) = try await session.data(for: request)
-        guard let http = response as? HTTPURLResponse, 200..<300 ~= http.statusCode else {
+        let reply = try await LoopbackGuard.shared.send(request, in: session)
+        guard let http = reply.response as? HTTPURLResponse, 200..<300 ~= http.statusCode else {
             throw URLError(.badServerResponse)
         }
-        let decoded = try JSONDecoder().decode(RefreshResponse.self, from: data)
+        let decoded = try JSONDecoder().decode(RefreshResponse.self, from: reply.data)
         guard generation == startedGeneration else {
             log.info("dropped a LAN endpoint refresh that started before the pairing changed")
             return nil

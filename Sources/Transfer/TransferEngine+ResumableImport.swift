@@ -1238,16 +1238,22 @@ extension TransferEngine {
             return
         }
         self.clearInFlight(itemID: itemID, sourceKey: item.manifest.sourceKey)
-        let nextRetryAttempt = self.resumableRetryAttemptByItemID[itemID, default: 0] + 1
-        self.resumableRetryAttemptByItemID[itemID] = nextRetryAttempt
-        let delay = self.resumableRetryLadder.delay(itemID: itemID, attempt: nextRetryAttempt)
-        let nextAttemptAt = self.clock.wallNow().addingTimeInterval(delay)
-        var manifest = item.manifest.replacingNextAttemptAt(nextAttemptAt)
+        var manifest = item.manifest
         if var saveState = manifest.saveThenStart, var resumable = saveState.resumable {
             resumable.phase = .paused
             saveState.resumable = resumable
             manifest.saveThenStart = saveState
         }
+        if reason == .notSent {
+            self.takeBackAttempt(itemID)
+            self.persistQueuedManifest(manifest, for: item)
+            return self.holdForPort()
+        }
+        let nextRetryAttempt = self.resumableRetryAttemptByItemID[itemID, default: 0] + 1
+        self.resumableRetryAttemptByItemID[itemID] = nextRetryAttempt
+        let delay = self.resumableRetryLadder.delay(itemID: itemID, attempt: nextRetryAttempt)
+        let nextAttemptAt = self.clock.wallNow().addingTimeInterval(delay)
+        manifest = manifest.replacingNextAttemptAt(nextAttemptAt)
         self.persistQueuedManifest(manifest, for: item)
         let retryDetail = reason.retryDetail
         self.noteError(sourceKey: item.manifest.sourceKey, detail: retryDetail)
@@ -1271,6 +1277,10 @@ extension TransferEngine {
             return
         }
         self.clearInFlight(itemID: itemID, sourceKey: item.manifest.sourceKey)
+        if reason == .notSent {
+            self.takeBackAttempt(itemID)
+            return self.holdForPort()
+        }
         let attempt = self.attemptCountByItemID[itemID, default: 1]
         let decision = self.pacer.delay(for: TransferPacerInput(
             itemID: itemID,
@@ -1509,6 +1519,8 @@ extension TransferEngine {
             return .timeout
         case .cancelled:
             return .cancelled
+        case .notSent:
+            return .notSent
         case .connectionLost(let detail), .transport(let detail):
             return .transport(detail)
         }

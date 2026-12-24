@@ -49,13 +49,15 @@ nonisolated struct TransferHTTPResult: Equatable, Sendable {
 nonisolated enum TransferTransportIssue: Equatable, Sendable {
     case timeout
     case cancelled
+    /// Refused before anything was sent, because the port isn't known to be the app's.
+    case notSent
     case connectionLost(String)
     case transport(String)
 
     var mayHaveInterruptedUpload: Bool {
         switch self {
         case .timeout, .connectionLost: true
-        case .cancelled, .transport: false
+        case .cancelled, .notSent, .transport: false
         }
     }
 }
@@ -123,6 +125,8 @@ nonisolated enum TransferTransientReason: Equatable, Sendable {
     case httpServerError(statusCode: Int)
     case timeout
     case cancelled
+    /// Nothing was sent. Not an attempt.
+    case notSent
     case transport(String)
 }
 
@@ -141,7 +145,7 @@ nonisolated extension TransferTransientReason {
             AppStrings.ios_transfer_retrydetail3("\(statusCode)")
         case .timeout:
             AppStrings.ios_transfer_retrydetail4()
-        case .cancelled:
+        case .cancelled, .notSent:
             AppStrings.ios_transfer_retrydetail2()
         case .transport(let detail):
             Self.networkDetail(detail)
@@ -319,6 +323,8 @@ nonisolated enum TransferHTTPClassifier {
             case .cancelled:
                 // The old path had an uncounted benign re-drive for SAVEs cancelled by a tunnel reconnect (ImportQueue.swift:993-1014). It is intentionally not carried over: cancels are now uniform `.transientRetry(.cancelled)` with persisted backoff, and a SAVE that reached the server before the cancel re-uploads to 2xx via `client_item_id` idempotency.
                 return .transientRetry(.cancelled)
+            case .notSent:
+                return .transientRetry(.notSent)
             case .connectionLost(let detail), .transport(let detail):
                 return .transientRetry(.transport(detail))
             }

@@ -93,6 +93,7 @@ actor FakeTunnelSession: TunnelSessioning, LoopbackBridging, TunnelAttemptObserv
     /// Every keepalive interval the transport set, in order.
     private(set) var keepaliveIntervals: [Duration] = []
     private var loopbackSocket: TestLoopbackSocket?
+    private let ownBridge: (@Sendable () async throws -> UInt16)?
 
     init(
         connectedVia: ConnectedVia = .lanDirect(host: "127.0.0.1", port: 8676),
@@ -103,8 +104,10 @@ actor FakeTunnelSession: TunnelSessioning, LoopbackBridging, TunnelAttemptObserv
         finishAttemptUpdatesAfterConnect: Bool = true,
         suspendConnect: Bool = false,
         suspendDisconnect: Bool = false,
-        sightingsDuringConnect: [UnknownJournalSighting] = []
+        sightingsDuringConnect: [UnknownJournalSighting] = [],
+        ownBridge: (@Sendable () async throws -> UInt16)? = nil
     ) {
+        self.ownBridge = ownBridge
         let sightings = AsyncStream<UnknownJournalSighting>.makeStream()
         self.unknownJournalSightings = sightings.stream
         self.sightingsContinuation = sightings.continuation
@@ -161,6 +164,7 @@ actor FakeTunnelSession: TunnelSessioning, LoopbackBridging, TunnelAttemptObserv
         onPeerStreamReset _: (@Sendable (ResetReason) -> Void)?
     ) async throws -> LoopbackBinding {
         stopLoopbackBridgeSync()
+        if let ownBridge { return LoopbackBinding(port: try await ownBridge(), fallback: nil) }
         if let preferredPort, preferredPort != 0 {
             do {
                 let bound = try TestLoopbackSocket.bind(port: preferredPort)
