@@ -1084,6 +1084,20 @@ final class JournalPageKeeperTests: XCTestCase {
         XCTAssertTrue(stage.keeper.askAgain())
         try await self.waitUntil { self.isStalled(stage.keeper) }
         XCTAssertFalse(stage.keeper.askAgain(), "there would be no way out of it")
+
+        // It says something after all, so it isn't given up on.
+        _ = try await webView.evaluateJavaScript("answerWith = 'unverified'; settle(last); answerWith = 'content'; 0")
+        var isAsked = false
+        try await self.waitUntil {
+            isAsked = isAsked || stage.keeper.askAgain()
+            return isAsked
+        }
+        XCTAssertTrue(isAsked, "it answers, and would have been loaded again")
+        try await self.waitUntil { !stage.keeper.isCovered }
+        XCTAssertFalse(stage.keeper.isCovered)
+        let still = try await webView.evaluateJavaScript("[marker, document.getElementById('draft').value]") as? [Any]
+        XCTAssertEqual(still?.first as? Double, marker)
+        XCTAssertEqual(still?.last as? String, "half typed")
     }
 
     /// A page can work and never get any further, for one if part of it didn't load. The owner has
