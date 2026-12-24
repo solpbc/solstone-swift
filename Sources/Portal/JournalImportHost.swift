@@ -1026,8 +1026,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
             return await self.handleContinuity(message, document: documentID)
         }
         guard self.mayAsk(for: message["type"] as? String) else {
-            // The page has begun to sign the owner in and waits for this answer. Without one it
-            // would go on waiting for minutes.
+            // A page that asks for a sign-in gets the answer it knows for one that isn't opened.
             if self.continuity?.visibility == .hidden, let authHost = self.authHost,
                message["type"] as? String == authHost.contract.authorize {
                 return .success(Self.json(authHost.refusal(of: message)))

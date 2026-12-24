@@ -128,7 +128,7 @@ final class JournalImportHostTests: XCTestCase {
             XCTAssertNotEqual(answer, refused, type)
         }
 
-        // A sign-in begun in the open journal is told no, so its page doesn't go on waiting for it.
+        // A sign-in begun in the open journal gets the answer its page knows for one that isn't opened.
         func begin(_ id: String) async throws -> [String: Any] {
             try await self.send([
                 "type": auth.prepare, "id": id,
@@ -143,7 +143,7 @@ final class JournalImportHostTests: XCTestCase {
             "type": auth.authorize, "id": "sign-in-2", "session_id": prepared["session_id"] as? String ?? "",
             "authorize_url": "https://example.test/authorize", "expected_state": "made_up_state",
         ]))
-        guard case .success(let json) = answer else { return XCTFail("the page would go on waiting for the sign-in") }
+        guard case .success(let json) = answer else { return XCTFail("the page got an error and no answer") }
         let reply = try self.object(json)
         XCTAssertEqual(reply["type"] as? String, auth.result)
         XCTAssertEqual(reply["id"] as? String, "sign-in-2")
