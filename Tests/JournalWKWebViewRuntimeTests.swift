@@ -728,7 +728,7 @@ final class JournalWKWebViewRuntimeTests: XCTestCase {
         }
     }
 
-    /// What `JournalWebView` does for every page it makes. Only such a page gets the key to its port.
+    /// What `JournalWebView` does for every page it makes, so the app opens it and blocks it with the others.
     private static func makeOneOfTheApps(_ webView: WKWebView, port: UInt16) async {
         let fence = JournalPageFence.shared
         fence.add(webView, port: Int(port), handlers: .init())
