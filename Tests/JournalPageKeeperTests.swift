@@ -1327,6 +1327,39 @@ final class JournalPageKeeperTests: XCTestCase {
         XCTAssertEqual(stage.server.loads(of: "/app/next/"), 1)
     }
 
+    /// WebKit can fail to give a picture of a page that works, with its window and its size. Nothing then
+    /// says what is on screen, so the page stays covered, and the owner can try again.
+    func testAPageWhosePictureFailsStaysCovered() async throws {
+        let stage = try await self.stage(keeper: JournalPageKeeper(keepsPages: true, revealLimit: .milliseconds(2000)))
+        defer { stage.end() }
+        let (webView, marker) = try await self.readyPage(on: stage)
+        let take = try XCTUnwrap(class_getInstanceMethod(WKWebView.self, Selector(("takeSnapshotWithConfiguration:completionHandler:"))))
+        var failures = 0
+        let fail: @convention(block) (WKWebView, WKSnapshotConfiguration?, @convention(block) (UIImage?, NSError?) -> Void) -> Void = { _, _, answer in
+            failures += 1
+            answer(nil, NSError(domain: WKErrorDomain, code: WKError.unknown.rawValue))
+        }
+        let works = method_setImplementation(take, imp_implementationWithBlock(unsafeBitCast(fail, to: AnyObject.self)))
+        defer { method_setImplementation(take, works) }
+        stage.shell.close()
+        try await self.waitUntil { stage.keeper.hasHiddenPage }
+        stage.shell.open()
+        try await self.waitUntil { failures > 0 }
+        XCTAssertGreaterThan(failures, 0, "it was asked for no picture, so this shows nothing")
+        XCTAssertNotNil(webView.window, "it had no window, so this shows nothing")
+        XCTAssertTrue(webView.canBeDrawn, "it had no size, so this shows nothing")
+        try await self.waitUntil { self.isStalled(stage.keeper) || !stage.keeper.isCovered }
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertTrue(stage.keeper.isCovered, "it was shown without a picture of it")
+        XCTAssertTrue(self.isStalled(stage.keeper), "the owner can't try again")
+        method_setImplementation(take, works)
+        XCTAssertTrue(stage.keeper.askAgain())
+        try await self.waitUntil { !stage.keeper.isCovered }
+        XCTAssertFalse(stage.keeper.isCovered, "a page that works was left covered")
+        let after = try await webView.evaluateJavaScript("window.marker") as? Double
+        XCTAssertEqual(after, marker, "it was loaded afresh")
+    }
+
     /// WebKit shows some files with a view of its own. Those are seen again as well, as long as the
     /// journal has no PIN, and never without having asked it.
     func testAFileOfAnyKindIsShownAgain() async throws {
