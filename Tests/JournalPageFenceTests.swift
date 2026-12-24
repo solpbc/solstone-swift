@@ -2141,6 +2141,16 @@ nonisolated final class FenceServer: @unchecked Sendable {
         connection.send(content: Data(reply.utf8), completion: .contentProcessed { _ in connection.cancel() })
     }
 
+    /// One empty page.
+    private static let pdf = """
+        %PDF-1.4
+        1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+        2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+        3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >> endobj
+        trailer << /Root 1 0 R >>
+        %%EOF
+        """
+
     private func answer(_ path: String, on connection: NWConnection) {
         if path.hasPrefix("/hang") { return }
         if path == "/redirect" || (self.redirects && path != "/ping") {
@@ -2159,11 +2169,16 @@ nonisolated final class FenceServer: @unchecked Sendable {
             connection.send(content: Data(reply.utf8), completion: .contentProcessed { _ in connection.cancel() })
             return
         }
-        let body = isPage ? (path == "/" ? self.openingPage : nil) ?? self.page : path == "/nothing" ? "" : "ok"
+        let files = [
+            "/file.txt": ("text/plain", "ok"), "/slow-file.txt": ("text/plain", "ok"),
+            "/file.pdf": ("application/pdf", Self.pdf),
+            "/file.svg": ("image/svg+xml", "<svg xmlns='http://www.w3.org/2000/svg' width='90' height='90'><rect width='90' height='90' fill='#0f0'/></svg>"),
+        ]
+        let body = isPage ? (path == "/" ? self.openingPage : nil) ?? self.page : path == "/nothing" ? "" : files[path]?.1 ?? "ok"
         let marker = isPage && self.saysItWaits ? "; solstone-continuity=1" : ""
         // Shown in the page's place, and lets nothing run or be asked for, as the journal sends its pictures.
-        let policy = path.hasSuffix("file.txt") ? "Content-Security-Policy: default-src 'none'; sandbox\r\n" : ""
-        let type = path.hasSuffix("file.txt") ? "text/plain" : "text/html; charset=utf-8\(marker)"
+        let policy = files[path] != nil ? "Content-Security-Policy: default-src 'none'; sandbox\r\n" : ""
+        let type = files[path]?.0 ?? "text/html; charset=utf-8\(marker)"
         let reply = "HTTP/1.1 \(isPage ? self.pageStatus : path == "/nothing" ? 204 : 200) Made up\r\nContent-Type: \(type)\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\(policy)"
             + "Content-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)"
         self.queue.asyncAfter(deadline: .now() + (path.hasPrefix("/slow") ? 1.5 : path == "/app/slow/" ? 1 : isPage ? self.delay : 0)) {

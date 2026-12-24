@@ -23,7 +23,10 @@ final class JournalPageKeeperTests: XCTestCase {
         // something newer counts, as on the journal's own page.
         window.lastSaid = host.continuity;
         const learn = (state) => { if (state.sequence > window.lastSaid.sequence) window.lastSaid = state; };
-        const settle = (sequence) => { if (window.answerWith) say('continuity.settled', { answers: sequence, state: window.answerWith }); };
+        // More than one word is said one after the other.
+        const settle = (sequence) => {
+            for (const state of (window.answerWith ?? '').split(' ').filter(Boolean)) say('continuity.settled', { answers: sequence, state });
+        };
         window.settle = settle;
         addEventListener('solstone-journal-continuity', ({ detail }) => {
             window.told.push(detail.visibility);
@@ -329,6 +332,9 @@ final class JournalPageKeeperTests: XCTestCase {
         XCTAssertTrue(stage.keeper.keep(webView, canReturn: true))
         XCTAssertEqual(stage.server.total, asked)
         let second = Self.takeOut(page, of: stage.keeper)
+        // Without a window there is nothing to see, and then the page stays covered.
+        stage.window.addSubview(second)
+        defer { second.removeFromSuperview() }
         try await self.waitUntil { gate.waiting == 2 }
         XCTAssertTrue(second.isCovered)
         XCTAssertNil(container.webView)
@@ -469,6 +475,7 @@ final class JournalPageKeeperTests: XCTestCase {
             try await self.waitUntil { !stage.keeper.isCovered && !webView.accessibilityElementsHidden }
             XCTAssertFalse(webView.accessibilityElementsHidden, "\(cover): it couldn't be read while it was shown")
             XCTAssertTrue(Self.isTouched(webView, in: stage.window), "\(cover): it couldn't be tapped while it was shown")
+            let container = try XCTUnwrap(webView.superview as? JournalWebContainer)
             _ = try await webView.evaluateJavaScript("""
                 const draft = document.getElementById('draft');
                 draft.value = 'half typed';
@@ -506,7 +513,8 @@ final class JournalPageKeeperTests: XCTestCase {
             }
             XCTAssertFalse(Self.isTouched(webView, in: stage.window), "\(cover): it could be tapped through the cover")
             XCTAssertFalse(stage.keeper.isCovered, "\(cover): the page's own cover hid it, so this shows nothing")
-            XCTAssertTrue(stage.webViews.first === webView, cover)
+            XCTAssertTrue(container.webView === webView, "\(cover): its pane lost it")
+            XCTAssertEqual(stage.webViews, cover == "failed" ? [webView] : [], "\(cover): another web view is in the window")
 
             guard cover == "locked" else { continue }
             // Two covers at once: lifting one of them doesn't uncover the page.
@@ -973,6 +981,331 @@ final class JournalPageKeeperTests: XCTestCase {
         try await self.waitUntil { !stage.keeper.isCovered }
         XCTAssertFalse(stage.keeper.isCovered, "loading the page afresh left it covered")
     }
+
+    /// A page that locks itself says so before it has drawn that. Its web view shows the last
+    /// picture until then, which is of what the lock is to hold back.
+    func testAPageThatLocksItselfIsSeenOnlyOnceItHasDrawnThat() async throws {
+        for way in ["prepared", "closed", "away"] {
+            let stage = try await self.stage(isOpen: way != "prepared")
+            defer { stage.end() }
+            if way == "prepared" {
+                self.prepare(on: stage)
+                try await self.waitUntil { stage.keeper.preparation == .ready }
+            } else {
+                _ = try await self.readyPage(on: stage)
+            }
+            let webView = try XCTUnwrap(stage.keeper.page?.webView)
+            // On screen wherever the journal isn't.
+            stage.window.rootViewController?.view.backgroundColor = UIColor(red: 0, green: 0, blue: 1, alpha: 1)
+            _ = try await webView.evaluateJavaScript("""
+                document.documentElement.style.background = document.body.style.background = 'rgb(255, 0, 0)';
+                // The journal is asked about its lock first, and until that comes the page draws what it has.
+                window.isDue = false;
+                addEventListener('solstone-journal-continuity', async ({ detail }) => {
+                    if (detail.visibility !== 'visible') { return; }
+                    for (let frames = 0; frames < 5; frames += 1) { await new Promise(requestAnimationFrame); }
+                    window.isDue = true;
+                    settle(detail.sequence);
+                });
+                Object.defineProperty(window, 'answerWith', { get() {
+                    if (!window.isDue) { return ''; }
+                    window.isDue = false;
+                    return 'locked';
+                } });
+                0
+                """)
+            // What the owner had there is still the page's own, behind its lock.
+            let had = "[marker, document.getElementById('draft').value, Math.round(scrollY)].join()"
+            if way != "prepared" {
+                _ = try await webView.evaluateJavaScript("document.getElementById('draft').value = 'half typed'; scrollTo(0, 900); 0")
+            }
+            var before = try await webView.evaluateJavaScript(had) as? String
+            // The page learns a moment later where it has been scrolled to.
+            for _ in 0..<250 where way != "prepared" && before?.hasSuffix(",900") != true {
+                try await Task.sleep(for: .milliseconds(20))
+                before = try await webView.evaluateJavaScript(had) as? String
+            }
+            XCTAssertEqual(before?.hasSuffix(",half typed,900"), way != "prepared", way)
+            let isTaken = try self.whenAnAnswerIsTaken(on: stage, """
+                document.documentElement.style.background = document.body.style.background = 'rgb(0, 255, 0)';
+                { const end = Date.now() + 700; while (Date.now() < end) {} }
+                0
+                """)
+            let scene = try XCTUnwrap(stage.window.windowScene)
+            if way != "prepared" {
+                try await self.waitUntil { Self.isRed(Self.middle(of: stage.window)) }
+                XCTAssertTrue(Self.isRed(Self.middle(of: stage.window)), "\(way): its picture can't be seen here, so this shows nothing")
+            }
+            switch way {
+            case "prepared": stage.shell.open()
+            case "closed":
+                stage.shell.close()
+                try await self.waitUntil { stage.keeper.hasHiddenPage }
+                // The last picture from before may still be on screen. Once this one is, all that follow are of
+                // the journal opened again.
+                try await self.waitUntil { Self.isBlue(Self.middle(of: stage.window)) }
+                XCTAssertTrue(Self.isBlue(Self.middle(of: stage.window)), "\(way): it never left the screen")
+                stage.shell.open()
+            default:
+                NotificationCenter.default.post(name: UIScene.didEnterBackgroundNotification, object: scene)
+                XCTAssertTrue(stage.keeper.isCovered, way)
+                try await Task.sleep(for: .milliseconds(200))
+                NotificationCenter.default.post(name: UIScene.willEnterForegroundNotification, object: scene)
+            }
+            var pictures = 0
+            var last: [UInt8] = []
+            let end = ContinuousClock.now + .seconds(4)
+            while ContinuousClock.now < end, !(!stage.keeper.isCovered && Self.isGreen(last)) {
+                last = Self.middle(of: stage.window)
+                pictures += 1
+                XCTAssertFalse(Self.isRed(last), "\(way): what the lock holds back was on screen, picture \(pictures)")
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            XCTAssertTrue(isTaken(), "\(way): it was never late with its picture, so this shows nothing")
+            XCTAssertFalse(stage.keeper.isCovered, "\(way): it was never shown")
+            XCTAssertTrue(Self.isGreen(last), "\(way): its lock was never on screen: \(last)")
+            XCTAssertEqual(stage.server.loads(of: "/"), 1, way)
+            let after = try await webView.evaluateJavaScript(had) as? String
+            XCTAssertEqual(after, before, "\(way): it cost the owner what was typed, or their place")
+        }
+    }
+
+    /// An answer alone never shows a page, and neither does a picture that comes after the time is up.
+    /// That one has the page asked anew, once, and only what it says then counts.
+    func testAPageThatDrawsTooLateIsShownOnlyOnAnotherAnswer() async throws {
+        for (word, isGivenUpOn) in [("locked", false), ("unverified", false), ("unverified", true)] {
+            let name = word + (isGivenUpOn ? ", answered only after it was given up on" : "")
+            let stage = try await self.stage(keeper: JournalPageKeeper(keepsPages: true, revealLimit: .milliseconds(400)))
+            defer { stage.end() }
+            let (webView, marker) = try await self.readyPage(on: stage)
+            _ = try await webView.evaluateJavaScript("""
+                document.getElementById('draft').value = 'half typed';
+                window.answers = 0;
+                window.isSilent = \(isGivenUpOn);
+                window.word = '\(word)';
+                Object.defineProperty(window, 'answerWith', { get() {
+                    if (window.isSilent) { return ''; }
+                    window.answers += 1;
+                    return window.answers > 1 ? window.word : 'content';
+                } });
+                0
+                """)
+            let isTaken = try self.whenAnAnswerIsTaken(on: stage, "{ const end = Date.now() + 2000; while (Date.now() < end) {} } 0")
+            stage.shell.close()
+            try await self.waitUntil { stage.keeper.hasHiddenPage }
+            stage.shell.open()
+            try await self.waitUntil { self.isStalled(stage.keeper) }
+            XCTAssertTrue(self.isStalled(stage.keeper), "\(name): it was shown though it had drawn nothing since")
+            if isGivenUpOn { _ = try await webView.evaluateJavaScript("window.isSilent = false; settle(last); 0") }
+            try await self.waitUntil { isTaken() }
+            XCTAssertTrue(isTaken(), "\(name): it was never late with its picture, so this shows nothing")
+            // This waits for the page to be free again.
+            for _ in 0..<250 where try await webView.evaluateJavaScript("answers") as? Int ?? 0 < 2 {
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            if word == "unverified" {
+                try await Task.sleep(for: .milliseconds(1000))
+                XCTAssertTrue(self.isStalled(stage.keeper), "\(name): what it said before the time was up showed it")
+                let asked = try await webView.evaluateJavaScript("answers") as? Int
+                XCTAssertEqual(asked, 2, "\(name): it is asked over and over")
+                _ = try await webView.evaluateJavaScript("window.word = 'locked'; 0")
+                XCTAssertTrue(stage.keeper.askAgain(), "the owner lost a try of their own, and with it what was typed")
+            }
+            try await self.waitUntil { !stage.keeper.isCovered }
+            XCTAssertFalse(stage.keeper.isCovered, "\(name): a page that works was left covered")
+            let after = try await webView.evaluateJavaScript("[marker, document.getElementById('draft').value]") as? [Any]
+            XCTAssertEqual(after?.first as? Double, marker)
+            XCTAssertEqual(after?.last as? String, "half typed", "it cost the owner what was being typed")
+        }
+    }
+
+    /// An open that names a place loads it over the page that was kept. If that takes longer to draw
+    /// than the page is given, it is still shown without anyone pressing Try again.
+    func testANewPageThatIsSlowToDrawIsShownInTheEnd() async throws {
+        let slow = Self.page.replacingOccurrences(
+            of: "</head>", with: "<script>{ const end = Date.now() + 1500; while (Date.now() < end) {} }</script></head>"
+        )
+        XCTAssertNotEqual(slow, Self.page)
+        let stage = try await self.stage(keeper: JournalPageKeeper(keepsPages: true, revealLimit: .milliseconds(400)))
+        defer { stage.end() }
+        let (webView, _) = try await self.readyPage(on: stage)
+        stage.shell.close()
+        try await self.waitUntil { stage.keeper.hasHiddenPage }
+        stage.server.page = slow
+        stage.shell.open("/app/next/")
+        try await self.waitUntil { self.isStalled(stage.keeper) }
+        XCTAssertTrue(self.isStalled(stage.keeper), "it was never late, so this shows nothing")
+        try await self.waitUntil { !stage.keeper.isCovered }
+        XCTAssertFalse(stage.keeper.isCovered, "a page that works was left covered")
+        XCTAssertEqual(webView.url?.path, "/app/next")
+        XCTAssertEqual(stage.server.loads(of: "/app/next/"), 1)
+    }
+
+    /// WebKit shows some files with a view of its own. Those are seen again as well, as long as the
+    /// journal has no PIN, and never without having asked it.
+    func testAFileOfAnyKindIsShownAgain() async throws {
+        for path in ["/file.pdf", "/file.svg"] {
+            for lock in [FenceServer.Lock.off, .pin] {
+                let what = "\(path), \(lock)"
+                let stage = try await self.stage()
+                defer { stage.end() }
+                let (webView, _) = try await self.readyPage(on: stage)
+                let container = try XCTUnwrap(webView.superview as? JournalWebContainer)
+                try await self.openFile(path, in: webView)
+                XCTAssertFalse(container.isCovered, what)
+                for round in 1...(lock == .off ? 2 : 1) {
+                    try await self.leaveAndReturn(container) { stage.server.lock = lock }
+                    try await self.waitUntil { !container.isCovered || self.isStalled(stage.keeper) }
+                    XCTAssertFalse(container.isCovered, "\(what), round \(round)")
+                }
+                XCTAssertEqual(webView.url?.path, lock == .off ? path : "/", what)
+                XCTAssertEqual(stage.server.loads(of: path), 1, "\(what): the file was loaded again")
+            }
+        }
+    }
+
+    /// A page can answer before its pane is in a window or has a size, or be moved to another window
+    /// while it draws. It is asked anew in its place, however long that took, and nobody has to press
+    /// Try again.
+    func testAPageThatAnswersBeforeItHasAPlaceIsAskedAnewInIt() async throws {
+        for (place, then) in [("no window", "locked"), ("no window", "unverified"), ("no size", "locked"), ("another window", "locked"), ("window lost", "locked")] {
+            let name = "\(place), then \(then)"
+            // How long it draws nothing after its first answer. Longer than it is given, if the window goes meanwhile.
+            let pause = place == "another window" ? 500 : place == "window lost" ? 2500 : 0
+            let stage = try await self.stage(keeper: JournalPageKeeper(keepsPages: true, revealLimit: .milliseconds(1500)))
+            defer { stage.end() }
+            let (webView, marker) = try await self.readyPage(on: stage)
+            let root = try XCTUnwrap(stage.window.rootViewController)
+            let scene = try XCTUnwrap(stage.window.windowScene)
+            let frame = stage.window.frame
+            let container = try XCTUnwrap(webView.superview as? JournalWebContainer)
+            let other = UIWindow(windowScene: scene)
+            other.frame = frame
+            defer {
+                other.isHidden = true
+                other.rootViewController = nil
+            }
+            _ = try await webView.evaluateJavaScript("""
+                window.answers = 0;
+                window.word = 'content';
+                Object.defineProperty(window, 'answerWith', { get() {
+                    window.answers += 1;
+                    return window.word;
+                } });
+                0
+                """)
+            let isTaken = try self.whenAnAnswerIsTaken(on: stage, """
+                window.word = '\(then)';
+                { const end = Date.now() + \(pause); while (Date.now() < end) {} }
+                0
+                """)
+            NotificationCenter.default.post(name: UIScene.didEnterBackgroundNotification, object: scene)
+            XCTAssertTrue(stage.keeper.isCovered, name)
+            switch place {
+            case "no window": stage.window.rootViewController = nil
+            case "no size":
+                // The system gives a window its size back, and SwiftUI a pane.
+                webView.frame = .zero
+                XCTAssertTrue(webView.bounds.isEmpty, "it still has a size, so this shows nothing")
+            default: break
+            }
+            NotificationCenter.default.post(name: UIScene.willEnterForegroundNotification, object: scene)
+            try await self.waitUntil { isTaken() }
+            XCTAssertTrue(isTaken(), "\(name): it should have answered by now")
+            if pause > 0 { try await Task.sleep(for: .milliseconds(100)) }
+            if place == "window lost" {
+                stage.window.rootViewController = nil
+                try await Task.sleep(for: .milliseconds(3000))
+                XCTAssertTrue(stage.keeper.isCovered, "\(name): it was shown with nothing to see")
+                XCTAssertFalse(self.isStalled(stage.keeper), "\(name): the page was blamed for its pane")
+                stage.window.rootViewController = root
+                stage.window.layoutIfNeeded()
+            } else if place == "another window" {
+                stage.window.rootViewController = nil
+                other.rootViewController = root
+                other.makeKeyAndVisible()
+            } else {
+                try await Task.sleep(for: .milliseconds(2500))
+                XCTAssertTrue(webView.window == nil || webView.bounds.isEmpty, "\(name): it had a place all along, so this shows nothing")
+                let answers = try await webView.evaluateJavaScript("answers") as? Int
+                XCTAssertEqual(answers, 1, "\(name): it was asked with nothing to see")
+                XCTAssertTrue(stage.keeper.isCovered, "\(name): it was shown with nothing to see")
+                XCTAssertFalse(self.isStalled(stage.keeper), "\(name): the page was blamed for its pane")
+                if place == "no size" {
+                    webView.frame = container.bounds
+                    container.setNeedsLayout()
+                } else {
+                    stage.window.rootViewController = root
+                }
+                stage.window.layoutIfNeeded()
+            }
+            try await self.waitUntil { !stage.keeper.isCovered || self.isStalled(stage.keeper) }
+            if then == "unverified" {
+                try await Task.sleep(for: .milliseconds(500))
+                XCTAssertTrue(self.isStalled(stage.keeper), "\(name): what it said long before showed it")
+            } else {
+                XCTAssertFalse(stage.keeper.isCovered, "\(name): a good page was left covered")
+            }
+            let after = try await webView.evaluateJavaScript("[marker, answers]") as? [Double]
+            XCTAssertEqual(after?.first, marker, name)
+            XCTAssertGreaterThan(after?.last ?? 0, 1, "\(name): it was not asked anew")
+        }
+    }
+
+    /// Putting an owner back where they were takes a while, and so does a picture. A page that has
+    /// said something else since is judged by that.
+    func testALaterAnswerEndsWhatAnEarlierOneBegan() async throws {
+        for (answers, isLost) in [("content unverified", true), ("content unverified", false), ("content locked", true)] {
+            let name = "\(answers), \(isLost ? "lost" : "away")"
+            let stage = try await self.stage()
+            defer { stage.end() }
+            let (webView, _) = try await self.readyPage(on: stage)
+            let reader = try self.reader(of: webView)
+            try await self.leaveSearchHalfTyped(webView, reader)
+            let scene = try XCTUnwrap(stage.window.windowScene)
+            if isLost {
+                _ = try await webView.evaluateJavaScript("sessionStorage.setItem('answerWith', '\(answers)'); 0")
+                try Self.loseProcess(of: webView)
+                try await self.waitUntil { stage.server.loads(of: "/app/search/") == 1 && stage.keeper.loadState == .loaded }
+                XCTAssertEqual(stage.server.loads(of: "/app/search/"), 1, name)
+                try await self.waitForReady(webView)
+            } else {
+                _ = try await webView.evaluateJavaScript("answerWith = '\(answers)'; 0")
+                NotificationCenter.default.post(name: UIScene.didEnterBackgroundNotification, object: scene)
+                NotificationCenter.default.post(name: UIScene.willEnterForegroundNotification, object: scene)
+            }
+            if answers.hasSuffix("locked") {
+                try await self.waitUntil { !stage.keeper.isCovered }
+                XCTAssertFalse(stage.keeper.isCovered, name)
+                XCTAssertNil(reader.mark, "\(name): what was typed before the lock was kept")
+            } else {
+                try await self.waitUntil { self.isStalled(stage.keeper) }
+                try await Task.sleep(for: .milliseconds(700))
+                XCTAssertTrue(self.isStalled(stage.keeper), "\(name): an earlier answer showed it")
+            }
+        }
+    }
+
+    /// What is on screen now, without waiting for anything new.
+    private static func middle(of window: UIWindow) -> [UInt8] {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1), format: format).image { _ in
+            let origin = CGPoint(x: -window.bounds.midX, y: -window.bounds.midY)
+            window.drawHierarchy(in: CGRect(origin: origin, size: window.bounds.size), afterScreenUpdates: false)
+        }
+        var pixel = [UInt8](repeating: 0, count: 4)
+        guard let picture = image.cgImage, let context = CGContext(
+            data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return [] }
+        context.draw(picture, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return pixel
+    }
+
+    private static func isRed(_ pixel: [UInt8]) -> Bool { pixel.count == 4 && pixel[0] > 200 && pixel[1] < 80 && pixel[2] < 80 }
+    private static func isBlue(_ pixel: [UInt8]) -> Bool { pixel.count == 4 && pixel[2] > 200 && pixel[0] < 80 && pixel[1] < 80 }
+    private static func isGreen(_ pixel: [UInt8]) -> Bool { pixel.count == 4 && pixel[1] > 200 && pixel[0] < 140 && pixel[2] < 140 }
 
     func testAStalledPageIsAskedAgainWhenTheConnectionReturns() async throws {
         let stage = try await self.stage(keeper: JournalPageKeeper(keepsPages: true, revealLimit: .milliseconds(400)))
@@ -1861,7 +2194,8 @@ final class JournalPageKeeperTests: XCTestCase {
                 _ = try await webView.evaluateJavaScript("letIn('\(letIn)'); 0")
             }
             try await self.leaveAndReturn(container) { stage.server.lock = lock }
-            try await self.waitUntil { !container.isCovered }
+            // SwiftUI lets VoiceOver in a moment after the page is seen.
+            try await self.waitUntil { !container.isCovered && !webView.accessibilityElementsHidden }
             XCTAssertFalse(container.isCovered, name)
             XCTAssertFalse(webView.accessibilityElementsHidden, name)
             XCTAssertGreaterThanOrEqual(stage.server.lockReads, 2, "\(name): the journal wasn't asked again")
@@ -2796,6 +3130,24 @@ final class JournalPageKeeperTests: XCTestCase {
         isOpen: Bool = true
     ) async throws -> Stage {
         try await Stage(page: page, takesPart: takesPart, keeper: keeper ?? JournalPageKeeper(keepsPages: true), isOpen: isOpen)
+    }
+
+    /// The app asks the page which document it is before it takes an answer from it, so a page that
+    /// is stuck already can't give one. This runs in the page at the moment its next answer is taken
+    /// and before the app wants anything more of it. Tells whether that has happened.
+    private func whenAnAnswerIsTaken(on stage: Stage, _ script: String) throws -> @MainActor () -> Bool {
+        let page = try XCTUnwrap(stage.keeper.page)
+        let continuity = try XCTUnwrap(page.coordinator.importHost?.continuity)
+        let take = continuity.onSettled
+        var isTaken = false
+        continuity.onSettled = { [weak webView = page.webView] state, answers in
+            if !isTaken {
+                isTaken = true
+                webView?.evaluateJavaScript(script) { _, _ in }
+            }
+            take(state, answers)
+        }
+        return { isTaken }
     }
 
     private func isStalled(_ keeper: JournalPageKeeper) -> Bool {

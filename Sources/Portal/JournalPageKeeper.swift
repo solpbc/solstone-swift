@@ -68,6 +68,11 @@ final class JournalPageKeeper {
     /// Numbers each check of the page. Hiding or losing the page, moving it to another pane,
     /// leaving the app and a newer check all end the one before.
     @ObservationIgnored private var check: UInt64 = 0
+    /// Numbers what the page says of itself, and each wait for its next picture. Whatever is newer
+    /// or keeps the page covered ends what an earlier answer began.
+    @ObservationIgnored private var uncovering: UInt64 = 0
+    /// The page may be seen, but its pane has no window or no size, or has just been moved.
+    @ObservationIgnored private var awaitsPlace = false
     /// The open names another place, so the page now loaded must not be seen again.
     @ObservationIgnored private var awaitsReplacement = false
     /// The window is in the background, so nothing may lift the cover.
@@ -81,7 +86,10 @@ final class JournalPageKeeper {
     /// Where the open that brought a kept page back thinks it is. The page itself stayed put.
     @ObservationIgnored private var returnedURL: URL?
     /// How often the page has been asked since it came back and hasn't said it is ready.
-    @ObservationIgnored private var stalls = 0
+    @ObservationIgnored private var stalls = 0 { didSet { if self.stalls == 0 { self.hasAskedLate = false } } }
+    /// The wait for a picture that ran out of time, and whether one that came after was made use of.
+    @ObservationIgnored private var overdue: UInt64?
+    @ObservationIgnored private var hasAskedLate = false
     /// Rises when a page is put away, so a pane that lost it to another can take it back.
     private(set) var vacancies = 0
     @ObservationIgnored private var revealDeadline: Task<Void, Never>?
@@ -236,6 +244,10 @@ final class JournalPageKeeper {
             }
             self.sceneLeft()
         }
+        container.placeFound = { [weak self, weak container] in
+            guard let self, let container, self.container === container else { return }
+            self.placeFound()
+        }
         container.sceneReturned = { [weak self, weak container] in
             guard let self, let container, self.container === container else { return }
             self.sceneReturned()
@@ -267,6 +279,11 @@ final class JournalPageKeeper {
         guard let page = self.page, !self.isPageHidden else { return }
         if self.rebuild?.hasStarted == false { return self.rebuildPage() }
         guard self.isCovered else { return }
+        self.askAnew(page)
+    }
+
+    /// Nothing the page has said so far counts.
+    private func askAnew(_ page: Page) {
         let continuity = page.coordinator.importHost?.continuity
         if continuity?.documentID != nil { return self.verify() }
         // It hasn't said that it takes part, which says nothing about its lock.
@@ -540,6 +557,8 @@ final class JournalPageKeeper {
         case .checking(let waiting), .stalled(let waiting): ticket = waiting
         }
         guard answers >= ticket else { return }
+        journalWebLog.notice("covered journal page answered: \(state.rawValue, privacy: .public)")
+        self.uncovering &+= 1
         guard Self.reveals(state, answers: answers, ticket: ticket) else {
             self.revealDeadline?.cancel()
             self.revealDeadline = nil
@@ -550,10 +569,11 @@ final class JournalPageKeeper {
         if let place = self.rebuild?.place, place.mark != nil, state == .content || state == .empty,
            !self.admission.covered, let reader = self.page?.coordinator.placeReader {
             let check = self.check
+            let answer = self.uncovering
             // The limit goes on running meanwhile.
             Task { @MainActor [weak self] in
                 _ = await reader.putBack(place)
-                guard let self, self.check == check else { return }
+                guard let self, self.check == check, self.uncovering == answer else { return }
                 self.uncover()
             }
             return
@@ -562,9 +582,57 @@ final class JournalPageKeeper {
         self.uncover()
     }
 
+    /// The page may be seen once it has drawn itself as it is now. Until then its web view goes on
+    /// showing the last picture, from before it knew of a PIN or from the page it has replaced.
+    private func uncover() {
+        self.uncovering &+= 1
+        guard let webView = self.page?.webView else { return }
+        let uncovering = self.uncovering
+        guard webView.canBeDrawn, let window = webView.window else { return self.waitForPlace() }
+        if self.revealDeadline == nil { self.startRevealDeadline() }
+        Task { @MainActor [weak self] in
+            let hasDrawn = await webView.hasDrawnAgain()
+            guard let self, let page = self.page, page.webView === webView, self.isCovered,
+                  !self.isPageHidden, !self.isAway else { return }
+            if hasDrawn, self.overdue == uncovering, self.uncovering == uncovering &+ 1 { return self.drewLate(page) }
+            guard self.uncovering == uncovering else { return }
+            // That picture may not be the one in its new place.
+            guard webView.window === window, webView.canBeDrawn else { return self.waitForPlace() }
+            if hasDrawn { self.uncoverDrawnPage() }
+        }
+    }
+
+    /// Too late to show the page, whose answer may no longer hold. But it works after all, so it is
+    /// asked anew without the owner having to. Once, and it costs them no try of their own.
+    private func drewLate(_ page: Page) {
+        self.overdue = nil
+        guard !self.hasAskedLate, case .stalled = self.reveal else { return }
+        self.stalls = max(self.stalls - 1, 0)
+        self.hasAskedLate = true
+        self.askAnew(page)
+    }
+
+    /// Where the page is isn't its own doing, so its time doesn't run meanwhile.
+    private func waitForPlace() {
+        self.uncovering &+= 1
+        self.awaitsPlace = true
+        self.revealDeadline?.cancel()
+        self.revealDeadline = nil
+        self.placeFound()
+    }
+
+    /// The pane may have come into a window or have a size now. That can take any time, and a PIN
+    /// may have been set since the page answered, so it is asked anew.
+    private func placeFound() {
+        guard self.awaitsPlace, let page = self.page, page.webView.canBeDrawn, self.isCovered, !self.isPageHidden,
+              !self.isAway else { return }
+        self.awaitsPlace = false
+        self.askAnew(page)
+    }
+
     /// Every page that was covered is seen from here on, except one prepared before the journal's
     /// midnight. That one is loaded afresh first, still covered.
-    private func uncover() {
+    private func uncoverDrawnPage() {
         self.revealDeadline?.cancel()
         self.revealDeadline = nil
         if let start = self.start, start.mayBeFromAnotherDay {
@@ -575,6 +643,7 @@ final class JournalPageKeeper {
             self.awaitsReplacement = true
             return self.loadAgain()
         }
+        journalWebLog.notice("covered journal page has drawn itself and is shown")
         self.start = nil
         self.rebuild = nil
         self.stalls = 0
@@ -596,6 +665,7 @@ final class JournalPageKeeper {
     }
 
     private func stall(_ ticket: Int) {
+        self.uncovering &+= 1
         if case .checking = self.reveal { self.stalls += 1 }
         self.reveal = .stalled(ticket: ticket)
     }
@@ -648,6 +718,7 @@ final class JournalPageKeeper {
         if self.page?.coordinator.documentIsRefused == true { self.forgetPlace() }
         guard !self.isPageHidden, !self.isAway, self.isCovered else { return }
         self.voidReveal()
+        self.hasAskedLate = false
         // Judged by the page that came and not by the one before it. The journal may have been put
         // back to an older one since, whose page can't say when it is ready. That one opens as it
         // always has, with nothing put back into it.
@@ -873,17 +944,54 @@ final class JournalPageKeeper {
     /// Whatever was still being checked no longer counts.
     private func voidReveal() {
         self.check &+= 1
+        self.uncovering &+= 1
+        self.awaitsPlace = false
         self.revealDeadline?.cancel()
         self.revealDeadline = nil
     }
 
+    /// A page that was given up on and then answers after all gets a limit for its picture as well.
     private func startRevealDeadline() {
         let limit = self.revealLimit
+        self.revealDeadline?.cancel()
         self.revealDeadline = Task { @MainActor [weak self] in
             try? await Task.sleep(for: limit)
-            guard !Task.isCancelled, let self, case .checking(let ticket) = self.reveal else { return }
+            guard !Task.isCancelled, let self else { return }
+            self.revealDeadline = nil
+            let ticket: Int
+            switch self.reveal {
+            case .shown: return
+            case .checking(let waiting), .stalled(let waiting): ticket = waiting
+            }
+            if self.page?.webView.canBeDrawn == false { return self.waitForPlace() }
+            let waiting = self.uncovering
             self.stall(ticket)
+            self.overdue = waiting
         }
+    }
+}
+
+extension WKWebView {
+    private static let corner = CGRect(x: 0, y: 0, width: 1, height: 1)
+
+    var canBeDrawn: Bool { self.window != nil && self.bounds.contains(Self.corner) }
+
+    /// True once the page as it is now has taken the place of its last picture. The page's own frames
+    /// can't tell, because it may be given the next one before the last has arrived. A snapshot
+    /// "after screen updates" is taken only once what the page has drawn since is up. One point of a
+    /// corner is enough, and nothing is kept of it. It can also be taken when the page's process goes,
+    /// which whoever asks is told of and has to look out for.
+    ///
+    /// A page that is stuck draws nothing, and then this may not return, so whoever asks needs a
+    /// limit of its own.
+    func hasDrawnAgain() async -> Bool {
+        let corner = WKSnapshotConfiguration()
+        corner.rect = Self.corner
+        corner.snapshotWidth = 1
+        corner.afterScreenUpdates = true
+        // Of nothing at all, a snapshot is given at once.
+        guard self.canBeDrawn, let picture = try? await self.takeSnapshot(configuration: corner) else { return false }
+        return picture.cgImage != nil
     }
 }
 
@@ -892,6 +1000,8 @@ final class JournalPageKeeper {
 final class JournalWebContainer: UIView {
     var sceneLeft: () -> Void = {}
     var sceneReturned: () -> Void = {}
+    /// Called often: whenever this view is laid out in a window.
+    var placeFound: () -> Void = {}
     private let cover = UIView()
     private weak var observedScene: UIWindowScene?
 
@@ -1001,12 +1111,19 @@ final class JournalWebContainer: UIView {
     /// inactive without leaving it, and never cover the page here.
     override func didMoveToWindow() {
         super.didMoveToWindow()
+        // The page inside may only be told of the window after this.
+        self.setNeedsLayout()
         guard let scene = self.window?.windowScene, scene !== self.observedScene else { return }
         let center = NotificationCenter.default
         center.removeObserver(self)
         self.observedScene = scene
         center.addObserver(self, selector: #selector(self.leave), name: UIScene.didEnterBackgroundNotification, object: scene)
         center.addObserver(self, selector: #selector(self.comeBack), name: UIScene.willEnterForegroundNotification, object: scene)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        if self.window != nil { self.placeFound() }
     }
 
     @objc private func leave() { self.sceneLeft() }
