@@ -11,21 +11,35 @@ import XCTest
 final class JournalPageKeeperTests: XCTestCase {
     /// Speaks the handshake, asks for things all the time, and has a place to type.
     private static let page = """
-        <!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="height:4000px"><textarea id="draft"></textarea><script>
+        <!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="height:4000px"><textarea id="draft"></textarea><input type="search" id="journal-search-query"><script>
         window.marker = Math.random();
-        window.answerWith = 'content';
+        window.answerWith = sessionStorage.getItem('answerWith') ?? 'content';
         window.told = [];
         const host = window.solstoneJournalHost;
         let count = 0;
+        let availability = host.continuity.availability;
         const say = (type, more) => host.send({ type, id: type + count, version: 1, session: host.continuity.session, sequence: ++count, ...more });
+        // What the app last said: with the document, in its answer to `ready` or in a message. Only
+        // something newer counts, as on the journal's own page.
+        window.known = host.continuity;
+        const learn = (state) => { if (state.sequence > window.known.sequence) window.known = state; };
         const settle = (sequence) => { if (window.answerWith) say('continuity.settled', { answers: sequence, state: window.answerWith }); };
         window.settle = settle;
         addEventListener('solstone-journal-continuity', ({ detail }) => {
             window.told.push(detail.visibility);
             window.last = detail.sequence;
-            if (detail.visibility === 'visible') settle(detail.sequence);
+            learn(detail);
+            // A connection coming or going isn't the page being shown again.
+            const isShown = detail.visibility === 'visible' && detail.availability === availability;
+            availability = detail.availability;
+            if (isShown) { fetch('/seen'); settle(detail.sequence); }
         });
-        say('continuity.ready').then((state) => { window.isReady = true; settle(state.sequence); });
+        say('continuity.ready').then((state) => {
+            window.isReady = true;
+            learn(state);
+            settle(state.sequence);
+            if (state.visibility === 'visible') fetch('/seen');
+        });
         setInterval(() => fetch('/ping').catch(() => {}), 50);
         new EventSource('/events');
         </script></body></html>
@@ -39,6 +53,7 @@ final class JournalPageKeeperTests: XCTestCase {
         var path = "/"
         var openID = UUID()
         var joinRequest: PendingSocialJoinState.OpenRequest?
+        var preparation: JournalPreparation?
         let keeper: JournalPageKeeper
         let location = JournalWebReconnectLocation()
         @ObservationIgnored let pending = PendingJournalOpenState()
@@ -70,7 +85,17 @@ final class JournalPageKeeperTests: XCTestCase {
                 if self.shell.isOpen { self.pane }
                 if self.shell.isOpenAbove { self.pane }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .modifier(KeptJournalPageGuard(keeper: self.shell.keeper))
+            .background {
+                if let preparation = self.shell.preparation {
+                    InAppJournalView(
+                        sharedReconnectLocation: self.shell.location,
+                        sharedPageKeeper: self.shell.keeper,
+                        preparation: preparation
+                    )
+                }
+            }
         }
 
         private var pane: some View {
@@ -94,8 +119,9 @@ final class JournalPageKeeperTests: XCTestCase {
         let window: UIWindow
         var keeper: JournalPageKeeper { self.shell.keeper }
 
-        init(page: String, keeper: JournalPageKeeper) async throws {
+        init(page: String, takesPart: Bool, keeper: JournalPageKeeper, isOpen: Bool) async throws {
             let server = try FenceServer(page: page)
+            server.saysItWaits = takesPart
             self.server = server
             let port = try await server.start()
             let confirmation = JournalSendConfirmationStore.memory()
@@ -109,8 +135,11 @@ final class JournalPageKeeperTests: XCTestCase {
             self.tunnel = tunnel
             tunnel.forceConnected(port: Int(port), via: .lan)
             let shell = Shell(keeper: keeper)
+            shell.isOpen = isOpen
+            tunnel.forceNetworkStatus(isSatisfied: true, isWiFi: true)
             self.shell = shell
             let root = ShellView(shell: shell)
+                .environment(\.scenePhase, .active)
                 .environment(appConfig)
                 .environment(tunnel)
                 .environment(PairFlowRouter())
@@ -135,6 +164,21 @@ final class JournalPageKeeperTests: XCTestCase {
             self.window.frame = frame
             self.window.rootViewController = controller
             self.window.makeKeyAndVisible()
+        }
+
+        /// What Home does when a connection is up: reads the journal's status over it, once.
+        func readStatus() {
+            guard let identity = self.appConfig.sharedSources.currentIdentity, let active = self.tunnel.activeConnection else { return }
+            self.appConfig.tilePins.update(
+                identity: identity, connection: .init(identity: identity, port: active.port, epoch: active.epoch)
+            )
+        }
+
+        /// The same address, reached again after the connection was lost.
+        func reconnect() {
+            guard let port = self.tunnel.activeConnection?.port else { return }
+            self.tunnel.forceConnected(port: port, via: .lan)
+            self.readStatus()
         }
 
         func end() {
@@ -192,8 +236,8 @@ final class JournalPageKeeperTests: XCTestCase {
         try await self.waitUntil { stage.keeper.hasHiddenPage }
 
         stage.shell.open("/app/import/")
-        try await self.waitUntil { webView.url?.path == "/app/import/" && stage.keeper.loadState == .loaded && !stage.keeper.isCovered }
-        XCTAssertEqual(webView.url?.path, "/app/import/")
+        try await self.waitUntil { webView.url?.path == "/app/import" && stage.keeper.loadState == .loaded && !stage.keeper.isCovered }
+        XCTAssertEqual(webView.url?.path, "/app/import")
         XCTAssertFalse(stage.keeper.isCovered)
         XCTAssertTrue(stage.webViews.first === webView)
 
@@ -202,10 +246,150 @@ final class JournalPageKeeperTests: XCTestCase {
         try await self.waitUntil { stage.keeper.hasHiddenPage }
         stage.shell.open()
         try await self.waitUntil { stage.webViews.count == 1 && !stage.keeper.isCovered }
-        XCTAssertEqual(webView.url?.path, "/app/import/", "closing sent the page somewhere")
+        XCTAssertEqual(webView.url?.path, "/app/import", "closing sent the page somewhere")
         XCTAssertEqual(stage.keeper.loadState, .loaded)
         XCTAssertEqual(stage.server.loads(of: "/app/import/"), 1)
         XCTAssertEqual(stage.server.loads(of: "/"), 1)
+    }
+
+    func testThePageThatWasLeftIsNeverSeenOnTheWayToAnother() async throws {
+        let stage = try await self.stage()
+        defer { stage.end() }
+        let (webView, marker) = try await self.readyPage(on: stage)
+        stage.shell.close()
+        try await self.waitUntil { stage.keeper.hasHiddenPage && JournalPageFence.shared.isBlocked(webView) }
+
+        stage.shell.open("/app/slow/")
+        try await self.waitUntil { stage.server.loads(of: "/app/slow/") == 1 }
+        // The other page is on its way for a second. The one that was left is still loaded.
+        for _ in 0..<10 {
+            let container = try XCTUnwrap(webView.superview as? JournalWebContainer)
+            XCTAssertTrue(container.isCovered)
+            XCTAssertTrue(webView.accessibilityElementsHidden)
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        let left = try await webView.evaluateJavaScript("[marker, told.join()].join()") as? String
+        XCTAssertEqual(left, "\(marker),hidden", "the page that was left was told it is shown")
+
+        try await self.waitUntil { webView.url?.path == "/app/slow" && !stage.keeper.isCovered }
+        XCTAssertEqual(webView.url?.path, "/app/slow")
+        XCTAssertFalse(stage.keeper.isCovered)
+        XCTAssertFalse(webView.accessibilityElementsHidden)
+        try await self.waitForReady(webView)
+        let started = try await webView.evaluateJavaScript("solstoneJournalHost.continuity.visibility") as? String
+        XCTAssertEqual(started, "visible")
+    }
+
+    func testAnOpenThatNamesAPlaceWithinThePageKeepsThePage() async throws {
+        let stage = try await self.stage()
+        defer { stage.end() }
+        let (webView, marker) = try await self.readyPage(on: stage)
+        stage.shell.close()
+        try await self.waitUntil { stage.keeper.hasHiddenPage }
+        stage.shell.open("/#add")
+        try await self.waitUntil { webView.url?.fragment == "add" && !stage.keeper.isCovered }
+        XCTAssertEqual(webView.url?.fragment, "add")
+        XCTAssertFalse(stage.keeper.isCovered)
+        let kept = try await webView.evaluateJavaScript("marker") as? Double
+        XCTAssertEqual(kept, marker)
+        XCTAssertEqual(stage.server.loads(of: "/"), 1)
+    }
+
+    /// The order that matters is the one within a single turn, before any task has begun.
+    func testAPagePutAwayAgainAtOnceAsksForNothing() async throws {
+        let stage = try await self.stage()
+        defer { stage.end() }
+        let (webView, _) = try await self.readyPage(on: stage)
+        stage.shell.close()
+        try await self.waitUntil { stage.keeper.hasHiddenPage && JournalPageFence.shared.isBlocked(webView) }
+        try await Task.sleep(for: .milliseconds(700))
+
+        let gate = CookieGate()
+        gate.hold()
+        defer { gate.restore() }
+        let page = try XCTUnwrap(stage.keeper.page)
+        let asked = stage.server.total
+        for _ in 0..<3 {
+            Self.takeOut(page, of: stage.keeper)
+            XCTAssertTrue(stage.keeper.keep(webView, canReturn: true))
+        }
+        gate.open()
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertEqual(stage.server.total, asked, "a closed page asked for something")
+        XCTAssertTrue(JournalPageFence.shared.isBlocked(webView))
+        var told = try await webView.evaluateJavaScript("told.join()") as? String
+        XCTAssertEqual(told, "hidden")
+
+        // Out, away and out again, with the first release still waiting for its cookie.
+        gate.hold()
+        let container = Self.takeOut(page, of: stage.keeper)
+        try await self.waitUntil { gate.waiting == 1 }
+        XCTAssertTrue(stage.keeper.keep(webView, canReturn: true))
+        XCTAssertEqual(stage.server.total, asked)
+        let second = Self.takeOut(page, of: stage.keeper)
+        try await self.waitUntil { gate.waiting == 2 }
+        XCTAssertTrue(second.isCovered)
+        XCTAssertNil(container.webView)
+        gate.open()
+        try await self.waitUntil { !stage.keeper.isCovered }
+        XCTAssertFalse(second.isCovered)
+        told = try await webView.evaluateJavaScript("told.join()") as? String
+        XCTAssertEqual(told, "hidden,visible", "it was told more than once")
+        XCTAssertEqual(stage.server.cookies.dropFirst(asked).allSatisfy { $0 }, true)
+    }
+
+    /// Stands in for the pane, so nothing is left to when SwiftUI updates.
+    @discardableResult
+    private static func takeOut(_ page: JournalPageKeeper.Page, of keeper: JournalPageKeeper) -> JournalWebContainer {
+        let container = JournalWebContainer(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        container.show(page.webView)
+        keeper.show(in: container)
+        _ = keeper.returnToScreen(page, for: URL(string: "http://127.0.0.1/")!, wouldLoad: false)
+        return container
+    }
+
+    @MainActor
+    private final class CookieGate {
+        private let write = JournalPageFence.shared.writeCookie
+        private var isOpen = true
+        private var held: [CheckedContinuation<Void, Never>] = []
+        private(set) var waiting = 0
+        private var untilHeld: Int?
+
+        init() {
+            JournalPageFence.shared.writeCookie = { [write] webView in
+                self.untilHeld = self.untilHeld.map { $0 - 1 }
+                if !self.isOpen || self.untilHeld == 0 {
+                    self.waiting += 1
+                    await withCheckedContinuation { self.held.append($0) }
+                }
+                await write(webView)
+            }
+        }
+
+        func hold() {
+            self.isOpen = false
+            self.waiting = 0
+        }
+
+        /// Holds one write alone, counted from the next.
+        func holdOnly(_ number: Int) {
+            self.untilHeld = number
+            self.waiting = 0
+        }
+
+        func open() {
+            self.isOpen = true
+            self.untilHeld = nil
+            let held = self.held
+            self.held = []
+            held.forEach { $0.resume() }
+        }
+
+        func restore() {
+            self.open()
+            JournalPageFence.shared.writeCookie = self.write
+        }
     }
 
     func testAPageThatTakesNoPartIsNotKept() async throws {
@@ -220,6 +404,38 @@ final class JournalPageKeeperTests: XCTestCase {
         XCTAssertFalse(next === webView)
         XCTAssertNotEqual(nextMarker, marker)
         XCTAssertFalse(stage.keeper.isCovered)
+    }
+
+    /// The journal has refused this device, or the owner no longer confirms that it is theirs.
+    func testAPageOfAJournalThatIsNoLongerTheirsIsNotKept() async throws {
+        for change in ["refused", "not confirmed"] {
+            for moment in ["while open", "once closed"] {
+                let name = "\(change) \(moment)"
+                let stage = try await self.stage()
+                defer { stage.end() }
+                let (webView, _) = try await self.readyPage(on: stage)
+                func lose() {
+                    if change == "refused" { stage.tunnel.forceRefusedForTesting() } else { stage.appConfig.journalSendConfirmed = false }
+                }
+                if moment == "while open" {
+                    lose()
+                    try await Task.sleep(for: .milliseconds(100))
+                    stage.shell.close()
+                } else {
+                    stage.shell.close()
+                    try await self.waitUntil { stage.keeper.hasHiddenPage }
+                    lose()
+                }
+                // Neither the app's keeper nor the page itself has any use of it from here.
+                try await self.waitUntil { stage.keeper.page == nil && webView.navigationDelegate == nil }
+                try await Task.sleep(for: .milliseconds(100))
+                XCTAssertNil(stage.keeper.page, name)
+                XCTAssertFalse(stage.keeper.hasHiddenPage, name)
+                XCTAssertFalse(stage.keeper.hasLeftPlace, name)
+                XCTAssertNil(webView.navigationDelegate, name)
+                XCTAssertNil(webView.window, name)
+            }
+        }
     }
 
     func testAPageOpenedForAnInviteIsNotKept() async throws {
@@ -242,8 +458,9 @@ final class JournalPageKeeperTests: XCTestCase {
         let stage = try await self.stage(keeper: JournalPageKeeper(keepsPages: true, makeAdmission: { DashboardAdmission(preference: preference) }))
         defer { stage.end() }
         await stage.keeper.admission.unlock()
-        _ = try await self.readyPage(on: stage)
+        let (webView, _) = try await self.readyPage(on: stage)
         XCTAssertTrue(stage.keeper.admission.admitted)
+        try await self.leaveSearchHalfTyped(webView, try self.reader(of: webView))
         stage.shell.close()
         try await self.waitUntil { stage.keeper.hasHiddenPage }
         XCTAssertTrue(stage.keeper.hasHiddenPage)
@@ -251,6 +468,19 @@ final class JournalPageKeeperTests: XCTestCase {
         stage.shell.open()
         try await self.waitUntil { !stage.keeper.isCovered }
         XCTAssertTrue(stage.keeper.admission.covered, "a kept page came back unlocked")
+
+        // What was noted behind the unlock ended with it, so a page that dies now starts over.
+        stage.shell.close()
+        try await self.waitUntil { stage.keeper.hasHiddenPage }
+        try Self.loseProcess(of: webView)
+        try await self.waitUntil { stage.keeper.page == nil }
+        stage.shell.open()
+        await stage.keeper.admission.unlock()
+        try await self.waitUntil { stage.webViews.count == 1 && stage.keeper.loadState == .loaded && !stage.keeper.isCovered }
+        let next = try XCTUnwrap(stage.webViews.first)
+        try await self.waitForReady(next)
+        let back = try await next.evaluateJavaScript(Self.whereItIs) as? String
+        XCTAssertEqual(back, "/,,0,0,0")
     }
 
     // MARK: - Two panes
@@ -343,6 +573,1763 @@ final class JournalPageKeeperTests: XCTestCase {
         XCTAssertEqual(stage.server.loads(of: "/"), 1)
     }
 
+    // MARK: - A page that is stuck
+
+    func testARefusedPageGetsItsCookieBackWithoutBeingLoadedAgain() async throws {
+        let stage = try await self.stage()
+        defer { stage.end() }
+        let (webView, _) = try await self.readyPage(on: stage)
+        let store = webView.configuration.websiteDataStore.httpCookieStore
+        for cookie in await store.allCookies() { await store.deleteCookie(cookie) }
+        try await self.waitUntil { stage.server.cookies.last == false }
+        XCTAssertEqual(stage.server.cookies.last, false)
+
+        let ask = "const { accepted, restored } = await say('continuity.wake', { reason: 'refused' }); return [accepted, restored].join();"
+        let answer = try await webView.callAsyncJavaScript(ask, contentWorld: .page) as? String
+        XCTAssertEqual(answer, "true,true")
+        let asked = stage.server.total
+        try await self.waitUntil { stage.server.total > asked + 3 }
+        XCTAssertEqual(stage.server.cookies.last, true)
+        XCTAssertEqual(stage.server.loads(of: "/"), 1)
+
+        // Refused again straight away, so it isn't the cookie.
+        for cookie in await store.allCookies() { await store.deleteCookie(cookie) }
+        let again = try await webView.callAsyncJavaScript(ask, contentWorld: .page) as? String
+        XCTAssertEqual(again, "false,false")
+
+        // One that may not ask at all is told once it may.
+        let fence = JournalPageFence.shared
+        await fence.block()
+        var isRestored: Bool?
+        Task { isRestored = await fence.restoreCookie(of: webView) }
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertNil(isRestored)
+        await fence.open(port: try XCTUnwrap(stage.tunnel.activeConnection?.port))
+        try await self.waitUntil { isRestored != nil }
+        XCTAssertEqual(isRestored, true)
+        // The owner leaving the app and coming back while it waits changes nothing.
+        await fence.block()
+        isRestored = nil
+        Task { isRestored = await fence.restoreCookie(of: webView) }
+        try await Task.sleep(for: .milliseconds(50))
+        let scene = try XCTUnwrap(stage.window.windowScene)
+        NotificationCenter.default.post(name: UIScene.didEnterBackgroundNotification, object: scene)
+        NotificationCenter.default.post(name: UIScene.willEnterForegroundNotification, object: scene)
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertNil(isRestored)
+        await fence.open(port: try XCTUnwrap(stage.tunnel.activeConnection?.port))
+        try await self.waitUntil { isRestored != nil }
+        XCTAssertEqual(isRestored, true, "it was told no because it was shown again")
+        // One that has ended meanwhile is told no.
+        await fence.block()
+        isRestored = nil
+        Task { isRestored = await fence.restoreCookie(of: webView) }
+        try await Task.sleep(for: .milliseconds(50))
+        fence.retireAll()
+        try await self.waitUntil { isRestored != nil }
+        XCTAssertEqual(isRestored, false)
+    }
+
+    /// The link is lost and a request is refused in that moment, so the page loads itself again.
+    /// Blocked as it is, that could only fail. It stays, and is loaded once the link is back: once,
+    /// covered until it is there, and where the owner was. Not behind a lock.
+    func testABlockedPageThatReloadsItselfComesBackWhereItWas() async throws {
+        let fence = JournalPageFence.shared
+        for moment in ["in front", "closed", "in the background", "now locked", "now refused"] {
+            let stage = try await self.stage()
+            defer { stage.end() }
+            let (webView, marker) = try await self.readyPage(on: stage)
+            try await self.leaveSearchHalfTyped(webView, try self.reader(of: webView))
+            let center = NotificationCenter.default
+            let scene = try XCTUnwrap(stage.window.windowScene)
+            if moment == "closed" {
+                stage.shell.close()
+                try await self.waitUntil { stage.keeper.hasHiddenPage && fence.isBlocked(webView) }
+            }
+            if moment == "in the background" { center.post(name: UIScene.didEnterBackgroundNotification, object: scene) }
+            await fence.block()
+            if moment == "now locked" { stage.server.page = Self.page.replacingOccurrences(of: "?? 'content'", with: "?? 'locked'") }
+            if moment == "now refused" { stage.server.pageStatus = 403 }
+            let asked = stage.server.total
+            _ = try? await webView.evaluateJavaScript("location.reload(); 0")
+            try await Task.sleep(for: .milliseconds(400))
+            XCTAssertEqual(stage.server.total, asked, "\(moment): a blocked page asked for something")
+            XCTAssertEqual(stage.keeper.loadState, .loaded, "\(moment): the page counts as failed")
+            let still = try await webView.evaluateJavaScript("marker") as? Double
+            XCTAssertEqual(still, marker, "\(moment): the page is gone")
+
+            // The app is back before its link is.
+            if moment == "in the background" { center.post(name: UIScene.willEnterForegroundNotification, object: scene) }
+            if moment == "closed" { stage.shell.open() }
+            try await Task.sleep(for: .milliseconds(100))
+            await fence.open(port: stage.server.port)
+            var wasSeen = false
+            for _ in 0..<500 {
+                if !stage.keeper.isCovered {
+                    let shown = try? await webView.evaluateJavaScript("marker") as? Double
+                    if let shown, shown == marker { wasSeen = true } else if shown != nil { break }
+                }
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            XCTAssertFalse(stage.keeper.isCovered, moment)
+            if moment != "in front" { XCTAssertFalse(wasSeen, "\(moment): the old page was shown again") }
+            XCTAssertTrue(stage.webViews.first === webView, moment)
+            let back = try await webView.evaluateJavaScript(Self.whereItIs) as? String
+            XCTAssertEqual(back, moment.hasPrefix("now") ? "/app/search/,,0,0,0" : "/app/search/,not sent,1,3,900", moment)
+            XCTAssertEqual(stage.server.loads(of: "/app/search/"), 1, "\(moment): it was loaded more than once")
+            if moment.hasPrefix("now") {
+                XCTAssertNil(try self.reader(of: webView).mark?.draft, "\(moment): what was typed is still held")
+                XCTAssertFalse(stage.keeper.hasLeftPlace, moment)
+            }
+        }
+    }
+
+    /// The owner is back, and a new page comes while the app is still checking the one before it.
+    /// That one had been told that nobody is looking. The new one has to hear that somebody is, or
+    /// it waits for ever before it asks for anything.
+    func testAPageThatComesWhileTheOldOneIsCheckedIsToldItIsSeen() async throws {
+        let fence = JournalPageFence.shared
+        let stage = try await self.stage()
+        defer { stage.end() }
+        let (webView, marker) = try await self.readyPage(on: stage)
+        let gate = CookieGate()
+        defer { gate.restore() }
+        let center = NotificationCenter.default
+        let scene = try XCTUnwrap(stage.window.windowScene)
+        center.post(name: UIScene.didEnterBackgroundNotification, object: scene)
+        await fence.block()
+        center.post(name: UIScene.willEnterForegroundNotification, object: scene)
+        try await Task.sleep(for: .milliseconds(100))
+        stage.keeper.reloadToken += 1
+        try await Task.sleep(for: .milliseconds(200))
+        let seen = stage.server.count(of: "/seen")
+        // The first is for opening the page, the second for the check of the old one.
+        gate.holdOnly(2)
+        await fence.open(port: stage.server.port)
+        try await self.waitUntil { stage.server.loads(of: "/") == 2 && stage.keeper.loadState == .loaded && !stage.keeper.isCovered }
+        try await self.waitForReady(webView)
+        XCTAssertEqual(gate.waiting, 1, "the old page's check was over too soon")
+        let next = try await webView.evaluateJavaScript("marker") as? Double
+        XCTAssertNotEqual(next, marker)
+        gate.open()
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertFalse(stage.keeper.isCovered)
+        let visibility = try await webView.evaluateJavaScript("known.visibility") as? String
+        XCTAssertEqual(visibility, "visible", "it is seen and doesn't know it")
+        XCTAssertGreaterThan(stage.server.count(of: "/seen"), seen)
+    }
+
+    /// Loaded once more by the owner, a page can come back asking for its PIN after it is already
+    /// on screen. What was typed before isn't kept for whoever is let in next.
+    func testANewPageStartsWithNothingNotedFromTheOneBefore() async throws {
+        for state in ["locked", "content"] {
+            let stage = try await self.stage()
+            defer { stage.end() }
+            let (webView, marker) = try await self.readyPage(on: stage)
+            let reader = try self.reader(of: webView)
+            try await self.leaveSearchHalfTyped(webView, reader)
+            stage.server.page = Self.page.replacingOccurrences(of: "?? 'content'", with: "?? '\(state)'")
+            stage.keeper.reloadToken += 1
+            var next: Double? = marker
+            for _ in 0..<250 where next == marker || next == nil {
+                try await Task.sleep(for: .milliseconds(20))
+                next = try? await webView.evaluateJavaScript("marker") as? Double
+            }
+            XCTAssertNotEqual(next, marker, state)
+            try await self.waitUntil { stage.keeper.loadState == .loaded && !stage.keeper.isCovered }
+            XCTAssertFalse(stage.keeper.isCovered, state)
+            XCTAssertNil(reader.mark?.draft, "\(state): what was typed on the page before is still held")
+        }
+    }
+
+    /// The owner leaves and is back while the page is loading itself again. The old one still runs
+    /// and could answer first. It isn't seen again, and the new one still goes back to where it was.
+    func testThePageBeingReplacedIsNotSeenAgain() async throws {
+        let fence = JournalPageFence.shared
+        for moment in ["left and back", "ended"] {
+            let stage = try await self.stage()
+            defer { stage.end() }
+            let (webView, marker) = try await self.readyPage(on: stage)
+            try await self.leaveSearchHalfTyped(webView, try self.reader(of: webView))
+            let center = NotificationCenter.default
+            let scene = try XCTUnwrap(stage.window.windowScene)
+            await fence.block()
+            _ = try? await webView.evaluateJavaScript("location.reload(); 0")
+            try await Task.sleep(for: .milliseconds(200))
+            stage.server.delay = 1
+            await fence.open(port: stage.server.port)
+            try await self.waitUntil { stage.server.loads(of: "/app/search/") == 1 }
+            // Only the pages are slow. The app asks the port itself too, and that has to be quick.
+            stage.server.delay = 0
+            center.post(name: UIScene.didEnterBackgroundNotification, object: scene)
+            await fence.block()
+            if moment == "ended" { stage.server.ignoresMarks = true; await fence.open(port: stage.server.port); await fence.block() }
+            stage.server.ignoresMarks = false
+            stage.server.delay = 1
+            center.post(name: UIScene.willEnterForegroundNotification, object: scene)
+            await fence.open(port: stage.server.port)
+            var wasSeen = false
+            for _ in 0..<500 {
+                if let current = stage.webViews.first, !stage.keeper.isCovered {
+                    let shown = try? await current.evaluateJavaScript("marker") as? Double
+                    if let shown, shown == marker { wasSeen = true } else if shown != nil { break }
+                }
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            XCTAssertFalse(wasSeen, "\(moment): the page being replaced was seen")
+            XCTAssertFalse(stage.keeper.isCovered, moment)
+            let next = try XCTUnwrap(stage.webViews.first, moment)
+            XCTAssertEqual(next === webView, moment != "ended", moment)
+            let back = try await next.evaluateJavaScript(Self.whereItIs) as? String
+            XCTAssertEqual(back, "/app/search/,not sent,1,3,900", moment)
+        }
+    }
+
+    /// Lost for another reason while it waits, it is ended like any other.
+    func testABlockedPageThatWantedAReloadIsStillEndedWithItsPairing() async throws {
+        let stage = try await self.stage()
+        defer { stage.end() }
+        let (webView, _) = try await self.readyPage(on: stage)
+        try await self.leaveSearchHalfTyped(webView, try self.reader(of: webView))
+        await JournalPageFence.shared.block()
+        _ = try? await webView.evaluateJavaScript("location.reload(); 0")
+        try await Task.sleep(for: .milliseconds(200))
+        JournalPageFence.shared.retireAll()
+        XCTAssertFalse(stage.keeper.page?.webView === webView)
+        XCTAssertFalse(stage.keeper.hasLeftPlace)
+        XCTAssertNil(stage.keeper.rebuild)
+    }
+
+    // MARK: - Losing the page's process
+
+    func testALostPageComesBackOnceWhereItWas() async throws {
+        let stage = try await self.stage()
+        defer { stage.end() }
+        let (webView, marker) = try await self.readyPage(on: stage)
+        let container = try XCTUnwrap(webView.superview as? JournalWebContainer)
+        let reader = try self.reader(of: webView)
+        try await self.type("elsewhere", in: webView)
+        try await self.waitUntil { reader.mark != nil }
+        XCTAssertNil(reader.mark?.draft, "a field outside Search was read")
+
+        try await self.leaveSearchHalfTyped(webView, reader)
+        try Self.loseProcess(of: webView)
+        try await self.waitUntil { container.isCovered }
+        XCTAssertTrue(container.isCovered)
+        try await self.waitUntil { stage.server.loads(of: "/app/search/") == 1 && !container.isCovered && stage.keeper.loadState == .loaded }
+        XCTAssertFalse(container.isCovered)
+        XCTAssertTrue(stage.webViews.first === webView)
+        // At once, so what is checked is what the owner first sees.
+        let back = try await webView.evaluateJavaScript(Self.whereItIs) as? String
+        XCTAssertEqual(back, "/app/search/,not sent,1,3,900")
+        let next = try await webView.evaluateJavaScript("marker") as? Double
+        XCTAssertNotEqual(next, marker)
+        XCTAssertEqual(stage.server.loads(of: "/app/search/"), 1)
+        XCTAssertFalse(stage.server.paths.contains { $0.contains("private") }, "the address it was at was kept")
+
+        // Losing it again straight away is not answered with another load.
+        let asked = stage.server.loads(of: "/app/search/") + stage.server.loads(of: "/")
+        try Self.loseProcess(of: webView)
+        try await self.waitUntil { stage.keeper.loadState != .loaded && !stage.keeper.isCovered }
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertEqual(stage.server.loads(of: "/app/search/") + stage.server.loads(of: "/"), asked)
+        XCTAssertNotEqual(stage.keeper.loadState, .loading)
+        XCTAssertNil(reader.mark)
+
+        // Try again starts from the page the journal was opened on, with nothing filled in.
+        stage.keeper.reloadToken += 1
+        try await self.waitUntil { stage.server.loads(of: "/") == 2 && stage.keeper.loadState == .loaded }
+        try await self.waitForReady(webView)
+        let fresh = try await webView.evaluateJavaScript(Self.whereItIs) as? String
+        XCTAssertEqual(fresh, "/,,0,0,0")
+    }
+
+    func testNothingTypedIsPutBackBehindALock() async throws {
+        for lock in ["page", "app"] {
+            let stage = try await self.stage()
+            defer { stage.end() }
+            let (webView, _) = try await self.readyPage(on: stage)
+            let reader = try self.reader(of: webView)
+            try await self.leaveSearchHalfTyped(webView, reader)
+            if lock == "page" {
+                _ = try await webView.evaluateJavaScript("sessionStorage.setItem('answerWith', 'locked'); 0")
+            } else {
+                stage.keeper.forgetPlace()
+                XCTAssertNil(reader.mark)
+            }
+            try Self.loseProcess(of: webView)
+            try await self.waitUntil { stage.keeper.isCovered }
+            try await self.waitUntil { !stage.keeper.isCovered && stage.keeper.loadState == .loaded }
+            XCTAssertFalse(stage.keeper.isCovered, lock)
+            try await self.waitForReady(webView)
+            let text = try await webView.evaluateJavaScript("document.getElementById('journal-search-query').value") as? String
+            XCTAssertEqual(text, "", lock)
+            XCTAssertNil(reader.mark?.draft, lock)
+        }
+
+        // Coming back to a page that now asks for its PIN ends what was noted before it.
+        let stage = try await self.stage()
+        defer { stage.end() }
+        let (webView, _) = try await self.readyPage(on: stage)
+        let reader = try self.reader(of: webView)
+        try await self.leaveSearchHalfTyped(webView, reader)
+        let scene = try XCTUnwrap(webView.window?.windowScene)
+        NotificationCenter.default.post(name: UIScene.didEnterBackgroundNotification, object: scene)
+        XCTAssertNotNil(reader.mark)
+        _ = try await webView.evaluateJavaScript("answerWith = 'locked'; 0")
+        NotificationCenter.default.post(name: UIScene.willEnterForegroundNotification, object: scene)
+        try await self.waitUntil { !stage.keeper.isCovered }
+        XCTAssertNil(reader.mark)
+    }
+
+    func testAPageLostInTheBackgroundWaitsForTheReturn() async throws {
+        let stage = try await self.stage()
+        defer { stage.end() }
+        let (webView, _) = try await self.readyPage(on: stage)
+        let container = try XCTUnwrap(webView.superview as? JournalWebContainer)
+        let scene = try XCTUnwrap(webView.window?.windowScene)
+        try await self.leaveSearchHalfTyped(webView, try self.reader(of: webView))
+        NotificationCenter.default.post(name: UIScene.didEnterBackgroundNotification, object: scene)
+        try Self.loseProcess(of: webView)
+        try await self.waitUntil { stage.keeper.rebuild != nil }
+        let asked = stage.server.total
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertEqual(stage.server.total, asked, "it was loaded with nobody looking")
+        XCTAssertTrue(container.isCovered)
+
+        NotificationCenter.default.post(name: UIScene.willEnterForegroundNotification, object: scene)
+        try await self.waitUntil { !container.isCovered && stage.keeper.loadState == .loaded }
+        XCTAssertFalse(container.isCovered)
+        let back = try await webView.evaluateJavaScript(Self.whereItIs) as? String
+        XCTAssertEqual(back, "/app/search/,not sent,1,3,900")
+    }
+
+    func testAClosedPageThatLosesItsProcessOpensWhereItWasLeft() async throws {
+        for (change, expected) in [
+            ("nothing", "/app/search/,not sent,1,3,900"), ("page lock", "/app/search/,,0,0,0"),
+            ("another place", "/app/import/,,0,0,0"), ("another journal", "/,,0,0,0"), ("another owner", "/,,0,0,0"),
+        ] {
+            let stage = try await self.stage()
+            defer { stage.end() }
+            let (webView, _) = try await self.readyPage(on: stage)
+            let identity = try XCTUnwrap(stage.keeper.page?.identity)
+            try await self.leaveSearchHalfTyped(webView, try self.reader(of: webView))
+            if change == "page lock" { stage.server.page = Self.page.replacingOccurrences(of: "?? 'content'", with: "?? 'locked'") }
+            stage.shell.close()
+            try await self.waitUntil { stage.keeper.hasHiddenPage }
+            try Self.loseProcess(of: webView)
+            try await self.waitUntil { stage.keeper.page == nil }
+            XCTAssertNil(stage.keeper.page, change)
+            let asked = stage.server.total
+            try await Task.sleep(for: .milliseconds(300))
+            XCTAssertEqual(Self.asked(of: stage.server, since: asked), "", "\(change): it was loaded with nobody looking")
+            if change == "another journal" {
+                stage.appConfig.seedUITestPairing(deviceID: "another-journal")
+                try await Task.sleep(for: .milliseconds(100))
+            }
+            if change == "another owner" {
+                let entry = try XCTUnwrap(URL(string: "http://127.0.0.1/"))
+                XCTAssertNil(stage.keeper.takeLeftPlace(for: .init(web: identity.web, journal: identity.journal, ownerID: UUID()), url: entry))
+            }
+
+            stage.shell.open(change == "another place" ? "/app/import/" : "/")
+            try await self.waitUntil { stage.webViews.count == 1 && stage.keeper.loadState == .loaded && !stage.keeper.isCovered }
+            XCTAssertFalse(stage.keeper.isCovered, change)
+            let next = try XCTUnwrap(stage.webViews.first)
+            XCTAssertFalse(next === webView, change)
+            try await self.waitForReady(next)
+            let back = try await next.evaluateJavaScript(Self.whereItIs) as? String
+            XCTAssertEqual(back, expected, change)
+            XCTAssertFalse(stage.server.paths.contains { $0.contains("private") }, "the address it was at was kept")
+
+            // From here it is a page like any other.
+            guard change == "nothing" else { continue }
+            stage.shell.close()
+            try await self.waitUntil { stage.keeper.hasHiddenPage }
+            stage.shell.open()
+            try await self.waitUntil { stage.webViews.count == 1 && !stage.keeper.isCovered }
+            XCTAssertTrue(stage.webViews.first === next)
+        }
+    }
+
+    func testAPageGivenUpForMemoryOrANewPortComesBackWhereItWas() async throws {
+        for (reason, isOpen, isLocked) in [("memory", false, false), ("port", false, false), ("port", true, false), ("port", true, true)] {
+            let name = "\(reason), open \(isOpen), locked \(isLocked)"
+            let stage = try await self.stage()
+            defer { stage.end() }
+            let (webView, _) = try await self.readyPage(on: stage)
+            try await self.leaveSearchHalfTyped(webView, try self.reader(of: webView))
+            if !isOpen {
+                stage.shell.close()
+                try await self.waitUntil { stage.keeper.hasHiddenPage }
+            }
+            var server = stage.server
+            if reason == "memory" {
+                NotificationCenter.default.post(name: UIApplication.didReceiveMemoryWarningNotification, object: nil)
+            } else {
+                server = try FenceServer(page: isLocked ? Self.page.replacingOccurrences(of: "?? 'content'", with: "?? 'locked'") : Self.page)
+                stage.tunnel.forceConnected(port: Int(try await server.start()), via: .lan)
+            }
+            defer { if server !== stage.server { server.stop() } }
+            try await self.waitUntil { webView.url?.absoluteString == "about:blank" }
+            XCTAssertEqual(webView.url?.absoluteString, "about:blank", name)
+            if !isOpen {
+                XCTAssertNil(stage.keeper.page, name)
+                stage.shell.open()
+            }
+            try await self.waitUntil {
+                stage.webViews.count == 1 && stage.webViews.first !== webView && stage.keeper.loadState == .loaded && !stage.keeper.isCovered
+            }
+            let next = try XCTUnwrap(stage.webViews.first, name)
+            XCTAssertFalse(next === webView, name)
+            XCTAssertFalse(stage.keeper.isCovered, name)
+            try await self.waitForReady(next)
+            let back = try await next.evaluateJavaScript(Self.whereItIs) as? String
+            XCTAssertEqual(back, isLocked ? "/app/search/,,0,0,0" : "/app/search/,not sent,1,3,900", name)
+            XCTAssertEqual(server.loads(of: "/app/search/"), 1, name)
+        }
+    }
+
+    /// The app leaves, and the page can't be shown to be silent in time, so the app ends it. That
+    /// is no doing of the owner's, and on return they are where they were, also if the journal then
+    /// comes back at another port. Not behind a lock.
+    func testAPageEndedToBeSafeComesBackWhereItWas() async throws {
+        let fence = JournalPageFence.shared
+        let delete = fence.deleteCookie
+        defer { fence.deleteCookie = delete }
+        for (cause, page, comesBack) in [
+            ("marks unanswered", "open", "here"), ("marks unanswered", "closed", "here"), ("marks unanswered", "open", "elsewhere"),
+            ("marks unanswered", "opened again", "here"), ("marks unanswered", "opened again", "locked"),
+            ("marks unanswered", "open", "refused"),
+            ("busy script", "open", "here"), ("busy script", "closed", "here"),
+            ("cookie not cleared", "open", "here"), ("cookie not cleared", "closed", "here"),
+            ("no time", "open", "here"), ("no time", "closed", "elsewhere"), ("no time", "open", "locked"),
+        ] {
+            let name = "\(cause), \(page), \(comesBack)"
+            let isOpen = page != "closed"
+            let stage = try await self.stage()
+            defer { stage.end() }
+            let (webView, _) = try await self.readyPage(on: stage)
+            try await self.leaveSearchHalfTyped(webView, try self.reader(of: webView))
+            if page != "open" {
+                stage.shell.close()
+                try await self.waitUntil { stage.keeper.hasHiddenPage && fence.isBlocked(webView) }
+            }
+            if page == "opened again" {
+                // Nothing is touched, so all the app knows is from before.
+                stage.shell.open()
+                try await self.waitUntil { !stage.keeper.isCovered }
+            }
+            switch cause {
+            case "marks unanswered": stage.server.ignoresMarks = true
+            case "busy script":
+                // At once and not with a timer, which a page out of any window only gets to later. It
+                // would have said by then that it waits for nothing.
+                webView.evaluateJavaScript("{ const end = Date.now() + 6000; while (Date.now() < end) {} } 0") { _, _ in }
+                try await Task.sleep(for: .milliseconds(50))
+            case "cookie not cleared": fence.deleteCookie = { _, _ in }
+            default: break
+            }
+            let center = NotificationCenter.default
+            let scene = try XCTUnwrap(stage.window.windowScene)
+            center.post(name: UIScene.didEnterBackgroundNotification, object: scene)
+            let hasTime = cause != "no time"
+            let time = JournalPageBackgroundTime(fence: fence, system: .init(begin: { _ in hasTime ? 1 : nil }, end: { _ in }))
+            time.appLeft()
+            // The page itself may be too busy to say where it is.
+            try await self.waitUntil { webView.navigationDelegate == nil }
+            XCTAssertNil(webView.navigationDelegate, "\(name): the page was not ended")
+            XCTAssertFalse(stage.keeper.page?.webView === webView, name)
+
+            fence.deleteCookie = delete
+            stage.server.ignoresMarks = false
+            // The app is back before its link is.
+            center.post(name: UIScene.willEnterForegroundNotification, object: scene)
+            try await Task.sleep(for: .milliseconds(100))
+            var server = stage.server
+            let port: Int
+            if comesBack == "refused" { server.pageStatus = 403 }
+            if comesBack == "here" || comesBack == "refused" {
+                port = server.port
+                await fence.open(port: port)
+            } else {
+                server = try FenceServer(page: comesBack == "locked" ? Self.page.replacingOccurrences(of: "?? 'content'", with: "?? 'locked'") : Self.page)
+                port = Int(try await server.start())
+                stage.tunnel.forceConnected(port: port, via: .lan)
+            }
+            defer { if server !== stage.server { server.stop() } }
+            if !isOpen {
+                XCTAssertNil(stage.keeper.page, name)
+                stage.shell.open()
+            }
+            try await self.waitUntil {
+                stage.webViews.count == 1 && stage.webViews.first !== webView && stage.webViews.first?.url?.port == port
+                    && stage.keeper.loadState == .loaded && !stage.keeper.isCovered
+            }
+            let next = try XCTUnwrap(stage.webViews.first, name)
+            XCTAssertFalse(next === webView, name)
+            XCTAssertFalse(stage.keeper.isCovered, name)
+            try await self.waitForReady(next)
+            let back = try await next.evaluateJavaScript(Self.whereItIs) as? String
+            let isTheirs = comesBack != "locked" && comesBack != "refused"
+            XCTAssertEqual(back, isTheirs ? "/app/search/,not sent,1,3,900" : "/app/search/,,0,0,0", name)
+        }
+    }
+
+    /// A pairing that ends takes the place with it, whatever ended the page before.
+    func testAPageEndedWithItsPairingLeavesNoPlace() async throws {
+        let stage = try await self.stage()
+        defer { stage.end() }
+        let (webView, _) = try await self.readyPage(on: stage)
+        try await self.leaveSearchHalfTyped(webView, try self.reader(of: webView))
+        stage.shell.close()
+        try await self.waitUntil { stage.keeper.hasHiddenPage }
+        XCTAssertTrue(stage.keeper.hasLeftPlace)
+        JournalPageFence.shared.retireAll()
+        XCTAssertNil(stage.keeper.page)
+        XCTAssertFalse(stage.keeper.hasLeftPlace)
+    }
+
+    func testAPlaceIsAViewAndADayAndNothingElse() throws {
+        for (path, expected) in [
+            "/app/transcripts/20261223": "/app/transcripts/20261223",
+            "/app/transcripts/20261223/": "/app/transcripts/20261223",
+            "/app/transcripts/20261323": "/app/transcripts/",
+            "/app/notifications/someone": "/app/notifications/",
+            "/app/search/": "/app/search/",
+            "/app/": nil, "/": nil, "/elsewhere/": nil, "/app/A%20b/": nil,
+        ] as [String: String?] {
+            XCTAssertEqual(JournalPagePlace.namedPath(path), expected, path)
+        }
+        let entry = try XCTUnwrap(URL(string: "http://127.0.0.1:1/app/connections/?invite=1#add"))
+        let elsewhere = JournalPagePlace(url: URL(string: "http://127.0.0.1:1/app/search/?q=private#x"), mark: nil)
+        XCTAssertEqual(elsewhere?.address(on: entry)?.absoluteString, "http://127.0.0.1:1/app/search/")
+        let there = JournalPagePlace(url: entry, mark: .init(path: "/app/search/", scrollY: 9, draft: nil))
+        XCTAssertEqual(there?.address(on: entry), entry)
+        XCTAssertNil(there?.mark, "a mark from another view came along")
+    }
+
+    private static let whereItIs = """
+        (() => {
+          const field = document.getElementById('journal-search-query');
+          return [location.pathname + location.search, field.value, field.selectionStart, field.selectionEnd, Math.round(scrollY)].join();
+        })()
+        """
+
+    private func reader(of webView: WKWebView) throws -> JournalPlaceReader {
+        try XCTUnwrap((webView.navigationDelegate as? JournalWebView.Coordinator)?.placeReader)
+    }
+
+    private func type(_ text: String, in webView: WKWebView) async throws {
+        _ = try await webView.callAsyncJavaScript("""
+            const field = document.getElementById('journal-search-query');
+            field.value = text;
+            field.setSelectionRange(1, 3);
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+            """, arguments: ["text": text], contentWorld: .page)
+    }
+
+    /// In Search, at an address that carries an earlier query, with something typed since.
+    private func leaveSearchHalfTyped(_ webView: WKWebView, _ reader: JournalPlaceReader) async throws {
+        _ = try await webView.evaluateJavaScript("history.pushState({}, '', '/app/search/?q=private'); scrollTo(0, 900); 0")
+        try await self.type("not sent", in: webView)
+        try await self.waitUntil { reader.mark?.draft?.text == "not sent" && reader.mark?.scrollY == 900 }
+        XCTAssertEqual(reader.mark?.draft, .init(text: "not sent", selectionStart: 1, selectionEnd: 3))
+    }
+
+    /// The real thing: the process is killed, as the system does it, and WebKit tells the app.
+    private static func loseProcess(of webView: WKWebView) throws {
+        try XCTSkipUnless(webView.responds(to: NSSelectorFromString("_webProcessIdentifier")), "this WebKit doesn't name its process")
+        let process = try XCTUnwrap((webView.value(forKey: "_webProcessIdentifier") as? NSNumber)?.int32Value)
+        XCTAssertGreaterThan(process, 0)
+        XCTAssertEqual(kill(process, SIGKILL), 0, "errno \(errno)")
+    }
+
+    // MARK: - Leaving the app
+
+    func testThePageIsCoveredBeforeTheAppsPictureAndUntilItHasCheckedItself() async throws {
+        let stage = try await self.stage()
+        defer { stage.end() }
+        let (webView, marker) = try await self.readyPage(on: stage)
+        let container = try XCTUnwrap(webView.superview as? JournalWebContainer)
+        let scene = try XCTUnwrap(webView.window?.windowScene)
+        let center = NotificationCenter.default
+        _ = try await webView.evaluateJavaScript("document.getElementById('draft').value = 'not sent'; document.getElementById('draft').focus(); 0")
+
+        // Control Center and banners only make the window inactive.
+        center.post(name: UIScene.willDeactivateNotification, object: scene)
+        XCTAssertFalse(container.isCovered)
+        center.post(name: UIScene.didActivateNotification, object: scene)
+
+        _ = try await webView.evaluateJavaScript("answerWith = ''; 0")
+        center.post(name: UIScene.didEnterBackgroundNotification, object: scene)
+        // At once: the system takes its picture as soon as the app has been told.
+        XCTAssertTrue(container.isCovered)
+        XCTAssertTrue(Self.isCoveringAll(of: container))
+        XCTAssertTrue(webView.accessibilityElementsHidden)
+        XCTAssertFalse(Self.holdsKeyboard(webView))
+        try await Task.sleep(for: .milliseconds(100))
+
+        center.post(name: UIScene.willEnterForegroundNotification, object: scene)
+        center.post(name: UIScene.didActivateNotification, object: scene)
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertTrue(container.isCovered, "it was shown before it had checked itself")
+        let told = try await webView.evaluateJavaScript("told.join()") as? String
+        XCTAssertEqual(told, "hidden,visible")
+
+        XCTAssertTrue(webView.accessibilityElementsHidden, "it could be read through its cover")
+        _ = try await webView.evaluateJavaScript("answerWith = 'locked'; settle(last); 0")
+        try await self.waitUntil { !container.isCovered }
+        XCTAssertFalse(container.isCovered)
+        XCTAssertFalse(webView.accessibilityElementsHidden)
+        let kept = try await webView.evaluateJavaScript("[marker, document.getElementById('draft').value].join()") as? String
+        XCTAssertEqual(kept, "\(marker),not sent")
+        XCTAssertEqual(stage.server.loads(of: "/"), 1)
+    }
+
+    func testAPageStillBeingOpenedAsTheAppLeavesIsNotToldItIsSeen() async throws {
+        let stage = try await self.stage()
+        defer { stage.end() }
+        let (webView, _) = try await self.readyPage(on: stage)
+        let scene = try XCTUnwrap(webView.window?.windowScene)
+        stage.shell.close()
+        try await self.waitUntil { stage.keeper.hasHiddenPage && JournalPageFence.shared.isBlocked(webView) }
+
+        let gate = CookieGate()
+        gate.hold()
+        defer { gate.restore() }
+        stage.shell.open()
+        try await self.waitUntil { gate.waiting == 1 }
+        XCTAssertEqual(gate.waiting, 1)
+        NotificationCenter.default.post(name: UIScene.didEnterBackgroundNotification, object: scene)
+        gate.open()
+        try await Task.sleep(for: .milliseconds(500))
+        var told = try await webView.evaluateJavaScript("told.join()") as? String
+        XCTAssertEqual(told?.contains("visible"), false, "it was told it is seen with the app in the background")
+        XCTAssertTrue(stage.keeper.isCovered)
+
+        NotificationCenter.default.post(name: UIScene.willEnterForegroundNotification, object: scene)
+        try await self.waitUntil { !stage.keeper.isCovered }
+        XCTAssertFalse(stage.keeper.isCovered)
+        told = try await webView.evaluateJavaScript("told.filter(state => state === 'visible').length + ''") as? String
+        XCTAssertEqual(told, "1")
+    }
+
+    func testAPageReplacedInTheBackgroundStaysCoveredAndIsToldOnReturn() async throws {
+        let stage = try await self.stage()
+        defer { stage.end() }
+        let (webView, marker) = try await self.readyPage(on: stage)
+        let container = try XCTUnwrap(webView.superview as? JournalWebContainer)
+        let scene = try XCTUnwrap(webView.window?.windowScene)
+        NotificationCenter.default.post(name: UIScene.didEnterBackgroundNotification, object: scene)
+        stage.keeper.reloadToken += 1
+        try await self.waitUntil { stage.server.loads(of: "/") == 2 && stage.keeper.loadState == .loaded }
+        try await self.waitForReady(webView)
+        XCTAssertTrue(container.isCovered, "a page that arrived in the background was uncovered there")
+        NotificationCenter.default.post(name: UIScene.willEnterForegroundNotification, object: scene)
+        try await self.waitUntil { !container.isCovered }
+        XCTAssertFalse(container.isCovered)
+        let next = try await webView.evaluateJavaScript("marker") as? Double
+        XCTAssertNotEqual(next, marker)
+    }
+
+    /// Its page has gone, and nothing acts for the pane any more. The old document may still be in it.
+    func testAPaneWhosePageHasEndedStaysCovered() async throws {
+        for moment in ["while away", "before leaving"] {
+            let stage = try await self.stage()
+            defer { stage.end() }
+            let (webView, _) = try await self.readyPage(on: stage)
+            let pane = try XCTUnwrap(webView.superview as? JournalWebContainer)
+            let scene = try XCTUnwrap(webView.window?.windowScene)
+            let center = NotificationCenter.default
+            if moment == "while away" { center.post(name: UIScene.didEnterBackgroundNotification, object: scene) }
+            JournalPageFence.shared.retireAll()
+            if moment == "before leaving" { center.post(name: UIScene.didEnterBackgroundNotification, object: scene) }
+            XCTAssertTrue(Self.isCoveringAll(of: pane), "\(moment): the old page could be seen")
+            center.post(name: UIScene.willEnterForegroundNotification, object: scene)
+            // Whatever comes next is in a pane of its own.
+            for _ in 0..<40 {
+                XCTAssertTrue(pane.window == nil || pane.webView !== webView || Self.isCoveringAll(of: pane), "\(moment): it was uncovered")
+                try await Task.sleep(for: .milliseconds(20))
+            }
+        }
+    }
+
+    /// What a page asks in a panel is drawn above the cover.
+    func testLeavingTheAppCancelsWhatThePageWasAsking() async throws {
+        let stage = try await self.stage()
+        defer { stage.end() }
+        let (webView, _) = try await self.readyPage(on: stage)
+        let coordinator = try XCTUnwrap(stage.keeper.page?.coordinator)
+        webView.evaluateJavaScript("setTimeout(() => { window.answer = String(confirm('Made up?')); }, 0); 0", completionHandler: nil)
+        try await self.waitUntil { coordinator.panels.openAlert != nil }
+        let alert = try XCTUnwrap(coordinator.panels.openAlert)
+        NotificationCenter.default.post(name: UIScene.didEnterBackgroundNotification, object: try XCTUnwrap(webView.window?.windowScene))
+        XCTAssertNil(coordinator.panels.openAlert)
+        try await self.waitUntil { alert.presentingViewController == nil }
+        XCTAssertNil(alert.presentingViewController)
+        let answer = try await webView.evaluateJavaScript("answer") as? String
+        XCTAssertEqual(answer, "false")
+        NotificationCenter.default.post(name: UIScene.willEnterForegroundNotification, object: try XCTUnwrap(webView.window?.windowScene))
+        try await self.waitUntil { !stage.keeper.isCovered }
+        XCTAssertFalse(stage.keeper.isCovered)
+    }
+
+    /// The journal's pages took part, and since the last one was loaded they no longer do.
+    func testAPageThatNoLongerTakesPartIsUncoveredOnReturn() async throws {
+        let stage = try await self.stage()
+        defer { stage.end() }
+        let (webView, _) = try await self.readyPage(on: stage)
+        let container = try XCTUnwrap(webView.superview as? JournalWebContainer)
+        let scene = try XCTUnwrap(webView.window?.windowScene)
+        stage.server.page = "<!doctype html><script>window.marker = 1; window.isReady = true;</script>"
+        stage.server.saysItWaits = false
+        webView.load(URLRequest(url: try XCTUnwrap(webView.url)))
+        try await self.waitUntil { stage.server.loads(of: "/") == 2 && stage.keeper.loadState == .loaded && !webView.isLoading }
+        try await self.waitForReady(webView)
+        NotificationCenter.default.post(name: UIScene.didEnterBackgroundNotification, object: scene)
+        XCTAssertTrue(container.isCovered)
+        NotificationCenter.default.post(name: UIScene.willEnterForegroundNotification, object: scene)
+        try await self.waitUntil { !container.isCovered }
+        XCTAssertFalse(container.isCovered, "it waits for a page that can't answer")
+    }
+
+    /// An answer that leaves the page where it is, or a page the journal serves with an error, is no reason to show the page
+    /// before it has checked its lock.
+    func testAPageIsStillAskedAfterAnAnswerWithNothingToShow() async throws {
+        for next in ["/nothing", "/app/failed/"] {
+            let stage = try await self.stage(keeper: JournalPageKeeper(keepsPages: true, revealLimit: .milliseconds(400)))
+            defer { stage.end() }
+            let (webView, marker) = try await self.readyPage(on: stage)
+            let container = try XCTUnwrap(webView.superview as? JournalWebContainer)
+            let scene = try XCTUnwrap(webView.window?.windowScene)
+            if next != "/nothing" { stage.server.pageStatus = 500 }
+            _ = try await webView.evaluateJavaScript("window.isReady = false; location.href = '\(next)'; 0")
+            try await self.waitUntil { stage.server.loads(of: next) == 1 && !webView.isLoading }
+            XCTAssertEqual(stage.server.loads(of: next), 1, next)
+            if next == "/nothing" {
+                try await Task.sleep(for: .milliseconds(300))
+                let still = try await webView.evaluateJavaScript("marker") as? Double
+                XCTAssertEqual(still, marker, "the page that asked for it has gone")
+            } else {
+                try await self.waitForReady(webView)
+            }
+            _ = try await webView.evaluateJavaScript("answerWith = 'unverified'; 0")
+            NotificationCenter.default.post(name: UIScene.didEnterBackgroundNotification, object: scene)
+            XCTAssertTrue(container.isCovered, next)
+            NotificationCenter.default.post(name: UIScene.willEnterForegroundNotification, object: scene)
+            try await self.waitUntil {
+                XCTAssertTrue(container.isCovered, "\(next): it was shown before it had checked its lock")
+                return self.isStalled(stage.keeper) || !container.isCovered
+            }
+            XCTAssertTrue(self.isStalled(stage.keeper), next)
+            _ = try await webView.evaluateJavaScript("answerWith = 'content'; 0")
+            XCTAssertTrue(stage.keeper.askAgain(), next)
+            try await self.waitUntil { !container.isCovered }
+            XCTAssertFalse(container.isCovered, next)
+        }
+    }
+
+    /// Slow to say anything isn't the same as not taking part.
+    func testAPageThatIsSlowToSayItIsReadyStaysCovered() async throws {
+        let slow = Self.page.replacingOccurrences(of: "say('continuity.ready')", with: "new Promise((go) => setTimeout(go, 900)).then(() => say('continuity.ready'))")
+        XCTAssertNotEqual(slow, Self.page)
+        let stage = try await self.stage(keeper: JournalPageKeeper(keepsPages: true, revealLimit: .milliseconds(300)))
+        defer { stage.end() }
+        let (webView, _) = try await self.readyPage(on: stage)
+        stage.server.page = slow
+        try Self.loseProcess(of: webView)
+        try await self.waitUntil { self.isStalled(stage.keeper) }
+        XCTAssertTrue(self.isStalled(stage.keeper))
+        XCTAssertTrue(stage.keeper.isCovered, "a page that hadn't checked its lock was shown")
+        try await self.waitUntil { !stage.keeper.isCovered }
+        XCTAssertFalse(stage.keeper.isCovered, "it answered, and was left covered")
+    }
+
+    /// An older journal's page, which can never answer.
+    /// Stands for a page of an older journal: it has a lock, and says nothing to the app.
+    private static let olderPage = """
+        <!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
+        <style>html[data-dashboard-covered] body > :not(#dashboard-lock-screen) { display: none !important }</style></head>
+        <body><textarea id="draft"></textarea><p>made-up words</p>
+        <dialog id="dashboard-lock-screen">made-up PIN screen<input id="dashboard-lock-pin"></dialog><script>
+        window.marker = Math.random();
+        window.isReady = true;
+        const root = document.documentElement;
+        const screen = document.getElementById('dashboard-lock-screen');
+        // The PIN the page knows of, and the one its owner has been let in with.
+        window.known = 'off';
+        const grant = () => JSON.parse(localStorage.getItem('solstone:dashboard-grant:made-up') ?? 'null');
+        const judge = () => {
+            const isOpen = known === 'off' || grant()?.revision === known;
+            root.toggleAttribute('data-dashboard-covered', !isOpen);
+            if (!isOpen && !screen.open) { screen.showModal(); }
+            if (isOpen && screen.open) { screen.close(); }
+        };
+        let pending = null;
+        window.solDashboardLock = {
+            get enabled() { return known !== 'off'; },
+            get deviceEnabled() { return false; },
+            refresh() {
+                pending ??= (window.lateAnswer ?? fetch('/api/dashboard-lock', { cache: 'no-store' }).then((reply) => reply.json()))
+                    .then((policy) => { known = policy.revision; judge(); }, () => {})
+                    .finally(() => { pending = null; window.lateAnswer = undefined; });
+                return pending;
+            },
+            heartbeat(revision) {
+                if (revision === known) { return judge(); }
+                root.setAttribute('data-dashboard-covered', '');
+                if (!screen.open) { screen.showModal(); }
+                this.refresh();
+            },
+        };
+        window.letIn = (revision) => {
+            known = revision;
+            localStorage.setItem('solstone:dashboard-grant:made-up', JSON.stringify({ revision, activity: Date.now() }));
+        };
+        if (root.hasAttribute('data-dashboard-covered')) { screen.showModal(); }
+        </script></body></html>
+        """
+
+    /// One of a journal from before there was a lock. All its own pages have this list.
+    private static let pageWithoutALock = "<!doctype html><nav id=\"app-rail\"></nav><script>window.marker = Math.random(); window.isReady = true;</script>"
+
+    /// What that journal sends once it has a PIN.
+    private static let lockedOlderPage = JournalPageKeeperTests.olderPage
+        .replacingOccurrences(of: "<!doctype html><html>", with: "<!doctype html><html data-dashboard-covered>")
+        .replacingOccurrences(of: "window.known = 'off'", with: "window.known = 'made-up-2'")
+
+    private func leaveAndReturn(_ container: JournalWebContainer, meanwhile: () async throws -> Void = {}) async throws {
+        let scene = try XCTUnwrap(container.window?.windowScene)
+        NotificationCenter.default.post(name: UIScene.didEnterBackgroundNotification, object: scene)
+        XCTAssertTrue(Self.isCoveringAll(of: container))
+        XCTAssertTrue(container.webView?.accessibilityElementsHidden == true)
+        try await meanwhile()
+        NotificationCenter.default.post(name: UIScene.willEnterForegroundNotification, object: scene)
+        XCTAssertTrue(container.isCovered, "it was shown before anything was known of its lock")
+    }
+
+    /// Such a page can't say how it stands, so the journal is asked anew on each return.
+    func testAnOlderPageIsShownOnlyOnceItsLockIsKnown() async throws {
+        for (name, lock, letIn) in [
+            ("no PIN", FenceServer.Lock.off, nil), ("a PIN set meanwhile", .pin, nil),
+            ("a PIN the owner had given", .pin, "made-up-2"), ("another PIN than the one they had given", .pin, "made-up-1"),
+            ("a PIN taken away", .off, "made-up-1"), ("an answer from before the PIN comes late", .pin, "late"),
+        ] as [(String, FenceServer.Lock, String?)] {
+            let stage = try await self.stage(page: Self.olderPage, takesPart: false)
+            defer { stage.end() }
+            let (webView, marker) = try await self.readyPage(on: stage)
+            let container = try XCTUnwrap(webView.superview as? JournalWebContainer)
+            _ = try await webView.evaluateJavaScript("""
+                document.getElementById('draft').value = 'not sent';
+                fetch('/api/dashboard-lock').catch(() => {});
+                0
+                """)
+            try await self.waitUntil { stage.server.lockReads == 1 }
+            if letIn == "late" {
+                _ = try await webView.evaluateJavaScript("""
+                    window.lateAnswer = new Promise((done) => setTimeout(() => done({ enabled: false, revision: 'off' }), 700));
+                    solDashboardLock.refresh();
+                    0
+                    """)
+            } else if let letIn {
+                _ = try await webView.evaluateJavaScript("letIn('\(letIn)'); 0")
+            }
+            try await self.leaveAndReturn(container) { stage.server.lock = lock }
+            try await self.waitUntil { !container.isCovered }
+            XCTAssertFalse(container.isCovered, name)
+            XCTAssertFalse(webView.accessibilityElementsHidden, name)
+            XCTAssertGreaterThanOrEqual(stage.server.lockReads, 2, "\(name): the journal wasn't asked again")
+            for moment in ["at once", "later"] {
+                let isLocked = try await webView.evaluateJavaScript("root.hasAttribute('data-dashboard-covered') && screen.open") as? Bool
+                XCTAssertEqual(isLocked, lock == .pin && letIn != "made-up-2", "\(name), \(moment): the words were shown")
+                try await Task.sleep(for: .milliseconds(moment == "at once" ? 800 : 0))
+            }
+            let kept = try await webView.evaluateJavaScript("[marker, document.getElementById('draft').value].join()") as? String
+            XCTAssertEqual(kept, "\(marker),not sent", name)
+            XCTAssertEqual(stage.server.loads(of: "/"), 1, name)
+        }
+    }
+
+    /// Its lock can't be reached from here, or there isn't one, so nothing on it can ask for the
+    /// PIN. The journal sends a locked page instead, and that is what is shown.
+    func testAnOlderPageThatCannotAskForThePINIsLoadedAgainStillCovered() async throws {
+        for (name, breaking) in [
+            ("no lock", "delete window.solDashboardLock; screen.remove(); 0"),
+            ("its own files are missing", "solDashboardLock.refresh = () => undefined; 0"),
+            ("the way in isn't there", "document.getElementById('dashboard-lock-pin').remove(); 0"),
+        ] {
+            let stage = try await self.stage(page: Self.olderPage, takesPart: false)
+            defer { stage.end() }
+            let (webView, marker) = try await self.readyPage(on: stage)
+            let container = try XCTUnwrap(webView.superview as? JournalWebContainer)
+            _ = try await webView.evaluateJavaScript("history.replaceState(null, '', '/#made-up'); \(breaking)")
+            try await self.leaveAndReturn(container) {
+                stage.server.lock = .pin
+                stage.server.page = Self.lockedOlderPage
+            }
+            guard name != "the way in isn't there" else {
+                // It is locked, and only the way out of that is missing. Nothing is lost for it.
+                try await Task.sleep(for: .milliseconds(700))
+                XCTAssertTrue(container.isCovered, name)
+                XCTAssertEqual(stage.server.loads(of: "/"), 1, name)
+                continue
+            }
+            try await self.waitUntil { !container.isCovered }
+            XCTAssertFalse(container.isCovered, name)
+            XCTAssertEqual(stage.server.loads(of: "/"), 2, name)
+            let isLocked = try await webView.evaluateJavaScript("marker !== \(marker) && root.hasAttribute('data-dashboard-covered') && screen.open") as? Bool
+            XCTAssertEqual(isLocked, true, "\(name): the words were shown")
+        }
+    }
+
+    /// It is loaded again, and then the page the journal was opened on. If that doesn't bring the
+    /// PIN either, it stays covered, and the
+    /// owner's own try loads it afresh, because nothing was typed into it.
+    func testAPageWithoutThePINIsNotLoadedOverAndOver() async throws {
+        let stage = try await self.stage(
+            page: "<!doctype html><p>made-up words</p><script>window.marker = Math.random(); window.isReady = true;</script>", takesPart: false,
+            keeper: JournalPageKeeper(keepsPages: true, revealLimit: .milliseconds(800))
+        )
+        defer { stage.end() }
+        let (webView, _) = try await self.readyPage(on: stage)
+        let container = try XCTUnwrap(webView.superview as? JournalWebContainer)
+        try await self.leaveAndReturn(container) { stage.server.lock = .pin }
+        try await self.waitUntil { self.isStalled(stage.keeper) }
+        XCTAssertTrue(container.isCovered)
+        XCTAssertEqual(stage.server.loads(of: "/"), 3)
+        XCTAssertTrue(stage.keeper.askAgain())
+        try await self.waitUntil { self.isStalled(stage.keeper) }
+        XCTAssertFalse(stage.keeper.askAgain(), "there would be no way out of it")
+        XCTAssertTrue(container.isCovered)
+        XCTAssertEqual(stage.server.loads(of: "/"), 3, "it was loaded over and over")
+        // As Try again does it. The journal sends a page that can ask now.
+        stage.server.page = Self.lockedOlderPage
+        stage.keeper.reloadToken += 1
+        try await self.waitUntil { !container.isCovered }
+        XCTAssertFalse(container.isCovered)
+        XCTAssertEqual(stage.server.loads(of: "/"), 4)
+        let isLocked = try await webView.evaluateJavaScript("root.hasAttribute('data-dashboard-covered') && screen.open") as? Bool
+        XCTAssertEqual(isLocked, true)
+    }
+
+    /// The owner leaves again while that is on its way. What arrives meanwhile is asked on the return.
+    func testLeavingWhileAPageIsLoadedForItsPINShowsNothing() async throws {
+        let stage = try await self.stage(page: "<!doctype html><p>made-up words</p><script>window.marker = 1; window.isReady = true;</script>", takesPart: false)
+        defer { stage.end() }
+        let (webView, _) = try await self.readyPage(on: stage)
+        let container = try XCTUnwrap(webView.superview as? JournalWebContainer)
+        try await self.leaveAndReturn(container) {
+            stage.server.lock = .pin
+            stage.server.page = Self.lockedOlderPage
+            stage.server.delay = 0.6
+        }
+        try await self.waitUntil { stage.server.loads(of: "/") == 2 }
+        try await self.leaveAndReturn(container) {
+            try await Task.sleep(for: .seconds(1))
+            XCTAssertTrue(container.isCovered)
+        }
+        try await self.waitUntil { !container.isCovered }
+        XCTAssertFalse(container.isCovered)
+        let isLocked = try await webView.evaluateJavaScript("root.hasAttribute('data-dashboard-covered') && screen.open") as? Bool
+        XCTAssertEqual(isLocked, true, "the words were shown")
+        XCTAssertLessThanOrEqual(stage.server.loads(of: "/"), 3)
+    }
+
+    /// A page of its own, such as one that shows a source, has no lock to ask for the PIN with. The
+    /// page the journal was opened on does, and it also shows if there never was a lock.
+    func testAPageOfItsOwnGivesWayToTheJournalsPage() async throws {
+        for lock in [FenceServer.Lock.pin, .missing, .off] {
+            let what = "\(lock)"
+            let stage = try await self.stage(page: "<!doctype html><p>made-up words</p><script>window.marker = 1; window.isReady = true;</script>", takesPart: false)
+            defer { stage.end() }
+            let (webView, _) = try await self.readyPage(on: stage)
+            let container = try XCTUnwrap(webView.superview as? JournalWebContainer)
+            _ = try await webView.evaluateJavaScript("window.isReady = false; location.href = '/app/source/'; 0")
+            try await self.waitUntil { webView.url?.path() == "/app/source/" && !webView.isLoading }
+            try await self.waitForReady(webView)
+            try await self.leaveAndReturn(container) {
+                stage.server.lock = lock
+                // Nothing on it shows what it is, but the app has just asked for it.
+                let plain = "<!doctype html><p>made-up opening page</p><script>window.isReady = true;</script>"
+                stage.server.openingPage = lock == .pin ? Self.lockedOlderPage : plain
+            }
+            try await self.waitUntil { !container.isCovered }
+            XCTAssertFalse(container.isCovered, what)
+            XCTAssertEqual(webView.url?.path(), lock == .off ? "/app/source/" : "/", what)
+            guard lock == .pin else { continue }
+            let isLocked = try await webView.evaluateJavaScript("root.hasAttribute('data-dashboard-covered') && screen.open") as? Bool
+            XCTAssertEqual(isLocked, true, what)
+        }
+    }
+
+    /// The page is loaded once more while the journal is out of reach, and what comes is the link's
+    /// word for that. It gives way to the page as soon as the journal is back.
+    func testTheWordThatTheJournalIsOutOfReachGivesWayToThePage() async throws {
+        for lock in [FenceServer.Lock.off, .pin, .missing] {
+            let what = "\(lock)"
+            let stage = try await self.stage(
+                page: Self.olderPage, takesPart: false,
+                keeper: JournalPageKeeper(keepsPages: true, revealLimit: .milliseconds(500)), isOpen: false
+            )
+            defer { stage.end() }
+            stage.shell.open("/app/search/")
+            let (webView, _) = try await self.readyPage(on: stage)
+            let container = try XCTUnwrap(webView.superview as? JournalWebContainer)
+            stage.server.isOutOfReach = true
+            stage.server.lock = .failing
+            try Self.loseProcess(of: webView)
+            try await self.waitUntil { stage.server.loads(of: "/app/search/") == 2 && self.isStalled(stage.keeper) }
+            XCTAssertTrue(container.isCovered, what)
+            stage.server.isOutOfReach = false
+            stage.server.lock = lock
+            stage.server.page = lock == .pin ? Self.lockedOlderPage : lock == .missing ? Self.pageWithoutALock : Self.olderPage
+            stage.keeper.connectionReturned()
+            try await self.waitUntil { !container.isCovered }
+            XCTAssertFalse(container.isCovered, what)
+            try await self.waitForReady(webView)
+            XCTAssertEqual(webView.url?.path(), "/app/search/", what)
+            XCTAssertEqual(stage.server.loads(of: "/app/search/"), 3, what)
+            XCTAssertEqual(stage.server.loads(of: "/"), 0, "\(what): the owner's place was lost")
+        }
+    }
+
+    /// The same with a page that takes part. It is put back where it was once there is a page.
+    func testAPlaceIsKeptWhileTheJournalIsOutOfReach() async throws {
+        let stage = try await self.stage(keeper: JournalPageKeeper(keepsPages: true, revealLimit: .milliseconds(500)))
+        defer { stage.end() }
+        let (webView, _) = try await self.readyPage(on: stage)
+        let container = try XCTUnwrap(webView.superview as? JournalWebContainer)
+        try await self.leaveSearchHalfTyped(webView, try self.reader(of: webView))
+        stage.server.isOutOfReach = true
+        stage.server.lock = .failing
+        try Self.loseProcess(of: webView)
+        try await self.waitUntil { stage.server.loads(of: "/app/search/") == 1 && self.isStalled(stage.keeper) }
+        XCTAssertTrue(container.isCovered)
+        stage.server.isOutOfReach = false
+        stage.server.lock = .off
+        stage.keeper.connectionReturned()
+        try await self.waitUntil { !container.isCovered && stage.keeper.loadState == .loaded }
+        XCTAssertFalse(container.isCovered)
+        try await self.waitForReady(webView)
+        let back = try await webView.evaluateJavaScript(Self.whereItIs) as? String
+        XCTAssertEqual(back, "/app/search/,not sent,1,3,900")
+    }
+
+    private func openFile(_ path: String = "/file.txt", in webView: WKWebView) async throws {
+        _ = try await webView.evaluateJavaScript("location.href = '\(path)'; 0")
+        try await self.waitUntil { webView.url?.path == path && !webView.isLoading }
+        XCTAssertEqual(webView.url?.path, path)
+    }
+
+    /// A picture or another file the owner opened from the journal, with the page behind it gone.
+    func testAFileIsShownAgainOnlyIfThereIsNoPIN() async throws {
+        let slow = Self.page.replacingOccurrences(
+            of: "say('continuity.ready')",
+            with: "new Promise((go) => setTimeout(go, 900)).then(() => { window.hasSpoken = true; return say('continuity.ready'); })"
+        )
+        XCTAssertNotEqual(slow, Self.page)
+        for takesPart in [true, false] {
+            for lock in [FenceServer.Lock.off, .pin, .missing] {
+                let what = "\(lock), \(takesPart ? "a page that takes part" : "an older page")"
+                let stage = try await self.stage(page: takesPart ? Self.page : Self.olderPage, takesPart: takesPart)
+                defer { stage.end() }
+                let (webView, _) = try await self.readyPage(on: stage)
+                let container = try XCTUnwrap(webView.superview as? JournalWebContainer)
+                try await self.openFile(in: webView)
+                XCTAssertFalse(container.isCovered, what)
+                try await self.leaveAndReturn(container) {
+                    stage.server.lock = lock
+                    stage.server.page = takesPart ? slow : lock == .pin ? Self.lockedOlderPage : Self.pageWithoutALock
+                }
+                try await self.waitUntil { !container.isCovered }
+                XCTAssertFalse(container.isCovered, what)
+                XCTAssertEqual(stage.server.loads(of: "/file.txt"), 1, what)
+                XCTAssertEqual(webView.url?.path, lock == .off ? "/file.txt" : "/", what)
+                XCTAssertEqual(stage.server.loads(of: "/"), lock == .off ? 1 : 2, what)
+                guard lock == .pin else { continue }
+                let asks = try await webView.evaluateJavaScript(
+                    takesPart ? "window.hasSpoken === true" : "root.hasAttribute('data-dashboard-covered') && screen.open"
+                ) as? Bool
+                XCTAssertEqual(asks, true, "\(what): it was shown before it could ask for its PIN")
+                // Nothing leads back to the file from there.
+                _ = try? await webView.evaluateJavaScript("history.back(); 0")
+                try await Task.sleep(for: .milliseconds(600))
+                XCTAssertEqual(webView.url?.path, "/", "\(what): a step back showed the file")
+                XCTAssertEqual(stage.server.loads(of: "/file.txt"), 1, what)
+            }
+        }
+    }
+
+    /// Without an answer it stays covered. The owner's second try opens the journal's page.
+    func testAFileStaysCoveredWithoutAnAnswer() async throws {
+        for lock in [FenceServer.Lock.failing, .garbled, .notALock] {
+            for isAnsweredLater in [true, false] {
+                let what = "\(lock), answered later \(isAnsweredLater)"
+                let stage = try await self.stage(
+                    page: Self.olderPage, takesPart: false,
+                    keeper: JournalPageKeeper(keepsPages: true, revealLimit: .milliseconds(500))
+                )
+                defer { stage.end() }
+                let (webView, _) = try await self.readyPage(on: stage)
+                let container = try XCTUnwrap(webView.superview as? JournalWebContainer)
+                try await self.openFile(in: webView)
+                try await self.leaveAndReturn(container) { stage.server.lock = lock }
+                try await self.waitUntil { self.isStalled(stage.keeper) }
+                XCTAssertTrue(container.isCovered, what)
+                XCTAssertTrue(stage.keeper.askAgain(), what)
+                try await self.waitUntil { self.isStalled(stage.keeper) }
+                XCTAssertTrue(container.isCovered, what)
+                if isAnsweredLater {
+                    stage.server.lock = .off
+                    stage.keeper.connectionReturned()
+                } else {
+                    XCTAssertFalse(stage.keeper.askAgain(), "\(what): there would be no way out of it")
+                    stage.keeper.reloadToken += 1
+                }
+                try await self.waitUntil { !container.isCovered }
+                XCTAssertFalse(container.isCovered, what)
+                XCTAssertEqual(webView.url?.path, isAnsweredLater ? "/file.txt" : "/", what)
+                XCTAssertEqual(stage.server.loads(of: "/file.txt"), 1, "\(what): the file was loaded again")
+            }
+        }
+    }
+
+    /// However the page behind it ended, the app doesn't open the file again by itself.
+    func testAFileIsNeverOpenedAgainUnasked() async throws {
+        for (reason, path) in [("process", "/"), ("port", "/"), ("port", "/app/transcripts/20261223"), ("late", "/")] {
+            let what = "\(reason), opened on \(path)"
+            let stage = try await self.stage(page: Self.olderPage, takesPart: false, isOpen: false)
+            defer { stage.end() }
+            stage.shell.open(path)
+            let (webView, _) = try await self.readyPage(on: stage)
+            let container = try XCTUnwrap(webView.superview as? JournalWebContainer)
+            let file = reason == "late" ? "/slow-file.txt" : "/file.txt"
+            if reason == "late" {
+                _ = try await webView.evaluateJavaScript("location.href = '\(file)'; 0")
+                try await self.waitUntil { stage.server.loads(of: file) == 1 }
+            } else {
+                try await self.openFile(in: webView)
+            }
+            var server = stage.server
+            defer { if server !== stage.server { server.stop() } }
+            if reason == "process" {
+                stage.server.lock = .pin
+                stage.server.page = Self.lockedOlderPage
+                try Self.loseProcess(of: webView)
+            } else {
+                try await self.leaveAndReturn(container) {
+                    if reason == "port" {
+                        server = try FenceServer(page: Self.lockedOlderPage)
+                        server.saysItWaits = false
+                        server.lock = .pin
+                        stage.tunnel.forceConnected(port: Int(try await server.start()), via: .lan)
+                    } else {
+                        stage.server.lock = .pin
+                        stage.server.page = Self.lockedOlderPage
+                        try await self.waitUntil { webView.url?.path == file && !webView.isLoading }
+                    }
+                }
+            }
+            try await self.waitUntil {
+                stage.webViews.count == 1 && stage.webViews.first?.url?.path == path && stage.keeper.loadState == .loaded && !stage.keeper.isCovered
+            }
+            let next = try XCTUnwrap(stage.webViews.first, what)
+            XCTAssertEqual(next.url?.path, path, what)
+            XCTAssertFalse(stage.keeper.isCovered, what)
+            XCTAssertEqual(stage.server.loads(of: file), 1, what)
+            if server !== stage.server { XCTAssertEqual(server.loads(of: file), 0, "\(what): the file was opened on the new port") }
+            let isLocked = try await next.evaluateJavaScript("root.hasAttribute('data-dashboard-covered') && screen.open") as? Bool
+            XCTAssertEqual(isLocked, true, what)
+        }
+    }
+
+    /// Nothing that isn't an answer lets it through. What is typed there stays through any number
+    /// of tries, and it is shown as soon as there is an answer.
+    func testAnOlderPageWhoseLockIsNotKnownStaysCoveredAndKeepsWhatIsTyped() async throws {
+        for lock in [FenceServer.Lock.failing, .silent, .garbled, .notALock, .missing] {
+            let stage = try await self.stage(
+                page: Self.olderPage, takesPart: false,
+                keeper: JournalPageKeeper(keepsPages: true, revealLimit: .milliseconds(500))
+            )
+            defer { stage.end() }
+            let (webView, marker) = try await self.readyPage(on: stage)
+            let container = try XCTUnwrap(webView.superview as? JournalWebContainer)
+            _ = try await webView.evaluateJavaScript("document.getElementById('draft').value = 'not sent'; 0")
+            try await self.leaveAndReturn(container) { stage.server.lock = lock }
+            for _ in 1...3 {
+                try await self.waitUntil {
+                    XCTAssertTrue(container.isCovered, "\(lock): it was shown without an answer")
+                    return self.isStalled(stage.keeper)
+                }
+                XCTAssertTrue(self.isStalled(stage.keeper), "\(lock)")
+                XCTAssertTrue(stage.keeper.askAgain(), "\(lock): it would have been loaded again")
+            }
+            // Nobody asks for ever.
+            try await self.waitUntil { self.isStalled(stage.keeper) }
+            try await Task.sleep(for: .milliseconds(300))
+            let asked = stage.server.lockReads
+            // Four tries of half a second each, and each waits longer before it asks once more.
+            XCTAssertLessThanOrEqual(asked, 12, "\(lock): it was asked over and over")
+            try await Task.sleep(for: .milliseconds(1_200))
+            XCTAssertEqual(stage.server.lockReads, asked, "\(lock): it goes on asking")
+            stage.server.lock = .off
+            stage.keeper.connectionReturned()
+            try await self.waitUntil { !container.isCovered }
+            XCTAssertFalse(container.isCovered, "\(lock)")
+            let kept = try await webView.evaluateJavaScript("[marker, document.getElementById('draft').value].join()") as? String
+            XCTAssertEqual(kept, "\(marker),not sent", "\(lock)")
+        }
+    }
+
+    /// From before journals had a lock at all, so there is nothing to wait for. The same goes for
+    /// one whose first page is still on its way.
+    func testAPageOfAJournalWithoutALockIsShownAgain() async throws {
+        for arrives in ["before", "while away", "after the return"] {
+            let stage = try await self.stage(page: Self.pageWithoutALock, takesPart: false, isOpen: false)
+            defer { stage.end() }
+            stage.server.lock = .missing
+            if arrives != "before" { stage.server.delay = 0.6 }
+            stage.shell.open()
+            try await self.waitUntil { arrives == "before" ? stage.keeper.loadState == .loaded : stage.server.loads(of: "/") == 1 }
+            let webView = try XCTUnwrap(stage.webViews.first)
+            let container = try XCTUnwrap(webView.superview as? JournalWebContainer)
+            if arrives == "before" { XCTAssertFalse(container.isCovered, "its first opening waits for something") }
+            try await self.leaveAndReturn(container) {
+                if arrives == "while away" { try await self.waitUntil { stage.keeper.loadState == .loaded } }
+            }
+            try await self.waitUntil { stage.keeper.loadState == .loaded && !container.isCovered }
+            XCTAssertFalse(container.isCovered, arrives)
+            XCTAssertEqual(stage.server.lockReads, 1, "\(arrives): it was asked for before the return, so its lock has to be known")
+            XCTAssertEqual(stage.server.loads(of: "/"), 1, arrives)
+        }
+    }
+
+    /// A page whose scripts are stuck can't be asked, and has nothing left to lose. The second
+    /// try loads it afresh, and what comes is as fresh as any first open.
+    func testAnOlderPageThatNoLongerRunsIsLoadedAgain() async throws {
+        let stage = try await self.stage(
+            page: Self.olderPage, takesPart: false,
+            keeper: JournalPageKeeper(keepsPages: true, revealLimit: .milliseconds(500))
+        )
+        defer { stage.end() }
+        let (webView, _) = try await self.readyPage(on: stage)
+        let container = try XCTUnwrap(webView.superview as? JournalWebContainer)
+        webView.evaluateJavaScript("for (const end = Date.now() + 6000; Date.now() < end;) {}; 0", completionHandler: nil)
+        try await self.leaveAndReturn(container)
+        try await self.waitUntil { self.isStalled(stage.keeper) }
+        XCTAssertTrue(stage.keeper.askAgain())
+        try await self.waitUntil { self.isStalled(stage.keeper) }
+        XCTAssertFalse(stage.keeper.askAgain(), "there would be no way out of it")
+        XCTAssertTrue(container.isCovered)
+        // As Try again does it.
+        stage.keeper.reloadToken += 1
+        try await self.waitUntil { !container.isCovered }
+        XCTAssertFalse(container.isCovered, "it is stuck behind the cover")
+        XCTAssertEqual(stage.server.loads(of: "/"), 2)
+    }
+
+    /// The document is here and has said nothing yet, so nothing is known of its lock.
+    func testAPageThatHasNotSpokenYetStaysCoveredOnReturn() async throws {
+        let slow = Self.page.replacingOccurrences(of: "say('continuity.ready')", with: "new Promise((go) => setTimeout(go, 900)).then(() => say('continuity.ready'))")
+        XCTAssertNotEqual(slow, Self.page)
+        let stage = try await self.stage(page: slow)
+        defer { stage.end() }
+        try await self.waitUntil { stage.webViews.count == 1 && stage.keeper.loadState == .loaded }
+        let webView = try XCTUnwrap(stage.webViews.first)
+        let container = try XCTUnwrap(webView.superview as? JournalWebContainer)
+        let isReady = try await webView.evaluateJavaScript("window.isReady === true") as? Bool
+        XCTAssertEqual(isReady, false, "this has to be about a page that hasn't spoken")
+        try await self.leaveAndReturn(container)
+        try await self.waitUntil { !container.isCovered }
+        XCTAssertFalse(container.isCovered)
+        let hasSpoken = try await webView.evaluateJavaScript("window.isReady === true") as? Bool
+        XCTAssertEqual(hasSpoken, true, "it was shown before it had said how it stands")
+    }
+
+    func testAPageStillOnItsWayIsCoveredWhileTheAppIsAway() async throws {
+        for arrives in ["while away", "after the return"] {
+            let stage = try await self.stage(isOpen: false)
+            defer { stage.end() }
+            stage.server.delay = 0.6
+            stage.shell.open()
+            try await self.waitUntil { stage.server.loads(of: "/") == 1 }
+            let webView = try XCTUnwrap(stage.webViews.first)
+            let container = try XCTUnwrap(webView.superview as? JournalWebContainer)
+            let scene = try XCTUnwrap(webView.window?.windowScene)
+            NotificationCenter.default.post(name: UIScene.didEnterBackgroundNotification, object: scene)
+            XCTAssertTrue(Self.isCoveringAll(of: container), arrives)
+            if arrives == "while away" {
+                try await self.waitUntil { stage.keeper.loadState == .loaded }
+                try await self.waitForReady(webView)
+                let visibility = try await webView.evaluateJavaScript("solstoneJournalHost.continuity.visibility") as? String
+                XCTAssertEqual(visibility, "hidden")
+                XCTAssertTrue(container.isCovered, "it was uncovered with the app away")
+            }
+            NotificationCenter.default.post(name: UIScene.willEnterForegroundNotification, object: scene)
+            try await self.waitUntil { stage.keeper.loadState == .loaded && !container.isCovered }
+            XCTAssertFalse(container.isCovered, arrives)
+            try await self.waitForReady(webView)
+            let visibility = try await webView.evaluateJavaScript("told.at(-1) ?? host.continuity.visibility") as? String
+            XCTAssertEqual(visibility, "visible", arrives)
+            XCTAssertEqual(stage.server.loads(of: "/"), 1, arrives)
+        }
+    }
+
+    private static func isCoveringAll(of container: JournalWebContainer) -> Bool {
+        guard let cover = container.subviews.last, !(cover is WKWebView), !cover.isHidden, cover.alpha == 1,
+              cover.frame == container.bounds else { return false }
+        var alpha: CGFloat = 0
+        cover.backgroundColor?.resolvedColor(with: container.traitCollection).getRed(nil, green: nil, blue: nil, alpha: &alpha)
+        return alpha == 1
+    }
+
+    private static func holdsKeyboard(_ view: UIView) -> Bool {
+        view.isFirstResponder || view.subviews.contains(where: self.holdsKeyboard)
+    }
+
+    // MARK: - Before anyone asks
+
+    private func prepare(
+        on stage: Stage,
+        capabilities: [String] = [JournalPreparation.capability],
+        paneSize: CGSize? = nil,
+        quietDelay: Duration = .milliseconds(20),
+        settleLimit: Duration = .seconds(10),
+        unusedLimit: Duration = .seconds(60),
+        now: @escaping @MainActor () -> Date = { Date() }
+    ) {
+        JournalPreparation.isSpent = false
+        stage.server.capabilities = capabilities
+        stage.shell.preparation = JournalPreparation(
+            isOn: true, isQuiet: true, paneSize: paneSize, quietDelay: quietDelay,
+            settleLimit: settleLimit, unusedLimit: unusedLimit, now: now
+        )
+        stage.readStatus()
+    }
+
+    func testTheFirstOpenFindsThePagePreparedForIt() async throws {
+        let stage = try await self.stage(isOpen: false)
+        defer { stage.end() }
+        self.prepare(on: stage)
+        try await self.waitUntil { stage.keeper.preparation == .ready }
+        let webView = try XCTUnwrap(stage.keeper.page?.webView)
+        try await self.waitUntil { JournalPageFence.shared.isBlocked(webView) }
+        XCTAssertTrue(stage.webViews.isEmpty)
+        XCTAssertTrue(webView.accessibilityElementsHidden)
+        let isAsking = try await self.isAsking(stage.server)
+        XCTAssertFalse(isAsking, "a page nobody asked for kept asking")
+        XCTAssertEqual(stage.server.count(of: "/seen"), 0, "it was counted as seen")
+        XCTAssertTrue(JournalPreparation.isSpent)
+        XCTAssertEqual(stage.server.statusReads, 1, "preparing asked for the status itself")
+
+        stage.shell.open()
+        try await self.waitUntil { stage.webViews.count == 1 && !stage.keeper.isCovered }
+        XCTAssertTrue(stage.webViews.first === webView)
+        XCTAssertFalse(stage.keeper.isCovered)
+        XCTAssertEqual(stage.keeper.loadState, .loaded)
+        XCTAssertNil(stage.keeper.preparation)
+        try await self.waitUntil { stage.server.count(of: "/seen") == 1 }
+        XCTAssertEqual(stage.server.count(of: "/seen"), 1)
+        XCTAssertEqual(stage.server.loads(of: "/"), 1)
+
+        // From here it is a page like any other.
+        stage.shell.close()
+        try await self.waitUntil { stage.keeper.hasHiddenPage }
+        XCTAssertTrue(stage.keeper.hasHiddenPage)
+    }
+
+    /// A journal beside the deck has less than the window, and its page is laid out for that.
+    func testAPageIsPreparedAtTheSizeItWillBeShown() async throws {
+        for pane in [CGSize(width: 310, height: 700), nil] {
+            let stage = try await self.stage(isOpen: false)
+            defer { stage.end() }
+            self.prepare(on: stage, paneSize: pane)
+            try await self.waitUntil { stage.keeper.preparation == .ready }
+            let webView = try XCTUnwrap(stage.keeper.page?.webView)
+            XCTAssertEqual(Int(webView.frame.width), pane.map { Int($0.width) } ?? 390)
+            let laidOut = try await webView.evaluateJavaScript("document.documentElement.clientWidth") as? Int
+            XCTAssertEqual(laidOut, Int(webView.frame.width))
+        }
+    }
+
+    /// The iPad was turned, or its columns moved, while the page waited. What it offers depends on
+    /// its width, so it has the new one before it is told that it is on screen.
+    func testAPageTakesOnTheSizeOfItsPaneBeforeItIsShown() async throws {
+        let noting = Self.page.replacingOccurrences(of: "if (isShown) {", with: "if (isShown) { window.widthWhenShown = document.documentElement.clientWidth; ")
+            .replacingOccurrences(of: "let count = 0;", with: "let count = 0; window.known = document.documentElement.clientWidth; addEventListener('resize', () => known = document.documentElement.clientWidth);")
+        for isPrepared in [true, false] {
+            let stage = try await self.stage(page: noting, isOpen: !isPrepared)
+            defer { stage.end() }
+            if isPrepared {
+                self.prepare(on: stage, paneSize: CGSize(width: 820, height: 900))
+                try await self.waitUntil { stage.keeper.preparation == .ready }
+            } else {
+                _ = try await self.readyPage(on: stage)
+                stage.shell.close()
+                try await self.waitUntil { stage.keeper.hasHiddenPage }
+                stage.keeper.page?.webView.frame.size.width = 820
+                stage.keeper.noteSizeOutOfSight()
+            }
+            let webView = try XCTUnwrap(stage.keeper.page?.webView)
+            try await self.waitUntil { webView.bounds.width == 820 }
+            let before = try await webView.evaluateJavaScript("document.documentElement.clientWidth") as? Int
+            XCTAssertEqual(before, 820)
+            stage.shell.open()
+            try await self.waitUntil { stage.webViews.count == 1 && !stage.keeper.isCovered }
+            XCTAssertTrue(stage.webViews.first === webView)
+            let width = Int(webView.bounds.width)
+            XCTAssertLessThan(width, 400)
+            let told = try await webView.evaluateJavaScript("[widthWhenShown, known].join()") as? String
+            XCTAssertEqual(told, "\(width),\(width)", "prepared \(isPrepared): it was shown before it had its size")
+            XCTAssertEqual(stage.server.loads(of: "/"), 1)
+        }
+    }
+
+    func testAnOpenThatComesFirstCarriesOnWithThePageOnItsWay() async throws {
+        let stage = try await self.stage(isOpen: false)
+        defer { stage.end() }
+        stage.server.delay = 0.6
+        self.prepare(on: stage)
+        try await self.waitUntil { stage.server.loads(of: "/") == 1 }
+        XCTAssertEqual(stage.keeper.preparation, .loading)
+        let webView = stage.keeper.page?.webView
+        stage.shell.open()
+        try await self.waitUntil { stage.keeper.loadState == .loaded && !stage.keeper.isCovered }
+        XCTAssertFalse(stage.keeper.isCovered)
+        XCTAssertTrue(stage.webViews.first === webView)
+        try await self.waitUntil { stage.server.count(of: "/seen") == 1 }
+        XCTAssertEqual(stage.server.count(of: "/seen"), 1)
+        XCTAssertEqual(stage.server.loads(of: "/"), 1, "the page was asked for twice")
+    }
+
+    func testAnOpenThatNamesAPlaceLeavesThePreparedPageForIt() async throws {
+        for isReady in [true, false] {
+            let stage = try await self.stage(isOpen: false)
+            defer { stage.end() }
+            if !isReady { stage.server.delay = 0.6 }
+            self.prepare(on: stage)
+            try await self.waitUntil { isReady ? stage.keeper.preparation == .ready : stage.server.loads(of: "/") == 1 }
+            stage.shell.open("/app/import/")
+            try await self.waitUntil { stage.webViews.first?.url?.path == "/app/import" && !stage.keeper.isCovered }
+            XCTAssertFalse(stage.keeper.isCovered, "ready \(isReady)")
+            let webView = try XCTUnwrap(stage.webViews.first)
+            try await self.waitForReady(webView)
+            let visibility = try await webView.evaluateJavaScript("solstoneJournalHost.continuity.visibility") as? String
+            XCTAssertEqual(visibility, "visible", "ready \(isReady)")
+            try await self.waitUntil { stage.server.count(of: "/seen") > 0 }
+            XCTAssertEqual(stage.server.count(of: "/seen"), 1, "ready \(isReady)")
+        }
+    }
+
+    func testOnlyAPageWithTheMarkerItselfIsAccepted() throws {
+        func answer(_ type: String?, status: Int = 200) throws -> JournalPreparation.Answer {
+            let url = try XCTUnwrap(URL(string: "http://127.0.0.1:1/"))
+            return .init(try XCTUnwrap(HTTPURLResponse(
+                url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: type.map { ["Content-Type": $0] }
+            )))
+        }
+        for type in [
+            "text/html; charset=utf-8; solstone-continuity=1", "text/html;solstone-continuity=1;charset=utf-8",
+            "Text/HTML; Charset=UTF-8; Solstone-Continuity=1",
+        ] {
+            XCTAssertTrue(try answer(type).isAccepted, type)
+            XCTAssertFalse(try answer(type, status: 304).isAccepted, type)
+            XCTAssertFalse(try answer(type, status: 403).isAccepted, type)
+        }
+        for type in [
+            nil, "", "text/html", "text/html; charset=utf-8", "text/html; solstone-continuity=2", "text/html; solstone-continuity=11",
+            "text/html; solstone-continuity=", "text/html; solstone-continuity", "text/html; x-solstone-continuity=1",
+            "text/html; solstone-continuity=1; solstone-continuity=1", "text/html; solstone-continuity=1; solstone-continuity=2",
+            "text/plain; solstone-continuity=1", "text/html, text/plain; solstone-continuity=1", "solstone-continuity=1",
+        ] {
+            XCTAssertFalse(try answer(type).isAccepted, type ?? "none")
+        }
+    }
+
+    /// The journal was put back to an older one after it said what it could do.
+    func testAnOlderJournalsPageNeverRunsUnseen() async throws {
+        let older = "<!doctype html><script>fetch('/seen'); window.isReady = true; window.marker = 1;</script>"
+        let stage = try await self.stage(page: older, isOpen: false)
+        defer { stage.end() }
+        stage.server.saysItWaits = false
+        self.prepare(on: stage)
+        try await self.waitUntil { stage.server.loads(of: "/") == 1 && stage.keeper.page == nil }
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertNil(stage.keeper.page)
+        XCTAssertEqual(stage.server.paths, ["/"], "it ran, or asked for something, with nobody looking")
+
+        stage.shell.open()
+        try await self.waitUntil { stage.server.count(of: "/seen") == 1 }
+        XCTAssertEqual(stage.server.count(of: "/seen"), 1, "an ordinary open minded")
+        XCTAssertFalse(stage.keeper.isCovered)
+    }
+
+    /// The journal was put back to an older one while a page of the newer one was open, closed,
+    /// prepared or on its way. The page that comes can't say when it is ready, so it opens as it
+    /// always has: seen at once, with nothing put back into it, and asked for once.
+    func testAPageThatComesBackFromAnOlderJournalOpensAsItAlwaysHas() async throws {
+        let older = """
+            <!doctype html><html><body style="height:4000px"><input type="search" id="journal-search-query"><script>
+            window.marker = 1; window.isReady = true; fetch('/older');
+            </script></body></html>
+            """
+        for case let (name, isPrepared) in [("process lost", false), ("closed, process lost", false), ("prepared, another day", true), ("early open", true)] {
+            // Long enough that waiting it out would fail the test.
+            let stage = try await self.stage(
+                keeper: JournalPageKeeper(keepsPages: true, revealLimit: .seconds(60)), isOpen: !isPrepared
+            )
+            defer { stage.end() }
+            func rollBack() {
+                stage.server.page = older
+                stage.server.saysItWaits = false
+            }
+            var loads = 2
+            if isPrepared {
+                var clock = Date()
+                if name == "early open" {
+                    stage.server.delay = 0.6
+                    rollBack()
+                    loads = 1
+                }
+                self.prepare(on: stage, now: { clock })
+                if name == "early open" {
+                    try await self.waitUntil { stage.server.loads(of: "/") == 1 }
+                } else {
+                    try await self.waitUntil { stage.keeper.preparation == .ready }
+                    clock += 86_400
+                    rollBack()
+                }
+                XCTAssertEqual(stage.server.count(of: "/older"), 0, name)
+                stage.shell.open()
+            } else {
+                let (webView, _) = try await self.readyPage(on: stage)
+                try await self.leaveSearchHalfTyped(webView, try self.reader(of: webView))
+                rollBack()
+                loads = 1
+                if name.hasPrefix("closed") {
+                    stage.shell.close()
+                    try await self.waitUntil { stage.keeper.hasHiddenPage }
+                    try Self.loseProcess(of: webView)
+                    try await self.waitUntil { stage.keeper.page == nil }
+                    stage.shell.open()
+                } else {
+                    try Self.loseProcess(of: webView)
+                    try await self.waitUntil { stage.keeper.isCovered }
+                }
+            }
+            try await self.waitUntil { stage.server.count(of: "/older") > 0 && !stage.keeper.isCovered && stage.keeper.loadState == .loaded }
+            XCTAssertFalse(stage.keeper.isCovered, "\(name): the older page stayed covered")
+            XCTAssertEqual(stage.keeper.loadState, .loaded, name)
+            XCTAssertNil(stage.keeper.rebuild, name)
+            let webView = try XCTUnwrap(stage.webViews.first, name)
+            XCTAssertFalse(webView.accessibilityElementsHidden, name)
+            try await Task.sleep(for: .milliseconds(400))
+            let text = try await webView.evaluateJavaScript("document.getElementById('journal-search-query').value + scrollY") as? String
+            XCTAssertEqual(text, "0", "\(name): something was put back into it")
+            XCTAssertEqual(stage.server.count(of: "/older"), 1, "\(name): it was loaded more than once")
+            XCTAssertEqual(stage.server.loads(of: isPrepared ? "/" : "/app/search/"), loads, name)
+        }
+    }
+
+    func testAPreparedPageIsDroppedAndNotTriedAgain() async throws {
+        let silent = Self.page.replacingOccurrences(of: "?? 'content'", with: "?? ''")
+        for reason in ["not ready", "unused", "network", "no longer able", "connection", "connection, ready", "journal, ready", "process, ready"] {
+            let isReady = reason == "unused" || reason.hasSuffix("ready") && reason != "not ready"
+            let stage = try await self.stage(page: isReady ? Self.page : silent, isOpen: false)
+            defer { stage.end() }
+            self.prepare(
+                on: stage,
+                capabilities: reason == "no longer able" ? [] : [JournalPreparation.capability],
+                settleLimit: reason == "not ready" ? .milliseconds(400) : .seconds(10),
+                unusedLimit: reason == "unused" ? .milliseconds(400) : .seconds(60)
+            )
+            if reason == "no longer able" {
+                try await Task.sleep(for: .milliseconds(500))
+                XCTAssertEqual(stage.server.total, 0)
+                XCTAssertFalse(JournalPreparation.isSpent)
+                continue
+            }
+            try await self.waitUntil { stage.keeper.page != nil }
+            let webView = try XCTUnwrap(stage.keeper.page?.webView, reason)
+            if isReady, reason != "unused" { try await self.waitUntil { stage.keeper.preparation == .ready } }
+            switch reason {
+            case "network": stage.tunnel.forceNetworkStatus(isSatisfied: false, isWiFi: true)
+            case "connection", "connection, ready": stage.reconnect()
+            case "journal, ready":
+                // Put back to one that can't say so, seen on the next read over the same connection.
+                stage.server.capabilities = []
+                stage.appConfig.tilePins.check()
+            case "process, ready": try Self.loseProcess(of: webView)
+            default: break
+            }
+            try await self.waitUntil { stage.keeper.page == nil && webView.url?.absoluteString == "about:blank" }
+            XCTAssertNil(stage.keeper.page, reason)
+            XCTAssertEqual(webView.url?.absoluteString, "about:blank", reason)
+
+            let asked = stage.server.total
+            stage.tunnel.forceNetworkStatus(isSatisfied: true, isWiFi: true)
+            stage.shell.preparation?.isQuiet = false
+            try await Task.sleep(for: .milliseconds(100))
+            stage.shell.preparation?.isQuiet = true
+            try await Task.sleep(for: .milliseconds(400))
+            XCTAssertEqual(Self.asked(of: stage.server, since: asked), "", "\(reason): it was tried again")
+        }
+    }
+
+    /// A PIN was set, or its policy can't be read, after the page was prepared without one.
+    func testAPreparedPageIsShownOnlyOnItsAnswerToTheOpen() async throws {
+        let stage = try await self.stage(isOpen: false)
+        defer { stage.end() }
+        self.prepare(on: stage)
+        try await self.waitUntil { stage.keeper.preparation == .ready }
+        let webView = try XCTUnwrap(stage.keeper.page?.webView)
+        _ = try await webView.evaluateJavaScript("answerWith = ''; window.before = host.continuity.sequence; 0")
+        stage.shell.open()
+        try await self.waitUntil { stage.server.count(of: "/seen") == 1 }
+        for (answer, sequence) in [("content", "before"), ("unverified", "last")] {
+            _ = try await webView.evaluateJavaScript("answerWith = '\(answer)'; settle(\(sequence)); 0")
+            try await Task.sleep(for: .milliseconds(300))
+            XCTAssertTrue(stage.keeper.isCovered, "\(answer) for \(sequence) showed it")
+            XCTAssertTrue(webView.accessibilityElementsHidden, "\(answer) for \(sequence) let it be read")
+        }
+        _ = try await webView.evaluateJavaScript("answerWith = 'locked'; settle(last); 0")
+        try await self.waitUntil { !stage.keeper.isCovered }
+        XCTAssertFalse(stage.keeper.isCovered)
+        XCTAssertEqual(stage.server.loads(of: "/"), 1)
+    }
+
+    /// The wait belongs to one connection. Another one, even at the same address, starts it again.
+    func testNothingIsPreparedOverAConnectionThatHasSinceChanged() async throws {
+        let stage = try await self.stage(isOpen: false)
+        defer { stage.end() }
+        self.prepare(on: stage, quietDelay: .milliseconds(600))
+        try await Task.sleep(for: .milliseconds(400))
+        stage.reconnect()
+        try await Task.sleep(for: .milliseconds(400))
+        XCTAssertNil(stage.keeper.page, "it was prepared on the word of the connection before")
+        try await self.waitUntil { stage.keeper.preparation == .ready }
+        XCTAssertEqual(stage.keeper.preparation, .ready)
+        XCTAssertEqual(stage.server.loads(of: "/"), 1)
+        XCTAssertEqual(stage.server.statusReads, 2)
+    }
+
+    /// The journal is in Kiritimati, where the day ends at 10:00 UTC.
+    func testAPagePreparedBeforeTheJournalsMidnightIsNeverShownAfterIt() async throws {
+        let zoned = Self.page.replacingOccurrences(
+            of: "<script>", with: "<script>window.JournalClock = { zone: () => 'Pacific/Kiritimati' };</script><script>"
+        )
+        XCTAssertNotEqual(zoned, Self.page)
+        func at(_ time: String) throws -> Date { try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-12-23T\(time):00Z")) }
+        for (name, isReady, from, to, loads) in [
+            ("ready", true, "09:58", "10:01", 2), ("on its way", false, "09:58", "10:01", 2), ("same day", true, "09:43", "09:46", 1),
+        ] {
+            let stage = try await self.stage(page: zoned, isOpen: false)
+            defer { stage.end() }
+            if !isReady { stage.server.delay = 0.6 }
+            var clock = try at(from)
+            self.prepare(on: stage, now: { clock })
+            try await self.waitUntil { isReady ? stage.keeper.preparation == .ready : stage.server.loads(of: "/") == 1 }
+            // The page's own word on its zone comes just after it is ready.
+            try await Task.sleep(for: .milliseconds(200))
+            clock = try at(to)
+            stage.shell.open()
+            try await self.waitUntil {
+                XCTAssertTrue(stage.server.loads(of: "/") == loads || stage.keeper.isCovered, "\(name): yesterday's page was shown")
+                return stage.server.loads(of: "/") == loads && stage.keeper.loadState == .loaded && !stage.keeper.isCovered
+            }
+            XCTAssertFalse(stage.keeper.isCovered, name)
+            try await Task.sleep(for: .milliseconds(300))
+            XCTAssertEqual(stage.server.loads(of: "/"), loads, name)
+            if isReady { XCTAssertEqual(stage.server.count(of: "/seen"), 1, "\(name): the page that was replaced was told it was seen") }
+        }
+    }
+
+    /// The new day's page is on its way as the app leaves and comes back.
+    func testYesterdaysPageStaysCoveredThroughATripToTheBackground() async throws {
+        // Opened once it was ready, and while it was still on its way.
+        for isReady in [true, false] {
+            let stage = try await self.stage(isOpen: false)
+            defer { stage.end() }
+            if !isReady { stage.server.delay = 0.6 }
+            var clock = Date()
+            self.prepare(on: stage, now: { clock })
+            try await self.waitUntil { isReady ? stage.keeper.preparation == .ready : stage.server.loads(of: "/") == 1 }
+            clock += 86_400
+            stage.server.delay = 1
+            stage.shell.open()
+            try await self.waitUntil { stage.server.loads(of: "/") == 2 }
+            XCTAssertEqual(stage.server.loads(of: "/"), 2)
+            let webView = try XCTUnwrap(stage.webViews.first)
+            let scene = try XCTUnwrap(webView.window?.windowScene)
+            NotificationCenter.default.post(name: UIScene.didEnterBackgroundNotification, object: scene)
+            try await Task.sleep(for: .milliseconds(50))
+            NotificationCenter.default.post(name: UIScene.willEnterForegroundNotification, object: scene)
+            let old = try await webView.evaluateJavaScript("marker") as? Double
+            try await self.waitUntil {
+                XCTAssertTrue(stage.keeper.loadState == .loaded || stage.keeper.isCovered, "ready \(isReady): yesterday's page was shown")
+                return stage.keeper.loadState == .loaded && !stage.keeper.isCovered
+            }
+            XCTAssertFalse(stage.keeper.isCovered)
+            let next = try await webView.evaluateJavaScript("marker") as? Double
+            XCTAssertNotEqual(next, old)
+            XCTAssertEqual(stage.server.loads(of: "/"), 2)
+        }
+    }
+
+    /// Preparing would take the place of where the owner was.
+    func testNothingIsPreparedWhileAPlaceIsWaiting() async throws {
+        let stage = try await self.stage()
+        defer { stage.end() }
+        let (webView, _) = try await self.readyPage(on: stage)
+        try await self.leaveSearchHalfTyped(webView, try self.reader(of: webView))
+        stage.shell.close()
+        try await self.waitUntil { stage.keeper.hasHiddenPage }
+        try Self.loseProcess(of: webView)
+        try await self.waitUntil { stage.keeper.page == nil }
+        XCTAssertTrue(stage.keeper.hasLeftPlace)
+        self.prepare(on: stage)
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertNil(stage.keeper.page, "a page was prepared")
+        stage.shell.open()
+        try await self.waitUntil { stage.webViews.count == 1 && stage.keeper.loadState == .loaded && !stage.keeper.isCovered }
+        let next = try XCTUnwrap(stage.webViews.first)
+        try await self.waitForReady(next)
+        let back = try await next.evaluateJavaScript(Self.whereItIs) as? String
+        XCTAssertEqual(back, "/app/search/,not sent,1,3,900")
+    }
+
+    func testWhetherTheDayMayHaveChanged() throws {
+        func at(_ time: String) throws -> Date { try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-12-23T\(time)Z")) }
+        let zone = try XCTUnwrap(TimeZone(identifier: "Asia/Kathmandu")) // Midnight is at 18:15 UTC.
+        for (from, to, zone, expected) in [
+            ("18:14:59", "18:15:00", zone, true), ("18:15:00", "18:20:00", zone, false), ("00:00:00", "00:05:00", zone, false),
+            // The clock was put back.
+            ("12:05:00", "12:04:59", zone, true),
+            // A zone that isn't known could have any quarter of an hour as its midnight.
+            ("18:14:59", "18:15:00", nil, true), ("18:15:00", "18:29:59", nil, false),
+        ] as [(String, String, TimeZone?, Bool)] {
+            XCTAssertEqual(JournalPreparation.Start.mayDiffer(try at(from), try at(to), in: zone), expected, "\(from) \(to)")
+        }
+    }
+
+    func testWhatMayBePreparedOver() {
+        func path(_ isSatisfied: Bool = true, wifi: Bool = false, cellular: Bool = false, expensive: Bool = false, low: Bool = false) -> NetworkPathStatus {
+            .init(isSatisfied: isSatisfied, isWiFi: wifi, isCellular: cellular, isExpensive: expensive, isConstrained: low)
+        }
+        XCTAssertTrue(JournalPreparation.allows(path(wifi: true)))
+        XCTAssertTrue(JournalPreparation.allows(path(cellular: true, expensive: true)))
+        for refused in [
+            nil, path(), path(false, wifi: true), path(wifi: true, expensive: true), path(expensive: true),
+            path(wifi: true, low: true), path(cellular: true, expensive: true, low: true),
+        ] {
+            XCTAssertFalse(JournalPreparation.allows(refused), "\(String(describing: refused))")
+        }
+        XCTAssertTrue(JournalPreparation.allows(lowPower: false, thermal: .fair))
+        XCTAssertFalse(JournalPreparation.allows(lowPower: true, thermal: .nominal))
+        XCTAssertFalse(JournalPreparation.allows(lowPower: false, thermal: .serious))
+    }
+
     // MARK: - Dropping it
 
     func testAHiddenPageIsDroppedWhenTheReasonToKeepItIsGone() async throws {
@@ -372,8 +2359,13 @@ final class JournalPageKeeperTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func stage(page: String = JournalPageKeeperTests.page, keeper: JournalPageKeeper? = nil) async throws -> Stage {
-        try await Stage(page: page, keeper: keeper ?? JournalPageKeeper(keepsPages: true))
+    private func stage(
+        page: String = JournalPageKeeperTests.page,
+        takesPart: Bool = true,
+        keeper: JournalPageKeeper? = nil,
+        isOpen: Bool = true
+    ) async throws -> Stage {
+        try await Stage(page: page, takesPart: takesPart, keeper: keeper ?? JournalPageKeeper(keepsPages: true), isOpen: isOpen)
     }
 
     private func isStalled(_ keeper: JournalPageKeeper) -> Bool {
@@ -395,6 +2387,12 @@ final class JournalPageKeeperTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(20))
         }
         XCTFail("the page never became ready")
+    }
+
+    /// What was asked for since, without what the page asks by itself all the time. One of those
+    /// can still be on its way when its page is gone.
+    private static func asked(of server: FenceServer, since count: Int) -> String {
+        server.paths.dropFirst(count).filter { $0 != "/ping" }.joined(separator: " ")
     }
 
     private func isAsking(_ server: FenceServer) async throws -> Bool {

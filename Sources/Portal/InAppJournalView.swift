@@ -45,6 +45,8 @@ struct JournalWebView: UIViewRepresentable {
     var canRefreshTilesOnDismiss: Bool = true
     /// Whether the journal is within reach. `nil` offers the page no handshake.
     var isJournalReachable: Bool? = nil
+    /// Asks for the journal's connection on behalf of a page that is stuck. True if it helped.
+    var wakeConnection: (@MainActor () -> Bool)? = nil
     /// Holds what outlasts this view. Without one the page ends with the view.
     var keeper: JournalPageKeeper? = nil
     /// A page opened for one errand, such as a shared-space invite, isn't there next time.
@@ -65,6 +67,7 @@ struct JournalWebView: UIViewRepresentable {
     private var identity: JournalPageKeeper.Identity {
         .init(
             web: Self.webViewIdentity(for: self.url, journalInstanceID: self.journalInstanceID),
+            journal: self.journalInstanceID,
             ownerID: self.pairingOwnerID
         )
     }
@@ -92,9 +95,13 @@ struct JournalWebView: UIViewRepresentable {
     func makeUIView(context: Context) -> JournalWebContainer {
         let container = JournalWebContainer()
         if self.showKeptPage(in: container, coordinator: context.coordinator) { return container }
-        let webView = self.makeWebView(context: context)
+        // The page before this one may have ended by no doing of the owner's.
+        let place = self.keeper?.takeLeftPlace(for: self.identity, url: self.url)
+        let webView = self.makeWebView(coordinator: context.coordinator, visibility: .visible, at: place)
         container.show(webView)
         self.keeper?.note(.init(webView: webView, coordinator: context.coordinator, identity: self.identity))
+        if let place { self.keeper?.reopen(at: place) }
+        self.keeper?.show(in: container)
         return container
     }
 
@@ -103,8 +110,14 @@ struct JournalWebView: UIViewRepresentable {
         guard let keeper = self.keeper, let kept = keeper.take(for: self.identity),
               kept.coordinator === coordinator else { return false }
         container.show(kept.webView)
-        _ = self.reconnectLocation.attach(kept.webView, entryURL: self.url, ownerID: self.pairingOwnerID)
-        if keeper.returnToScreen(kept, for: self.url) {
+        keeper.show(in: container)
+        _ = self.reconnectLocation.attach(kept.webView, of: kept.coordinator, entryURL: self.url, ownerID: self.pairingOwnerID)
+        let wouldLoad = coordinator.wouldLoad(
+            url: self.url,
+            reloadToken: self.reloadToken &+ coordinator.tileDismissReloadOffset,
+            navigationToken: self.navigationToken
+        )
+        if keeper.returnToScreen(kept, for: self.url, wouldLoad: wouldLoad) {
             coordinator.stayPut(
                 url: self.url,
                 reloadToken: self.reloadToken,
@@ -115,7 +128,28 @@ struct JournalWebView: UIViewRepresentable {
         return true
     }
 
-    private func makeWebView(context: Context) -> WKWebView {
+    /// Opens this page with nobody looking, and leaves it with the keeper for the next open. It
+    /// goes no further once `isCurrent` says the connection it was meant for is another one.
+    func prepare(_ preparation: JournalPreparation, size: CGSize, isCurrent: @escaping @MainActor () -> Bool) {
+        guard let keeper = self.keeper, keeper.page == nil, !keeper.hasLeftPlace else { return }
+        let coordinator = self.makeCoordinator()
+        coordinator.isUnseen = true
+        coordinator.isStillCurrent = isCurrent
+        let webView = self.makeWebView(coordinator: coordinator, visibility: .preparing, at: nil)
+        webView.frame = CGRect(origin: .zero, size: size)
+        keeper.prepare(
+            .init(webView: webView, coordinator: coordinator, identity: self.identity),
+            start: .init(at: preparation.now(), now: preparation.now),
+            settleLimit: preparation.settleLimit,
+            unusedLimit: preparation.unusedLimit
+        )
+    }
+
+    private func makeWebView(
+        coordinator: Coordinator,
+        visibility: JournalContinuity.Visibility,
+        at place: JournalPagePlace?
+    ) -> WKWebView {
         let configuration = JournalWebHostContractConfiguration.make(diagnosticLog: self.diagnosticLog)
         if let journalInstanceID, !journalInstanceID.isEmpty {
             configuration.websiteDataStore = JournalWebDataStore.store(for: journalInstanceID)
@@ -155,48 +189,76 @@ struct JournalWebView: UIViewRepresentable {
             importHost?.tilesAvailable = tilesAvailableProvider
         }
         importHost?.continuity = self.isJournalReachable.map {
-            JournalContinuity(visibility: .visible, availability: $0 ? .available : .unavailable)
+            JournalContinuity(visibility: visibility, availability: $0 ? .available : .unavailable)
         }
         let continuity = importHost?.continuity
         importHost?.install(in: configuration.userContentController)
+        let placeReader = JournalPlaceReader()
+        placeReader.install(in: configuration.userContentController)
         let webView = WKWebView(frame: .zero, configuration: configuration)
         NoticeJournalSurface.attach(webView, admission: self.admission)
         importHost?.attach(to: webView)
+        placeReader.attach(to: webView)
+        placeReader.isAllowed = { [weak keeper = self.keeper, weak webView] in
+            guard let keeper, let webView else { return false }
+            return keeper.mayNotePlace(of: webView)
+        }
+        coordinator.placeReader = placeReader
         continuity?.onSettled = { [weak keeper = self.keeper, weak webView] state, answers in
             guard let webView else { return }
             keeper?.pageSettled(state, answers: answers, from: webView)
         }
-        importHost?.onNoticeSelection = { [weak coordinator = context.coordinator, weak webView] selection, visibleID in
+        let wakeConnection = self.wakeConnection
+        continuity?.onWake = { [weak webView] reason in
+            switch reason {
+            case .blocked:
+                // The page is told on its own when the connection is back.
+                return .init(accepted: wakeConnection?() ?? false, restored: false)
+            case .refused:
+                guard let webView else { return .init(accepted: false, restored: false) }
+                let isRestored = await JournalPageFence.shared.restoreCookie(of: webView)
+                return .init(accepted: isRestored, restored: isRestored)
+            }
+        }
+        importHost?.onNoticeSelection = { [weak coordinator, weak webView] selection, visibleID in
             guard let coordinator, let webView else { return }
             coordinator.handleNoticeSelection(selection, visibleID: visibleID, in: webView)
         }
-        context.coordinator.importHost = importHost
-        context.coordinator.lastTilesAvailable = self.tilesAvailable
-        context.coordinator.needsTilesRecheck = self.needsTilesRecheck
-        context.coordinator.onTilesRouteVisit = self.onTilesRouteVisit
-        context.coordinator.lastTileDismissCount = self.tileDismissCount
-        context.coordinator.panels.didPresent = { [weak importHost] in importHost?.updatePanelCover() }
-        webView.navigationDelegate = context.coordinator
-        webView.uiDelegate = context.coordinator
+        coordinator.importHost = importHost
+        coordinator.lastTilesAvailable = self.tilesAvailable
+        coordinator.needsTilesRecheck = self.needsTilesRecheck
+        coordinator.onTilesRouteVisit = self.onTilesRouteVisit
+        coordinator.lastTileDismissCount = self.tileDismissCount
+        coordinator.panels.didPresent = { [weak importHost] in importHost?.updatePanelCover() }
+        webView.navigationDelegate = coordinator
+        webView.uiDelegate = coordinator
         webView.allowsBackForwardNavigationGestures = false
-        context.coordinator.observeForeground(of: webView)
-        context.coordinator.observeURL(of: webView)
+        coordinator.observeForeground(of: webView)
+        coordinator.observeURL(of: webView)
         if self.url.host == "127.0.0.1", let port = self.url.port {
             JournalPageFence.shared.add(webView, port: port, handlers: .init(
-                isLoading: { [weak coordinator = context.coordinator] in coordinator?.isLoadingPage == true },
+                isLoading: { [weak coordinator] in coordinator?.isLoadingPage == true },
                 reload: { [weak keeper = self.keeper] in
                     keeper?.loadState = .loading
                     keeper?.reloadToken += 1
                 },
-                retire: { [weak webView, weak coordinator = context.coordinator, weak keeper = self.keeper] in
+                reloadInPlace: { [weak webView, weak keeper = self.keeper] in
+                    if let webView { keeper?.reloadInPlace(webView) }
+                },
+                retire: { [weak webView, weak coordinator, weak keeper = self.keeper] in
                     guard let webView, let coordinator, !coordinator.isTornDown else { return }
                     Self.end(webView, coordinator: coordinator)
                     keeper?.pageEnded(webView)
+                },
+                keepPlace: { [weak webView, weak keeper = self.keeper] in
+                    if let webView { keeper?.keepPlace(of: webView) }
                 }
             ))
         }
-        let resumeURL = self.reconnectLocation.attach(webView, entryURL: self.url, ownerID: self.pairingOwnerID)
-        context.coordinator.requestLoad(
+        var resumeURL = self.reconnectLocation.attach(webView, of: coordinator, entryURL: self.url, ownerID: self.pairingOwnerID)
+        // Words still being typed go back to an empty Search, not to the results of an earlier one.
+        if let place, resumeURL == nil || place.mark?.draft != nil { resumeURL = place.address(on: self.url) }
+        coordinator.requestLoad(
             url: self.url,
             reloadToken: self.reloadToken,
             navigationToken: self.navigationToken,
@@ -246,7 +308,9 @@ struct JournalWebView: UIViewRepresentable {
             reloadToken: self.reloadToken &+ context.coordinator.tileDismissReloadOffset,
             navigationToken: self.navigationToken,
             webView: uiView,
-            resumeURL: dismissedTiles ? currentURL : nil
+            resumeURL: dismissedTiles ? currentURL : context.coordinator.rebuildAddress(
+                for: self.url, navigationToken: self.navigationToken, hasAddress: currentURL != nil
+            )
         )
         context.coordinator.publishNotice(in: uiView, force: false)
     }
@@ -283,12 +347,33 @@ struct JournalWebView: UIViewRepresentable {
         @MainActor private var session: JournalWebNavigationSession?
         @MainActor private var activationRouter: JournalWebActivationRouter?
         @MainActor private var latestLoad: (url: URL, reloadToken: Int, navigationToken: Int)?
+        /// The last open whose page has arrived.
+        @MainActor private var arrivedNavigationToken: Int?
         @MainActor private(set) var isTornDown = false
         @MainActor private var foregroundObserver: (any NSObjectProtocol)?
         @MainActor private var urlObservation: NSKeyValueObservation?
         @MainActor var importHost: JournalImportHost?
+        @MainActor var placeReader: JournalPlaceReader?
         @MainActor weak var keeper: JournalPageKeeper?
         @MainActor var isKeepable = true
+        /// Opened before the owner asked. It may load itself and nothing else.
+        @MainActor var isUnseen = false
+        /// Whether the document on screen is one that says when it is ready to be seen. Nil while
+        /// there is none.
+        @MainActor private(set) var documentTakesPart: Bool?
+        /// False for a picture or another file, opened in the place of the journal's page, and for
+        /// the link's word that it can't reach the journal. Neither has a lock.
+        @MainActor private(set) var documentIsPage = true
+        @MainActor private(set) var documentIsFile = false
+        /// The journal itself refused this document. The bridge's own refusal never becomes one.
+        @MainActor private(set) var documentIsRefused = false
+        /// The files opened so far. The app never goes back to one by itself, because a file can't
+        /// ask for a PIN.
+        @MainActor private var openedFiles: Set<URL> = []
+        /// What the journal has just answered with. A download never becomes the document.
+        @MainActor private var nextDocument: JournalPreparation.Answer?
+        /// Whether the connection an unseen page was meant for is still the one in use.
+        @MainActor var isStillCurrent: @MainActor () -> Bool = { true }
         @MainActor var noticeScript: String?
         @MainActor var noticeResignScript: String?
         @MainActor var onNoticeSelection: ((NoticeSelection) -> Bool)?
@@ -378,6 +463,26 @@ struct JournalWebView: UIViewRepresentable {
         func stayPut(url: URL, reloadToken: Int, navigationToken: Int, tileDismissCount: Int) {
             self.lastTileDismissCount = tileDismissCount
             self.latestLoad = (url, reloadToken &+ self.tileDismissReloadOffset, navigationToken)
+            self.arrivedNavigationToken = navigationToken
+        }
+
+        /// Where a page that lost its process goes, unless this open has since named another place.
+        /// Nil leaves it to the address WebKit still has for the page, as on any other reload.
+        /// Words still being typed go back to an empty Search, not to the results of an earlier one.
+        @MainActor
+        func rebuildAddress(for url: URL, navigationToken: Int, hasAddress: Bool) -> URL? {
+            guard let rebuild = self.keeper?.rebuild, rebuild.hasStarted,
+                  self.latestLoad?.url == url, self.latestLoad?.navigationToken == navigationToken else { return nil }
+            if rebuild.startsOver { return url }
+            return hasAddress && rebuild.place?.mark?.draft == nil ? nil : rebuild.place?.address(on: url)
+        }
+
+        /// Whether asking for this now would load something.
+        @MainActor
+        func wouldLoad(url: URL, reloadToken: Int, navigationToken: Int) -> Bool {
+            self.latestLoad?.url != url
+                || self.latestLoad?.reloadToken != reloadToken
+                || self.latestLoad?.navigationToken != navigationToken
         }
 
         /// The view has gone and the page stays. Ends what belonged to the view: open panels, a
@@ -397,7 +502,7 @@ struct JournalWebView: UIViewRepresentable {
             self.onTilesRouteVisit = nil
             self.watchNoticeSelection = false
             self.panels.dismiss()
-            self.importHost?.authHost?.tearDown()
+            self.importHost?.presentationEnded()
             NoticeJournalSurface.detach(webView)
             self.reconnectLocation?.detach(webView)
         }
@@ -415,9 +520,7 @@ struct JournalWebView: UIViewRepresentable {
             resumeURL: URL? = nil
         ) {
             guard !self.isTornDown,
-                  self.latestLoad?.url != url
-                    || self.latestLoad?.reloadToken != reloadToken
-                    || self.latestLoad?.navigationToken != navigationToken
+                  self.wouldLoad(url: url, reloadToken: reloadToken, navigationToken: navigationToken)
             else { return }
             let previousLoad = self.latestLoad
             let previousReloadToken = previousLoad?.reloadToken
@@ -428,17 +531,19 @@ struct JournalWebView: UIViewRepresentable {
                     previousLoad: previousLoad,
                     reloadToken: reloadToken,
                     navigationToken: navigationToken,
-                    currentHistoryURL: webView.backForwardList.currentItem?.url
+                    // Until an open has arrived, the page there is still the one before it.
+                    currentHistoryURL: self.arrivedNavigationToken == previousLoad?.navigationToken
+                        ? webView.backForwardList.currentItem.map(\.url).flatMap { self.isOpenedFile($0) ? nil : $0 } : nil
                 )
                 ?? url
-            let cookieStore = webView.configuration.websiteDataStore.httpCookieStore
             Task { @MainActor [weak self, weak webView] in
-                if targetURL.host == "127.0.0.1", let cookie = LoopbackCapability.process.httpCookie() {
-                    await JournalPageFence.shared.prepare()
+                if targetURL.host == "127.0.0.1", let webView {
+                    let fence = JournalPageFence.shared
+                    await fence.prepare()
                     repeat {
-                        if let webView, await !JournalPageFence.shared.waitUntilOpen(webView) { return }
-                        await cookieStore.setCookie(cookie)
-                    } while webView.map(JournalPageFence.shared.isBlocked) == true
+                        guard await fence.waitUntilOpen(webView) else { return }
+                        await fence.writeCookieIfOpen(webView)
+                    } while fence.isBlocked(webView)
                 }
                 // A newer load or a teardown may have arrived while the cookie
                 // was being set; only the latest request proceeds.
@@ -447,6 +552,10 @@ struct JournalWebView: UIViewRepresentable {
                       self.latestLoad?.reloadToken == reloadToken,
                       self.latestLoad?.navigationToken == navigationToken
                 else { return }
+                if self.isUnseen, !self.isStillCurrent() {
+                    self.keeper?.dropHiddenPage(webView, because: "connection-changed")
+                    return
+                }
 
                 // When the reused WKWebView is already loaded on the exact same document
                 // (`webView.url`, not merely `latestLoad`) and only the `#fragment` changed,
@@ -468,6 +577,8 @@ struct JournalWebView: UIViewRepresentable {
                           self.latestLoad?.navigationToken == navigationToken
                     else { return }
                     if applied {
+                        self.arrivedNavigationToken = navigationToken
+                        self.keeper?.pageStayed(in: webView)
                         existing.noteSameDocumentNavigation(
                             url: targetURL,
                             reloadToken: reloadToken,
@@ -536,16 +647,13 @@ struct JournalWebView: UIViewRepresentable {
         /// would then be refused on its next fetch or live-update reconnect.
         @MainActor
         func observeForeground(of webView: WKWebView) {
-            let cookieStore = webView.configuration.websiteDataStore.httpCookieStore
             self.foregroundObserver = NotificationCenter.default.addObserver(
                 forName: UIApplication.willEnterForegroundNotification,
                 object: nil,
                 queue: .main
-            ) { _ in
+            ) { [weak webView] _ in
                 Task { @MainActor in
-                    if let cookie = LoopbackCapability.process.httpCookie() {
-                        await cookieStore.setCookie(cookie)
-                    }
+                    if let webView { await JournalPageFence.shared.writeCookieIfOpen(webView) }
                 }
             }
         }
@@ -572,6 +680,8 @@ struct JournalWebView: UIViewRepresentable {
             }
             self.urlObservation?.invalidate()
             self.urlObservation = nil
+            self.placeReader?.teardown()
+            self.placeReader = nil
             self.boundWebView = nil
             self.noticePageDeparted = true
             self.isTornDown = true
@@ -590,8 +700,7 @@ struct JournalWebView: UIViewRepresentable {
             }
             let session = JournalWebNavigationSession(
                 restoreLoopbackCookie: { [weak webView] in
-                    guard let webView, let cookie = LoopbackCapability.process.httpCookie() else { return }
-                    await webView.configuration.websiteDataStore.httpCookieStore.setCookie(cookie)
+                    if let webView { await JournalPageFence.shared.writeCookieIfOpen(webView) }
                 },
                 load: { [weak webView] request in
                     webView?.load(request)
@@ -613,6 +722,17 @@ struct JournalWebView: UIViewRepresentable {
             self.session
         }
 
+        @MainActor
+        private func isInJournal(_ url: URL?) -> Bool {
+            guard let url, let entry = self.latestLoad?.url,
+                  let origin = JournalWebNavigationPolicy.authority(for: entry) else { return false }
+            return JournalWebNavigationPolicy.authority(for: url) == origin
+        }
+
+        /// The first load has been handed to WebKit.
+        @MainActor
+        var hasStartedLoading: Bool { self.session != nil }
+
         /// A load has been handed to WebKit and has not finished. False for one still waiting to go.
         @MainActor
         var isLoadingPage: Bool {
@@ -631,8 +751,20 @@ struct JournalWebView: UIViewRepresentable {
         ) {
             let request = navigationAction.request
             let frame = Self.frame(for: navigationAction.targetFrame)
+            let isStep = navigationAction.navigationType == .backForward
+            let isReload = navigationAction.navigationType == .reload
             Task { @MainActor in
-                guard !self.isTornDown else {
+                if isStep, frame == .main, self.isOpenedFile(request.url) {
+                    decisionHandler(.cancel)
+                    return
+                }
+                // A page nobody has asked for yet stays in the journal, and each document it loads
+                // is checked when it answers.
+                guard !self.isTornDown, !self.isUnseen || frame == .subframe || self.isInJournal(request.url) else {
+                    decisionHandler(.cancel)
+                    return
+                }
+                if isReload, frame == .main, JournalPageFence.shared.putOffReload(of: webView) {
                     decisionHandler(.cancel)
                     return
                 }
@@ -663,11 +795,18 @@ struct JournalWebView: UIViewRepresentable {
             let httpStatus = httpResponse?.statusCode
             let refusalHeader = httpResponse?.value(forHTTPHeaderField: "X-SPL-Loopback-Refused")
             let responseURL = navigationResponse.response.url
+            let answer = JournalPreparation.Answer(navigationResponse.response)
             Task { @MainActor [weak self] in
                 guard let self, !self.isTornDown else {
                     decisionHandler(.cancel)
                     return
                 }
+                if self.isUnseen, isMainFrame, !answer.isAccepted || !self.isStillCurrent() {
+                    decisionHandler(.cancel)
+                    self.keeper?.dropAnsweredPage(webView, answer)
+                    return
+                }
+                if isMainFrame { self.nextDocument = answer }
                 guard let session = self.session else {
                     decisionHandler(.allow)
                     return
@@ -695,7 +834,7 @@ struct JournalWebView: UIViewRepresentable {
             windowFeatures: WKWindowFeatures
         ) -> WKWebView? {
             MainActor.assumeIsolated {
-                guard !self.isTornDown, let router = self.activationRouter else { return nil }
+                guard !self.isTornDown, !self.isUnseen, let router = self.activationRouter else { return nil }
                 return router.handleNewWindow(request: navigationAction.request)
             }
         }
@@ -831,6 +970,8 @@ struct JournalWebView: UIViewRepresentable {
                 NoticeJournalSurface.clearConfirmedVisibleNoticeID(for: webView)
                 self.importHost?.dashboardNavigationStarted()
                 self.importHost?.continuityNavigationStarted()
+                self.nextDocument = nil
+                self.keeper?.loadStarted(in: webView)
                 self.existingSession?.didStart(navigation: navigation)
             }
         }
@@ -847,12 +988,42 @@ struct JournalWebView: UIViewRepresentable {
         nonisolated func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
             Task { @MainActor in
                 self.existingSession?.didCommit(navigation: navigation)
+                self.arrivedNavigationToken = self.latestLoad?.navigationToken
+                self.documentArrived(in: webView)
                 self.keeper?.pageReplaced(in: webView)
                 self.importHost?.syncTilesAvailability()
                 if let path = webView.url?.path {
                     self.noteTilesRouteVisitIfNeeded(path: path)
                 }
             }
+        }
+
+        @MainActor
+        func isOpenedFile(_ url: URL?) -> Bool {
+            Self.withoutFragment(url).map(self.openedFiles.contains) == true
+        }
+
+        nonisolated private static func withoutFragment(_ url: URL?) -> URL? {
+            guard let url, var parts = URLComponents(url: url, resolvingAgainstBaseURL: true) else { return nil }
+            parts.fragment = nil
+            return parts.url
+        }
+
+        /// A document that takes no part has no lock to be asked about, and the one before it is
+        /// gone. If nothing was answered it isn't known which this is, so nothing is assumed.
+        @MainActor
+        private func documentArrived(in webView: WKWebView) {
+            guard let answer = self.nextDocument else {
+                self.documentTakesPart = self.documentTakesPart ?? false
+                return
+            }
+            self.nextDocument = nil
+            self.documentTakesPart = answer.takesPart
+            self.documentIsPage = answer.isPage
+            self.documentIsFile = answer.isFile
+            self.documentIsRefused = answer.status == 401 || answer.status == 403
+            if answer.isFile, let file = Self.withoutFragment(webView.url) { self.openedFiles.insert(file) }
+            if !answer.takesPart { self.importHost?.continuity?.documentEnded() }
         }
 
         nonisolated func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -894,11 +1065,22 @@ struct JournalWebView: UIViewRepresentable {
         nonisolated func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
             Task { @MainActor in
                 self.noteWebContentProcessTerminated(in: webView)
-                // Nobody is looking, so there is nothing to recover.
-                if self.keeper?.dropHiddenPage(webView, because: "process-ended") == true { return }
+                self.documentTakesPart = nil
+                self.documentIsPage = true
+                self.documentIsFile = false
+                self.documentIsRefused = false
+                // Nobody is looking, so nothing is loaded now.
+                if self.keeper?.giveUpHiddenPage(webView, because: "process-ended") == true { return }
+                let comesBack = self.keeper?.processEnded(webView) == true
                 self.importHost?.authHost?.tearDown()
                 self.importHost?.dashboardProcessTerminated()
                 self.existingSession?.webContentProcessDidTerminate()
+                if comesBack {
+                    self.keeper?.rebuildPage()
+                } else {
+                    // Try again then starts from the open's own address, not where this kept happening.
+                    self.arrivedNavigationToken = nil
+                }
             }
         }
     }
@@ -909,17 +1091,19 @@ struct JournalWebView: UIViewRepresentable {
 @MainActor
 final class JournalWebReconnectLocation {
     private weak var webView: WKWebView?
+    private weak var coordinator: JournalWebView.Coordinator?
     private var entryURL: URL?
     private var ownerID: UUID?
     private var lastAddress: URL?
 
-    func attach(_ webView: WKWebView, entryURL: URL, ownerID: UUID?) -> URL? {
+    func attach(_ webView: WKWebView, of coordinator: JournalWebView.Coordinator, entryURL: URL, ownerID: UUID?) -> URL? {
         // SwiftUI can create a replacement before dismantling the old view.
         self.rememberCurrentPage()
         if ownerID == nil || ownerID != self.ownerID || !Self.isSameEntry(entryURL, self.entryURL) {
             self.lastAddress = nil
         }
         self.webView = webView
+        self.coordinator = coordinator
         self.entryURL = entryURL
         self.ownerID = ownerID
 
@@ -975,7 +1159,8 @@ final class JournalWebReconnectLocation {
               JournalWebNavigationPolicy.authority(for: url) == origin,
               url.user == nil, url.password == nil
         else { return }
-        self.lastAddress = url
+        // A file can't ask for a PIN, so it isn't opened again unasked.
+        self.lastAddress = self.coordinator?.isOpenedFile(url) == false ? url : nil
     }
 }
 
@@ -1114,6 +1299,8 @@ struct InAppJournalView: View {
     var sharedReconnectLocation: JournalWebReconnectLocation? = nil
     /// The scene's page, so closing the journal and opening it again shows the same one.
     var sharedPageKeeper: JournalPageKeeper? = nil
+    /// Set on the one that shows nothing and only opens the page ahead of time.
+    var preparation: JournalPreparation? = nil
     @Environment(AppConfig.self) private var appConfig
     @Environment(TunnelManager.self) private var tunnelManager
     @Environment(ConnectionSyncModel.self) private var connectionSyncModel
@@ -1265,7 +1452,13 @@ struct InAppJournalView: View {
 
     @ViewBuilder
     var body: some View {
-        if self.presentation.isPhoneModal {
+        if let preparation = self.preparation {
+            GeometryReader { proxy in
+                Color.clear.modifier(self.preparing(preparation, size: preparation.paneSize ?? proxy.size))
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        } else if self.presentation.isPhoneModal {
             NavigationStack {
                 self.paneContent
             }
@@ -1392,6 +1585,12 @@ struct InAppJournalView: View {
         .onChange(of: self.tunnelManager.activeConnection?.epoch) { _, epoch in
             if epoch != nil { self.keeper.connectionReturned() }
         }
+        .onChange(of: self.dashboard.covered) { _, isCovered in
+            if isCovered { self.keeper.forgetPlace() }
+        }
+        .onChange(of: self.tunnelManager.state.asksToPairAgain) { _, isRefused in
+            if isRefused { self.keeper.forgetPlace() }
+        }
         .onChange(of: self.keeper.pageGeneration) { _, _ in
             self.keeper.previousWebMount = self.activeWebMount
         }
@@ -1511,68 +1710,7 @@ struct InAppJournalView: View {
                 if let mount = self.webMount {
                     let overlay = self.mountedOverlay
                     ZStack {
-                        JournalWebView(
-                            url: mount.url,
-                            reloadToken: self.keeper.reloadToken,
-                            navigationToken: self.pendingJournalOpen?.navigationToken ?? 0,
-                            journalInstanceID: self.appConfig.deviceID,
-                            pairingOwnerID: mount.ownerID,
-                            reconnectLocation: self.effectiveReconnectLocation,
-                            loadState: Bindable(self.keeper).loadState,
-                            diagnosticLog: self.diagnosticLog,
-                            admission: self.dashboard,
-                            importIntake: self.importIntake,
-                            exportTransferManager: self.journalExportTransferManager,
-                            exportLiveBaseURL: { [weak tunnelManager = self.tunnelManager] in
-                                guard let port = tunnelManager?.activeConnection?.port else { return nil }
-                                return URL(string: "http://127.0.0.1:\(port)")
-                            },
-                            exportTransportKind: { [weak tunnelManager = self.tunnelManager] in
-                                guard let tunnelManager else { return nil }
-                                switch tunnelManager.state {
-                                case .connected(_, let endpoint):
-                                    return endpoint == .remote ? "relay" : "local"
-                                default:
-                                    return nil
-                                }
-                            },
-                            noticeScript: NoticeRecovery.script(for: self.noticeHostState),
-                            noticeResignScript: NoticeRecovery.script(for: self.noticeResignState),
-                            onNoticeSelection: { selection in
-                                let covered = self.dashboard.covered || self.scenePhase != .active
-                                return self.pendingRoute?.consume(
-                                    selection,
-                                    sceneID: self.noticeSceneID,
-                                    covered: covered
-                                ) ?? false
-                            },
-                            onNoticePageFailed: {
-                                _ = self.pendingRoute?.notePageFailed()
-                            },
-                            onNoticePageLoaded: {
-                                self.noticePageLeft = false
-                                self.pendingRoute?.notePageLoaded()
-                            },
-                            onNoticePageLeft: {
-                                self.noticePageLeft = true
-                            },
-                            expectedNoticePath: self.pendingRoute?.notice?.destinationPath,
-                            watchNoticeSelection: NoticeRecovery.watchesSelection(self.noticeHostState),
-                            tilesAvailable: self.appConfig.tilePins.tilesAvailable,
-                            needsTilesRecheck: self.appConfig.tilePins.needsTilesRecheck,
-                            tilesAvailableProvider: { [weak tilePins = self.appConfig.tilePins] in
-                                tilePins?.tilesAvailable ?? false
-                            },
-                            onTilesRouteVisit: { [weak tilePins = self.appConfig.tilePins] in
-                                tilePins?.check()
-                            },
-                            tileDismissCount: WebTileOpener.shared.dismissCount,
-                            canRefreshTilesOnDismiss: !self.dashboard.covered && self.tunnelManager.activeConnection != nil,
-                            isJournalReachable: self.tunnelManager.activeConnection != nil,
-                            keeper: self.keeper,
-                            isKeepable: self.activeExplicitJoinSpaceRef == nil,
-                            vacancies: self.keeper.vacancies
-                        )
+                        self.webView(for: mount)
                         .onChange(of: self.noticeSceneID, initial: true) { oldID, id in
                             if !id.isEmpty {
                                 self.noticeCoverSceneID = id
@@ -1610,7 +1748,7 @@ struct InAppJournalView: View {
                         )
                         .allowsHitTesting(overlay != .waiting && !self.keeper.isCovered)
                         .accessibilityHidden(overlay == .waiting || self.keeper.isCovered)
-                        if self.keeper.isCovered { self.checkingView }
+                        if self.keeper.isCovered { self.checkingView(showsProgress: overlay == .none) }
                         self.overlayView(for: overlay)
                     }
                 } else {
@@ -1618,6 +1756,93 @@ struct InAppJournalView: View {
                 }
             }
         }
+    }
+
+    private func webView(for mount: InAppJournalPresentation.WebMount) -> JournalWebView {
+        JournalWebView(
+            url: mount.url,
+            reloadToken: self.keeper.reloadToken,
+            navigationToken: self.pendingJournalOpen?.navigationToken ?? 0,
+            journalInstanceID: self.appConfig.deviceID,
+            pairingOwnerID: mount.ownerID,
+            reconnectLocation: self.effectiveReconnectLocation,
+            loadState: Bindable(self.keeper).loadState,
+            diagnosticLog: self.diagnosticLog,
+            admission: self.dashboard,
+            importIntake: self.importIntake,
+            exportTransferManager: self.journalExportTransferManager,
+            exportLiveBaseURL: { [weak tunnelManager = self.tunnelManager] in
+                guard let port = tunnelManager?.activeConnection?.port else { return nil }
+                return URL(string: "http://127.0.0.1:\(port)")
+            },
+            exportTransportKind: { [weak tunnelManager = self.tunnelManager] in
+                guard let tunnelManager else { return nil }
+                switch tunnelManager.state {
+                case .connected(_, let endpoint):
+                    return endpoint == .remote ? "relay" : "local"
+                default:
+                    return nil
+                }
+            },
+            noticeScript: NoticeRecovery.script(for: self.noticeHostState),
+            noticeResignScript: NoticeRecovery.script(for: self.noticeResignState),
+            onNoticeSelection: { selection in
+                let covered = self.dashboard.covered || self.scenePhase != .active
+                return self.pendingRoute?.consume(
+                    selection,
+                    sceneID: self.noticeSceneID,
+                    covered: covered
+                ) ?? false
+            },
+            onNoticePageFailed: {
+                _ = self.pendingRoute?.notePageFailed()
+            },
+            onNoticePageLoaded: {
+                self.noticePageLeft = false
+                self.pendingRoute?.notePageLoaded()
+            },
+            onNoticePageLeft: {
+                self.noticePageLeft = true
+            },
+            expectedNoticePath: self.pendingRoute?.notice?.destinationPath,
+            watchNoticeSelection: NoticeRecovery.watchesSelection(self.noticeHostState),
+            tilesAvailable: self.appConfig.tilePins.tilesAvailable,
+            needsTilesRecheck: self.appConfig.tilePins.needsTilesRecheck,
+            tilesAvailableProvider: { [weak tilePins = self.appConfig.tilePins] in
+                tilePins?.tilesAvailable ?? false
+            },
+            onTilesRouteVisit: { [weak tilePins = self.appConfig.tilePins] in
+                tilePins?.check()
+            },
+            tileDismissCount: WebTileOpener.shared.dismissCount,
+            canRefreshTilesOnDismiss: !self.dashboard.covered && self.tunnelManager.activeConnection != nil,
+            isJournalReachable: self.tunnelManager.activeConnection != nil,
+            wakeConnection: { [weak tunnelManager = self.tunnelManager] in
+                tunnelManager?.wakeForPage() ?? false
+            },
+            keeper: self.keeper,
+            isKeepable: self.activeExplicitJoinSpaceRef == nil,
+            vacancies: self.keeper.vacancies
+        )
+    }
+
+    private func preparing(_ preparation: JournalPreparation, size: CGSize) -> JournalPagePreparer {
+        let currentLink = { @MainActor [appConfig = self.appConfig, tunnelManager = self.tunnelManager] () -> SharedSources.Connection? in
+            guard let link = appConfig.tilePins.linkWhosePagesCanWait, let active = tunnelManager.activeConnection,
+                  link.port == active.port, link.epoch == active.epoch else { return nil }
+            return link
+        }
+        return JournalPagePreparer(
+            preparation: preparation,
+            link: currentLink(),
+            currentLink: currentLink,
+            path: self.tunnelManager.currentPathStatus,
+            keeper: self.keeper,
+            prepare: { link in
+                guard let mount = self.activeWebMount, mount.ownerID == link.identity.owner, mount.url.port == link.port else { return }
+                self.webView(for: mount).prepare(preparation, size: size, isCurrent: { currentLink() == link })
+            }
+        )
     }
 
     private func confirmMarkTapped() {
@@ -1830,11 +2055,11 @@ struct InAppJournalView: View {
     /// Over a page that is back on screen and still checking its own lock. That normally takes no
     /// time to speak of, so nothing moves unless it does.
     @ViewBuilder
-    private var checkingView: some View {
+    private func checkingView(showsProgress: Bool) -> some View {
         if case .stalled = self.keeper.reveal {
             self.stalledView
         } else {
-            SlowProgressView()
+            SlowProgressView(isAllowed: showsProgress)
         }
     }
 
@@ -2018,12 +2243,13 @@ struct InAppJournalView: View {
 
 /// An opaque cover that shows progress only once the wait is long enough to notice.
 private struct SlowProgressView: View {
+    let isAllowed: Bool
     @State private var isSlow = false
 
     var body: some View {
         ZStack {
             Color.deckGround
-            if self.isSlow { ProgressView() }
+            if self.isSlow, self.isAllowed { ProgressView() }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task {

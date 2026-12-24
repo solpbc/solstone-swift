@@ -204,7 +204,7 @@ final class BackgroundDrainCoordinator {
             }
         }
 
-        self.endAssertion()
+        // The time is held until the disconnect is done, unless iOS calls it first.
         // Foreground takeover cancelled us - leave the tunnel as-is for the .active branch to manage.
         if Task.isCancelled { return }
         if self.isSustaining() {

@@ -7,8 +7,6 @@ import SwiftUI
 import UIKit
 import WebKit
 
-nonisolated private let journalPageKeeperLog = Logger(subsystem: "app.solstone.swift", category: "journal-web")
-
 /// Everything about the journal page that has to outlast the pane showing it.
 ///
 /// Each scene has one, above its journal sheet and its detail pane. Closing the journal hands the
@@ -20,6 +18,8 @@ final class JournalPageKeeper {
     /// Which journal a page belongs to. A page is only ever shown for the one it was loaded for.
     struct Identity: Equatable {
         let web: String
+        /// The paired journal, whatever port it is reached on.
+        let journal: String?
         let ownerID: UUID?
     }
 
@@ -38,6 +38,19 @@ final class JournalPageKeeper {
     }
 
     static let revealLimit: Duration = .seconds(8)
+    /// A page that loses its process again this soon is left alone, with Try again.
+    static let rebuildSpacing: Duration = .seconds(300)
+
+    enum Preparation { case loading, ready }
+
+    struct Rebuild {
+        var place: JournalPagePlace?
+        var hasStarted = false
+        /// Whatever address the page is at now is of no use, because it is of another day.
+        var startsOver = false
+        /// The page wanted it itself, and its process is as good as ever.
+        var isOwnWish = false
+    }
 
     let keepsPages: Bool
     var loadState: JournalWebPresentation.LoadState = .loading
@@ -46,10 +59,21 @@ final class JournalPageKeeper {
     /// Rises when a page had to be ended, so SwiftUI builds a new one.
     private(set) var pageGeneration = 0
     private(set) var admission: DashboardAdmission
-    private(set) var reveal: Reveal = .shown
+    private(set) var reveal: Reveal = .shown {
+        didSet { self.container?.isCovered = self.reveal != .shown }
+    }
     /// The pane showing the page. Another one that is on its way out must not act for it.
     @ObservationIgnored private(set) var presenter: UUID?
-    @ObservationIgnored private var page: Page?
+    @ObservationIgnored private(set) var page: Page?
+    /// Numbers each check of the page. Hiding or losing the page, moving it to another pane,
+    /// leaving the app and a newer check all end the one before.
+    @ObservationIgnored private var check: UInt64 = 0
+    /// The open names another place, so the page now loaded must not be seen again.
+    @ObservationIgnored private var awaitsReplacement = false
+    /// The window is in the background, so nothing may lift the cover.
+    @ObservationIgnored private var isAway = false
+    /// The view the page is in, which can cover it at once, without waiting for SwiftUI.
+    @ObservationIgnored private weak var container: JournalWebContainer?
     @ObservationIgnored private var isPageHidden = false
     /// The journal has been closed and its pane is on its way out. What the shell resets for the
     /// next open must not send this page anywhere.
@@ -61,6 +85,35 @@ final class JournalPageKeeper {
     /// Rises when a page is put away, so a pane that lost it to another can take it back.
     private(set) var vacancies = 0
     @ObservationIgnored private var revealDeadline: Task<Void, Never>?
+    /// The page was opened out of sight and nobody has asked for it yet.
+    @ObservationIgnored private(set) var preparation: Preparation?
+    @ObservationIgnored private var preparationDeadline: Task<Void, Never>?
+    /// The system has asked for memory back since the app was opened.
+    @ObservationIgnored var hadMemoryWarning = false
+    /// The journal hasn't refused this device, and the owner has confirmed that it is theirs.
+    @ObservationIgnored var mayKeep = true
+    /// What is on screen, or on its way, was asked for before the app was last away.
+    @ObservationIgnored private var isFromBefore = false
+    /// A page that takes no part was loaded again, to come with the PIN in front of it.
+    @ObservationIgnored private var isLoadedForPIN = false
+    /// And that was the page the journal was opened on. There is nothing more to load after it.
+    @ObservationIgnored private var hasStartedOver = false
+    /// The size a page out of any window is laid out for.
+    @ObservationIgnored private var sizeOutOfSight: CGSize?
+    /// A page that takes no part still runs, so what is typed into it can be saved from a reload.
+    @ObservationIgnored private var olderPageResponds = false
+    /// The page's web process died, and it is being put back where it was.
+    @ObservationIgnored private(set) var rebuild: Rebuild?
+    @ObservationIgnored private var lastRebuild: ContinuousClock.Instant?
+    @ObservationIgnored private var unusedLimit = JournalPreparation.unusedLimit
+    /// When the page now here was asked for, if that was before anyone wanted it. Kept until it
+    /// has been seen.
+    @ObservationIgnored private var start: JournalPreparation.Start?
+    /// Where the owner left a page that is closed or has just ended. It outlives the page only if
+    /// the system took the page or its port changed, and any lock or change of pairing ends it.
+    @ObservationIgnored private var leftPlace: (place: JournalPagePlace, identity: Identity)?
+    /// The page is about to end only because its journal is at another port.
+    @ObservationIgnored private var keepsLeftPlace = false
     @ObservationIgnored private let fence: JournalPageFence
     @ObservationIgnored private let makeAdmission: @MainActor () -> DashboardAdmission
     @ObservationIgnored private let revealLimit: Duration
@@ -104,6 +157,129 @@ final class JournalPageKeeper {
         self.page = page
     }
 
+    /// The next open goes back to where the owner was.
+    var hasLeftPlace: Bool { self.leftPlace != nil }
+
+    // MARK: - Before anyone asks
+
+    /// Takes a page that is loading with nobody looking. It counts as a hidden page from the
+    /// start, so an open finds it and covers it as it would any other.
+    func prepare(
+        _ page: Page,
+        start: JournalPreparation.Start,
+        settleLimit: Duration,
+        unusedLimit: Duration
+    ) {
+        self.note(page)
+        self.isPageHidden = true
+        self.preparation = .loading
+        self.start = start
+        self.unusedLimit = unusedLimit
+        self.reveal = .checking(ticket: .max)
+        page.webView.accessibilityElementsHidden = true
+        self.sizeOutOfSight = page.webView.bounds.size
+        self.endPreparation(after: settleLimit, unless: .ready, because: "not-ready")
+    }
+
+    private func preparedPageSettled(_ state: JournalContinuity.Settled) {
+        guard self.preparation == .loading, let page = self.page else { return }
+        switch state {
+        case .content, .empty, .locked:
+            self.preparation = .ready
+            // It has what it needs. From here it asks for nothing until it is opened.
+            self.fence.hold(page.webView)
+            self.endPreparation(after: self.unusedLimit, unless: nil, because: "unused")
+            Task { @MainActor [weak self] in
+                let name = try? await page.webView.evaluateJavaScript("window.JournalClock?.zone?.() ?? null") as? String
+                guard let self, self.page?.webView === page.webView else { return }
+                self.start?.zone = name.flatMap(TimeZone.init(identifier:))
+            }
+        case .error, .unverified:
+            self.dropHiddenPage(because: "not-ready")
+        }
+    }
+
+    private func endPreparation(after limit: Duration, unless done: Preparation?, because reason: StaticString) {
+        self.preparationDeadline?.cancel()
+        self.preparationDeadline = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: limit)
+            guard !Task.isCancelled, let self, let preparation = self.preparation, preparation != done else { return }
+            self.dropHiddenPage(because: reason)
+        }
+    }
+
+    /// Conditions changed while the page was still loading, so it isn't worth finishing.
+    func abandonPreparation() {
+        if self.preparation == .loading { self.dropHiddenPage(because: "conditions") }
+    }
+
+    /// The page was prepared over a connection that is no longer the one in use, or for a journal
+    /// that no longer says its pages can wait.
+    func preparedLinkChanged() {
+        if self.preparation != nil { self.dropHiddenPage(because: "connection-changed") }
+    }
+
+    /// The page is in this view now.
+    func show(in container: JournalWebContainer) {
+        let isMoving = self.container != nil && self.container !== container
+        self.container = container
+        container.isCovered = self.isCovered
+        // A check begun in another pane was about that pane.
+        if isMoving, self.isCovered, !self.isPageHidden { self.verify() }
+        container.sceneLeft = { [weak self, weak container] in
+            guard let container else { return }
+            // A pane whose page has ended or moved on may still be drawing it.
+            guard let self, self.container === container else {
+                UIView.performWithoutAnimation { _ = container.endEditing(true) }
+                return container.isCovered = true
+            }
+            self.sceneLeft()
+        }
+        container.sceneReturned = { [weak self, weak container] in
+            guard let self, let container, self.container === container else { return }
+            self.sceneReturned()
+        }
+    }
+
+    // MARK: - Leaving the app
+
+    /// The window is going to the background, and the system is about to take its picture. Covers
+    /// the page now, whatever locks are set and whether or not the page takes part. One that does
+    /// is uncovered only by its own answer once the window is back.
+    private func sceneLeft() {
+        guard let page = self.page, !self.isPageHidden else { return }
+        self.isAway = true
+        self.isFromBefore = true
+        self.isLoadedForPIN = false
+        self.hasStartedOver = false
+        self.voidReveal()
+        self.reveal = .checking(ticket: .max)
+        // Without animation, so the keyboard isn't in the picture either. What the page was asking
+        // is above the cover, and could be answered before the page has checked its lock.
+        UIView.performWithoutAnimation { _ = page.webView.endEditing(true) }
+        page.coordinator.panels.dismiss()
+        page.coordinator.importHost?.continuity?.show(as: .hidden)
+    }
+
+    private func sceneReturned() {
+        self.isAway = false
+        guard let page = self.page, !self.isPageHidden else { return }
+        if self.rebuild?.hasStarted == false { return self.rebuildPage() }
+        guard self.isCovered else { return }
+        let continuity = page.coordinator.importHost?.continuity
+        if continuity?.documentID != nil { return self.verify() }
+        // It hasn't said that it takes part, which says nothing about its lock.
+        let ticket = continuity?.show(as: .visible)
+        switch page.coordinator.documentTakesPart {
+        case nil: break // Nothing is here yet. See `pageReplaced`.
+        case false?: self.verify()
+        case true?:
+            self.voidReveal()
+            self.reveal = .checking(ticket: ticket ?? .max)
+            self.startRevealDeadline()
+        }
+    }
+
     /// The kept page, if it belongs to this journal. One that doesn't is ended here.
     func take(for identity: Identity) -> Page? {
         guard let page = self.page else { return nil }
@@ -120,7 +296,7 @@ final class JournalPageKeeper {
     /// The pane showing `webView` has gone. True if the page is kept; otherwise the caller ends it.
     func keep(_ webView: WKWebView, canReturn: Bool) -> Bool {
         guard let page = self.page, page.webView === webView else { return false }
-        guard self.keepsPages, canReturn, self.loadState == .loaded, !page.coordinator.isTornDown,
+        guard self.keepsPages, self.mayKeep, canReturn, self.loadState == .loaded, !page.coordinator.isTornDown,
               let continuity = page.coordinator.importHost?.continuity, continuity.isTakingPart
         else {
             self.reset()
@@ -128,20 +304,29 @@ final class JournalPageKeeper {
             return false
         }
         self.isPageHidden = true
+        self.isAway = false
         self.isClosing = false
         self.returnedURL = nil
+        self.awaitsReplacement = false
         self.stalls = 0
         self.voidReveal()
+        let place = self.placeToKeep(of: page)
+        self.forgetPlace()
+        self.rebuild = nil
         // Covered from now on, so the first frame of the next open already is.
         self.reveal = .checking(ticket: .max)
         continuity.show(as: .hidden)
         // Closing the journal has always ended its unlock, and it still does.
         self.admission.revoke()
+        // Whatever was behind that unlock goes with it, except on the page itself.
+        self.leftPlace = self.admission.covered ? nil : place.map { ($0, page.identity) }
         self.admission.settingsPresented = false
         page.coordinator.presentationEnded(of: webView)
         webView.endEditing(true)
         webView.accessibilityElementsHidden = true
+        self.sizeOutOfSight = webView.bounds.size
         webView.removeFromSuperview()
+        self.container = nil
         self.fence.hold(webView)
         self.vacancies += 1
         return true
@@ -151,18 +336,62 @@ final class JournalPageKeeper {
     /// back and says it has checked its own lock.
     ///
     /// Returns true if the page is to stay where it was left. An open that names a place of its
-    /// own goes there instead.
-    func returnToScreen(_ page: Page, for url: URL) -> Bool {
+    /// own goes there instead, and the page that was left stays covered until it is gone.
+    func returnToScreen(_ page: Page, for url: URL, wouldLoad: Bool) -> Bool {
         self.isClosing = false
         guard self.page?.webView === page.webView, self.isPageHidden else { return false }
         self.isPageHidden = false
-        page.webView.accessibilityElementsHidden = false
-        let staysPut = Self.isOrdinaryOpen(url)
+        let left = self.leftPlace
+        self.leftPlace = nil
+        let preparation = self.preparation
+        self.endedPreparation()
+        page.coordinator.isUnseen = false
+        if preparation == .loading { return self.adoptLoadingPage(page, for: url) }
+        // Prepared before the journal's midnight, so it is replaced and never told it was seen.
+        let isStale = Self.isOrdinaryOpen(url) && self.start?.mayBeFromAnotherDay == true
+        let staysPut = !isStale && (Self.isOrdinaryOpen(url) || !wouldLoad)
+        self.awaitsReplacement = !staysPut
         self.returnedURL = staysPut ? url : nil
+        if isStale {
+            self.start = nil
+            self.rebuild = Rebuild(hasStarted: true, startsOver: true)
+            self.loadState = .loading
+            self.reloadToken += 1
+        }
         // Only a loaded page is kept, and nothing is loading now.
         if staysPut, self.loadState != .loaded { self.loadState = .loaded }
+        // Nothing on it is noted anew until the owner moves, and it may have to be put back before.
+        if staysPut, preparation == nil, !self.admission.covered, let left, left.identity == page.identity {
+            page.coordinator.placeReader?.resume(left.place.mark)
+        }
         self.verify()
         return staysPut
+    }
+
+    /// The owner opened the journal before the page prepared for them was ready. An ordinary open
+    /// carries on with what is already on its way. Any other loads the place it names.
+    private func adoptLoadingPage(_ page: Page, for url: URL) -> Bool {
+        let staysPut = Self.isOrdinaryOpen(url) && page.coordinator.hasStartedLoading
+        self.awaitsReplacement = !staysPut
+        self.returnedURL = staysPut ? url : nil
+        guard let continuity = page.coordinator.importHost?.continuity, continuity.documentID == nil else {
+            self.verify()
+            return staysPut
+        }
+        self.voidReveal()
+        guard staysPut else {
+            continuity.startNextDocument(as: .visible)
+            return false
+        }
+        self.reveal = .checking(ticket: continuity.show(as: .visible))
+        self.startRevealDeadline()
+        return true
+    }
+
+    private func endedPreparation() {
+        self.preparation = nil
+        self.preparationDeadline?.cancel()
+        self.preparationDeadline = nil
     }
 
     /// Whether this address is only what an open asked for, while a kept page stayed where it was.
@@ -172,39 +401,196 @@ final class JournalPageKeeper {
         (url.path.isEmpty || url.path == "/") && url.query == nil && url.fragment == nil
     }
 
-    /// Covers the page and asks it to check itself again.
+    /// Covers the page and asks it to check itself again. One that takes no part is checked by
+    /// the app.
     func verify() {
-        guard let page = self.page, let continuity = page.coordinator.importHost?.continuity,
-              continuity.documentID != nil else { return }
+        guard let page = self.page else { return }
+        let continuity = page.coordinator.importHost?.continuity
+        let isOlder = continuity?.documentID == nil
+        guard !isOlder || page.coordinator.documentTakesPart == false else { return }
         self.voidReveal()
         // Nothing can answer this one. The real ticket is the state sent once the page may ask.
         self.reveal = .checking(ticket: .max)
-        self.startRevealDeadline()
         let webView = page.webView
         let fence = self.fence
-        Task { @MainActor [weak self] in
-            guard await fence.release(webView), let self else { return }
-            guard self.page?.webView === webView, !self.isPageHidden, self.isCovered else { return }
-            self.voidReveal()
-            self.reveal = .checking(ticket: continuity.show(as: .visible))
+        let check = self.check
+        // Decided here and not in the task, which may start after the page is put away again.
+        guard let release = fence.beginRelease(webView) else { return self.stall(.max) }
+        if self.awaitsReplacement {
+            // The load that replaces it reports its own progress and failures.
+            continuity?.startNextDocument(as: .visible)
+        } else {
             self.startRevealDeadline()
+        }
+        if isOlder { self.noteWhetherItResponds(webView) }
+        Task { @MainActor [weak self] in
+            guard self?.check == check, await fence.finish(release, of: webView),
+                  let self, self.check == check, !self.awaitsReplacement else { return }
+            await self.fitToPane(webView)
+            guard self.check == check else { return }
+            self.voidReveal()
+            let ticket = continuity?.show(as: .visible)
+            self.reveal = .checking(ticket: isOlder ? .max : ticket ?? .max)
+            self.startRevealDeadline()
+            if isOlder { await self.checkOlderPage(webView) }
         }
     }
 
+#if DEBUG
+    func noteSizeOutOfSight() { self.sizeOutOfSight = self.page?.webView.bounds.size }
+#endif
+
+    /// The pane may have another size than the one the page was laid out for with nobody looking,
+    /// and what the page offers depends on that. So it takes on the new size before it is told
+    /// that it is on screen.
+    private func fitToPane(_ webView: WKWebView) async {
+        guard let size = self.sizeOutOfSight else { return }
+        webView.window?.layoutIfNeeded()
+        guard webView.bounds.size != size else { return self.sizeOutOfSight = nil }
+        let check = self.check
+        _ = try? await webView.callAsyncJavaScript("""
+            const frame = () => new Promise(requestAnimationFrame);
+            let isOver = false;
+            const settle = async () => {
+                while (!isOver && Math.abs(document.documentElement.clientWidth - width) > 1) { await frame(); }
+                await frame();
+                await frame();
+            };
+            await Promise.race([settle(), new Promise((done) => setTimeout(done, 2000))]);
+            isOver = true;
+            """, arguments: ["width": Double(webView.bounds.width)], contentWorld: .defaultClient)
+        if self.check == check { self.sizeOutOfSight = nil }
+    }
+
+    private func checkOlderPage(_ webView: WKWebView) async {
+        let check = self.check
+        var pause = Duration.milliseconds(200)
+        while self.check == check {
+            let verdict = await self.verdict(on: webView)
+            guard self.check == check, !self.isAway else { return }
+            switch verdict {
+            case .mayBeSeen: return self.uncover()
+            case .lacksPIN where !self.hasStartedOver: return self.loadForPIN()
+            case .lacksPIN, .unknown: break
+            }
+            // Not asked for ever. The connection coming back or the owner starts it again.
+            guard case .checking = self.reveal else { return }
+            try? await Task.sleep(for: pause)
+            pause *= 2
+        }
+    }
+
+    /// A file has no lock to ask and may run no script, so the app asks the journal itself.
+    /// A file can't show that its journal is from before there was a lock, but a page of it can.
+    private func verdict(on webView: WKWebView) async -> JournalOlderPage.Verdict {
+        guard let coordinator = self.page?.coordinator, !coordinator.documentIsPage else {
+            return await JournalOlderPage.verdict(on: webView, isFresh: self.hasStartedOver)
+        }
+        guard let port = webView.url?.port else { return .unknown }
+        switch await AuthenticatedHomeClient().fetchDashboardPIN(localPort: port) {
+        case .off where coordinator.documentIsFile: return .mayBeSeen
+        // The journal is within reach again if this was the link's word that it wasn't.
+        case .off, .on, .notThere: return .lacksPIN
+        case nil: return .unknown
+        }
+    }
+
+    /// The journal has a PIN that this page can't be shown to ask for. A journal with a PIN sends
+    /// its pages locked, so it is loaded once more, still covered, and asked in the same way. A file
+    /// never has a lock, and a page may not either. What is loaded then is the page the journal was
+    /// opened on.
+    private func loadForPIN() {
+        journalWebLog.notice("older journal page doesn't have the PIN it needs, loading it once more")
+        self.hasStartedOver = self.isLoadedForPIN || self.page?.coordinator.documentIsFile == true
+        self.isLoadedForPIN = true
+        self.voidReveal()
+        self.reveal = .checking(ticket: .max)
+        self.awaitsReplacement = true
+        // What came may only be the link's word that it had no journal, in place of a page being
+        // put back where it was.
+        self.rebuild = Rebuild(place: self.hasStartedOver ? nil : self.rebuild?.place, startsOver: self.hasStartedOver)
+        self.loadAgain()
+    }
+
+    private func noteWhetherItResponds(_ webView: WKWebView) {
+        self.olderPageResponds = false
+        Task { @MainActor [weak self] in
+            let responds = await JournalOlderPage.isResponding(webView)
+            guard let self, self.page?.webView === webView else { return }
+            self.olderPageResponds = responds
+        }
+    }
+
+    /// The open only named a place within the page that was left, so nothing replaces it.
+    func pageStayed(in webView: WKWebView) {
+        guard self.page?.webView === webView, self.awaitsReplacement else { return }
+        self.awaitsReplacement = false
+        if !self.isPageHidden, self.isCovered { self.verify() }
+    }
+
     func pageSettled(_ state: JournalContinuity.Settled, answers: Int, from webView: WKWebView) {
-        guard self.page?.webView === webView, !self.isPageHidden else { return }
+        guard self.page?.webView === webView else { return }
+        if self.preparation != nil { return self.preparedPageSettled(state) }
+        guard !self.isPageHidden, !self.isAway else { return }
         let ticket: Int
         switch self.reveal {
         case .shown: return
         case .checking(let waiting), .stalled(let waiting): ticket = waiting
         }
         guard answers >= ticket else { return }
+        guard Self.reveals(state, answers: answers, ticket: ticket) else {
+            self.revealDeadline?.cancel()
+            self.revealDeadline = nil
+            return self.stall(ticket)
+        }
+        // Nothing typed before a lock is put back behind it.
+        if state == .locked { self.forgetPlace() }
+        if let place = self.rebuild?.place, place.mark != nil, state == .content || state == .empty,
+           !self.admission.covered, let reader = self.page?.coordinator.placeReader {
+            let check = self.check
+            // The limit goes on running meanwhile.
+            Task { @MainActor [weak self] in
+                _ = await reader.putBack(place)
+                guard let self, self.check == check else { return }
+                self.uncover()
+            }
+            return
+        }
+        // `locked` is the page's own lock, on screen and holding everything else back.
+        self.uncover()
+    }
+
+    /// Every page that was covered is seen from here on, except one prepared before the journal's
+    /// midnight. That one is loaded afresh first, still covered.
+    private func uncover() {
         self.revealDeadline?.cancel()
         self.revealDeadline = nil
-        if state == .unverified { return self.stall(ticket) }
-        // `locked` is the page's own lock, on screen and holding everything else back.
+        if let start = self.start, start.mayBeFromAnotherDay {
+            journalWebLog.notice("prepared journal page may be from another day, loading it once more")
+            self.rebuild = Rebuild(startsOver: true)
+            self.reveal = .checking(ticket: .max)
+            // Leaving the app and coming back before the new one is here mustn't show the old one.
+            self.awaitsReplacement = true
+            return self.loadAgain()
+        }
+        self.start = nil
+        self.rebuild = nil
         self.stalls = 0
+        self.isFromBefore = false
+        self.isLoadedForPIN = false
+        self.hasStartedOver = false
         self.reveal = .shown
+        // A page that came while the one before it was still being checked was last told that nobody
+        // is looking. It would wait for ever before it asks for anything.
+        if let continuity = self.page?.coordinator.importHost?.continuity, continuity.visibility == .hidden {
+            continuity.show(as: .visible)
+        }
+    }
+
+    /// Whether what the page says lets it be seen. Only an answer to this showing does, never one
+    /// to an earlier showing or to being prepared, and never one that doesn't know its lock.
+    nonisolated static func reveals(_ state: JournalContinuity.Settled, answers: Int, ticket: Int) -> Bool {
+        answers >= ticket && state != .unverified
     }
 
     private func stall(_ ticket: Int) {
@@ -214,37 +600,214 @@ final class JournalPageKeeper {
 
     /// The journal is within reach again, so a page that couldn't check itself can.
     func connectionReturned() {
+        if self.rebuild?.hasStarted == false, !self.isAway { return self.startRebuild() }
         if case .stalled = self.reveal { self.verify() }
     }
 
     /// The owner pressed Try again over a page that hasn't answered. The page is asked once more
     /// first, because loading it afresh would lose anything typed into it. False means it has had
     /// that chance and should be loaded again.
+    ///
+    /// Nothing typed into a page that takes no part is kept elsewhere, so as long as it runs it is
+    /// only asked. Closing the journal ends it. A file has nothing to lose, and gives way to the page
+    /// the journal was opened on.
     func askAgain() -> Bool {
-        guard case .stalled = self.reveal, self.stalls < 2 else { return false }
+        guard case .stalled = self.reveal, let coordinator = self.page?.coordinator else { return false }
+        if coordinator.importHost?.continuity?.documentID != nil {
+            guard self.stalls < 2 else { return false }
+        } else {
+            let mayHoldWords = self.olderPageResponds && !self.isLoadedForPIN && coordinator.documentIsPage
+            guard coordinator.documentTakesPart == false, self.stalls < 2 || mayHoldWords else { return false }
+        }
         self.verify()
         return true
     }
 
     var isCovered: Bool { self.reveal != .shown }
 
-    /// Another document has taken the page's place, fresh from the journal. It covers itself
-    /// until it has checked its lock, as on any first open.
+    /// A load has begun. With the app in front, what comes of it is as fresh as any first open.
+    func loadStarted(in webView: WKWebView) {
+        if self.page?.webView === webView, !self.isAway { self.isFromBefore = false }
+    }
+
+    /// Another document has taken the page's place. Fresh from the journal, it covers itself until
+    /// it has checked its lock, as on any first open. One asked for before the app was away may be
+    /// from before a PIN was set, so it has to say how it stands.
     func pageReplaced(in webView: WKWebView) {
-        guard self.page?.webView === webView, !self.isPageHidden, self.isCovered else { return }
+        guard self.page?.webView === webView else { return }
+        // What was prepared has gone, and this was asked for by the owner.
+        if self.awaitsReplacement { self.start = nil }
+        self.awaitsReplacement = false
+        self.rebuild?.hasStarted = true
+        // What was noted on the page before this one went with it, because this one may ask for the
+        // PIN first. Anything to be put back is in `rebuild` by now.
+        self.page?.coordinator.placeReader?.forget()
+        // Whoever was let in before isn't now, so nothing of theirs is put back.
+        if self.page?.coordinator.documentIsRefused == true { self.forgetPlace() }
+        guard !self.isPageHidden, !self.isAway, self.isCovered else { return }
         self.voidReveal()
-        self.reveal = .shown
+        // Judged by the page that came and not by the one before it. The journal may have been put
+        // back to an older one since, whose page can't say when it is ready. That one opens as it
+        // always has, with nothing put back into it.
+        if self.rebuild != nil || self.isFromBefore, let coordinator = self.page?.coordinator, coordinator.documentTakesPart == true,
+           let continuity = coordinator.importHost?.continuity {
+            // Covered until it has its data, so it can be put back where it was unseen.
+            // It was last told that it is away if it came as the owner was coming back.
+            let ticket = continuity.visibility == .visible ? continuity.sequence : continuity.show(as: .visible)
+            self.reveal = .checking(ticket: ticket)
+            self.startRevealDeadline()
+            return
+        }
+        if self.isFromBefore || self.isLoadedForPIN || self.page?.coordinator.documentIsPage == false { return self.verify() }
+        self.uncover()
+    }
+
+    // MARK: - Losing the page's process
+
+    /// The page on screen has lost its process. True if it is to be put back where it was, which
+    /// happens once and then not again for a while. Call `rebuildPage` once the page has been
+    /// cleared away.
+    func processEnded(_ webView: WKWebView) -> Bool {
+        guard let page = self.page, page.webView === webView, !self.isPageHidden, !page.coordinator.isTornDown else { return false }
+        let place = self.placeToKeep(of: page)
+        self.forgetPlace()
+        self.awaitsReplacement = false
+        self.returnedURL = nil
+        self.stalls = 0
+        self.voidReveal()
+        if let last = self.lastRebuild, last.duration(to: .now) < Self.rebuildSpacing {
+            self.rebuild = nil
+            self.reveal = .shown
+            return false
+        }
+        self.rebuild = Rebuild(place: place)
+        self.reveal = .checking(ticket: .max)
+        return true
+    }
+
+    func rebuildPage() {
+        guard self.rebuild != nil else { return }
+        self.loadState = .loading
+        // Nobody is looking while the window is away, and there is nothing to load while the
+        // journal is out of reach. It starts when that is over.
+        if !self.isAway, self.page?.coordinator.importHost?.continuity?.availability != .unavailable { self.startRebuild() }
+    }
+
+    /// The page wanted to load itself again while it was kept from asking. It is loaded now, and
+    /// goes back to where it was. Covered until it is there, and until it has checked its lock.
+    func reloadInPlace(_ webView: WKWebView) {
+        guard let page = self.page, page.webView === webView, !page.coordinator.isTornDown else { return }
+        // Something else is loading it already.
+        guard self.rebuild == nil, !self.awaitsReplacement else { return }
+        let place = self.placeToKeep(of: page)
+        self.forgetPlace()
+        self.stalls = 0
+        self.voidReveal()
+        self.rebuild = Rebuild(place: place, isOwnWish: true)
+        self.reveal = .checking(ticket: .max)
+        // The old page still runs and could answer first. It isn't to be seen again.
+        self.awaitsReplacement = true
+        self.rebuildPage()
+    }
+
+    private func startRebuild() {
+        if self.rebuild?.isOwnWish == true {
+            journalWebLog.notice("journal page wanted to be loaded again, loading it once more")
+        } else {
+            journalWebLog.notice("journal page lost its process, loading it once more")
+            self.lastRebuild = .now
+        }
+        self.loadAgain()
+    }
+
+    private func loadAgain() {
+        self.start = nil
+        self.rebuild?.hasStarted = true
+        self.page?.coordinator.importHost?.continuity?.startNextDocument(as: .visible)
+        self.loadState = .loading
+        self.reloadToken += 1
+    }
+
+    /// Whether the app may note where the owner is on this page: only one that is on screen, can
+    /// speak for itself and has no lock in front of it.
+    func mayNotePlace(of webView: WKWebView) -> Bool {
+        guard let page = self.page, page.webView === webView else { return false }
+        return !self.isPageHidden && !self.isAway && !self.isCovered && self.rebuild == nil && !self.admission.covered
+            && page.coordinator.importHost?.continuity?.isTakingPart == true
+    }
+
+    /// Whoever is looking may no longer be the one who was there.
+    func forgetPlace() {
+        self.page?.coordinator.placeReader?.forget()
+        self.rebuild?.place = nil
+        self.leftPlace = nil
+    }
+
+    private func placeToKeep(of page: Page) -> JournalPagePlace? {
+        guard !self.admission.covered else { return nil }
+        // It is on its way back there.
+        if let place = self.rebuild?.place { return place }
+        guard !self.awaitsReplacement else { return nil }
+        return JournalPagePlace(
+            url: page.webView.backForwardList.currentItem?.url ?? page.webView.url,
+            mark: page.coordinator.placeReader?.mark
+        )
+    }
+
+    /// The system wants a page back that nobody is looking at: it ended the page's process, or
+    /// asked for memory. True if there was one. The next open of a page the owner had closed goes
+    /// back to where it was. One that was only prepared is gone, and isn't prepared again.
+    @discardableResult
+    func giveUpHiddenPage(_ webView: WKWebView? = nil, because reason: StaticString) -> Bool {
+        let leftPlace = self.leftPlace
+        guard self.dropHiddenPage(webView, because: reason) else { return false }
+        self.leftPlace = leftPlace
+        return true
+    }
+
+    /// This page is about to end wherever it is, and nobody has done anything to deserve it. The
+    /// next one goes back to where it was.
+    func keepPlace(of webView: WKWebView) {
+        guard let page = self.page, page.webView === webView else { return }
+        if !self.isPageHidden { self.leftPlace = self.placeToKeep(of: page).map { ($0, page.identity) } }
+        self.keepsLeftPlace = self.leftPlace != nil
+    }
+
+    /// Where the page that ended goes, for an ordinary open of the same journal by the same owner
+    /// with no lock in between. It is given once.
+    func takeLeftPlace(for identity: Identity, url: URL) -> JournalPagePlace? {
+        defer { self.leftPlace = nil }
+        guard self.page == nil, !self.admission.covered, let left = self.leftPlace,
+              left.identity.journal == identity.journal, left.identity.ownerID != nil, left.identity.ownerID == identity.ownerID,
+              Self.isOrdinaryOpen(url) else { return nil }
+        return left.place
+    }
+
+    /// The page now loading is for a place the owner left. It stays covered until it is there.
+    func reopen(at place: JournalPagePlace) {
+        self.rebuild = Rebuild(place: place, hasStarted: true)
+        self.reveal = .checking(ticket: .max)
     }
 
     /// The page has ended by itself: retired, refused or lost its process.
     func pageEnded(_ webView: WKWebView) {
         guard self.page?.webView === webView else { return }
+        let leftPlace = self.keepsLeftPlace ? self.leftPlace : nil
+        defer { self.leftPlace = leftPlace }
         guard !self.isPageHidden else { return self.reset() }
         self.forgetPage()
         self.loadState = .loading
         // The pane fills this in again with the journal it can reach now.
         self.previousWebMount = nil
         self.pageGeneration += 1
+    }
+
+    /// The page nobody has asked for yet can't be shown what came back for it.
+    func dropAnsweredPage(_ webView: WKWebView, _ answer: JournalPreparation.Answer) {
+        journalWebLog.notice(
+            "prepared journal page not used: status=\(answer.status, privacy: .public) page=\(answer.isPage, privacy: .public) marker=\(answer.hasMarker, privacy: .public)"
+        )
+        self.dropHiddenPage(webView, because: answer.isAccepted ? "connection-changed" : answer.refusal)
     }
 
     /// Ends a page that no pane is showing. A page on screen has its own ways to end. False if
@@ -258,15 +821,28 @@ final class JournalPageKeeper {
     }
 
     private func end(_ page: Page, because reason: StaticString) {
-        journalPageKeeperLog.notice("kept journal page dropped: \(reason, privacy: .public)")
+        journalWebLog.notice("kept journal page dropped: \(reason, privacy: .public)")
         self.fence.retire(page.webView)
     }
 
     private func forgetPage() {
+        // Its pane draws the old document for a moment longer. If that was covered, it stays so.
+        self.container = nil
+        self.forgetPlace()
+        self.endedPreparation()
+        self.start = nil
+        self.keepsLeftPlace = false
+        self.rebuild = nil
         self.page = nil
         self.isPageHidden = false
+        self.isAway = false
+        self.isFromBefore = false
+        self.isLoadedForPIN = false
+        self.hasStartedOver = false
+        self.sizeOutOfSight = nil
         self.isClosing = false
         self.returnedURL = nil
+        self.awaitsReplacement = false
         self.stalls = 0
         self.voidReveal()
         if self.isCovered { self.reveal = .shown }
@@ -277,11 +853,14 @@ final class JournalPageKeeper {
         self.loadState = .loading
         self.reloadToken = 0
         self.previousWebMount = nil
+        self.lastRebuild = nil
         // A new admission each time, so nothing about the last opening carries over.
         self.admission = self.makeAdmission()
     }
 
+    /// Whatever was still being checked no longer counts.
     private func voidReveal() {
+        self.check &+= 1
         self.revealDeadline?.cancel()
         self.revealDeadline = nil
     }
@@ -299,15 +878,56 @@ final class JournalPageKeeper {
 /// Holds the page's web view for one pane. The page can move to another pane while this one is
 /// still going away, so a pane acts for the page only while the page is in it.
 final class JournalWebContainer: UIView {
+    var sceneLeft: () -> Void = {}
+    var sceneReturned: () -> Void = {}
+    private let cover = UIView()
+    private weak var observedScene: UIWindowScene?
+
     var webView: WKWebView? {
         self.subviews.lazy.compactMap { $0 as? WKWebView }.first
     }
 
+    var isCovered = false {
+        didSet {
+            self.cover.isHidden = !self.isCovered
+            self.bringSubviewToFront(self.cover)
+            // Assistive tech must not read what can't be seen.
+            self.webView?.accessibilityElementsHidden = self.isCovered
+        }
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        self.cover.frame = self.bounds
+        self.cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        self.cover.backgroundColor = UIColor(Color.deckGround)
+        self.cover.isHidden = true
+        self.addSubview(self.cover)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is unavailable") }
+
     func show(_ webView: WKWebView) {
         webView.frame = self.bounds
         webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        self.addSubview(webView)
+        self.insertSubview(webView, belowSubview: self.cover)
     }
+
+    /// Only the background counts. Control Center, banners and system prompts make a window
+    /// inactive without leaving it, and never cover the page here.
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard let scene = self.window?.windowScene, scene !== self.observedScene else { return }
+        let center = NotificationCenter.default
+        center.removeObserver(self)
+        self.observedScene = scene
+        center.addObserver(self, selector: #selector(self.leave), name: UIScene.didEnterBackgroundNotification, object: scene)
+        center.addObserver(self, selector: #selector(self.comeBack), name: UIScene.willEnterForegroundNotification, object: scene)
+    }
+
+    @objc private func leave() { self.sceneLeft() }
+    @objc private func comeBack() { self.sceneReturned() }
 }
 
 /// Ends a page kept behind a closed journal when the reason to keep it is gone.
@@ -318,15 +938,27 @@ struct KeptJournalPageGuard: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: self.appConfig.deviceID) { _, _ in self.keeper.dropHiddenPage(because: "journal-changed") }
+            .onChange(of: self.appConfig.deviceID) { _, _ in self.end(because: "journal-changed") }
             .onChange(of: self.appConfig.journalSendConfirmed) { _, isConfirmed in
-                if !isConfirmed { self.keeper.dropHiddenPage(because: "not-confirmed") }
+                if !isConfirmed { self.end(because: "not-confirmed") }
             }
             .onChange(of: self.tunnelManager.state.asksToPairAgain) { _, isRefused in
-                if isRefused { self.keeper.dropHiddenPage(because: "refused") }
+                if isRefused { self.end(because: "refused") }
             }
+            // Either may have changed while the page was open, with nothing hidden to end.
+            .onChange(of: self.mayKeep, initial: true) { _, mayKeep in self.keeper.mayKeep = mayKeep }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
-                self.keeper.dropHiddenPage(because: "memory")
+                self.keeper.hadMemoryWarning = true
+                self.keeper.giveUpHiddenPage(because: "memory")
             }
+    }
+
+    private var mayKeep: Bool {
+        self.appConfig.journalSendConfirmed && !self.tunnelManager.state.asksToPairAgain
+    }
+
+    private func end(because reason: StaticString) {
+        self.keeper.dropHiddenPage(because: reason)
+        self.keeper.forgetPlace()
     }
 }

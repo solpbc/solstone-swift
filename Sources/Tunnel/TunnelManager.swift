@@ -1762,6 +1762,38 @@ final class TunnelManager {
     /// due when it was. A dial still running at that time takes the retry's place, and a later
     /// failure backs off as usual.
     func wakeForOpen() async {
+        guard let retry = self.takeSleepingRetry() else { return }
+        log.notice("[solstone-swift] open woke a sleeping retry due in \(max(Self.milliseconds(for: self.clock.monotonicNow().duration(to: retry.dueAt)), 0), privacy: .public) ms")
+        await self.connect(aheadOfRetry: true)
+    }
+
+    /// The journal page on screen has a read that can't get through. Joins a dial already under
+    /// way, wakes one sleeping retry, or has a connection that still looks fine checked now
+    /// instead of at its next turn. It shares the limits of an open, and never drops a connection
+    /// itself, since a transfer may be using it. True if something is being done.
+    func wakeForPage() -> Bool {
+        guard self.ageGate.allowsActivity(),
+              self.effectiveScenePhase == .active,
+              self.isNetworkSatisfied != false else { return false }
+        if self.activeConnection != nil {
+            guard self.takeOpenWake() else { return false }
+            self.resumeForegroundProbe()
+            return true
+        }
+        if self.connectTask != nil { return true }
+        guard let retry = self.takeSleepingRetry() else { return false }
+        log.notice("[solstone-swift] a blocked page woke a sleeping retry")
+        Task {
+            // The retry may have fired, or the app may have left, before this could begin.
+            guard self.armedRetry?.dueAt == retry.dueAt, self.connectTask == nil, self.retryTask != nil,
+                  self.effectiveScenePhase == .active else { return }
+            await self.connect(aheadOfRetry: true)
+        }
+        return true
+    }
+
+    /// The retry now asleep, if it may be woken. Counts against the limits.
+    private func takeSleepingRetry() -> ArmedRetry? {
         guard self.ageGate.allowsActivity(),
               // why: a tap can still be queued when the app stops being active; the retry covers it.
               self.effectiveScenePhase == .active,
@@ -1769,22 +1801,25 @@ final class TunnelManager {
               self.connectTask == nil,
               self.retryTask != nil,
               let retry = self.armedRetry,
-              self.isArmedRetryCurrent else { return }
+              self.isArmedRetryCurrent else { return nil }
         switch self.state {
         case .disconnected:
             break
         case .error(let error) where error.isRetryable:
             break
         case .connecting, .waitingForHome, .connected, .error:
-            return
+            return nil
         }
+        return self.takeOpenWake() ? retry : nil
+    }
+
+    private func takeOpenWake() -> Bool {
         let now = self.clock.monotonicNow()
         self.recentOpenWakes.removeAll { $0.duration(to: now) >= openWakeWindow }
-        if let last = self.recentOpenWakes.last, last.duration(to: now) < openWakeSpacing { return }
-        guard self.recentOpenWakes.count < openWakeLimit else { return }
+        if let last = self.recentOpenWakes.last, last.duration(to: now) < openWakeSpacing { return false }
+        guard self.recentOpenWakes.count < openWakeLimit else { return false }
         self.recentOpenWakes.append(now)
-        log.notice("[solstone-swift] open woke a sleeping retry due in \(max(Self.milliseconds(for: now.duration(to: retry.dueAt)), 0), privacy: .public) ms")
-        await self.connect(aheadOfRetry: true)
+        return true
     }
 
     func redriveFromWaitingForHome(reason: RedriveTrigger) async {
@@ -1866,6 +1901,10 @@ final class TunnelManager {
 
     func forceDisconnectedForUITest() {
         self.state = .disconnected
+    }
+
+    func forceRefusedForTesting() {
+        self.state = .error(.revoked)
     }
 
     /// One sighting that claimed a jid at a direct address, and one through the relay that claimed nothing.

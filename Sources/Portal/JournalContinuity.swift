@@ -23,7 +23,7 @@ final class JournalContinuity {
     nonisolated static let types = [ready, settled, wake]
     nonisolated static let event = "solstone-journal-continuity"
 
-    let session = UUID().uuidString.lowercased()
+    let session: String
     /// Rises with every state the page is told. A `settled` names the one it answers.
     private(set) var sequence = 1
     private(set) var visibility: Visibility
@@ -37,11 +37,18 @@ final class JournalContinuity {
 
     /// Runs after the state changes, to tell the page and any document loaded later.
     var onChange: @MainActor () -> Void = {}
+    /// Runs when only a document loaded later is to hear of it.
+    var onNextDocument: @MainActor () -> Void = {}
     var onReady: @MainActor () -> Void = {}
     var onSettled: @MainActor (Settled, _ answers: Int) -> Void = { _, _ in }
     var onWake: @MainActor (WakeReason) async -> WakeAnswer = { _ in WakeAnswer(accepted: false, restored: false) }
 
-    init(visibility: Visibility = .visible, availability: Availability = .unknown) {
+    init(
+        visibility: Visibility = .visible,
+        availability: Availability = .unknown,
+        session: String = UUID().uuidString.lowercased()
+    ) {
+        self.session = session
         self.visibility = visibility
         self.availability = availability
     }
@@ -65,6 +72,15 @@ final class JournalContinuity {
         self.visibility = visibility
         self.changed()
         return self.sequence
+    }
+
+    /// The page now loaded is about to be replaced. Whatever takes its place starts out shown,
+    /// and this one isn't told.
+    func startNextDocument(as visibility: Visibility) {
+        guard self.visibility != .retired else { return }
+        self.visibility = visibility
+        self.sequence += 1
+        self.onNextDocument()
     }
 
     func note(availability: Availability) {

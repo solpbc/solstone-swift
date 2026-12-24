@@ -70,6 +70,85 @@ final class JournalContinuityTests: XCTestCase {
         XCTAssertNil(wake)
     }
 
+    private struct Cases: Decodable {
+        struct Case: Decodable {
+            struct Message: Decodable {
+                var type: String
+                var id: String
+                var version: Int
+                var session: String
+                var sequence: Int
+                var answers: Int?
+                var state: String?
+                var reason: String?
+            }
+
+            var name: String
+            var document: String
+            var frame: String?
+            var origin: String?
+            var host_sequence: Int?
+            var host_visibility: String?
+            var seen_sequence: Int?
+            var message: Message
+            var accept: Bool
+            var reveals: Bool?
+        }
+
+        var session: String
+        var page_to_host: [Case]
+    }
+
+    func testTheAppAndTheJournalUseTheSameNames() throws {
+        let url = try XCTUnwrap(Bundle(for: AppDelegate.self).url(forResource: "continuity-host-contract", withExtension: "json"))
+        let contract = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        XCTAssertEqual(contract["messageVersion"] as? Int, JournalContinuity.version)
+        XCTAssertEqual(contract["ready"] as? String, JournalContinuity.ready)
+        XCTAssertEqual(contract["settled"] as? String, JournalContinuity.settled)
+        XCTAssertEqual(contract["wake"] as? String, JournalContinuity.wake)
+        XCTAssertEqual(contract["event"] as? String, JournalContinuity.event)
+        XCTAssertEqual(contract["visibility"] as? [String], JournalContinuity.Visibility.allCases.map(\.rawValue))
+        XCTAssertEqual(contract["availability"] as? [String], JournalContinuity.Availability.allCases.map(\.rawValue))
+        XCTAssertEqual(contract["settledStates"] as? [String], JournalContinuity.Settled.allCases.map(\.rawValue))
+        XCTAssertEqual(contract["wakeReasons"] as? [String], JournalContinuity.WakeReason.allCases.map(\.rawValue))
+        XCTAssertEqual(contract["shellParameter"] as? String, JournalPreparation.marker.name)
+        XCTAssertEqual(contract["shellParameterValue"] as? String, JournalPreparation.marker.value)
+    }
+
+    /// The journal keeps these cases and runs the page's half of them itself.
+    func testTheSharedCasesHoldForTheApp() async throws {
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "continuity-cases", withExtension: "json"))
+        let cases = try JSONDecoder().decode(Cases.self, from: Data(contentsOf: url))
+        // Which frame, origin and document a message came from is settled before it gets this far.
+        // The tests with a real page below cover those.
+        let here = cases.page_to_host.filter { $0.frame == nil && $0.origin == nil && $0.document != "previous" }
+        XCTAssertEqual(cases.page_to_host.count - here.count, 3)
+        for item in here {
+            let visibility = try XCTUnwrap(JournalContinuity.Visibility(rawValue: item.host_visibility ?? "visible"))
+            let continuity = JournalContinuity(visibility: visibility, availability: .available, session: cases.session)
+            while continuity.sequence < item.host_sequence ?? 1 { continuity.show(as: .visible) }
+            let ticket = visibility == .visible ? continuity.sequence : .max
+            var isRevealed = false
+            continuity.onSettled = { state, answers in
+                isRevealed = JournalPageKeeper.reveals(state, answers: answers, ticket: ticket)
+            }
+            if item.message.type != JournalContinuity.ready || item.seen_sequence != nil {
+                let ready = self.message(JournalContinuity.ready, continuity, sequence: item.seen_sequence ?? 1)
+                _ = await continuity.receive(ready, from: "current")
+            }
+            var message: [String: Any] = [
+                "type": item.message.type, "id": item.message.id, "version": item.message.version,
+                "session": item.message.session, "sequence": item.message.sequence, "future": true,
+            ]
+            message["answers"] = item.message.answers
+            message["state"] = item.message.state
+            message["reason"] = item.message.reason
+            let reply = await continuity.receive(message, from: item.document)
+            XCTAssertEqual(reply != nil, item.accept, item.name)
+            XCTAssertEqual(isRevealed, item.reveals ?? false, item.name)
+        }
+    }
+
     func testOnlyAPageOnScreenMayWakeTheJournal() async {
         let continuity = JournalContinuity(visibility: .preparing, availability: .available)
         var wakes: [JournalContinuity.WakeReason] = []
@@ -161,6 +240,8 @@ final class JournalContinuityTests: XCTestCase {
         let packet: [String: Any] = ["documentId": try XCTUnwrap(old), "message": self.message("continuity.ready", continuity, sequence: 50)]
         let text = String(decoding: try JSONSerialization.data(withJSONObject: packet), as: UTF8.self)
         guard case .failure = await host.handle(packet: text) else { return XCTFail("the old document was heard") }
+        let later = await host.handle(packet: text.replacingOccurrences(of: "continuity.ready", with: "continuity.future"))
+        XCTAssertEqual(later, .failure(.init(message: "unsupported")))
         XCTAssertEqual(continuity.documentID, current)
     }
 
@@ -186,10 +267,91 @@ final class JournalContinuityTests: XCTestCase {
         XCTAssertEqual(offered, false)
     }
 
-    private func page(offersHandshake: Bool = true) throws -> (WKWebView, JournalImportHost, JournalContinuity) {
+    /// The page can be lost after the app has taken a file and before it hears so.
+    func testAFileHandedOverIsFollowedByIDAcrossALostPage() async throws {
+        let intake = Intake()
+        var picker: UIDocumentPickerViewController?
+        let (webView, host, continuity) = try self.page(intake: intake) { picker = $0 as? UIDocumentPickerViewController; return true }
+        defer { host.teardown(controller: webView.configuration.userContentController) }
+        let body = """
+            <script>
+            window.solstoneImportContract = {version: solstoneJournalHost.version};
+            window.rows = [];
+            addEventListener('solstone-journal-host-status', ({detail}) => rows.push([detail.item, detail.name, detail.state].join('/')));
+            </script>
+            """
+        try await self.load(in: webView, body)
+        _ = try await self.send("{type: 'continuity.ready', sequence: 1}", in: webView)
+        _ = try await webView.evaluateJavaScript("""
+            void solstoneJournalHost.send({type: 'import.pick', id: 'pick', area: 'quick', accept: [], multiple: true, context: {}}); 0
+            """)
+        for _ in 0..<100 where picker == nil { try await Task.sleep(for: .milliseconds(20)) }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).txt")
+        try Data("sample".utf8).write(to: file)
+        // The next page takes this one's place before the answer can reach it.
+        try await self.load(in: webView, body, before: { host.documentPicker(try XCTUnwrap(picker), didPickDocumentsAt: [file]) })
+
+        let row = "\(ShareImportStore.itemIDString(intake.item))/\(file.lastPathComponent)"
+        try await self.waitForRow("\(row)/waiting", in: webView)
+        XCTAssertEqual(intake.taken, 1)
+
+        // Nobody is looking, so nothing is followed.
+        _ = try await self.send("{type: 'continuity.ready', sequence: 1}", in: webView)
+        continuity.show(as: .hidden)
+        try await Task.sleep(for: .milliseconds(600))
+        let reads = intake.reads
+        try await Task.sleep(for: .milliseconds(1_000))
+        XCTAssertEqual(intake.reads, reads, "a hidden page kept asking about its file")
+
+        intake.isDelivered = true
+        continuity.show(as: .visible)
+        try await self.waitForRow("\(row)/delivered", in: webView)
+
+        // Done, so a page after this one isn't told of it again.
+        try await self.load(in: webView, body)
+        try await Task.sleep(for: .milliseconds(600))
+        let rows = try await webView.evaluateJavaScript("rows") as? [String]
+        XCTAssertEqual(rows, [])
+        XCTAssertEqual(intake.taken, 1, "the file was handed over twice")
+    }
+
+    @MainActor
+    private final class Intake: JournalImportIntake {
+        let item = UUID()
+        var taken = 0
+        var reads = 0
+        var isDelivered = false
+
+        func take(_ providers: [any ShareItemProvider], names: [String], handoff: ShareImportHandoff) async -> JournalImportIntakeResult {
+            self.taken += 1
+            var result = JournalImportIntakeResult()
+            result.accepted = [.init(item: self.item, name: names.first ?? "", size: nil)]
+            return result
+        }
+
+        func state(of item: UUID) async -> JournalImportItemState {
+            self.reads += 1
+            return self.isDelivered ? .delivered(importID: "20261120_190754") : .waiting
+        }
+    }
+
+    private func waitForRow(_ row: String, in webView: WKWebView) async throws {
+        var rows: [String] = []
+        for _ in 0..<250 where !rows.contains(row) {
+            try await Task.sleep(for: .milliseconds(20))
+            rows = (try? await webView.evaluateJavaScript("window.rows")) as? [String] ?? []
+        }
+        XCTAssertTrue(rows.contains(row), "\(rows)")
+    }
+
+    private func page(
+        offersHandshake: Bool = true,
+        intake: (any JournalImportIntake)? = nil,
+        presentPicker: @escaping @MainActor (UIViewController) -> Bool = { _ in false }
+    ) throws -> (WKWebView, JournalImportHost, JournalContinuity) {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
-        let host = try XCTUnwrap(JournalImportHost(entryURL: self.entryURL, intake: nil))
+        let host = try XCTUnwrap(JournalImportHost(entryURL: self.entryURL, intake: intake, presentPicker: presentPicker))
         let continuity = JournalContinuity(visibility: .visible, availability: .available)
         if offersHandshake { host.continuity = continuity }
         host.install(in: configuration.userContentController)
@@ -198,7 +360,8 @@ final class JournalContinuityTests: XCTestCase {
         return (webView, host, continuity)
     }
 
-    private func load(in webView: WKWebView, _ body: String = "") async throws {
+    private func load(in webView: WKWebView, _ body: String = "", before: () throws -> Void = {}) async throws {
+        try before()
         webView.loadHTMLString("""
             <!doctype html><title>journal</title><script>
             window.heard = [];

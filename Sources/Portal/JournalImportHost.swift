@@ -568,7 +568,13 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
     var dashboard: DashboardAdmission?
     /// Set before `install`. Nil offers the page no handshake at all.
     var continuity: JournalContinuity? {
-        didSet { self.continuity?.onChange = { [weak self] in self?.publishContinuity() } }
+        didSet {
+            self.continuity?.onChange = { [weak self] in self?.publishContinuity() }
+            self.continuity?.onNextDocument = { [weak self] in
+                guard let self, !self.isTornDown, let controller = self.webView?.configuration.userContentController else { return }
+                self.replaceAdapterScript(in: controller)
+            }
+        }
     }
     /// The last check of which document is on screen. Each waits for the one before, so the
     /// page's messages are taken in the order it sent them.
@@ -588,6 +594,8 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
     private var documentID: String?
     private var documentGeneration = 0
     private var pageReady = false
+    /// Files the queue took from this web view's pages, until each is done. In memory only.
+    private var handedOver: [[String: String]] = []
     private var busy = false
     private var pickerContinuation: CheckedContinuation<[URL]?, Never>?
     private var pendingDrop: (token: String, staging: JournalDropStaging)?
@@ -717,6 +725,8 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
     }
 
     private func handleContinuity(_ message: [String: Any], document: String) async -> Result<String, Refusal> {
+        guard self.continuity != nil, let type = message["type"] as? String, JournalContinuity.types.contains(type)
+        else { return .failure(Refusal(message: "unsupported")) }
         let earlier = self.documentCheck
         let check = Task { @MainActor [weak self] in
             _ = await earlier?.value
@@ -990,12 +1000,21 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
             return .failure(Refusal(message: "invalid message"))
         }
         if let type = message["type"] as? String, type.hasPrefix("dashboardLock.") {
+            // A page nobody has asked for yet may say which locks it has, and set nothing off.
+            guard self.continuity?.visibility != .preparing || type == "dashboardLock.policy" else {
+                return .failure(Refusal(message: "unavailable"))
+            }
             return await handleDashboard(type, message: message, document: documentID)
         }
         // Before a new document is taken in below, which ends what the old one was doing. An old
         // page's late message must not do that.
         if let type = message["type"] as? String, type.hasPrefix("continuity.") {
             return await self.handleContinuity(message, document: documentID)
+        }
+        // Nobody has asked for this page yet, so it may say how it is and nothing else.
+        if self.continuity?.visibility == .preparing,
+           !["host.ready", "notice.selection"].contains(message["type"] as? String) {
+            return .failure(Refusal(message: "unavailable"))
         }
         if documentID != self.documentID {
             // A new journal document. Anything the old one was waiting on no longer has a page.
@@ -1021,14 +1040,18 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
         case "host.ready":
             self.pageReady = true
             self.ensureDropInteraction()
-            return .success("{}")
+            // What an earlier page here handed over keeps going, and that page may never have
+            // heard so. This one follows the same items by their IDs. Nothing is handed over again.
+            return .success(Self.json(["items": self.handedOver]))
         case "host.status":
             guard let intake = self.intake,
                   let item = (message["item"] as? String).flatMap(UUID.init(uuidString:))
             else {
                 return .success(Self.json(JournalImportItemState.gone.reply))
             }
-            return .success(Self.json(await intake.state(of: item).reply))
+            let state = await intake.state(of: item).reply
+            if Self.isFinal(state) { self.handedOver.removeAll { $0["item"] == ShareImportStore.itemIDString(item) } }
+            return .success(Self.json(state))
         case self.contract.pick:
             guard self.intake != nil,
                   let id = message["id"] as? String, !id.isEmpty, id.utf8.count <= 128
@@ -1110,7 +1133,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
                 ? JournalImportIntakeResult()
                 : await intake.take(providers, names: names, handoff: handoff)
             result.refused.insert(contentsOf: preRefused, at: 0)
-            return Self.reply(for: result)
+            return self.handOver(result, id: message["id"] as? String)
         }
 
         let picker = UIDocumentPickerViewController(
@@ -1140,7 +1163,26 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
             names: chosen.map(\.lastPathComponent),
             handoff: handoff
         )
+        return self.handOver(result, id: message["id"] as? String)
+    }
+
+    /// Notes what the queue took before the page is told, since the page may be gone by then.
+    private func handOver(_ result: JournalImportIntakeResult, id: String?) -> [String: Any] {
+        for accepted in result.accepted {
+            self.handedOver.append([
+                "item": ShareImportStore.itemIDString(accepted.item), "name": accepted.name, "id": id ?? "",
+            ])
+        }
         return Self.reply(for: result)
+    }
+
+    /// The page follows an item no further than this.
+    private static func isFinal(_ state: [String: Any]) -> Bool {
+        switch state["state"] as? String {
+        case "delivered", "gone": true
+        case "attention": state["review_required"] as? Bool != true
+        default: false
+        }
     }
 
     private static func reply(for result: JournalImportIntakeResult) -> [String: Any] {
@@ -1194,6 +1236,13 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
         top.present(picker, animated: true)
         updatePanelCover()
         return true
+    }
+
+    /// The view has gone and the page stays. Whatever was open over it has gone too, and may not
+    /// have said so.
+    func presentationEnded() {
+        self.authHost?.tearDown()
+        self.finishPicker(nil)
     }
 
     private func finishPicker(_ urls: [URL]?) {
@@ -1309,6 +1358,17 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
           }
           const items = {};
           let timer;
+          // A page nobody is looking at has no row to keep up to date.
+          let isShown = !continuity || continuity.visibility === 'visible';
+          const follow = () => {
+            if (isShown && !timer && Object.keys(items).length) timer = setTimeout(update, 0);
+          };
+          const heard = state => {
+            if (!state || typeof state.visibility !== 'string') return;
+            isShown = state.visibility === 'visible';
+            follow();
+          };
+          if (continuity) window.addEventListener(\(Self.jsString(JournalContinuity.event)), event => heard(event.detail));
           async function update() {
             for (const [item, record] of Object.entries(items)) {
               try {
@@ -1328,7 +1388,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
               } catch (_) { /* Read again while the document is open. */ }
             }
             const remaining = Object.values(items);
-            if (remaining.length) {
+            if (remaining.length && isShown) {
               const onlyReview = remaining.every(r => r.reviewWaiting);
               timer = setTimeout(update, onlyReview ? 2000 : 400);
             } else {
@@ -1345,11 +1405,16 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
                   if (!tilesOn) return {type:contract.unsupported, id:message.id};
                   return await post(message);
                 }
-                if (authTypes.includes(message.type) || exportTypes.includes(message.type) || dashboardTypes.includes(message.type) || continuityTypes.includes(message.type)) return await post(message);
+                if (authTypes.includes(message.type) || exportTypes.includes(message.type) || dashboardTypes.includes(message.type)) return await post(message);
+                if (continuityTypes.includes(message.type)) {
+                  const reply = await post(message);
+                  heard(reply);
+                  return reply;
+                }
                 if (!importTypes.includes(message.type)) return {type:contract.unsupported, id:message.id};
                 const reply = await post(message);
                 for (const item of reply.items || []) items[item.item] = {id:message.id, name:item.name};
-                if (Object.keys(items).length && !timer) timer = setTimeout(update, 0);
+                follow();
                 return reply;
               }
             };
@@ -1376,7 +1441,10 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
           }
           const ready = () => {
             if (window.solstoneImportContract && window.solstoneImportContract.version === contract.version)
-              post({type:'host.ready'}).catch(() => {});
+              post({type:'host.ready'}).then(reply => {
+                for (const item of reply.items || []) items[item.item] ??= {id:item.id, name:item.name};
+                follow();
+              }).catch(() => {});
           };
           document.addEventListener('DOMContentLoaded', ready, {once:true});
         })(\(self.contractJSON.trimmingCharacters(in: .whitespacesAndNewlines)), \(origin), \(authJSON), \(exportJSON));

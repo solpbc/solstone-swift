@@ -233,7 +233,12 @@ final class CFTunnelTransport: Transporting {
     private let orphanPurgeBarrier: InnerTLSOrphanPurgeBarrier
     /// Returns once no journal page can ask the loopback port for anything.
     @ObservationIgnored
-    private let quietPages: @MainActor () async -> Void
+    private let giveUpPort: @MainActor (JournalBoundPort) async -> Bool
+    /// Told of each port the bridge binds, with what ends the link behind it.
+    @ObservationIgnored
+    private let portBound: @MainActor (Int, @escaping @Sendable () -> Bool) -> JournalBoundPort
+    @ObservationIgnored
+    private var boundPort: JournalBoundPort?
     @ObservationIgnored
     private var inBackground = false
 
@@ -245,7 +250,10 @@ final class CFTunnelTransport: Transporting {
         attemptUpdatesDrainDeadline: Duration = CFTunnelTransport.defaultAttemptUpdatesDrainDeadline,
         origins: JournalWebOriginStore = .shared,
         orphanPurgeBarrier: InnerTLSOrphanPurgeBarrier = .shared,
-        quietPages: @escaping @MainActor () async -> Void = { await JournalPageFence.shared.block() }
+        giveUpPort: @escaping @MainActor (JournalBoundPort) async -> Bool = { await JournalPageFence.shared.giveUp($0) },
+        portBound: @escaping @MainActor (Int, @escaping @Sendable () -> Bool) -> JournalBoundPort = {
+            JournalPageFence.shared.bound(port: $0, endLink: $1)
+        }
     ) {
         self.appConfig = appConfig
         self.diagnosticLog = diagnosticLog
@@ -254,7 +262,8 @@ final class CFTunnelTransport: Transporting {
         self.attemptUpdatesDrainDeadline = attemptUpdatesDrainDeadline
         self.origins = origins
         self.orphanPurgeBarrier = orphanPurgeBarrier
-        self.quietPages = quietPages
+        self.giveUpPort = giveUpPort
+        self.portBound = portBound
     }
 
     public func connect(
@@ -431,6 +440,7 @@ final class CFTunnelTransport: Transporting {
             )
             try self.checkCurrent(epoch)
             port = Int(binding.port)
+            self.boundPort = self.portBound(port) { session.endLink() }
             self.origins.recordPort(binding.port, for: journalInstanceID)
             if preferredPort != nil, let fallback = binding.fallback {
                 self.noteOriginChanged(fallback)
@@ -474,6 +484,8 @@ final class CFTunnelTransport: Transporting {
         self.connectionModeTask = nil
         self.attemptUpdatesTask = nil
         self.session = nil
+        let closingPort = self.boundPort
+        self.boundPort = nil
         self.connectionMode = nil
         if let closingGeneration {
             self.generationSnapshot = TransportGenerationSnapshot(
@@ -482,11 +494,31 @@ final class CFTunnelTransport: Transporting {
                 lastClosedGeneration: closingGeneration
             )
         }
-        // The port is ours until this bridge stops, so no page may still be asking it for anything.
-        if closingSession != nil { await self.quietPages() }
-        await closingSession?.stopLoopbackBridge()
-        await closingSession?.disconnect()
+        if let closingSession {
+            // The port is ours until this bridge stops, so nothing may be waiting for it then.
+            if let closingPort, !(await self.giveUpPort(closingPort)) {
+                self.keep(closingSession, until: closingPort)
+            } else {
+                await closingSession.stopLoopbackBridge()
+                await closingSession.disconnect()
+            }
+        }
         await self.drainAttemptUpdates(task: closingUpdates)
+    }
+
+    /// Something may still be sent to this port, so nobody else may have it. Its link has been
+    /// ended, so its bridge only refuses. The next connection takes another port meanwhile.
+    private func keep(_ session: any TunnelSessioning & LoopbackBridging, until port: JournalBoundPort) {
+        cfTunnelTransportLog.notice("a loopback port is kept until nothing is waiting for it")
+        Task { [giveUpPort] in
+            var pause: Duration = .seconds(1)
+            repeat {
+                try? await Task.sleep(for: pause)
+                pause = min(pause * 2, .seconds(30))
+            } while !(await giveUpPort(port))
+            await session.stopLoopbackBridge()
+            await session.disconnect()
+        }
     }
 
     private func observe(

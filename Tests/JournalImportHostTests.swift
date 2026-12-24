@@ -56,6 +56,42 @@ final class JournalImportHostTests: XCTestCase {
         XCTAssertEqual(cancelled["id"] as? String, "cancel-1")
     }
 
+    /// The page is kept when its view goes, and what was open over the view goes without a word.
+    func testAPickerOpenAsThePageIsPutAwayIsOverAndTheNextOneOpens() async throws {
+        var presented: [UIDocumentPickerViewController] = []
+        let host = try self.makeHost(FakeImportIntake()) { ($0 as? UIDocumentPickerViewController).map { presented.append($0) } != nil }
+        for turn in 1...2 {
+            var pick = self.pickCase
+            pick["id"] = "pick-\(turn)"
+            let packet = try self.packet(pick)
+            let pending = Task { try await host.handle(packet: packet).get() }
+            for _ in 0..<200 where presented.count < turn { try await Task.sleep(for: .milliseconds(10)) }
+            XCTAssertEqual(presented.count, turn, "the page could ask for no more files")
+            host.presentationEnded()
+            let reply = try self.object(try await pending.value)
+            XCTAssertEqual(reply["outcome"] as? String, "cancelled")
+            XCTAssertEqual(reply["id"] as? String, "pick-\(turn)")
+        }
+        // With nothing open there is nothing to end.
+        host.presentationEnded()
+    }
+
+    /// Nobody has asked for the page yet.
+    func testAPageBeingPreparedCanOpenNothing() async throws {
+        var presented = 0
+        let host = try self.makeHost(FakeImportIntake()) { _ in presented += 1; return true }
+        let continuity = JournalContinuity(visibility: .preparing, availability: .available)
+        host.continuity = continuity
+        for type in ["import.pick", "tile.open"] {
+            var message = self.pickCase
+            message["type"] = type
+            message["tileId"] = "sample"
+            let answer = await host.handle(packet: try self.packet(message))
+            XCTAssertEqual(answer, .failure(.init(message: "unavailable")), type)
+        }
+        XCTAssertEqual(presented, 0)
+    }
+
     func testPickedFilesQueueWithTheirNamesAreaAndWholeContext() async throws {
         let intake = FakeImportIntake()
         var presented: UIDocumentPickerViewController?
@@ -223,6 +259,11 @@ final class JournalImportHostTests: XCTestCase {
             "message": ["type": "host.ready"],
         ])
         _ = try await host.handle(packet: String(decoding: nextDocPacket, as: UTF8.self)).get()
+        // The folder is there before the copy is. A copy still being made is deleted once it is done.
+        let gone = Date().addingTimeInterval(5)
+        while Date() < gone, FileManager.default.fileExists(atPath: stagingDir.path) {
+            try await Task.sleep(for: .milliseconds(25))
+        }
         XCTAssertFalse(FileManager.default.fileExists(atPath: stagingDir.path))
     }
 
@@ -336,6 +377,8 @@ final class JournalImportHostTests: XCTestCase {
         try await load("<title>journal</title><script>window.solDashboardLock = {deviceUnlockVersion:1,deviceState: state => window.state = state,deviceScreenLocked: () => window.screenLocks++};window.screenLocks=0</script>",
                        baseURL: entryURL, in: web)
         dashboard.deviceLocked() // The page has not announced its policy yet.
+        // A page nobody has asked for yet may do that, and nothing else.
+        host.continuity = JournalContinuity(visibility: .preparing, availability: .available)
         _ = try await web.callAsyncJavaScript("""
             await solstoneJournalHost.send({type:'dashboardLock.policy', id:'p', version:1, pinEnabled:true, timeoutSeconds:60});
             """, contentWorld: .page)
@@ -351,6 +394,16 @@ final class JournalImportHostTests: XCTestCase {
         await dashboard.unlock()
         let after = try await web.evaluateJavaScript("state.unlocked") as? Bool
         XCTAssertEqual(after, true)
+        for type in ["dashboardLock.openSettings", "dashboardLock.lock"] {
+            let answer = try await web.callAsyncJavaScript(
+                "try { await solstoneJournalHost.send({type, id: 'early', version: 1}); return 'answered'; } catch { return 'refused'; }",
+                arguments: ["type": type], contentWorld: .page
+            ) as? String
+            XCTAssertEqual(answer, "refused", type)
+        }
+        XCTAssertFalse(dashboard.settingsPresented, "a page nobody has seen opened settings")
+        XCTAssertFalse(dashboard.covered, "a page nobody has seen locked the dashboard")
+        host.continuity = nil
         _ = try await web.callAsyncJavaScript("""
             await solstoneJournalHost.send({type:'dashboardLock.openSettings', id:'s', version:1});
             await solstoneJournalHost.send({type:'dashboardLock.lock', id:'l', version:1});

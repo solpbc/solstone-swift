@@ -47,6 +47,23 @@ nonisolated enum LoopbackPort {
         return false
     }
 
+    /// Counts the connections to the port that came from another process, as WebKit's do. It only
+    /// looks. A number may be another socket's by the time it is used, so nothing is done to one.
+    @concurrent
+    static func connectionsFromElsewhere(to port: Int) async -> Int { self.countFromElsewhere(to: port) }
+
+    static func countFromElsewhere(to port: Int) -> Int {
+        guard let port = UInt16(exactly: port), port != 0 else { return 0 }
+        var count = 0
+        for descriptor in 0..<min(getdtablesize(), 10_240) {
+            guard self.port(of: descriptor, using: getsockname) == port else { continue }
+            guard let peerPort = self.port(of: descriptor, using: getpeername),
+                  !self.holdsSocket(localPort: peerPort, peerPort: port, besides: descriptor) else { continue }
+            count += 1
+        }
+        return count
+    }
+
     private static func holdsSocket(localPort: UInt16, peerPort: UInt16, besides client: Int32) -> Bool {
         for descriptor in 0..<min(getdtablesize(), 10_240) where descriptor != client {
             guard self.port(of: descriptor, using: getpeername) == peerPort,

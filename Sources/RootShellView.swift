@@ -118,6 +118,7 @@ struct RootShellView: View {
     /// The whole shell's width, for the stack-or-split decision. Measured with
     /// `onGeometryChange` for the same reason as `shellWidth`.
     @State private var windowWidth: CGFloat = 0
+    @State private var detailSize: CGSize = .zero
     @State private var lastForegroundIsPhoneShell: Bool?
 #if DEBUG
     @State private var sunArcDebugOverride: SunArcBackgroundDebugOverride?
@@ -205,6 +206,13 @@ struct RootShellView: View {
         self.shellLayers
         .modifier(WebTileCoverHost())
         .modifier(KeptJournalPageGuard(keeper: self.journalPageKeeper))
+        .background {
+            InAppJournalView(
+                sharedReconnectLocation: self.journalReconnectLocation,
+                sharedPageKeeper: self.journalPageKeeper,
+                preparation: JournalPreparation(isQuiet: self.isHomeQuiet, paneSize: self.journalPaneSize)
+            )
+        }
         .sheet(isPresented: self.isJournalPresented, onDismiss: {
             self.resumePendingJournalHandoffIfNeeded()
         }) {
@@ -598,6 +606,18 @@ struct RootShellView: View {
         )
     }
 
+    /// Beside the deck, the journal opens in the detail column. Nil where it takes the window.
+    private var journalPaneSize: CGSize? {
+        self.isPhoneShell || self.detailSize.width <= 0 ? nil : self.detailSize
+    }
+
+    /// Nothing is open over Home, so work the owner didn't ask for can't get in their way.
+    private var isHomeQuiet: Bool {
+        self.presentedPane == nil && !self.showingSources && !self.showingJournalLives && self.noticeLimitation == nil
+            && !self.isJournalOpenInNav && !self.glowCurtain.isOpen && self.pairFlowRouter.request == nil
+            && !WebTileOpener.shared.isShowing
+    }
+
     private var isJournalOpenInNav: Bool {
         self.nav.paneRoot == .journal || self.nav.paneStack.contains(.journal)
     }
@@ -660,6 +680,9 @@ struct RootShellView: View {
         } detail: {
             self.paneColumn
                 .accessibilityHidden(self.glowCurtain.isFullyOpen)
+                .onGeometryChange(for: CGSize.self) { proxy in
+                    proxy.size
+                } action: { self.detailSize = $0 }
         }
         .navigationSplitViewStyle(.balanced)
         // `padSplit` only mounts in the foreground when `horizontalSizeClass == .regular`.

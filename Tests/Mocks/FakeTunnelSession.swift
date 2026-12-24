@@ -3,6 +3,7 @@
 
 import Darwin
 import Foundation
+import os
 import SolstoneSPL
 
 /// Minimal test-only IPv4 loopback TCP binder used by `FakeTunnelSession` so
@@ -87,6 +88,8 @@ actor FakeTunnelSession: TunnelSessioning, LoopbackBridging, TunnelAttemptObserv
     private var disconnectContinuation: CheckedContinuation<Void, Never>?
     private(set) var connectCallCount = 0
     private(set) var disconnectCallCount = 0
+    private let linkEnds = OSAllocatedUnfairLock(initialState: 0)
+    nonisolated var endLinkCallCount: Int { linkEnds.withLock { $0 } }
     /// Every keepalive interval the transport set, in order.
     private(set) var keepaliveIntervals: [Duration] = []
     private var loopbackSocket: TestLoopbackSocket?
@@ -247,6 +250,11 @@ actor FakeTunnelSession: TunnelSessioning, LoopbackBridging, TunnelAttemptObserv
 
     func pushAttemptOnDisconnect(_ event: TunnelAttemptEvent) {
         attemptsOnDisconnect.append(event)
+    }
+
+    nonisolated func endLink() -> Bool {
+        linkEnds.withLock { $0 += 1 }
+        return true
     }
 
     func setKeepaliveInterval(_ interval: Duration) {
