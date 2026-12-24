@@ -343,12 +343,29 @@ final class JournalPageKeeper {
         webView.endEditing(true)
         webView.accessibilityElementsHidden = true
         self.sizeOutOfSight = webView.bounds.size
+        self.silence(webView)
         webView.removeFromSuperview()
         self.container?.letGoOfPage()
         self.container = nil
         self.fence.hold(webView)
         self.vacancies += 1
         return true
+    }
+
+    /// Closing the journal used to end the page and with it whatever it played. Now it has to stop,
+    /// in full screen and in picture in picture too, and nothing may start it meanwhile. That holds
+    /// for sounds the page never put into its document as well.
+    private func silence(_ webView: WKWebView) {
+        webView.pauseAllMediaPlayback(completionHandler: nil)
+        webView.setAllMediaPlaybackSuspended(true, completionHandler: nil)
+        webView.closeAllMediaPresentations(completionHandler: nil)
+    }
+
+    /// The owner may play something again. What was asked to play meanwhile would start by itself
+    /// now, so it is paused once more.
+    private func endSilence(of webView: WKWebView) {
+        webView.setAllMediaPlaybackSuspended(false, completionHandler: nil)
+        webView.pauseAllMediaPlayback(completionHandler: nil)
     }
 
     /// The page is in a pane again. It stays covered until it has its cookie and its requests
@@ -365,6 +382,7 @@ final class JournalPageKeeper {
         let preparation = self.preparation
         self.endedPreparation()
         page.coordinator.isUnseen = false
+        if preparation == nil { self.endSilence(of: page.webView) }
         if preparation == .loading { return self.adoptLoadingPage(page, for: url) }
         // Prepared before the journal's midnight, so it is replaced and never told it was seen.
         let isStale = Self.isOrdinaryOpen(url) && self.start?.mayBeFromAnotherDay == true

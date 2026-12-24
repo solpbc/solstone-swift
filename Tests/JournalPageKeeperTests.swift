@@ -941,6 +941,71 @@ final class JournalPageKeeperTests: XCTestCase {
         XCTAssertEqual(stage.server.loads(of: "/"), 1)
     }
 
+    // MARK: - Sound
+
+    /// Closing the journal ends what it plays, whether that is part of the page or was only made by
+    /// it. It stays silent, whatever asks for it, until the owner plays it in the open journal.
+    func testAClosedJournalIsSilentUntilTheOwnerPlaysItAgain() async throws {
+        for place in ["document.body.appendChild(document.createElement('audio'))", "new Audio()"] {
+            let stage = try await self.stage()
+            defer { stage.end() }
+            let (webView, marker) = try await self.readyPage(on: stage)
+            _ = try await webView.callAsyncJavaScript("""
+                const rate = 8000, count = rate * 60, data = new DataView(new ArrayBuffer(44 + count * 2));
+                const text = (at, letters) => [...letters].forEach((letter, i) => data.setUint8(at + i, letter.charCodeAt(0)));
+                text(0, 'RIFF'); data.setUint32(4, 36 + count * 2, true); text(8, 'WAVEfmt ');
+                data.setUint32(16, 16, true); data.setUint16(20, 1, true); data.setUint16(22, 1, true);
+                data.setUint32(24, rate, true); data.setUint32(28, rate * 2, true);
+                data.setUint16(32, 2, true); data.setUint16(34, 16, true);
+                text(36, 'data'); data.setUint32(40, count * 2, true);
+                for (let i = 0; i < count; i++) { data.setInt16(44 + i * 2, Math.round(60 * Math.sin(i / 4)), true); }
+                window.sound = \(place);
+                sound.loop = true;
+                sound.src = URL.createObjectURL(new Blob([data.buffer], { type: 'audio/wav' }));
+                sound.play().catch((error) => { window.whyNot = String(error); });
+                """, contentWorld: .page)
+            let isPlaying = try await self.startsPlaying(webView)
+            let whyNot = try await webView.evaluateJavaScript("window.whyNot ?? 'no reason'") as? String ?? ""
+            XCTAssertTrue(isPlaying, "\(place): it never played, so this shows nothing: \(whyNot)")
+
+            stage.shell.close()
+            try await self.waitUntil { stage.keeper.hasHiddenPage }
+            try await Task.sleep(for: .milliseconds(300))
+            let isPaused = try await webView.evaluateJavaScript("sound.paused") as? Bool
+            XCTAssertEqual(isPaused, true, "\(place): closed")
+            let goesOn = try await self.isPlaying(webView)
+            XCTAssertFalse(goesOn, "\(place): it went on after the journal was closed")
+            // As Play in Control Center would.
+            _ = try await webView.evaluateJavaScript("sound.play().catch(() => {}); 0")
+            let startsClosed = try await self.isPlaying(webView)
+            XCTAssertFalse(startsClosed, "\(place): it could be started with the journal closed")
+
+            stage.shell.open()
+            try await self.waitUntil { !stage.keeper.isCovered }
+            XCTAssertFalse(stage.keeper.isCovered, place)
+            let still = try await webView.evaluateJavaScript("marker") as? Double
+            XCTAssertEqual(still, marker, "\(place): it is another page, so this shows nothing")
+            let startsAlone = try await self.isPlaying(webView)
+            XCTAssertFalse(startsAlone, "\(place): it went on by itself in the open journal")
+            _ = try await webView.evaluateJavaScript("sound.play().catch(() => {}); 0")
+            let playsAgain = try await self.startsPlaying(webView)
+            XCTAssertTrue(playsAgain, "\(place): the owner can't play it any more")
+        }
+    }
+
+    private func startsPlaying(_ webView: WKWebView) async throws -> Bool {
+        for _ in 0..<20 { if try await self.isPlaying(webView) { return true } }
+        return false
+    }
+
+    /// Whether the sound's own time moves. What it says of itself isn't enough.
+    private func isPlaying(_ webView: WKWebView) async throws -> Bool {
+        let first = try await webView.evaluateJavaScript("sound.currentTime") as? Double
+        try await Task.sleep(for: .milliseconds(500))
+        let then = try await webView.evaluateJavaScript("sound.currentTime") as? Double
+        return try XCTUnwrap(first) != XCTUnwrap(then)
+    }
+
     // MARK: - Showing it again
 
     func testAPageIsShownOnlyOnItsAnswerToThisReturn() async throws {
