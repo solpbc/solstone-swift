@@ -299,6 +299,9 @@ actor TransferEngine {
     private var connectedPairingIdentity: String?
     private var sourceCursorByBand: [TransferPriorityBand: Int] = [:]
     private var retrySleepTask: Task<Void, Never>?
+    /// Set while the port was looked at and isn't the app's.
+    private var portHoldTask: Task<Void, Never>?
+    private var portRefusals = 0
     var paused = false
     private var pacingMode: TransferPacingMode = .normal
     var policyPaused = false
@@ -908,7 +911,36 @@ actor TransferEngine {
     }
 
     func endpointAvailabilityChanged() {
+        self.portHoldTask?.cancel()
+        self.portHoldTask = nil
+        self.portRefusals = 0
         self.scheduleWork()
+    }
+
+    /// Nothing more is offered until the port has been looked at again. Nothing else would ask for
+    /// that: the connection hasn't changed.
+    func holdForPort() {
+        self.markEndpointHeld(detail: "port-not-held")
+        guard self.portHoldTask == nil else { return }
+        let delay: Duration = self.portRefusals == 0 ? .seconds(2) : .seconds(15)
+        self.portRefusals += 1
+        self.portHoldTask = Task { [clock] in
+            await clock.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            self.portHoldTask = nil
+            self.scheduleWork()
+        }
+    }
+
+    /// The item was never offered to the journal, so it wasn't an attempt.
+    func takeBackAttempt(_ itemID: UUID) {
+        let attempts = self.attemptCountByItemID[itemID, default: 0] - 1
+        if attempts > 0 {
+            self.attemptCountByItemID[itemID] = attempts
+        } else {
+            self.attemptCountByItemID.removeValue(forKey: itemID)
+            self.firstAttemptAtByItemID.removeValue(forKey: itemID)
+        }
     }
 
     /// `pairingIdentity` names the pairing this connection was dialed for; nil
@@ -1709,6 +1741,7 @@ actor TransferEngine {
     }
 
     private func nextEligibleItem() async -> TransferStoredItem? {
+        guard self.portHoldTask == nil else { return nil }
         let wallNow = self.clock.wallNow()
         let candidates = self.orderedCandidates(wallNow: wallNow)
         for band in TransferPriorityBand.allCases {
@@ -1875,13 +1908,7 @@ actor TransferEngine {
         if let sourceGate = self.sourceGate,
            !(await sourceGate.admits(manifest: item.manifest, endpoint: endpoint))
         {
-            // Not an attempt: the item was never offered to the journal.
-            if attempt > 1 {
-                self.attemptCountByItemID[itemID] = attempt - 1
-            } else {
-                self.attemptCountByItemID.removeValue(forKey: itemID)
-                self.firstAttemptAtByItemID.removeValue(forKey: itemID)
-            }
+            self.takeBackAttempt(itemID)
             self.clearInFlight(itemID: itemID, sourceKey: item.manifest.sourceKey)
             self.scheduleStatusUpdate(summary: "held")
             return
@@ -1996,6 +2023,14 @@ actor TransferEngine {
             self.scheduleWork()
             return
         }
+
+        if result.issue == .notSent {
+            self.takeBackAttempt(itemID)
+            self.clearInFlight(itemID: itemID, sourceKey: item.manifest.sourceKey)
+            self.holdForPort()
+            return
+        }
+        self.portRefusals = 0
 
         var outcome = TransferHTTPClassifier.classify(result: result, endpointPhase: phase, itemID: itemID)
         if item.manifest.endpoint.destinationKind == .glow {

@@ -393,8 +393,8 @@ final class PushNotificationManager {
         request.httpBody = body
 
         do {
-            request.attachLoopbackCapability()
-            let (data, response) = try await self.session.data(for: request)
+            let reply = try await LoopbackGuard.shared.send(request, in: self.session)
+            let (data, response) = (reply.data, reply.response)
             guard self.registrationIsCurrent(generation, owner: owner, port: localPort) else { return false }
             guard let http = response as? HTTPURLResponse else {
                 log.error("\(label, privacy: .public) failed: invalid response")
@@ -650,8 +650,7 @@ private extension PushNotificationManager {
                 request.setValue("1", forHTTPHeaderField: "X-Solstone-Push-Presentation")
                 request.httpBody = self.registrationBody(token: token, pushKey: pushKey)
 
-                request.attachLoopbackCapability()
-                let (_, response) = try await self.session.data(for: request)
+                let response = try await LoopbackGuard.shared.send(request, in: self.session).response
                 guard self.registrationOwnerIsCurrent(owner, port: localPort) else {
                     self.abandonStaleRegistration(generation)
                     return
@@ -734,8 +733,7 @@ private extension PushNotificationManager {
                     "device_token": token,
                 ])
 
-                request.attachLoopbackCapability()
-                let (_, response) = try await self.session.data(for: request)
+                let response = try await LoopbackGuard.shared.send(request, in: self.session).response
                 guard !self.ownerEnabled,
                       self.registrationIsCurrent(generation, owner: owner, port: localPort) else { return }
                 guard let http = response as? HTTPURLResponse, 200..<300 ~= http.statusCode else {

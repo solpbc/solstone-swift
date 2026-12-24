@@ -10,9 +10,11 @@ private let transportLog = SPLLogging.logger(for: .transport)
 
 // MARK: - Loopback Capability, Binding, Stats & Bridge Protocol
 
+/// What opens one loopback bridge. Each bridge gets its own, so one that got out opens nothing later.
 public struct LoopbackCapability: Sendable, Equatable, CustomStringConvertible, CustomDebugStringConvertible {
     public static let cookieName = "spl_loopback"
-    public static let process = LoopbackCapability(token: randomToken())
+
+    public static func fresh() -> LoopbackCapability { LoopbackCapability(token: randomToken()) }
 
     let token: String
 
@@ -1119,7 +1121,7 @@ public actor TunnelSession: TunnelSessioning, LoopbackBridging, ControlRequestSe
 
     public func startLoopbackBridge(
         preferredPort: UInt16?,
-        capability: LoopbackCapability = .process,
+        capability: LoopbackCapability,
         onPeerStreamReset: (@Sendable (ResetReason) -> Void)? = nil
     ) async throws -> LoopbackBinding {
         guard let sid = handleBox.currentSessionID else {

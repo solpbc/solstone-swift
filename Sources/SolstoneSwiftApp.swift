@@ -91,7 +91,7 @@ struct SolstoneSwiftApp: App {
 #endif
     @Environment(\.scenePhase) private var scenePhase
 
-    private static var isIntegrationTest: Bool {
+    nonisolated private static var isIntegrationTest: Bool {
 #if DEBUG
         ProcessInfo.processInfo.arguments.contains("--integration-test")
 #else
@@ -99,7 +99,7 @@ struct SolstoneSwiftApp: App {
 #endif
     }
 
-    private static var isIntegrationTestLive: Bool {
+    nonisolated private static var isIntegrationTestLive: Bool {
 #if DEBUG
         ProcessInfo.processInfo.arguments.contains("--integration-test-live")
 #else
@@ -107,7 +107,7 @@ struct SolstoneSwiftApp: App {
 #endif
     }
 
-    private static var isIntegrationMode: Bool {
+    nonisolated static var isIntegrationMode: Bool {
         Self.isIntegrationTest || Self.isIntegrationTestLive
     }
 
@@ -119,7 +119,7 @@ struct SolstoneSwiftApp: App {
 #endif
     }
 
-    static var isUnitTest: Bool {
+    nonisolated static var isUnitTest: Bool {
 #if DEBUG
         ProcessInfo.processInfo.environment.keys.contains {
             $0.lowercased() == "xctestconfigurationfilepath"

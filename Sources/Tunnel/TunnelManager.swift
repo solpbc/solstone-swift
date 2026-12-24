@@ -359,6 +359,7 @@ final class TunnelManager {
     @ObservationIgnored private let deletePairing: @Sendable () throws -> Void
     @ObservationIgnored private let deviceTokenRefresher: DeviceTokenRefresher
     @ObservationIgnored let probeSession: URLSession
+    @ObservationIgnored private let loopback: LoopbackGuard
     @ObservationIgnored private let probeURLBuilder: @Sendable (Int) -> URL?
     @ObservationIgnored private let activeLocalTransferCountProvider: @Sendable @MainActor () -> Int
     @ObservationIgnored private let deriveClaimedMark: @Sendable (String) async -> JournalMark?
@@ -492,8 +493,10 @@ final class TunnelManager {
         migrationCoordinator: DeviceMigrationCoordinator? = nil,
         automaticallyReconnectOnCredentialReplacement: Bool = true,
         deriveClaimedMark: @escaping @Sendable (String) async -> JournalMark? = { await JournalMarkDerivation.mark(forClaimedJournalID: $0) },
-        ageGate: AgeSignalGate = .live
+        ageGate: AgeSignalGate = .live,
+        loopback: LoopbackGuard = .shared
     ) {
+        self.loopback = loopback
         let effectiveStore = store ?? PairingCredentialStore(
             loadPairing: loadPairing,
             savePairing: savePairing,
@@ -688,6 +691,7 @@ final class TunnelManager {
         if inBackground != priorSceneWasBackground {
             self.backgroundEdges &+= 1
         }
+        self.loopback.appMoved(toBackground: inBackground)
         if inBackground {
             self.recentConnections.noteAlive(self.lastHeardAt)
         }
@@ -2295,7 +2299,8 @@ final class TunnelManager {
                 case .nonHTTP:
                     AppStrings.ios_tunnel_detail3()
                 case .error(let error):
-                    AppStrings.ios_tunnel_detail2("\(String(describing: error))")
+                    // The whole error can name the address that was asked for.
+                    AppStrings.ios_tunnel_detail2("\((error as NSError).domain) \((error as NSError).code)")
                 case .unavailable, .portLost:
                     AppStrings.ios_tunnel_detail()
                 }
@@ -2320,9 +2325,9 @@ final class TunnelManager {
             // false-positive "dead" read; this budget just keeps a single busy tick from
             // needlessly retrying sooner than the watchdog would even act on it.
             request.timeoutInterval = 6
-            request.attachLoopbackCapability()
             do {
-                let (data, response) = try await self.probeSession.data(for: request)
+                let reply = try await self.loopback.send(request, in: self.probeSession)
+                let (data, response) = (reply.data, reply.response)
                 if let http = response as? HTTPURLResponse {
                     alive = 200..<300 ~= http.statusCode
                     probeDetail = .httpStatus(http.statusCode)

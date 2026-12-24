@@ -1216,6 +1216,41 @@ nonisolated final class SolstoneSPLPortTests: XCTestCase {
         await session.disconnect()
     }
 
+    /// A bridge stops and the next one has the same port. What still has the old key is turned away
+    /// there, with the bridge's own word for it, and never reaches the journal.
+    func testAnOldKeyOpensNothingOnTheNextBridge() async throws {
+        let (_, primaryP12, _, _) = try Self.makeLiveTestPairing(port: 1)
+        let peer = try LocalSPL1MuxPeer(p12Data: primaryP12)
+        defer { peer.stop() }
+        let (pairing, _, _, _) = try Self.makeLiveTestPairing(port: peer.port)
+        var port: UInt16?
+        var old: LoopbackCapability?
+        for _ in 1...2 {
+            let session = TunnelSession(pairing: pairing, clientInfo: SPLRuntime.clientInfo, refusalStore: LockedRefusalStore())
+            _ = try await session.connect(endpoints: [.lan(host: "127.0.0.1", port: Int(peer.port), scope: "")])
+            let key = LoopbackCapability.fresh()
+            let bound = try await session.startLoopbackBridge(preferredPort: port, capability: key, onPeerStreamReset: nil).port
+            if let port { XCTAssertEqual(bound, port, "this has to be about one port") }
+            port = bound
+            let ask: @Sendable (LoopbackCapability, String) async throws -> String = { key, method in
+                let request = Data("\(method) /page HTTP/1.1\r\nHost: 127.0.0.1:\(bound)\r\nCookie: \(key.cookieHeaderValue)\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".utf8)
+                return try await Task.detached { String(decoding: try rawLoopbackExchange(port: bound, request: request), as: UTF8.self) }.value
+            }
+            let reply = try await ask(key, "GET")
+            XCTAssertTrue(reply.hasPrefix("HTTP/1.1 200"), reply)
+            if let old {
+                for method in ["GET", "PUT", "DELETE"] {
+                    let refused = try await ask(old, method)
+                    XCTAssertTrue(refused.hasPrefix("HTTP/1.1 403"), refused)
+                    XCTAssertTrue(refused.lowercased().contains("x-spl-loopback-refused"), refused)
+                }
+            }
+            old = key
+            await session.stopLoopbackBridge()
+            await session.disconnect()
+        }
+    }
+
     /// What a page is told about the journal has to come through the link, and the link passes on
     /// only what it knows. So this is asked at the web view's end of a real one.
     @MainActor

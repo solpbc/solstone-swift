@@ -10,8 +10,14 @@ import os
 private let unpairLog = Logger(subsystem: "app.solstone.swift", category: "owner-unpair")
 
 enum OwnerUnpairTransport {
-    static let live: @Sendable (URLRequest) async throws -> (Data, URLResponse) = { request in
-        try await AuthenticatedHomeClient.sharedEphemeralLoopbackSession.data(for: request)
+    static let live = Self.through(.shared)
+
+    nonisolated static func through(_ loopback: LoopbackGuard) -> @Sendable (URLRequest) async throws -> (Data, URLResponse) {
+        { request in
+            let session = AuthenticatedHomeClient.sharedEphemeralLoopbackSession
+            let reply = try await loopback.send(request, in: session)
+            return (reply.data, reply.response)
+        }
     }
 }
 
@@ -116,7 +122,6 @@ func ownerUnpair(
 
     var request = URLRequest(url: url)
     request.httpMethod = "DELETE"
-    request.attachLoopbackCapability()
     let timeoutSeconds = Double(timeout.components.seconds) + Double(timeout.components.attoseconds) / 1e18
     request.timeoutInterval = timeoutSeconds
 
