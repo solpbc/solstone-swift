@@ -137,8 +137,9 @@ nonisolated final class TransferTransport: @unchecked Sendable {
             return TransferHTTPResult(statusCode: nil, issue: .transport("invalid url"))
         }
 
-        guard let pass = try? await self.loopback.pass(for: url) else {
-            return TransferHTTPResult(statusCode: nil, issue: .notSent)
+        let pass: LoopbackGuard.Pass
+        do { pass = try await self.loopback.pass(for: url) } catch {
+            return TransferHTTPResult(statusCode: nil, issue: Self.issue(ofRefusal: error))
         }
         let upload = TransferTaskContinuation(pass: pass)
         return await withTaskCancellationHandler {
@@ -224,8 +225,9 @@ nonisolated final class TransferTransport: @unchecked Sendable {
         guard let url = endpoint.url(path: path, queryItems: queryItems) else {
             return TransferHTTPResult(statusCode: nil, issue: .transport("invalid url"))
         }
-        guard let pass = try? await self.loopback.pass(for: url) else {
-            return TransferHTTPResult(statusCode: nil, issue: .notSent)
+        let pass: LoopbackGuard.Pass
+        do { pass = try await self.loopback.pass(for: url) } catch {
+            return TransferHTTPResult(statusCode: nil, issue: Self.issue(ofRefusal: error))
         }
         let pending = TransferTaskContinuation(pass: pass)
         return await withTaskCancellationHandler {
@@ -278,6 +280,14 @@ nonisolated final class TransferTransport: @unchecked Sendable {
             pending.cancel()
         }
     }
+
+    fileprivate static func issue(ofRefusal error: any Error) -> TransferTransportIssue {
+        if (error as? URLError)?.code == .cancelled { return .cancelled }
+        return LoopbackGuard.isBecauseTimeWasCalled(error) ? .timeCalled : .notSent
+    }
+
+    /// Returns when what was refused as `timeCalled` may be offered again.
+    func untilAllowedAgain() async { await self.loopback.untilAllowedAgain() }
 
     fileprivate static func result(data: Data?, response: URLResponse?, error: Error?) -> TransferHTTPResult {
         if let error {
@@ -578,8 +588,7 @@ private nonisolated final class TransferTaskContinuation: @unchecked Sendable {
         make: (URLRequest) -> URLSessionTask
     ) {
         guard let task = self.pass.owner.start(request, with: self.pass, make: make) else {
-            let isCancelled = self.pass.refusal.code == .cancelled
-            return self.finish(TransferHTTPResult(statusCode: nil, issue: isCancelled ? .cancelled : .notSent))
+            return self.finish(TransferHTTPResult(statusCode: nil, issue: TransferTransport.issue(ofRefusal: self.pass.refusal)))
         }
         let taskID = task.taskIdentifier
         let cleanUp = onCancel.map { onCancel in { @Sendable in onCancel(taskID) } }

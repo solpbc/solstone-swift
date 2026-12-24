@@ -58,6 +58,7 @@ final class ExportBackgroundDownloadCoordinator {
     @ObservationIgnored private let clock: any ObserverClock
     @ObservationIgnored private let settleInterval: Duration
     @ObservationIgnored private let reconnectGraceTimeout: TimeInterval
+    @ObservationIgnored private let loopback: LoopbackGuard
 
     @ObservationIgnored private var expired = false
     @ObservationIgnored private var submitGeneration: UInt64 = 0
@@ -80,7 +81,8 @@ final class ExportBackgroundDownloadCoordinator {
         scheduling: any FinishSyncingScheduling = BGTaskSchedulerAdapter(),
         clock: any ObserverClock = SystemObserverClock(),
         settleInterval: Duration = .seconds(1),
-        reconnectGraceTimeout: TimeInterval = ExportBackgroundDownloadCoordinator.defaultReconnectGraceTimeout
+        reconnectGraceTimeout: TimeInterval = ExportBackgroundDownloadCoordinator.defaultReconnectGraceTimeout,
+        loopback: LoopbackGuard = .shared
     ) {
         self.activeTarget = activeTarget
         self.isConnected = isConnected
@@ -92,6 +94,7 @@ final class ExportBackgroundDownloadCoordinator {
         self.clock = clock
         self.settleInterval = settleInterval
         self.reconnectGraceTimeout = max(0, reconnectGraceTimeout)
+        self.loopback = loopback
     }
 
     nonisolated static func progressUnits(bytesWritten: Int64, bytesTotal: Int64) -> (completed: Int, total: Int) {
@@ -202,10 +205,16 @@ final class ExportBackgroundDownloadCoordinator {
         exportBgLog.info("export-background: runTask started")
         self.expired = false
         self.pendingTaskIdentifier = nil
+        let reason = self.loopback.reason(.export)
         handle.setExpirationHandler { [weak self] in
-            self?.expired = true
-            self?.onExpirePause()
+            // On this thread, before iOS gets it back. The rest may wait for the main actor.
+            reason.end()
+            onMainActor { [weak self] in
+                self?.expired = true
+                self?.onExpirePause()
+            }
         }
+        reason.begin()
         self.isRunning = true
         self.isSustainingBackground = true
         self.activeTaskHandle = handle
@@ -283,11 +292,13 @@ final class ExportBackgroundDownloadCoordinator {
             self.lastOutcome = .stopped
         }
 
+        // iOS can suspend the app once it is told, so nothing may be sending by then.
+        self.isSustainingBackground = false
+        reason.end()
         handle.complete(success: completedCleanly)
         self.activeTaskHandle = nil
         self.lastAppliedSystemState = nil
         self.launchedTaskIdentifier = nil
-        self.isSustainingBackground = false
         if self.shouldDisconnectOnExit() {
             await self.disconnect()
         }

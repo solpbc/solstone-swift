@@ -1799,6 +1799,57 @@ nonisolated final class TransferTests: XCTestCase {
         await engine.pause()
     }
 
+    /// Row 18, transfers. iOS has called time and nothing keeps the app running: no attempt, no delay,
+    /// no timer. Each goes when a reason begins, when the app is in front, and at once if a reason
+    /// began before it was put to wait.
+    func testItemsRefusedAfterTheCallWaitWithoutATimer() async throws {
+        for (number, what) in ["a reason", "the front", "before it waits"].enumerated() {
+            let time = LoopbackFakeTime()
+            let loopback = LoopbackGuard(isOurs: { _ in true }, time: time.time, allowsAnyPort: false)
+            _ = loopback.bound(port: 7071)
+            let pass = try await loopback.pass(for: URL(string: "http://127.0.0.1:7071/made-up"))
+            await time.call()
+            pass.end()
+            TransferURLProtocol.reset()
+            TransferURLProtocol.handler = { request, body in
+                let receipt = transferTestMatchingReceipt(body: body, contentType: request.value(forHTTPHeaderField: "Content-Type"))
+                return (Self.response(for: request, statusCode: 200), receipt)
+            }
+            let clock = FakeTransferClock(wall: Self.baseDate)
+            let reason = loopback.reason(.finishSyncing)
+            let engine = self.makeEngine(
+                spool: TransferSpool(rootURL: self.tempDirectory.appendingPathComponent("called-\(number)")),
+                clock: clock,
+                // The queue says that it is held just before it begins to wait.
+                diagnosticsSink: { event in if what == "before it waits", event.outcome == .held { reason.begin() } },
+                loopback: loopback
+            )
+            try await engine.start()
+            let ids = (0..<3).map { Self.uuid(1_400 + 10 * number + $0) }
+            for id in ids {
+                _ = try await engine.enqueue(manifest: self.makeManifest(itemID: id), payloads: self.audioPayloads())
+            }
+            if what != "before it waits" {
+                try await Task.sleep(for: .milliseconds(200))
+                XCTAssertEqual(TransferURLProtocol.requests.count, 0, what)
+                for id in ids {
+                    let attempts = await engine.attemptCountByItemID[id]
+                    XCTAssertNil(attempts, "\(what): it counted as an attempt")
+                    let snapshot = await engine.itemSnapshot(itemID: id)
+                    XCTAssertNotEqual(snapshot?.state, .attention, what)
+                }
+            }
+            if what == "a reason" { reason.begin() }
+            if what == "the front" { loopback.appMoved(toBackground: false) }
+            try await self.waitFor("sent: \(what)") { TransferURLProtocol.requests.count >= ids.count }
+            XCTAssertEqual(TransferURLProtocol.requests.count, ids.count, what)
+            XCTAssertEqual(clock.sleepDurations.filter { $0 == 2 || $0 == 15 }, [], "\(what): a timer ran")
+            XCTAssertEqual(time.asked, what == "the front" ? 2 : 1, what)
+            await engine.pause()
+            reason.end()
+        }
+    }
+
     /// Items are on their way when the app is about to be suspended. Each is sent once more after
     /// the return, one attempt dearer, and one that hadn't started is none the worse.
     func testItemsCutOffAreSentOnceMoreAfterTheReturn() async throws {

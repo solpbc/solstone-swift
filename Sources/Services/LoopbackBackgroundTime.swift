@@ -29,6 +29,7 @@ nonisolated final class LoopbackBackgroundTime: Sendable {
         /// Which stretch of time a hold belongs to, so a late one can't end the next.
         var stretch: UInt64 = 0
         var holds = 0
+        /// iOS has called time. It isn't asked again until the app has been in front.
         var isCalled = false
     }
 
@@ -37,10 +38,16 @@ nonisolated final class LoopbackBackgroundTime: Sendable {
 
     init(system: System = .ios) { self.system = system }
 
-    /// Nil if iOS gives none, or has called time on what is held. `timeCalled` ends the requests.
-    /// It runs inside iOS's own call, and the time is given back before that returns, because
-    /// nothing after it is sure to run.
-    func hold(timeCalled: @escaping @MainActor @Sendable () -> Void) async -> Hold? {
+    /// Whether iOS has called time since the app was last in front.
+    var isCalled: Bool { self.state.withLock { $0.isCalled } }
+
+    /// The app is in front, so iOS may be asked again.
+    func forgetCall() { self.state.withLock { $0.isCalled = false } }
+
+    /// Nil if iOS gives none, or has called time since the app was last in front. `timeCalled` ends
+    /// the requests. It runs inside iOS's own call, and the time is given back before that returns,
+    /// because nothing after it is sure to run. It says whether the app was in front all the same.
+    func hold(timeCalled: @escaping @MainActor @Sendable () -> Bool) async -> Hold? {
         if let hold = self.join() { return hold }
         return await self.begin(timeCalled: timeCalled)
     }
@@ -54,7 +61,7 @@ nonisolated final class LoopbackBackgroundTime: Sendable {
     }
 
     @MainActor
-    private func begin(timeCalled: @escaping @MainActor @Sendable () -> Void) -> Hold? {
+    private func begin(timeCalled: @escaping @MainActor @Sendable () -> Bool) -> Hold? {
         // Another request may have begun it while this one waited for the main actor.
         if let hold = self.join() { return hold }
         guard !self.state.withLock({ $0.isCalled }) else { return nil }
@@ -69,8 +76,9 @@ nonisolated final class LoopbackBackgroundTime: Sendable {
                 state.isCalled = true
                 return true
             }) else { return }
-            timeCalled()
+            let isInFront = timeCalled()
             self.giveBack(stretch)
+            if isInFront { self.forgetCall() }
         }
         guard let id else { return nil }
         return self.state.withLock { state in
@@ -98,7 +106,7 @@ nonisolated final class LoopbackBackgroundTime: Sendable {
         let id: Int? = self.state.withLock { state in
             // A request may have joined since the last one ended.
             guard state.stretch == stretch, state.holds == 0 || state.isCalled else { return nil }
-            defer { state.id = nil; state.holds = 0; state.isCalled = false }
+            defer { state.id = nil; state.holds = 0 }
             return state.id
         }
         if let id { self.system.end(id) }

@@ -920,10 +920,20 @@ actor TransferEngine {
     }
 
     /// Nothing more is offered until the port has been looked at again. Nothing else would ask for
-    /// that: the connection hasn't changed.
-    func holdForPort() {
-        self.markEndpointHeld(detail: "port-not-held")
+    /// that: the connection hasn't changed. After iOS has called time there is nothing to look at
+    /// before the app is in front or something else keeps it running, so no timer runs until then.
+    func holdForPort(untilAllowedAgain waits: Bool) {
+        self.markEndpointHeld(detail: waits ? "time-called" : "port-not-held")
         guard self.portHoldTask == nil else { return }
+        guard !waits else {
+            self.portHoldTask = Task { [transport] in
+                await transport.untilAllowedAgain()
+                guard !Task.isCancelled else { return }
+                self.portHoldTask = nil
+                self.scheduleWork()
+            }
+            return
+        }
         let delay: Duration = self.portRefusals == 0 ? .seconds(2) : .seconds(15)
         self.portRefusals += 1
         self.portHoldTask = Task { [clock] in
@@ -2027,10 +2037,10 @@ actor TransferEngine {
             return
         }
 
-        if result.issue == .notSent {
+        if result.issue == .notSent || result.issue == .timeCalled {
             self.takeBackAttempt(itemID)
             self.clearInFlight(itemID: itemID, sourceKey: item.manifest.sourceKey)
-            self.holdForPort()
+            self.holdForPort(untilAllowedAgain: result.issue == .timeCalled)
             return
         }
         self.portRefusals = 0

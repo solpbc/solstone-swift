@@ -14,6 +14,8 @@ nonisolated private let loopbackGuardLog = Logger(subsystem: "app.solstone.swift
 /// again by itself when it is cut off without an answer. So each request goes through here. It
 /// starts only on a port just seen to be ours, and is cancelled before the port is let go or the
 /// app can be suspended. Nothing else may attach the key.
+///
+/// In the background no request runs without either valid background time or a running reason.
 nonisolated final class LoopbackGuard: @unchecked Sendable {
     static let shared = LoopbackGuard()
 
@@ -26,6 +28,38 @@ nonisolated final class LoopbackGuard: @unchecked Sendable {
         static func == (one: Link, other: Link) -> Bool { one.id == other.id && one.port == other.port }
     }
 
+    /// Work that keeps the app running by itself.
+    enum Work: Sendable { case finishSyncing, export, backgroundGrant, recording }
+
+    /// One stretch of such work. It counts from `begin` until `end`, and never again after that,
+    /// whichever comes first and on whichever thread.
+    final class Reason: Sendable {
+        fileprivate let id: UInt64
+        fileprivate let work: Work
+        fileprivate let isEnded = OSAllocatedUnfairLock(initialState: false)
+        private let owner: LoopbackGuard
+
+        fileprivate init(id: UInt64, work: Work, owner: LoopbackGuard) {
+            self.id = id
+            self.work = work
+            self.owner = owner
+        }
+
+        /// Only once the work's own end is sure to be reported.
+        func begin() { self.owner.begin(self) }
+
+        /// Before the work is reported done, and first of all when iOS ends it. If nothing else
+        /// keeps the app running, every request without background time has ended when it returns.
+        func end() { self.owner.end(self) }
+    }
+
+    /// What is written down, as numbers only.
+    enum Note: Equatable, Sendable {
+        case timeCalled(hasReason: Bool)
+        /// Requests that were still open without time or reason when the app came to the front.
+        case openOnReturn(Int)
+    }
+
     private struct Look {
         let id: UInt64
         let link: Link
@@ -35,7 +69,8 @@ nonisolated final class LoopbackGuard: @unchecked Sendable {
 
     private struct Entry {
         let link: Link
-        let hold: LoopbackBackgroundTime.Hold
+        /// Nil if iOS gave none. It then runs on a reason only.
+        let hold: LoopbackBackgroundTime.Hold?
         var task: URLSessionTask?
         var isCut = false
         /// Cancelled or ended. No task may start for it any more.
@@ -43,6 +78,7 @@ nonisolated final class LoopbackGuard: @unchecked Sendable {
 
         /// Nothing more can be sent for it.
         var isDone: Bool { self.task.map { $0.state == .completed } ?? true }
+        var hasTime: Bool { self.hold?.isValid ?? false }
     }
 
     private struct State {
@@ -56,6 +92,10 @@ nonisolated final class LoopbackGuard: @unchecked Sendable {
         var seen: (link: Link, trip: UInt64, at: ContinuousClock.Instant)?
         var looking: Look?
         var entries: [UInt64: Entry] = [:]
+        /// What keeps the app running now.
+        var reasons: [UInt64: Work] = [:]
+        /// Those refused after iOS called time, until there is a reason or the app is in front.
+        var waiting: [UInt64: CheckedContinuation<Void, Never>] = [:]
     }
 
     /// In the background the app can be suspended again at any moment, so an answer is soon old.
@@ -67,17 +107,20 @@ nonisolated final class LoopbackGuard: @unchecked Sendable {
     private let isOurs: @Sendable (Int) async -> Bool
     private let time: LoopbackBackgroundTime
     private let allowsAnyPort: Bool
+    private let note: @Sendable (Note) -> Void
 
     /// Tests answer on ports the app never bound, some of them from another process. Both of these
     /// are always false in a release build.
     init(
         isOurs: @escaping @Sendable (Int) async -> Bool = { await LoopbackPort.isServedByThisApp($0) },
         time: LoopbackBackgroundTime = LoopbackBackgroundTime(),
-        allowsAnyPort: Bool = SolstoneSwiftApp.isUnitTest || SolstoneSwiftApp.isIntegrationMode
+        allowsAnyPort: Bool = SolstoneSwiftApp.isUnitTest || SolstoneSwiftApp.isIntegrationMode,
+        note: @escaping @Sendable (Note) -> Void = LoopbackGuard.log
     ) {
         self.isOurs = isOurs
         self.time = time
         self.allowsAnyPort = allowsAnyPort
+        self.note = note
     }
 
     // MARK: The bridge and the app
@@ -101,31 +144,128 @@ nonisolated final class LoopbackGuard: @unchecked Sendable {
             state.link = nil
             state.seen = nil
         }
-        let cut = self.cancelAll(because: "bridge-stopping") { $0 == link }
+        let cut = self.state.withLockUnchecked { Self.cut(in: &$0) { $0.link == link } }
+        Self.cancel(cut, because: "bridge-stopping")
         // The caller keeps the port until they have ended.
         while cut.contains(where: { $0.state != .completed }) { await Self.pause() }
     }
 
+    /// Leaving the front ends every request that has neither time nor a reason before it returns.
     func appMoved(toBackground isInBackground: Bool) {
-        self.state.withLockUnchecked { state in
-            guard state.isInBackground != isInBackground else { return }
+        let moved = self.state.withLockUnchecked { state -> (cut: [URLSessionTask], open: Int, waiting: [CheckedContinuation<Void, Never>])? in
+            guard state.isInBackground != isInBackground else { return nil }
             state.isInBackground = isInBackground
             state.trips &+= 1
+            if isInBackground { return (Self.cutWithoutLeave(in: &state), 0, []) }
+            let open = state.reasons.isEmpty ? state.entries.values.count { !$0.isDone && !$0.hasTime } : 0
+            return ([], open, Self.takeWaiting(from: &state))
+        }
+        guard let moved else { return }
+        if isInBackground { return Self.cancelAndSettle(moved.cut, because: "left-the-front") }
+        self.time.forgetCall()
+        if moved.open > 0 { self.note(.openOnReturn(moved.open)) }
+        for waiting in moved.waiting { waiting.resume() }
+    }
+
+    /// iOS is about to suspend the app, unless something else keeps it running. A recording doesn't
+    /// count as that any more: iOS doesn't call while sound keeps the app awake. The bridge stays,
+    /// and the next request looks again. All of it is done when this returns, which is before iOS
+    /// can suspend the app. True if the app is in front.
+    @MainActor
+    private func timeCalled() -> Bool {
+        let (cut, hasReason, isInFront) = self.state.withLockUnchecked { state in
+            state.seen = nil
+            state.trips &+= 1
+            state.reasons = state.reasons.filter { $0.value != .recording }
+            let cut = state.isInBackground ? Self.cutWithoutLeave(in: &state) : Self.cut(in: &state) { _ in true }
+            return (cut, !state.reasons.isEmpty, !state.isInBackground)
+        }
+        self.note(.timeCalled(hasReason: hasReason))
+        Self.cancelAndSettle(cut, because: "time-called")
+        return isInFront
+    }
+
+    // MARK: Reasons
+
+    /// A new stretch of work. It doesn't count before its `begin`.
+    func reason(_ work: Work) -> Reason {
+        let id = self.state.withLockUnchecked { state in
+            state.lastID &+= 1
+            return state.lastID
+        }
+        return Reason(id: id, work: work, owner: self)
+    }
+
+    private func begin(_ reason: Reason) {
+        let waiting = self.state.withLockUnchecked { state -> [CheckedContinuation<Void, Never>] in
+            guard !reason.isEnded.withLock({ $0 }) else { return [] }
+            state.reasons[reason.id] = reason.work
+            return Self.takeWaiting(from: &state)
+        }
+        for waiting in waiting { waiting.resume() }
+    }
+
+    private func end(_ reason: Reason) {
+        let cut = self.state.withLockUnchecked { state -> [URLSessionTask] in
+            reason.isEnded.withLock { $0 = true }
+            guard state.reasons.removeValue(forKey: reason.id) != nil, state.isInBackground else { return [] }
+            return Self.cutWithoutLeave(in: &state)
+        }
+        Self.cancelAndSettle(cut, because: "reason-ended")
+    }
+
+    /// Returns when a request refused because iOS had called time may be asked for again: at once
+    /// if a reason runs or the app is in front by now, or if the caller is cancelled.
+    func untilAllowedAgain() async {
+        let id = self.state.withLockUnchecked { state in
+            state.lastID &+= 1
+            return state.lastID
+        }
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                let isWaiting = self.state.withLockUnchecked { state in
+                    guard state.isInBackground, state.reasons.isEmpty, !Task.isCancelled else { return false }
+                    state.waiting[id] = continuation
+                    return true
+                }
+                if !isWaiting { continuation.resume() }
+            }
+        } onCancel: {
+            self.state.withLockUnchecked { $0.waiting.removeValue(forKey: id) }?.resume()
         }
     }
 
-    /// iOS is about to suspend the app. The bridge stays, and the next request looks again.
-    /// All of it is done when this returns, which is before iOS can.
-    @MainActor
-    private func timeCalled() {
-        self.state.withLockUnchecked { state in
-            state.seen = nil
-            state.trips &+= 1
-        }
-        let cut = self.cancelAll(because: "time-called") { _ in true }
-        // They end on a queue of their session's own, so this thread may be held for a moment.
-        let deadline = ContinuousClock.now + Self.endLimit
-        while cut.contains(where: { $0.state != .completed }) {
+    private static func takeWaiting(from state: inout State) -> [CheckedContinuation<Void, Never>] {
+        defer { state.waiting = [:] }
+        return Array(state.waiting.values)
+    }
+
+    // MARK: Ending requests
+
+    /// Those that have neither time nor a reason.
+    private static func cutWithoutLeave(in state: inout State) -> [URLSessionTask] {
+        guard state.reasons.isEmpty else { return [] }
+        return self.cut(in: &state) { !$0.hasTime }
+    }
+
+    /// Refuses what hasn't started, and hands over what is running to be cancelled.
+    private static func cut(in state: inout State, where isIncluded: (Entry) -> Bool) -> [URLSessionTask] {
+        let ids = state.entries.filter { isIncluded($0.value) }.keys
+        for id in ids where state.entries[id]?.task == nil || state.entries[id]?.isDone == false { state.entries[id]?.isCut = true }
+        return ids.compactMap { id in state.entries[id].flatMap { $0.isDone ? nil : $0.task } }
+    }
+
+    private static func cancel(_ tasks: [URLSessionTask], because reason: StaticString) {
+        guard !tasks.isEmpty else { return }
+        loopbackGuardLog.notice("loopback requests ended: \(reason, privacy: .public) count=\(tasks.count, privacy: .public)")
+        for task in tasks { task.cancel() }
+    }
+
+    /// They end on a queue of their session's own, so this thread may be held for a moment.
+    private static func cancelAndSettle(_ tasks: [URLSessionTask], because reason: StaticString) {
+        self.cancel(tasks, because: reason)
+        let deadline = ContinuousClock.now + self.endLimit
+        while tasks.contains(where: { $0.state != .completed }) {
             guard ContinuousClock.now < deadline else {
                 loopbackGuardLog.notice("loopback requests were still ending when time ran out")
                 return
@@ -134,17 +274,13 @@ nonisolated final class LoopbackGuard: @unchecked Sendable {
         }
     }
 
-    /// Cancels what is running and refuses what hasn't started.
-    private func cancelAll(because reason: StaticString, where isIncluded: (Link) -> Bool) -> [URLSessionTask] {
-        let cut = self.state.withLockUnchecked { state in
-            let ids = state.entries.filter { isIncluded($0.value.link) && !$0.value.isDone }.keys
-            for id in ids { state.entries[id]?.isCut = true }
-            return ids.compactMap { state.entries[$0]?.task }
+    static func log(_ note: Note) {
+        switch note {
+        case .timeCalled(let hasReason):
+            loopbackGuardLog.notice("background time called, reason=\(hasReason, privacy: .public)")
+        case .openOnReturn(let count):
+            loopbackGuardLog.notice("loopback requests still open on return: count=\(count, privacy: .public)")
         }
-        guard !cut.isEmpty else { return [] }
-        loopbackGuardLog.notice("loopback requests ended: \(reason, privacy: .public) count=\(cut.count, privacy: .public)")
-        for task in cut { task.cancel() }
-        return cut
     }
 
     /// Waits also in a task that has been cancelled, where a plain sleep would return at once.
@@ -182,7 +318,7 @@ nonisolated final class LoopbackGuard: @unchecked Sendable {
         }
 
         /// Why `start` made nothing.
-        var refusal: URLError { self.state.withLock { $0.isCancelled } ? URLError(.cancelled) : LoopbackGuard.refusal }
+        var refusal: URLError { self.state.withLock { $0.isCancelled } ? URLError(.cancelled) : self.owner.refusalNow }
 
         /// What the caller is told. A request the guard cut is a lost connection: what became of
         /// it isn't known. One the caller cancelled is still that.
@@ -198,10 +334,11 @@ nonisolated final class LoopbackGuard: @unchecked Sendable {
     func pass(for url: URL?) async throws -> Pass {
         guard let url, url.host == "127.0.0.1", let port = url.port else { throw URLError(.badURL) }
         guard let link = self.link(at: port) else { throw Self.refusal }
-        guard let hold = await self.time.hold(timeCalled: { [weak self] in self?.timeCalled() }) else { throw Self.refusal }
-        guard await self.isHeld(link), hold.isValid else {
-            hold.end()
-            throw Self.refusal
+        // It asks also while a reason runs. It would need the time the moment that ends.
+        let hold = await self.time.hold(timeCalled: { [weak self] in self?.timeCalled() ?? false })
+        guard self.mayRun(on: hold), await self.isHeld(link), self.mayRun(on: hold) else {
+            hold?.end()
+            throw self.refusalNow
         }
         let id = self.state.withLockUnchecked { state in
             state.lastID &+= 1
@@ -212,14 +349,31 @@ nonisolated final class LoopbackGuard: @unchecked Sendable {
     }
 
     static let refusal = URLError(.cannotConnectToHost)
+    /// The same to every caller but those that wait for `untilAllowedAgain`.
+    private static let calledRefusal = URLError(.cannotConnectToHost, userInfo: ["LoopbackTimeCalled": true])
+
+    /// Refused because iOS had called time and nothing else kept the app running.
+    static func isBecauseTimeWasCalled(_ error: any Error) -> Bool {
+        (error as? URLError)?.userInfo["LoopbackTimeCalled"] as? Bool == true
+    }
+
+    private var refusalNow: URLError {
+        let isWithoutReason = self.state.withLockUnchecked { $0.isInBackground && $0.reasons.isEmpty }
+        return isWithoutReason && self.time.isCalled ? Self.calledRefusal : Self.refusal
+    }
+
+    private func mayRun(on hold: LoopbackBackgroundTime.Hold?) -> Bool {
+        hold?.isValid == true || self.state.withLockUnchecked { !$0.reasons.isEmpty }
+    }
 
     /// Makes the task and starts it in one step, so nothing can change in between. Nil, with
-    /// nothing made, if the port is no longer known to be ours, if iOS has called time, or if the
-    /// caller has given up.
+    /// nothing made, if the port is no longer known to be ours, if it has neither time nor a reason
+    /// any more, or if the caller has given up.
     func start<T: URLSessionTask>(_ request: URLRequest, with pass: Pass, make: (URLRequest) -> T) -> T? {
         self.state.withLockUnchecked { state in
             guard request.url?.host == "127.0.0.1", request.url?.port == pass.link.port,
-                  let entry = state.entries[pass.id], !entry.isOver, entry.task == nil, entry.hold.isValid,
+                  let entry = state.entries[pass.id], !entry.isOver, !entry.isCut, entry.task == nil,
+                  entry.hasTime || !state.reasons.isEmpty,
                   self.isKnown(pass.link, in: state) else { return nil }
             var request = request
             request.setValue(pass.link.key.cookieHeaderValue, forHTTPHeaderField: "Cookie")
@@ -245,17 +399,19 @@ nonisolated final class LoopbackGuard: @unchecked Sendable {
         guard let (entry, isDone) = found else { return false }
         if cancels { entry.task?.cancel() }
         if isDone {
-            entry.hold.end()
+            entry.hold?.end()
         } else if !entry.isOver, let task = entry.task {
             Task.detached(priority: .utility) {
                 while task.state != .completed { try? await Task.sleep(for: .milliseconds(5)) }
                 self.state.withLockUnchecked { $0.entries[id] = nil }
-                entry.hold.end()
+                entry.hold?.end()
             }
         }
         return entry.isCut
     }
 
+    /// What keeps the app running now, one entry for each.
+    var reasons: [Work] { self.state.withLockUnchecked { Array($0.reasons.values) } }
     /// How many requests the guard still answers for.
     var count: Int { self.state.withLockUnchecked { $0.entries.count } }
     /// How many of them may still be sending.

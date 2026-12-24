@@ -1244,10 +1244,10 @@ extension TransferEngine {
             saveState.resumable = resumable
             manifest.saveThenStart = saveState
         }
-        if reason == .notSent {
+        if reason == .notSent || reason == .timeCalled {
             self.takeBackAttempt(itemID)
             self.persistQueuedManifest(manifest, for: item)
-            return self.holdForPort()
+            return self.holdForPort(untilAllowedAgain: reason == .timeCalled)
         }
         let nextRetryAttempt = self.resumableRetryAttemptByItemID[itemID, default: 0] + 1
         self.resumableRetryAttemptByItemID[itemID] = nextRetryAttempt
@@ -1278,9 +1278,9 @@ extension TransferEngine {
             return
         }
         self.clearInFlight(itemID: itemID, sourceKey: item.manifest.sourceKey)
-        if reason == .notSent {
+        if reason == .notSent || reason == .timeCalled {
             self.takeBackAttempt(itemID)
-            return self.holdForPort()
+            return self.holdForPort(untilAllowedAgain: reason == .timeCalled)
         }
         let attempt = self.attemptCountByItemID[itemID, default: 1]
         let decision = self.pacer.delay(for: TransferPacerInput(
@@ -1522,6 +1522,8 @@ extension TransferEngine {
             return .cancelled
         case .notSent:
             return .notSent
+        case .timeCalled:
+            return .timeCalled
         case .connectionLost(let detail), .transport(let detail):
             return .transport(detail)
         }

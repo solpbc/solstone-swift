@@ -1634,6 +1634,15 @@ struct SolstoneSwiftApp: App {
 #if DEBUG && targetEnvironment(simulator)
         self._integrationGateDriver = State(initialValue: integrationGateDriver)
 #endif
+#if DEBUG
+        Self.reasonHandle = ReasonHandle(
+            finishSyncing: { await finishSyncing.runTask($0) },
+            export: { await exportBackgroundDownload.runTask($0) },
+            refreshGrants: calendarBackgroundRefresh.sync?.ledger.reasons,
+            photoGrants: calendarBackgroundRefresh.photos?.reasons,
+            microphone: (observerRecorder as? LiveObserverRecorder)?.microphone
+        )
+#endif
     }
 
     @MainActor
@@ -2347,6 +2356,22 @@ struct SolstoneSwiftApp: App {
         )
     }
 }
+
+#if DEBUG
+extension SolstoneSwiftApp {
+    /// Runs what tells the loopback guard that the app keeps running, in the app as it is put
+    /// together here, so that a test needn't put it together again.
+    struct ReasonHandle {
+        let finishSyncing: (any FinishSyncingTaskHandle) async -> Void
+        let export: (any FinishSyncingTaskHandle) async -> Void
+        let refreshGrants: GrantReasons?
+        let photoGrants: GrantReasons?
+        let microphone: MicrophoneReason?
+    }
+
+    static var reasonHandle: ReasonHandle?
+}
+#endif
 
 private extension SolstoneSwiftApp {
     static let legacyKeychainPurgeDoneKey = "didPurgeLegacyKeychainEntriesV1"

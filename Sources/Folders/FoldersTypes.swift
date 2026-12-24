@@ -801,6 +801,8 @@ nonisolated enum FolderDeliveryOutcome: Equatable, Sendable {
     case invalidPermanent
     /// Transient error, offline, capability absent, pairing changed, `503 journal_read_failed`, or `400 folder_ahead`.
     case hold
+    /// Nothing was sent: iOS had called time and nothing else kept the app running. Not a try.
+    case timeCalled
 }
 
 /// Deterministic SHA-256 hex digest helper.

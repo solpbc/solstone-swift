@@ -849,6 +849,6 @@ private final class InlineFinishSyncingTaskHandle: FinishSyncingTaskHandle {
     func setProgressTotal(_ total: Int) {}
     func setProgressCompleted(_ completed: Int) {}
     func updateTitle(_ title: String, subtitle: String) {}
-    func setExpirationHandler(_ handler: @escaping @MainActor () -> Void) {}
+    func setExpirationHandler(_ handler: @escaping @Sendable () -> Void) {}
     func complete(success: Bool) {}
 }

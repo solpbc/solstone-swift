@@ -62,13 +62,23 @@ nonisolated func submitProcessingTaskRequest(
     }
 }
 
+/// At once if this is the main thread already.
+nonisolated func onMainActor(_ run: @escaping @MainActor @Sendable () -> Void) {
+    if Thread.isMainThread {
+        MainActor.assumeIsolated { run() }
+    } else {
+        Task { @MainActor in run() }
+    }
+}
+
 @MainActor
 protocol FinishSyncingTaskHandle: AnyObject {
     var isCancelled: Bool { get }
     func setProgressTotal(_ total: Int)
     func setProgressCompleted(_ completed: Int)
     func updateTitle(_ title: String, subtitle: String)
-    func setExpirationHandler(_ handler: @escaping @MainActor () -> Void)
+    /// iOS may call it on any thread, and can suspend the app once it returns.
+    func setExpirationHandler(_ handler: @escaping @Sendable () -> Void)
     func complete(success: Bool)
 }
 
@@ -134,18 +144,8 @@ final class BGContinuedProcessingTaskHandle: FinishSyncingTaskHandle {
         self.task.updateTitle(title, subtitle: subtitle)
     }
 
-    func setExpirationHandler(_ handler: @escaping @MainActor () -> Void) {
-        self.task.expirationHandler = {
-            if Thread.isMainThread {
-                MainActor.assumeIsolated {
-                    handler()
-                }
-            } else {
-                Task { @MainActor in
-                    handler()
-                }
-            }
-        }
+    func setExpirationHandler(_ handler: @escaping @Sendable () -> Void) {
+        self.task.expirationHandler = handler
     }
 
     func complete(success: Bool) {
@@ -226,6 +226,7 @@ final class FinishSyncingCoordinator {
     @ObservationIgnored private let clock: any ObserverClock
     @ObservationIgnored private let settleInterval: Duration
     @ObservationIgnored private let reconnectGraceTimeout: TimeInterval
+    @ObservationIgnored private let loopback: LoopbackGuard
 
     @ObservationIgnored private var expired = false
     @ObservationIgnored private var submitGeneration: UInt64 = 0
@@ -263,7 +264,8 @@ final class FinishSyncingCoordinator {
         scheduling: any FinishSyncingScheduling = BGTaskSchedulerAdapter(),
         clock: any ObserverClock = SystemObserverClock(),
         settleInterval: Duration = .seconds(2),
-        reconnectGraceTimeout: TimeInterval = FinishSyncingCoordinator.defaultReconnectGraceTimeout
+        reconnectGraceTimeout: TimeInterval = FinishSyncingCoordinator.defaultReconnectGraceTimeout,
+        loopback: LoopbackGuard = .shared
     ) {
         self.totals = totals
         self.heldTotals = heldTotals ?? totals
@@ -283,6 +285,7 @@ final class FinishSyncingCoordinator {
         self.clock = clock
         self.settleInterval = settleInterval
         self.reconnectGraceTimeout = max(0, reconnectGraceTimeout)
+        self.loopback = loopback
     }
 
     /// Single source of truth for sendable backlog counts across all sources, tracked by SwiftUI
@@ -543,12 +546,18 @@ final class FinishSyncingCoordinator {
         self.highWaterCompletedUnits = 0
         self.lastProgressTotalUnits = 1
 
+        let reason = self.loopback.reason(.finishSyncing)
         handle.setExpirationHandler { [weak self] in
-            guard let self else { return }
-            self.expired = true
-            self.activeDriveTask?.cancel()
-            self.activeSleepTask?.cancel()
+            // On this thread, before iOS gets it back. The rest may wait for the main actor.
+            reason.end()
+            onMainActor { [weak self] in
+                guard let self else { return }
+                self.expired = true
+                self.activeDriveTask?.cancel()
+                self.activeSleepTask?.cancel()
+            }
         }
+        reason.begin()
         defer {
             self.activeDriveTask?.cancel()
             self.activeDriveTask = nil
@@ -684,13 +693,15 @@ final class FinishSyncingCoordinator {
             await self.onPausedWithBacklog()
         }
 
+        // iOS can suspend the app once it is told, so nothing may be sending by then.
+        self.isSustainingBackground = false
+        reason.end()
         handle.complete(success: completedCleanly)
         await self.setPacingMode(.normal)
         self.activeTaskHandle = nil
         self.lastAppliedSystemState = nil
         self.launchedTaskIdentifier = nil
         self.isDisconnectedInRun = false
-        self.isSustainingBackground = false
         if self.shouldDisconnectOnExit() {
             await self.disconnect()
         } else {

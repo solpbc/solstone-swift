@@ -51,13 +51,16 @@ nonisolated enum TransferTransportIssue: Equatable, Sendable {
     case cancelled
     /// Refused before anything was sent, because the port isn't known to be the app's.
     case notSent
+    /// Refused before anything was sent, because iOS had called time and nothing else kept the app
+    /// running.
+    case timeCalled
     case connectionLost(String)
     case transport(String)
 
     var mayHaveInterruptedUpload: Bool {
         switch self {
         case .timeout, .connectionLost: true
-        case .cancelled, .notSent, .transport: false
+        case .cancelled, .notSent, .timeCalled, .transport: false
         }
     }
 }
@@ -127,6 +130,8 @@ nonisolated enum TransferTransientReason: Equatable, Sendable {
     case cancelled
     /// Nothing was sent. Not an attempt.
     case notSent
+    /// Nothing was sent. Not an attempt, and no use asking before something else has changed.
+    case timeCalled
     case transport(String)
 }
 
@@ -145,7 +150,7 @@ nonisolated extension TransferTransientReason {
             AppStrings.ios_transfer_retrydetail3("\(statusCode)")
         case .timeout:
             AppStrings.ios_transfer_retrydetail4()
-        case .cancelled, .notSent:
+        case .cancelled, .notSent, .timeCalled:
             AppStrings.ios_transfer_retrydetail2()
         case .transport(let detail):
             Self.networkDetail(detail)
@@ -325,6 +330,8 @@ nonisolated enum TransferHTTPClassifier {
                 return .transientRetry(.cancelled)
             case .notSent:
                 return .transientRetry(.notSent)
+            case .timeCalled:
+                return .transientRetry(.timeCalled)
             case .connectionLost(let detail), .transport(let detail):
                 return .transientRetry(.transport(detail))
             }

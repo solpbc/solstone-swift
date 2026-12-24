@@ -306,15 +306,20 @@ final class LoopbackGuardTests: XCTestCase {
         await self.settle()
         XCTAssertEqual(self.time.ended, [1, 2])
 
-        // What was seen before is of no use after.
-        _ = try await sut.pass(for: Self.request(port: 50123).url)
+        // What was seen before is of no use after, so it looked again.
         XCTAssertEqual(self.port.looks, looks + 2)
+
+        // iOS is asked again only once the app is in front, and the port is looked at once more.
+        sut.appMoved(toBackground: false)
+        _ = try await sut.pass(for: Self.request(port: 50123).url)
+        XCTAssertEqual(self.port.looks, looks + 3)
     }
 
     /// iOS suspends the app as soon as its call returns, so nothing may be left for a task to do.
     @MainActor
     func testAllOfItIsDoneBeforeIOSsCallReturns() async throws {
         let sut = LoopbackGuard(time: self.time.time, allowsAnyPort: false)
+        sut.appMoved(toBackground: false)
         let server = try FenceServer(page: "ok")
         let port = Int(try await server.start())
         _ = sut.bound(port: port)

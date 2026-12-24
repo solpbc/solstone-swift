@@ -3,6 +3,7 @@
 
 import CoreGraphics
 import Foundation
+import os
 import ImageIO
 import UniformTypeIdentifiers
 import XCTest
@@ -98,6 +99,42 @@ private nonisolated final class StubFoldersTransport: FoldersTransport, @uncheck
     func recordedUploads() -> [FolderSegmentDelivery] {
         self.lock.withLock { self.uploaded }
     }
+}
+
+/// The shipping client for uploads, and the stub for the rest.
+private nonisolated final class LiveUploadsTransport: FoldersTransport, @unchecked Sendable {
+    let stub = StubFoldersTransport()
+    let client: AuthenticatedFoldersClient
+    private let state = OSAllocatedUnfairLock<[FolderDeliveryOutcome]>(initialState: [])
+    /// Runs once an upload has been refused and before the engine hears of it.
+    let onRefusal: @Sendable () -> Void
+    var outcomes: [FolderDeliveryOutcome] { self.state.withLock { $0 } }
+
+    init(client: AuthenticatedFoldersClient, onRefusal: @escaping @Sendable () -> Void) {
+        self.client = client
+        self.onRefusal = onRefusal
+    }
+
+    func checkCapability() async -> Bool? { await self.stub.checkCapability() }
+    func fetchFacets() async -> (FolderFacetsAvailability, [FolderFacet]) { await self.stub.fetchFacets() }
+    func fetchSupported() async -> FolderSupportedList? { await self.stub.fetchSupported() }
+    func fetchEstimate(folderID: String, items: [FolderEstimateItem]) async -> FolderBackfillEstimate? {
+        await self.stub.fetchEstimate(folderID: folderID, items: items)
+    }
+
+    func uploadSegment(
+        _ delivery: FolderSegmentDelivery,
+        supported: FolderSupportedList,
+        canSend: @escaping @Sendable () async -> Bool,
+        readContent: @escaping @Sendable (FolderStagedContentFile) -> Data?
+    ) async -> FolderDeliveryOutcome {
+        let outcome = await self.client.uploadSegment(delivery, supported: supported, canSend: canSend, readContent: readContent)
+        self.state.withLock { $0.append(outcome) }
+        if outcome == .timeCalled { self.onRefusal() }
+        return outcome
+    }
+
+    func untilAllowedAgain() async { await self.client.untilAllowedAgain() }
 }
 
 private nonisolated final class ThreadCheckingFileSystem: FolderFileSystem, @unchecked Sendable {
@@ -310,6 +347,70 @@ final class FoldersTests: XCTestCase {
         transport.capability = true
         await engine.refreshJournalMetadata()
         XCTAssertEqual(engine.facetsAvailability, .ready)
+    }
+
+    /// Row 18, folders: the same as for transfers.
+    @MainActor
+    func testAFolderUploadRefusedAfterTheCallWaitsWithoutADelay() async throws {
+        for what in ["a reason", "the front", "before it waits"] {
+            let root = try self.makeTempDir()
+            defer { try? FileManager.default.removeItem(at: root) }
+            let folder = root.appendingPathComponent("Notes", isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let now: Int64 = 1_795_700_000_000
+            try self.writeFile(folder.appendingPathComponent("made-up.md"), data: Data("made up".utf8), mtimeMs: now - 600_000)
+
+            let server = try FenceServer(page: "ok")
+            let port = Int(try await server.start())
+            defer { server.stop() }
+            let time = LoopbackFakeTime()
+            let loopback = LoopbackGuard(isOurs: { _ in true }, time: time.time, allowsAnyPort: false)
+            _ = loopback.bound(port: port)
+            let pass = try await loopback.pass(for: URL(string: "http://127.0.0.1:\(port)/made-up"))
+            time.call()
+            pass.end()
+            let reason = loopback.reason(.backgroundGrant)
+            let transport = LiveUploadsTransport(
+                client: AuthenticatedFoldersClient(
+                    localPortProvider: { port },
+                    isPairedProvider: { true },
+                    admitSend: { true },
+                    pairingGeneration: { 1 },
+                    loopback: loopback
+                ),
+                onRefusal: { if what == "before it waits" { reason.begin() } }
+            )
+            let engine = FoldersEngine(
+                store: FoldersStore(fileURL: root.appendingPathComponent("ledger.json")),
+                transport: transport,
+                clock: StubFolderClock(ms: now)
+            )
+            engine.isPairedProvider = { true }
+            let picked = await engine.handlePickedFolder(url: folder)
+            let id = try XCTUnwrap(picked)
+            await engine.refreshJournalMetadata()
+            _ = await engine.confirmFolder(folderID: id, range: .everything)
+
+            func waitUntil(_ condition: () -> Bool) async throws {
+                let deadline = ContinuousClock.now + .seconds(5)
+                while !condition(), ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(5)) }
+            }
+            try await waitUntil { !transport.outcomes.isEmpty }
+            XCTAssertEqual(transport.outcomes.first, .timeCalled, what)
+            if what != "before it waits" {
+                try await Task.sleep(for: .milliseconds(200))
+                XCTAssertEqual(transport.outcomes, [.timeCalled], "\(what): it kept asking")
+                XCTAssertEqual(server.total, 0, what)
+                let waiting = try XCTUnwrap(engine.folder(id: id)?.pending.first)
+                XCTAssertEqual(waiting.tries, 0, what)
+                XCTAssertNil(waiting.retryAtMs, "\(what): a delay was saved")
+            }
+            if what == "a reason" { reason.begin() }
+            if what == "the front" { loopback.appMoved(toBackground: false) }
+            try await waitUntil { server.total == 1 }
+            XCTAssertEqual(server.paths, ["/app/devices/ingest"], what)
+            reason.end()
+        }
     }
 
     @MainActor

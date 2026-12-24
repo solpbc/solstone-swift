@@ -1641,7 +1641,7 @@ private final class SpyExportBgTaskHandle: FinishSyncingTaskHandle {
     private(set) var lastTitle: String?
     private(set) var lastSubtitle: String?
     private(set) var titleUpdates: [(title: String, subtitle: String)] = []
-    private var expirationHandler: (@MainActor () -> Void)?
+    private var expirationHandler: (@Sendable () -> Void)?
 
     func setProgressTotal(_ total: Int) { self.progressTotal = total }
     func setProgressCompleted(_ completed: Int) { self.progressCompleted = completed }
@@ -1650,7 +1650,7 @@ private final class SpyExportBgTaskHandle: FinishSyncingTaskHandle {
         self.lastSubtitle = subtitle
         self.titleUpdates.append((title: title, subtitle: subtitle))
     }
-    func setExpirationHandler(_ handler: @escaping @MainActor () -> Void) { self.expirationHandler = handler }
+    func setExpirationHandler(_ handler: @escaping @Sendable () -> Void) { self.expirationHandler = handler }
     func fireExpiration() { self.expirationHandler?() }
     func complete(success: Bool) { self.completedSuccess = success }
 }

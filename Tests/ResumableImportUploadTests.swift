@@ -456,6 +456,91 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
         await engine.pause()
     }
 
+    /// iOS has called time and nothing else keeps the app running. The import is refused before its
+    /// first request, or once the journal has begun the upload. Nothing was sent, so that is no
+    /// attempt, and no timer runs. It goes on when there is a reason.
+    @MainActor
+    func testAnImportRefusedAfterTheCallWaitsWithoutATimer() async throws {
+        for isUnderWay in [false, true] {
+            let what = isUnderWay ? "under way" : "not begun"
+            let id = Self.uuid(isUnderWay ? 29 : 28)
+            let payload = Self.deterministicData(count: 131072, seed: 28)
+            let state = OSAllocatedUnfairLock(initialState: MockResumableJournalState(
+                advertiseCapability: true, thresholdBytes: 1, chunkBytes: 65536
+            ))
+            let time = LoopbackFakeTime()
+            let callsNext = OSAllocatedUnfairLock(initialState: false)
+            let loopback = LoopbackGuard(
+                isOurs: { _ in
+                    // While the port is looked at for the first part, with nothing running.
+                    let isNow = callsNext.withLock { isNow in
+                        defer { isNow = false }
+                        return isNow
+                    }
+                    if isNow { await time.call() }
+                    return true
+                },
+                time: time.time,
+                allowsAnyPort: false
+            )
+            let port = try XCTUnwrap(Self.endpoint().baseURL.port)
+            _ = loopback.bound(port: port)
+            loopback.appMoved(toBackground: false)
+            if !isUnderWay {
+                loopback.appMoved(toBackground: true)
+                let pass = try await loopback.pass(for: URL(string: "http://127.0.0.1:\(port)/made-up"))
+                time.call()
+                pass.end()
+            }
+            let requests = OSAllocatedUnfairLock(initialState: 0)
+            let parts = OSAllocatedUnfairLock(initialState: 0)
+            let hasLeft = OSAllocatedUnfairLock(initialState: !isUnderWay)
+            TransferURLProtocol.handler = { request, body in
+                requests.withLock { $0 += 1 }
+                if request.httpMethod == "PUT" { parts.withLock { $0 += 1 } }
+                let answer = Self.handleMockJournal(request: request, body: body, state: state)
+                let leaves = hasLeft.withLock { hasLeft in
+                    guard !hasLeft, state.withLock({ !$0.sessions.isEmpty }) else { return false }
+                    hasLeft = true
+                    return true
+                }
+                if leaves {
+                    loopback.appMoved(toBackground: true)
+                    callsNext.withLock { $0 = true }
+                }
+                return answer
+            }
+            let clock = FakeTransferClock(wall: Date())
+            let engine = self.makeEngine(
+                spool: TransferSpool(rootURL: self.tempDirectory.appendingPathComponent(what, isDirectory: true)),
+                loopback: loopback,
+                clock: clock
+            )
+            try await engine.start()
+            _ = try await engine.enqueue(manifest: self.shareFileManifest(itemID: id, filename: "made-up.zip", byteCount: payload.count),
+                                         payloads: ["file": payload])
+            try await transferTestWaitFor("held: \(what)") { await engine.snapshot().endpointHeld }
+            try await Task.sleep(for: .milliseconds(200))
+            XCTAssertEqual(parts.withLock { $0 }, 0, what)
+            if !isUnderWay { XCTAssertEqual(requests.withLock { $0 }, 0, what) }
+            let attempts = await engine.attemptCountByItemID[id]
+            XCTAssertNil(attempts, "\(what): it counted as an attempt")
+            let phase = await engine.itemSnapshot(itemID: id)?.resumableProgress?.phase
+            if isUnderWay { XCTAssertEqual(phase, .paused) }
+            XCTAssertEqual(clock.sleepDurations, [], "\(what): a timer ran")
+
+            let reason = loopback.reason(.finishSyncing)
+            reason.begin()
+            try await transferTestWaitFor("delivered: \(what)") {
+                await engine.snapshot().counters.deliveredCount == 1
+            }
+            XCTAssertEqual(state.withLock { $0.assembledSHA256[id.uuidString.lowercased()] }, ResumableFileReader.sha256Hex(of: payload), what)
+            XCTAssertEqual(state.withLock { $0.startCount }, 1, what)
+            await engine.pause()
+            reason.end()
+        }
+    }
+
     private func exerciseRewinds(atCommit: Bool) async throws {
         let id = Self.uuid(26)
         let payload = Self.deterministicData(count: 131072, seed: 26)
@@ -1481,7 +1566,8 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
         statusMirror: TransferStatusMirror? = nil,
         probe: (any ResumableImportCapabilityProbing)? = nil,
         retrySteps: [TimeInterval] = [0.01, 0.02, 0.05],
-        loopback: LoopbackGuard = .shared
+        loopback: LoopbackGuard = .shared,
+        clock: any TransferClock = LiveTransferClock()
     ) -> TransferEngine {
         let transport = TransferTransport(sessionConfiguration: makeTransferTestURLSessionConfiguration(), loopback: loopback)
         let effectiveProbe = probe ?? JournalResumableImportCapabilityProbe(transport: transport)
@@ -1490,7 +1576,7 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
             transport: transport,
             endpointResolver: endpointResolver ?? TransferEndpointResolverStub(.available(Self.endpoint())),
             pacer: TransferPacer(defaults: TransferPacerDefaults(ladderSeconds: [0.01], maxDelay: 300)),
-            clock: LiveTransferClock(),
+            clock: clock,
             statusMirror: statusMirror,
             maxConcurrent: 1,
             bodyBuilder: Self.shareBodyBuilder,
