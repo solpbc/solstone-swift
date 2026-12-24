@@ -49,6 +49,7 @@ final class LoopbackGuardTests: XCTestCase {
     nonisolated private final class FakePort: Sendable {
         private struct State {
             var isOurs = true
+            var misses = 0
             var looks = 0
             var isHolding = false
             var held: [Int: CheckedContinuation<Void, Never>] = [:]
@@ -58,6 +59,8 @@ final class LoopbackGuardTests: XCTestCase {
         var looks: Int { self.state.withLockUnchecked { $0.looks } }
         var held: Int { self.state.withLockUnchecked { $0.held.count } }
         func isOurs(_ isOurs: Bool) { self.state.withLockUnchecked { $0.isOurs = isOurs } }
+        /// The next look doesn't find it, though it is there.
+        func missOnce() { self.state.withLockUnchecked { $0.misses = 1 } }
         func hold(_ isHolding: Bool) { self.state.withLockUnchecked { $0.isHolding = isHolding } }
         func letGo(_ look: Int) { self.state.withLockUnchecked { $0.held.removeValue(forKey: look) }?.resume() }
 
@@ -69,7 +72,13 @@ final class LoopbackGuardTests: XCTestCase {
             if isHolding {
                 await withCheckedContinuation { continuation in self.state.withLockUnchecked { $0.held[number] = continuation } }
             }
-            return self.state.withLockUnchecked { $0.isOurs }
+            return self.state.withLockUnchecked { state in
+                guard state.misses == 0 else {
+                    state.misses -= 1
+                    return false
+                }
+                return state.isOurs
+            }
         }
     }
 
@@ -165,6 +174,16 @@ final class LoopbackGuardTests: XCTestCase {
         await self.assertRefused(Self.request(port: 50123), "someone else has it")
         self.port.isOurs(true)
         await self.assertRefused(Self.request(port: 50124), "another port")
+    }
+
+    /// A busy device can miss a listener that is still there.
+    func testAPortMissedOnceIsLookedAtAgain() async throws {
+        let (server, sut) = try await self.server()
+        defer { server.stop() }
+        self.port.missOnce()
+        _ = try await sut.send(Self.request(port: server.port, path: "/made-up"), in: self.session)
+        XCTAssertEqual(server.paths, ["/made-up"])
+        XCTAssertEqual(self.port.looks, 2)
     }
 
     func testARequestMadeForAnEarlierConnectionIsRefused() async throws {
@@ -379,6 +398,7 @@ final class LoopbackGuardTests: XCTestCase {
         await self.settle()
         XCTAssertEqual(self.port.looks, 2, "the old look hid the one still running")
         self.port.isOurs(false)
+        self.port.hold(false)
         self.port.letGo(2)
         for asked in [first, second, third] {
             let pass = try? await asked.value

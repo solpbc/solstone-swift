@@ -292,8 +292,13 @@ nonisolated final class LoopbackGuard: @unchecked Sendable {
             state.lastID &+= 1
             let id = state.lastID
             let task = Task.detached(priority: .userInitiated) { [self] in
-                let began = ContinuousClock.now
-                let isOurs = await self.isOurs(link.port)
+                var began = ContinuousClock.now
+                var isOurs = await self.isOurs(link.port)
+                // A busy device can miss a listener that is still there, so only a second miss is a no.
+                if !isOurs {
+                    began = .now
+                    isOurs = await self.isOurs(link.port)
+                }
                 self.state.withLockUnchecked { state in
                     // Another look may have begun since. This one speaks only for itself.
                     if state.looking?.id == id { state.looking = nil }
