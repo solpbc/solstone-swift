@@ -523,7 +523,10 @@ final class JournalPageKeeper {
         guard let coordinator = self.page?.coordinator, !coordinator.documentIsPage else {
             return await JournalOlderPage.verdict(on: webView, isFresh: self.hasStartedOver)
         }
-        guard let port = webView.url?.port else { return .unknown }
+        // The request carries the app's key. The port may be another app's by now, and the page may
+        // have been closed while that was looked at.
+        let check = self.check
+        guard let port = webView.url?.port, await self.fence.isOurs(port), self.check == check else { return .unknown }
         switch await AuthenticatedHomeClient().fetchDashboardPIN(localPort: port) {
         case .off where coordinator.documentIsFile: return .mayBeSeen
         // The journal is within reach again if this was the link's word that it wasn't.

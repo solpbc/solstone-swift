@@ -2485,6 +2485,37 @@ final class JournalPageKeeperTests: XCTestCase {
         }
     }
 
+    /// The app asks the journal about its PIN with a key of its own, so only on a port that is still
+    /// the app's. It looks each time, because it can ask for a while.
+    func testAFileIsNotAskedAboutOnAPortThatIsNoLongerOurs() async throws {
+        let stage = try await self.stage(page: Self.olderPage, takesPart: false)
+        let fence = JournalPageFence.shared
+        let isOurs = fence.isOurs
+        defer {
+            fence.isOurs = isOurs
+            stage.end()
+        }
+        let (webView, _) = try await self.readyPage(on: stage)
+        let container = try XCTUnwrap(webView.superview as? JournalWebContainer)
+        try await self.openFile(in: webView)
+        let before = stage.server.lockReads
+        try await self.leaveAndReturn(container) { stage.server.lock = .failing }
+        try await self.waitUntil { stage.server.lockReads > before }
+        XCTAssertGreaterThan(stage.server.lockReads, before, "it never asked, so this shows nothing")
+        fence.isOurs = { _ in false }
+        try await Task.sleep(for: .milliseconds(100))
+        let asked = stage.server.lockReads
+        try await Task.sleep(for: .milliseconds(1500))
+        XCTAssertEqual(stage.server.lockReads, asked, "the key went to a port that isn't the app's")
+        XCTAssertTrue(container.isCovered)
+
+        fence.isOurs = isOurs
+        stage.server.lock = .off
+        try await self.waitUntil { !container.isCovered }
+        XCTAssertFalse(container.isCovered, "it was never asked about again")
+        XCTAssertEqual(webView.url?.path, "/file.txt")
+    }
+
     /// Without an answer it stays covered. The owner's second try opens the journal's page.
     func testAFileStaysCoveredWithoutAnAnswer() async throws {
         for lock in [FenceServer.Lock.failing, .garbled, .notALock] {
