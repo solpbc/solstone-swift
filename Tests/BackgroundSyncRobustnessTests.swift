@@ -1775,6 +1775,43 @@ nonisolated final class BackgroundSyncRobustnessTests: XCTestCase {
         await engine.pause()
     }
 
+    /// A test can end its session while a request is still on its way there. Either way round the
+    /// request ends, once, and nothing is started in a session that has ended.
+    func testARequestEndsOnceWhetherItsSessionEndsBeforeOrAfterItStarts() async throws {
+        let dir = try self.makeTempDir("SessionDoor")
+        let body = dir.appendingPathComponent("body")
+        try Data("made up".utf8).write(to: body)
+        let endpoint = TransferResolvedEndpoint(baseURL: try XCTUnwrap(URL(string: "http://127.0.0.1:7099")), port: 7099)
+        let item = TransferStoredItem(manifest: Self.makeShareManifest(itemID: UUID(), byteCount: 7), directoryURL: dir)
+        for startsFirst in [false, true] {
+            let door = TransferSessionDoor()
+            let (reached, reach) = AsyncStream<Bool?>.makeStream()
+            let (goesOn, goOn) = AsyncStream<Void>.makeStream()
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.protocolClasses = [SilentURLProtocol.self]
+            let transport = TransferTransport(sessionConfiguration: configuration, requestAdmission: { _, start in
+                if startsFirst {
+                    let admitted = door.admit(start)
+                    reach.yield(admitted)
+                    return admitted
+                }
+                reach.yield(nil)
+                for await _ in goesOn { break }
+                return door.admit(start)
+            })
+            let sending = Task { await transport.send(item: item, bodyURL: body, endpoint: endpoint, phase: .save) }
+            for await admitted in reached {
+                XCTAssertEqual(admitted, startsFirst ? true : nil)
+                break
+            }
+            door.end(transport)
+            goOn.yield()
+            let result = await sending.value
+            XCTAssertNil(result.statusCode)
+            XCTAssertEqual(result.issue, .cancelled, "starts first: \(startsFirst)")
+        }
+    }
+
     func testTransferTransportSingleAdmissionAndBothLayerDenialsForSendAndRawRequest() async throws {
         let dir = try self.makeTempDir("SingleAdmission")
         let bodyURL = dir.appendingPathComponent("body.bin")
@@ -2421,4 +2458,12 @@ private nonisolated final class RobustnessFoldersTransport: FoldersTransport, @u
         }
         return .delivered
     }
+}
+
+/// Takes every request and never answers.
+private nonisolated final class SilentURLProtocol: URLProtocol, @unchecked Sendable {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {}
+    override func stopLoading() {}
 }
