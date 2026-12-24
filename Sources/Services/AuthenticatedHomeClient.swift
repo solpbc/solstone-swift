@@ -252,28 +252,10 @@ nonisolated final class AuthenticatedHomeClient: Sendable {
         in session: URLSession,
         maxBytes: Int = AuthenticatedHomeClient.maxBodyBytes
     ) async throws -> (Data, HTTPURLResponse) {
-        var request = request
-        request.attachLoopbackCapability()
-        let (asyncBytes, response) = try await session.bytes(for: request)
-        guard let httpResponse = response as? HTTPURLResponse else {
-            asyncBytes.task.cancel()
-            throw URLError(.badServerResponse)
-        }
-        var data = Data()
-        data.reserveCapacity(min(4096, maxBytes))
-        do {
-            for try await byte in asyncBytes {
-                data.append(byte)
-                if data.count > maxBytes {
-                    asyncBytes.task.cancel()
-                    throw URLError(.dataLengthExceedsMaximum)
-                }
-            }
-        } catch {
-            asyncBytes.task.cancel()
-            throw error
-        }
-        return (data, httpResponse)
+        let reply = try await LoopbackGuard.shared.send(request, in: session, maxBytes: maxBytes)
+        guard let response = reply.response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+        guard !reply.isTruncated else { throw URLError(.dataLengthExceedsMaximum) }
+        return (reply.data, response)
     }
 
     func sourceRequest(localPort: Int, path: String, timeout: Duration = .seconds(5)) async throws -> (Data, Int) {
@@ -334,35 +316,12 @@ nonisolated final class AuthenticatedHomeClient: Sendable {
             timeoutInterval: Self.timeInterval(for: timeout)
         )
         request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
-        request.attachLoopbackCapability()
-        let signedRequest = request
+        let outbound = request
         return try await withThrowingTaskGroup(of: (data: Data?, status: Int, truncated: Bool).self) { group in
             group.addTask {
-                let (asyncBytes, response) = try await session.bytes(for: signedRequest)
-                guard let httpResponse = response as? HTTPURLResponse else {
-                    asyncBytes.task.cancel()
-                    throw URLError(.badServerResponse)
-                }
-                return try await withTaskCancellationHandler {
-                    var data = Data()
-                    data.reserveCapacity(min(4096, maxBytes))
-                    do {
-                        for try await byte in asyncBytes {
-                            try Task.checkCancellation()
-                            data.append(byte)
-                            if data.count > maxBytes {
-                                asyncBytes.task.cancel()
-                                return (nil, httpResponse.statusCode, true)
-                            }
-                        }
-                    } catch {
-                        asyncBytes.task.cancel()
-                        throw error
-                    }
-                    return (data, httpResponse.statusCode, false)
-                } onCancel: {
-                    asyncBytes.task.cancel()
-                }
+                let reply = try await LoopbackGuard.shared.send(outbound, in: session, maxBytes: maxBytes)
+                guard let response = reply.response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+                return (reply.isTruncated ? nil : reply.data, response.statusCode, reply.isTruncated)
             }
             group.addTask {
                 try await Task.sleep(for: timeout)
@@ -383,33 +342,11 @@ nonisolated final class AuthenticatedHomeClient: Sendable {
         timeout: Duration = .seconds(5),
         maxBytes: Int = AuthenticatedHomeClient.maxBodyBytes
     ) async throws -> (data: Data?, status: Int, truncated: Bool) {
-        guard (1...65535).contains(localPort),
-              let url = URL(string: "http://127.0.0.1:\(localPort)\(path)") else { throw URLError(.badURL) }
         let session = self.sessionFactory(timeout)
         defer { session.invalidateAndCancel() }
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: Self.timeInterval(for: timeout))
-        request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
-        request.attachLoopbackCapability()
-        let (asyncBytes, response) = try await session.bytes(for: request)
-        guard let httpResponse = response as? HTTPURLResponse else {
-            asyncBytes.task.cancel()
-            throw URLError(.badServerResponse)
-        }
-        var data = Data()
-        data.reserveCapacity(min(4096, maxBytes))
-        do {
-            for try await byte in asyncBytes {
-                data.append(byte)
-                if data.count > maxBytes {
-                    asyncBytes.task.cancel()
-                    return (nil, httpResponse.statusCode, true)
-                }
-            }
-        } catch {
-            asyncBytes.task.cancel()
-            throw error
-        }
-        return (data, httpResponse.statusCode, false)
+        return try await Self.cappedLoopbackGET(
+            in: session, localPort: localPort, path: path, timeout: timeout, maxBytes: maxBytes
+        )
     }
 
     /// Resume the PUT inside the same ownership lock that admits the other paired uploads.
@@ -423,19 +360,30 @@ nonisolated final class AuthenticatedHomeClient: Sendable {
         request.httpMethod = "PUT"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = body
-        request.attachLoopbackCapability()
         let outbound = request
-        return try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { continuation in
-                let started = admit {
-                    session.dataTask(with: outbound) { _, response, error in
-                        if let http = response as? HTTPURLResponse { continuation.resume(returning: http.statusCode) }
-                        else { continuation.resume(throwing: error ?? URLError(.badServerResponse)) }
-                    }.resume()
+        let pass = try await LoopbackGuard.shared.pass(for: url)
+        do {
+            return try await withTaskCancellationHandler {
+                try await withCheckedThrowingContinuation { continuation in
+                    let isAdmitted = admit {
+                        let task = LoopbackGuard.shared.start(outbound, with: pass) { request in
+                            session.dataTask(with: request) { _, response, error in
+                                if let http = response as? HTTPURLResponse, !LoopbackCapability.isRefused(http) { continuation.resume(returning: http.statusCode) }
+                                else if response is HTTPURLResponse { continuation.resume(throwing: LoopbackGuard.refusal) }
+                                else { continuation.resume(throwing: error ?? URLError(.badServerResponse)) }
+                            }
+                        }
+                        if task == nil { continuation.resume(throwing: pass.refusal) }
+                    }
+                    if !isAdmitted { continuation.resume(throwing: CancellationError()) }
                 }
-                if !started { continuation.resume(throwing: CancellationError()) }
+            } onCancel: {
+                pass.cancel()
+                session.invalidateAndCancel()
             }
-        } onCancel: { session.invalidateAndCancel() }
+        } catch {
+            throw pass.outcome(of: error)
+        }
     }
 
     /// A tiles route: the status code is the caller's to read, and none of them is a revoked pairing.

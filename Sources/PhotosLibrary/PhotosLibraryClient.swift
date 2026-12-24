@@ -157,18 +157,17 @@ nonisolated final class AuthenticatedPhotosLibraryClient: PhotosLibraryTransport
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = body
-        request.attachLoopbackCapability()
 
         let session = self.sessionFactory(timeout)
         defer { session.invalidateAndCancel() }
-        let (data, response) = try await session.data(for: request)
-        guard let http = response as? HTTPURLResponse else {
+        let reply = try await LoopbackGuard.shared.send(request, in: session)
+        guard let http = reply.response as? HTTPURLResponse else {
             throw URLError(.badServerResponse)
         }
         guard (200..<300).contains(http.statusCode) else {
-            throw Self.classifyHTTPFailure(statusCode: http.statusCode, data: data)
+            throw Self.classifyHTTPFailure(statusCode: http.statusCode, data: reply.data)
         }
-        return data
+        return reply.data
     }
 
     static func classifyHTTPFailure(statusCode: Int, data: Data) -> PhotosLibraryTransportError {

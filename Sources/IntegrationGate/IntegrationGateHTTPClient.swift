@@ -253,24 +253,23 @@ nonisolated private final class IntegrationGateHTTPStreamStateBox: Sendable {
 
 nonisolated private struct IntegrationGateHTTPDataTaskReader: Sendable {
     var task: URLSessionDataTask
+    let pass: LoopbackGuard.Pass
     var stream: AsyncThrowingStream<Data, Error>
     private let state: IntegrationGateHTTPStreamStateBox
     private let delegate: IntegrationGateHTTPStreamDelegate
 
     init(
         task: URLSessionDataTask,
+        pass: LoopbackGuard.Pass,
         stream: AsyncThrowingStream<Data, Error>,
         state: IntegrationGateHTTPStreamStateBox,
         delegate: IntegrationGateHTTPStreamDelegate
     ) {
         self.task = task
+        self.pass = pass
         self.stream = stream
         self.state = state
         self.delegate = delegate
-    }
-
-    func start() {
-        self.task.resume()
     }
 
     func response() async throws -> IntegrationGateHTTPStreamResponse {
@@ -278,7 +277,7 @@ nonisolated private struct IntegrationGateHTTPDataTaskReader: Sendable {
     }
 
     func cancel(throwing failure: IntegrationGateHTTPStreamFailure) {
-        self.task.cancel()
+        self.pass.cancel()
         self.state.finish(throwing: failure)
         self.delegate.unregister(taskIdentifier: self.task.taskIdentifier)
     }
@@ -290,7 +289,12 @@ nonisolated private struct IntegrationGateHTTPDataTaskReader: Sendable {
 nonisolated private final class IntegrationGateHTTPStreamDelegate: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     private let states = OSAllocatedUnfairLock(initialState: [Int: IntegrationGateHTTPStreamStateBox]())
 
-    func reader(for request: URLRequest, session: URLSession) -> IntegrationGateHTTPDataTaskReader {
+    /// Starts the request.
+    func reader(
+        for request: URLRequest,
+        session: URLSession,
+        pass: LoopbackGuard.Pass
+    ) throws -> IntegrationGateHTTPDataTaskReader {
         let state = IntegrationGateHTTPStreamStateBox()
         let stream = AsyncThrowingStream<Data, Error> { continuation in
             state.setBodyContinuation(continuation)
@@ -298,13 +302,18 @@ nonisolated private final class IntegrationGateHTTPStreamDelegate: NSObject, URL
                 state.cancelTask(throwing: .cancelled)
             }
         }
-        let task = session.dataTask(with: request)
-        state.setTask(task)
-        self.states.withLock { states in
-            states[task.taskIdentifier] = state
+        let task = LoopbackGuard.shared.start(request, with: pass) { request -> URLSessionDataTask in
+            let task = session.dataTask(with: request)
+            state.setTask(task)
+            self.states.withLock { states in
+                states[task.taskIdentifier] = state
+            }
+            return task
         }
+        guard let task else { throw LoopbackGuard.refusal }
         return IntegrationGateHTTPDataTaskReader(
             task: task,
+            pass: pass,
             stream: stream,
             state: state,
             delegate: self
@@ -410,7 +419,7 @@ final class IntegrationGateHTTPClient {
                 self.activeGateIssuedRequestCount -= 1
             }
             try ceiling.check(at: self.now())
-            let (_, response) = try await session.data(for: request)
+            let response = try await LoopbackGuard.shared.send(request, in: session).response
             try ceiling.check(at: self.now())
             let statusCode = (response as? HTTPURLResponse)?.statusCode
             return IntegrationGateHTTPOutcome(
@@ -471,8 +480,8 @@ final class IntegrationGateHTTPClient {
         }
 
         try ceiling.check(at: self.now())
-        let reader = self.streamDelegate.reader(for: request, session: self.session)
-        reader.start()
+        let pass = try await LoopbackGuard.shared.pass(for: request.url)
+        let reader = try self.streamDelegate.reader(for: request, session: self.session, pass: pass)
         defer {
             reader.cancel(throwing: .requestFailed)
         }
@@ -559,7 +568,6 @@ final class IntegrationGateHTTPClient {
             cachePolicy: .reloadIgnoringLocalAndRemoteCacheData,
             timeoutInterval: TimeInterval(timeoutMilliseconds) / 1_000
         )
-        request.attachLoopbackCapability()
         return request
     }
 

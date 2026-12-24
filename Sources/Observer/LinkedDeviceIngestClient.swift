@@ -143,27 +143,27 @@ nonisolated struct LinkedDeviceIngestClient: Sendable {
             forHTTPHeaderField: ObserverServerURL.protocolVersionHeaderName
         )
         request.timeoutInterval = 5
-        request.attachLoopbackCapability()
 
         do {
-            let (data, response) = try await self.session.data(for: request)
-            guard let response = response as? HTTPURLResponse else {
+            let reply = try await LoopbackGuard.shared.send(request, in: self.session)
+            guard let response = reply.response as? HTTPURLResponse else {
                 return .failure(.malformedResponse)
             }
             guard 200..<300 ~= response.statusCode else {
                 return .failure(.httpStatus(response.statusCode))
             }
-            guard !data.isEmpty else {
+            guard !reply.data.isEmpty else {
                 return .failure(.malformedResponse)
             }
             do {
-                return .success(try JSONDecoder().decode(Response.self, from: data))
+                return .success(try JSONDecoder().decode(Response.self, from: reply.data))
             } catch {
-                ingestReadLog.debug("ingest read decode failed: \(String(describing: error), privacy: .public)")
+                // Its description can quote the reply.
+                ingestReadLog.debug("ingest read decode failed")
                 return .failure(.malformedResponse)
             }
         } catch {
-            ingestReadLog.debug("ingest read failed: \(String(describing: error), privacy: .public)")
+            ingestReadLog.debug("ingest read failed: code=\((error as NSError).code, privacy: .public)")
             return .failure(.malformedResponse)
         }
     }

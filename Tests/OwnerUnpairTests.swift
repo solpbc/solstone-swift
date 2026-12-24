@@ -234,7 +234,7 @@ nonisolated final class OwnerUnpairTests: XCTestCase {
     }
 
     @MainActor
-    func testConnectedDELETEWithCIDAndLoopbackCapability() async throws {
+    func testConnectedDELETEWithCID() async throws {
         let leafPEM = CertlessTrustFixtures.leafPEM
         let localEndpoint = LocalEndpoint(host: "192.168.1.10", port: 8080, scope: "")
         let pairing = StoredPairing(
@@ -299,7 +299,8 @@ nonisolated final class OwnerUnpairTests: XCTestCase {
         XCTAssertTrue(transport.wasPairedDuringRequest)
         XCTAssertEqual(transport.lastHTTPMethod, "DELETE")
         XCTAssertEqual(transport.lastRequestedURL?.absoluteString, expectedURL)
-        XCTAssertEqual(transport.lastCookieHeader, LoopbackCapability.process.cookieHeaderValue)
+        // Only the guard adds the key, as it sends.
+        XCTAssertNil(transport.lastCookieHeader)
     }
 
     @MainActor

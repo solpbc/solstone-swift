@@ -4344,6 +4344,8 @@ nonisolated final class TunnelManagerTests: XCTestCase {
             log.events[3].detail?.contains("-1001") == true
                 || log.events[3].detail?.contains("timedOut") == true
         )
+        XCTAssertFalse(log.events[3].detail?.contains("127.0.0.1") == true, "it names the address")
+        XCTAssertFalse(log.events[3].detail?.contains("NSErrorFailing") == true)
 
         // Non-HTTP URLResponse branch
         let nonHTTPConfig = URLSessionConfiguration.ephemeral
