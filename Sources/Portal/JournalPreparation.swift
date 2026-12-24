@@ -11,7 +11,7 @@ import SwiftUI
 /// looked at. The page is dropped if it isn't ready in time or isn't used, and asks the journal
 /// for nothing in between.
 struct JournalPreparation {
-    static let isOnByDefault = false
+    static let isOnByDefault = true
     nonisolated static let capability = "dashboard_continuity"
     /// A parameter of the document's own type. The link passes on only the headers it knows.
     nonisolated static let marker = (name: "solstone-continuity", value: "1")
