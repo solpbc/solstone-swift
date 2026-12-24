@@ -278,7 +278,7 @@ final class JournalPageKeeperTests: XCTestCase {
         let left = try await webView.evaluateJavaScript("[marker, told.join()].join()") as? String
         XCTAssertEqual(left, "\(marker),hidden", "the page that was left was told it is shown")
 
-        try await self.waitUntil { webView.url?.path == "/app/slow" && !stage.keeper.isCovered }
+        try await self.waitUntil { webView.url?.path == "/app/slow" && !stage.keeper.isCovered && !webView.accessibilityElementsHidden }
         XCTAssertEqual(webView.url?.path, "/app/slow")
         XCTAssertFalse(stage.keeper.isCovered)
         XCTAssertFalse(webView.accessibilityElementsHidden)
@@ -2156,7 +2156,7 @@ final class JournalPageKeeperTests: XCTestCase {
 
         XCTAssertTrue(webView.accessibilityElementsHidden, "it could be read through its cover")
         _ = try await webView.evaluateJavaScript("answerWith = 'locked'; settle(last); 0")
-        try await self.waitUntil { !container.isCovered }
+        try await self.waitUntil { !container.isCovered && !webView.accessibilityElementsHidden }
         XCTAssertFalse(container.isCovered)
         XCTAssertFalse(webView.accessibilityElementsHidden)
         let kept = try await webView.evaluateJavaScript("[marker, document.getElementById('draft').value].join()") as? String
