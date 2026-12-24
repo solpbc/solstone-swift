@@ -149,7 +149,20 @@ nonisolated final class ShellPresentationGrepTests: XCTestCase {
         XCTAssertTrue(tileHost.contains("self.contentWorld = WKContentWorld.world(name: \"solstone-tile-"))
         XCTAssertEqual(tileHost.components(separatedBy: "setURLSchemeHandler(").count - 1, 1)
         XCTAssertTrue(tileHost.contains("config.setURLSchemeHandler(self, forURLScheme: \"tile\")"))
-        let exempt: Set<String> = ["Sources/Portal/JournalImportHost.swift", tileHostPath]
+        // Notes that the page has moved. Its script is in a world of its own, which the page can't
+        // see or call, and what it posts is empty.
+        let placePath = "Sources/Portal/JournalPagePlace.swift"
+        let place = try Self.sourceText(placePath)
+        XCTAssertEqual(place.components(separatedBy: "WKScriptMessageHandler").count - 1, 1)
+        XCTAssertEqual(place.components(separatedBy: "controller.add(").count - 1, 1)
+        XCTAssertTrue(place.contains("controller.add(self, contentWorld: Self.world, name: Self.handlerName)"))
+        XCTAssertTrue(place.contains("static let world = WKContentWorld.world(name: \"journal-place\")"))
+        XCTAssertTrue(place.contains("forMainFrameOnly: true, in: Self.world"))
+        XCTAssertTrue(place.contains("message.frameInfo.isMainFrame, message.webView === self.webView"))
+        XCTAssertEqual(place.components(separatedBy: "postMessage(").count - 1, 1)
+        XCTAssertTrue(place.contains(".postMessage(null)"))
+        XCTAssertFalse(place.contains("message.body"))
+        let exempt: Set<String> = ["Sources/Portal/JournalImportHost.swift", tileHostPath, placePath]
         // Only Web Tiles and the ephemeral Glow stage construct a host. Neither installs handlers.
         let tileSessionPath = "Sources/TileHost/WebTileSession.swift"
         let stagePath = "Sources/Glow/GlowStage.swift"

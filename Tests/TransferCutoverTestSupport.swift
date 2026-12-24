@@ -99,6 +99,27 @@ nonisolated struct TransferCutoverEndpointResolver: TransferEndpointResolver {
     }
 }
 
+/// Foundation raises an exception for a task made in a session that has ended, and that ends the
+/// whole run of tests. A request may still be on its way to its session when a test is over, so it
+/// starts and the session ends under one lock, and nothing starts after.
+nonisolated final class TransferSessionDoor: @unchecked Sendable {
+    private let lock = NSLock()
+    private var isShut = false
+
+    func admit(_ start: @Sendable () -> Void) -> Bool {
+        self.lock.withLock {
+            guard !self.isShut else { return false }
+            start()
+            return true
+        }
+    }
+
+    func end(_ transport: TransferTransport) {
+        self.lock.withLock { self.isShut = true }
+        transport.invalidateAndCancel()
+    }
+}
+
 extension XCTestCase {
     @MainActor
     @nonobjc
@@ -118,9 +139,11 @@ extension XCTestCase {
         watch: WatchUploaderHolder
     ) {
         let mirror = TransferStatusMirror()
-        let transport = sessionConfiguration.map {
-            TransferTransport(sessionConfiguration: $0)
-        } ?? TransferTransport()
+        let door = TransferSessionDoor()
+        let transport = TransferTransport(
+            sessionConfiguration: sessionConfiguration ?? .ephemeral,
+            requestAdmission: { _, start in door.admit(start) }
+        )
         let engine = TransferEngine(
             spool: TransferSpool(rootURL: rootURL, fileSystem: fileSystem ?? FoundationTransferFileSystem()),
             transport: transport,
@@ -135,7 +158,7 @@ extension XCTestCase {
         // requests across tearDown() (URLProtocol reset / temp-dir cleanup) into later tests.
         self.addTeardownBlock {
             await engine.pause()
-            transport.invalidateAndCancel()
+            door.end(transport)
             let deadline = ContinuousClock.now + .seconds(5)
             while await engine.snapshot().counters.inFlightCount > 0, ContinuousClock.now < deadline {
                 try? await Task.sleep(for: .milliseconds(20))

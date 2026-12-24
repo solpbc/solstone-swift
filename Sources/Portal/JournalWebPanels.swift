@@ -78,6 +78,11 @@ final class JournalWebPanels {
 
     func teardown() {
         self.isTornDown = true
+        self.dismiss()
+    }
+
+    /// The view under the panel has gone. The page hears cancel, and may ask again another time.
+    func dismiss() {
         guard let alert = self.open?.alert else { return }
         self.resolve(.cancelled)
         alert.dismiss(animated: false)

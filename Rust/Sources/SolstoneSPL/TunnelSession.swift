@@ -103,6 +103,14 @@ public protocol LoopbackBridging: Sendable {
     ) async throws -> LoopbackBinding
 
     func stopLoopbackBridge() async
+
+    /// Ends the link for good and leaves the bridge up. What is waiting for the journal fails, and
+    /// the bridge refuses everything after it. True once the link is known to be gone. The session
+    /// is of no other use then, and doesn't stand in the way of the next one.
+    ///
+    /// It takes a few milliseconds and is done when it returns, so it fits in the last moment
+    /// before iOS suspends the app.
+    nonisolated func endLink() -> Bool
 }
 
 // MARK: - Headless Control Request Protocol (for `SPLMigrationControlExchange`)
@@ -564,6 +572,15 @@ struct WaitEventsFFIResponse: Decodable, Sendable {
 
 private struct AckFFIResponse: Decodable {}
 
+private struct NoEndpointsFFIRequest: Encodable {
+    let endpoints: [String] = []
+}
+
+/// Leaving both fields out clears them.
+private struct NoRelayFFIRequest: Encodable {}
+
+private struct ReconnectFFIRequest: Encodable {}
+
 /// Shared low-level `spl_client` FFI session helpers reused by `TunnelSession` and `KeyedTunnelSession`.
 enum SPLSessionFFI {
     static let maxRequestBodyBytes: UInt64 = 4 * 1024 * 1024 * 1024 // 4 GiB
@@ -641,6 +658,27 @@ enum SPLSessionFFI {
                 spl_session_set_keepalive(sid, ptr, len)
             } as AckFFIResponse
         }
+    }
+
+    /// Leaves the session nothing to connect to.
+    static func forgetRoutes(sessionID sid: UInt64) throws {
+        _ = try FFIBridge.callJSON(NoEndpointsFFIRequest()) { ptr, len in
+            spl_session_update_endpoints(sid, ptr, len)
+        } as AckFFIResponse
+        _ = try FFIBridge.callJSON(NoRelayFFIRequest()) { ptr, len in
+            spl_session_update_relay(sid, ptr, len)
+        } as AckFFIResponse
+    }
+
+    /// Reconnecting drops the link first. The session must have nothing left to connect to, so
+    /// that this always fails. True only if the session itself says that it has no link.
+    static func dropLink(sessionID sid: UInt64) -> Bool {
+        let nowMS = Int64(Date().timeIntervalSince1970 * 1000)
+        _ = try? FFIBridge.callJSON(ReconnectFFIRequest()) { ptr, len in
+            spl_session_request_reconnect(sid, ptr, len)
+        } as AckFFIResponse
+        let status: SessionStatusFFIResponse? = try? FFIBridge.callUnit { spl_session_status(sid, nowMS) }
+        return status?.connected == false
     }
 
     static func inboundActivitySnapshot(sessionID sid: UInt64) async -> UInt64 {
@@ -1098,6 +1136,13 @@ public actor TunnelSession: TunnelSessioning, LoopbackBridging, ControlRequestSe
     public func stopLoopbackBridge() async {
         guard let sid = handleBox.currentSessionID else { return }
         await SPLSessionFFI.stopLoopbackBridge(sessionID: sid)
+    }
+
+    public nonisolated func endLink() -> Bool {
+        guard let sid = handleBox.currentSessionID else { return true }
+        // If it could still reach the journal, reconnecting would do just that.
+        guard (try? SPLSessionFFI.forgetRoutes(sessionID: sid)) != nil else { return false }
+        return SPLSessionFFI.dropLink(sessionID: sid)
     }
 
     public func setKeepaliveInterval(_ interval: Duration) async {

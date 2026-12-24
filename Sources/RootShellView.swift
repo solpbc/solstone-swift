@@ -88,6 +88,8 @@ struct RootShellView: View {
     /// Owned by the shell so moving the journal between the phone sheet and the split
     /// detail pane (on fold, unfold, or rotation) resumes on the same journal page.
     @State private var journalReconnectLocation = JournalWebReconnectLocation()
+    /// This scene's journal page. It stays here, hidden, while the journal is closed.
+    @State private var journalPageKeeper = JournalPageKeeper(keepsPages: true)
     /// Seeded from the store so the owner's own mark is on screen in the **first frame**,
     /// before any tunnel exists. See `JournalMarkStore` for why this is an absolute.
     @State private var journalMark: JournalMark? = RootShellView.storedJournalMark()
@@ -116,6 +118,7 @@ struct RootShellView: View {
     /// The whole shell's width, for the stack-or-split decision. Measured with
     /// `onGeometryChange` for the same reason as `shellWidth`.
     @State private var windowWidth: CGFloat = 0
+    @State private var detailSize: CGSize = .zero
     @State private var lastForegroundIsPhoneShell: Bool?
 #if DEBUG
     @State private var sunArcDebugOverride: SunArcBackgroundDebugOverride?
@@ -202,6 +205,14 @@ struct RootShellView: View {
     private var shellWithSheets: some View {
         self.shellLayers
         .modifier(WebTileCoverHost())
+        .modifier(KeptJournalPageGuard(keeper: self.journalPageKeeper))
+        .background {
+            InAppJournalView(
+                sharedReconnectLocation: self.journalReconnectLocation,
+                sharedPageKeeper: self.journalPageKeeper,
+                preparation: JournalPreparation(isQuiet: self.isHomeQuiet, paneSize: self.journalPaneSize)
+            )
+        }
         .sheet(isPresented: self.isJournalPresented, onDismiss: {
             self.resumePendingJournalHandoffIfNeeded()
         }) {
@@ -211,7 +222,8 @@ struct RootShellView: View {
                 path: self.journalInitialPath,
                 socialJoinRequest: self.journalSocialJoinRequest,
                 openID: self.journalOpenID,
-                sharedReconnectLocation: self.journalReconnectLocation
+                sharedReconnectLocation: self.journalReconnectLocation,
+                sharedPageKeeper: self.journalPageKeeper
             )
                 // Full height — the largest system detent, so the pane's top reaches
                 // the top of the screen instead of leaving the deck readable above it.
@@ -488,6 +500,7 @@ struct RootShellView: View {
         }
         .onChange(of: self.presentedPane) { previous, pane in
             if previous == .journal && pane != .journal && !self.isJournalOpenInNav {
+                self.journalPageKeeper.journalClosed()
                 self.journalInitialPath = "/"
                 self.journalSocialJoinRequest = nil
                 self.journalReconnectLocation.reset()
@@ -504,6 +517,7 @@ struct RootShellView: View {
         }
         .onChange(of: self.nav.paneRoot) { previous, next in
             if previous == .journal && next != .journal && self.presentedPane != .journal && !self.nav.paneStack.contains(.journal) {
+                self.journalPageKeeper.journalClosed()
                 self.journalInitialPath = "/"
                 self.journalSocialJoinRequest = nil
                 self.journalReconnectLocation.reset()
@@ -592,6 +606,18 @@ struct RootShellView: View {
         )
     }
 
+    /// Beside the deck, the journal opens in the detail column. Nil where it takes the window.
+    private var journalPaneSize: CGSize? {
+        self.isPhoneShell || self.detailSize.width <= 0 ? nil : self.detailSize
+    }
+
+    /// Nothing is open over Home, so work the owner didn't ask for can't get in their way.
+    private var isHomeQuiet: Bool {
+        self.presentedPane == nil && !self.showingSources && !self.showingJournalLives && self.noticeLimitation == nil
+            && !self.isJournalOpenInNav && !self.glowCurtain.isOpen && self.pairFlowRouter.request == nil
+            && !WebTileOpener.shared.isShowing
+    }
+
     private var isJournalOpenInNav: Bool {
         self.nav.paneRoot == .journal || self.nav.paneStack.contains(.journal)
     }
@@ -654,6 +680,9 @@ struct RootShellView: View {
         } detail: {
             self.paneColumn
                 .accessibilityHidden(self.glowCurtain.isFullyOpen)
+                .onGeometryChange(for: CGSize.self) { proxy in
+                    proxy.size
+                } action: { self.detailSize = $0 }
         }
         .navigationSplitViewStyle(.balanced)
         // `padSplit` only mounts in the foreground when `horizontalSizeClass == .regular`.
@@ -710,7 +739,8 @@ struct RootShellView: View {
                         journalPath: self.journalInitialPath,
                         journalSocialJoinRequest: self.journalSocialJoinRequest,
                         journalOpenID: self.journalOpenID,
-                        journalReconnectLocation: self.journalReconnectLocation
+                        journalReconnectLocation: self.journalReconnectLocation,
+                        journalPageKeeper: self.journalPageKeeper
                     )
                     .accessibilityHidden(self.glowCurtain.isFullyOpen)
                 }
@@ -831,7 +861,8 @@ struct RootShellView: View {
                 journalPath: self.journalInitialPath,
                 journalSocialJoinRequest: self.journalSocialJoinRequest,
                 journalOpenID: self.journalOpenID,
-                journalReconnectLocation: self.journalReconnectLocation
+                journalReconnectLocation: self.journalReconnectLocation,
+                journalPageKeeper: self.journalPageKeeper
             )
                 .environment(\.paneBesideDeck, self.nav.columnVisibility != .detailOnly)
                 .navigationDestination(for: ShellDestination.self) { destination in
@@ -841,7 +872,8 @@ struct RootShellView: View {
                         journalPath: self.journalInitialPath,
                         journalSocialJoinRequest: self.journalSocialJoinRequest,
                         journalOpenID: self.journalOpenID,
-                        journalReconnectLocation: self.journalReconnectLocation
+                        journalReconnectLocation: self.journalReconnectLocation,
+                        journalPageKeeper: self.journalPageKeeper
                     )
                         .environment(\.paneBesideDeck, false)
                 }
@@ -920,6 +952,7 @@ struct RootShellView: View {
     }
 
     private func openJournal(path: String = "/") {
+        self.journalPageKeeper.journalOpened()
         self.deferredJournalOpenTask?.cancel()
         self.deferredJournalOpenTask = nil
         self.journalInitialPath = path
@@ -952,6 +985,7 @@ struct RootShellView: View {
     }
 
     private func openSocialJoin(_ request: PendingSocialJoinState.OpenRequest) {
+        self.journalPageKeeper.journalOpened()
         self.deferredJournalOpenTask?.cancel()
         self.deferredJournalOpenTask = nil
         self.journalInitialPath = "/"

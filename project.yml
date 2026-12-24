@@ -649,6 +649,7 @@ targets:
       - Tests/Fixtures/DeviceMigration/v1.vectors.json
       - Tests/Fixtures/DeviceMigration/issued-crypto-memory-fixture-261006.json
       - Tests/Fixtures/LegacyPairing
+      - Tests/Fixtures/JournalContinuity
     dependencies:
       - target: solstone-swift
       - package: SolstoneMobile

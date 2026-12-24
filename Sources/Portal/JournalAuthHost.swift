@@ -491,6 +491,12 @@ final class JournalAuthHost {
         }
     }
 
+    /// The answer to a sign-in that isn't to be opened. Nothing under way is touched.
+    func refusal(of message: [String: Any]) -> [String: Any] {
+        guard let id = JournalAuthValidation.validID(message["id"]) else { return ["type": self.contract.unsupported] }
+        return ["type": self.contract.result, "id": id, "outcome": "refused"]
+    }
+
     func tearDown() {
         self.settleActive(outcome: "cancelled")
     }

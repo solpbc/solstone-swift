@@ -8,6 +8,7 @@ import os
 import Security
 @testable import SolstoneSPL
 @testable import solstone_swift
+import WebKit
 import XCTest
 
 // MARK: - Helper Stubs
@@ -361,6 +362,19 @@ private final class LocalSPL1MuxPeer: @unchecked Sendable {
                 sendFrame(streamID: streamID, flags: 0x02 | 0x04, payload: raw)
                 return
 
+            case "/page", "/page/older", "/page/refused", "/page/kept":
+                let isKept = path == "/page/kept"
+                if isKept, text.lowercased().contains("\r\nif-none-match: \"v1\"") {
+                    sendFrame(streamID: streamID, flags: 0x02 | 0x04, payload: Data("HTTP/1.1 304 Not Modified\r\nETag: \"v1\"\r\nCache-Control: private, no-cache\r\n\r\n".utf8))
+                    return
+                }
+                let body = "<!doctype html><title>made up</title>"
+                let marker = path == "/page/older" ? "" : "; solstone-continuity=1"
+                let head = "HTTP/1.1 \(path == "/page/refused" ? "500 Internal Server Error" : "200 OK")\r\nContent-Type: text/html; charset=utf-8\(marker)\r\n"
+                    + "X-Solstone-Dashboard-Continuity: 1\r\nCache-Control: \(isKept ? "private, no-cache" : "no-store")\r\nETag: \"v1\"\r\nContent-Length: \(body.utf8.count)\r\n\r\n"
+                sendFrame(streamID: streamID, flags: 0x02 | 0x04, payload: Data((head + body).utf8))
+                return
+
             case "/r3-204":
                 let raw = Data("HTTP/1.1 204 No Content\r\nDate: Mon, 14 Dec 2026 00:00:00 GMT\r\nAge: 7\r\n\r\n".utf8)
                 sendFrame(streamID: streamID, flags: 0x02 | 0x04, payload: raw)
@@ -491,6 +505,22 @@ private func rawLoopbackExchange(port: UInt16, request: Data) throws -> Data {
         }
     }
     return output
+}
+
+@MainActor
+private final class AnswerListener: NSObject, WKNavigationDelegate {
+    var answer: JournalPreparation.Answer?
+    var header: String?
+    var hasFinished = false
+
+    func webView(_: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse) async -> WKNavigationResponsePolicy {
+        self.answer = .init(navigationResponse.response)
+        self.header = (navigationResponse.response as? HTTPURLResponse)?.value(forHTTPHeaderField: "X-Solstone-Dashboard-Continuity")
+        return .allow
+    }
+
+    func webView(_: WKWebView, didFinish _: WKNavigation!) { self.hasFinished = true }
+    func webView(_: WKWebView, didFailProvisionalNavigation _: WKNavigation!, withError _: any Error) { self.hasFinished = true }
 }
 
 // MARK: - SolstoneSPL Port Test Suite (Scope §3A)
@@ -1147,6 +1177,98 @@ nonisolated final class SolstoneSPLPortTests: XCTestCase {
         PortRefresherURLProtocol.configure { _ in (403, [:], Data(#"{"error":"instance revoked"}"#.utf8)) }
         let revokedRes = await refresher.refreshNow(pairing: makePairing(token: currentV2), now: now)
         XCTAssertEqual(revokedRes, .definitiveAuthFailure)
+    }
+
+    /// What waits for the journal is answered at once and so is what comes next, without another
+    /// connection, and the port stays the app's.
+    func testEndingTheLinkAnswersWhatWaitsAndKeepsThePort() async throws {
+        let (_, primaryP12, _, _) = try Self.makeLiveTestPairing(port: 1)
+        let peer = try LocalSPL1MuxPeer(p12Data: primaryP12)
+        defer { peer.stop() }
+        let (pairing, _, _, _) = try Self.makeLiveTestPairing(port: peer.port)
+        let session = TunnelSession(pairing: pairing, clientInfo: SPLRuntime.clientInfo, refusalStore: LockedRefusalStore())
+        _ = try await session.connect(endpoints: [.lan(host: "127.0.0.1", port: Int(peer.port), scope: "")])
+        let cap = LoopbackCapability.process
+        let port = try await session.startLoopbackBridge(preferredPort: nil, capability: cap, onPeerStreamReset: nil).port
+        let save = Data("PUT /r2-stall HTTP/1.1\r\nHost: 127.0.0.1:\(port)\r\nCookie: \(cap.cookieHeaderValue)\r\nContent-Length: 7\r\nConnection: close\r\n\r\nmade up".utf8)
+        let ask: @Sendable () async throws -> String = {
+            try await Task.detached { String(decoding: try rawLoopbackExchange(port: port, request: save), as: UTF8.self) }.value
+        }
+        let waiting = (0..<3).map { _ in Task { try await ask() } }
+        try await Task.sleep(for: .milliseconds(300))
+
+        let began = ContinuousClock.now
+        let hasEnded = session.endLink()
+        XCTAssertTrue(hasEnded)
+        for save in waiting {
+            let reply = try await save.value
+            XCTAssertTrue(reply.hasPrefix("HTTP/1.1 502"), reply)
+        }
+        for _ in 0..<8 {
+            let reply = try await ask()
+            XCTAssertTrue(reply.hasPrefix("HTTP/1.1 502"), reply)
+        }
+        XCTAssertLessThan(began.duration(to: .now), .seconds(1))
+        let isServed = await LoopbackPort.isServedByThisApp(Int(port))
+        XCTAssertTrue(isServed)
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertEqual(peer.acceptedCarriers, 1, "it dialled again")
+        await session.disconnect()
+    }
+
+    /// What a page is told about the journal has to come through the link, and the link passes on
+    /// only what it knows. So this is asked at the web view's end of a real one.
+    @MainActor
+    func testAPageSaysThroughTheLinkThatItCanWait() async throws {
+        let (_, primaryP12, _, _) = try Self.makeLiveTestPairing(port: 1)
+        let peer = try LocalSPL1MuxPeer(p12Data: primaryP12)
+        defer { peer.stop() }
+        let (pairing, _, _, _) = try Self.makeLiveTestPairing(port: peer.port)
+        let session = TunnelSession(pairing: pairing, clientInfo: SPLRuntime.clientInfo, refusalStore: LockedRefusalStore())
+        _ = try await session.connect(endpoints: [.lan(host: "127.0.0.1", port: Int(peer.port), scope: "")])
+        let cap = LoopbackCapability.process
+        let port = try await session.startLoopbackBridge(preferredPort: nil, capability: cap, onPeerStreamReset: nil).port
+
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        let cookie = try XCTUnwrap(cap.httpCookie())
+        await configuration.websiteDataStore.httpCookieStore.setCookie(cookie)
+        let webView = WKWebView(frame: .init(x: 0, y: 0, width: 100, height: 100), configuration: configuration)
+        let listener = AnswerListener()
+        webView.navigationDelegate = listener
+        func answer(_ path: String) async throws -> JournalPreparation.Answer {
+            listener.answer = nil
+            listener.hasFinished = false
+            webView.load(URLRequest(url: try XCTUnwrap(URL(string: "http://127.0.0.1:\(port)\(path)"))))
+            let deadline = ContinuousClock.now + .seconds(10)
+            while !listener.hasFinished, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
+            let answer = try XCTUnwrap(listener.answer, path)
+            print("link-marker: \(path) status=\(answer.status) page=\(answer.isPage) marker=\(answer.hasMarker) header=\(listener.header ?? "none")")
+            return answer
+        }
+
+        let page = try await answer("/page")
+        XCTAssertTrue(page.isAccepted)
+        XCTAssertNil(listener.header, "the link passes the header on now")
+        // The second time the page is WebKit's own, and the journal only says that it still stands.
+        for turn in 1...2 {
+            let kept = try await answer("/page/kept")
+            XCTAssertTrue(kept.isAccepted, "\(turn)")
+        }
+        let older = try await answer("/page/older")
+        XCTAssertFalse(older.isAccepted)
+        XCTAssertEqual("\(older.refusal)", "older-journal")
+        let refused = try await answer("/page/refused")
+        XCTAssertFalse(refused.isAccepted)
+        XCTAssertEqual("\(refused.refusal)", "not-answered")
+        let title = try await webView.evaluateJavaScript("document.title + document.characterSet") as? String
+        XCTAssertEqual(title, "made upUTF-8", "it isn't shown as an ordinary page")
+        // The link's own refusal of a page without its cookie.
+        await configuration.websiteDataStore.httpCookieStore.deleteCookie(cookie)
+        let unknown = try await answer("/page")
+        XCTAssertEqual(unknown.status, 403)
+        XCTAssertFalse(unknown.isAccepted)
+        await session.disconnect()
     }
 
     // MARK: §3A.6 & §3A.7 — Live Rust Carrier Reuse, No-Redial, Security, Headers, PeerStreamReset, R1-R4 & Control Exchange
@@ -2276,6 +2398,22 @@ nonisolated final class SolstoneSPLPortTests: XCTestCase {
         XCTAssertThrowsError(try KeyedConnection.withMoveReservation { 1 })
         XCTAssertFalse(KeyedConnection.dispose(0))
         XCTAssertEqual(try KeyedConnection.withMoveReservation { 1 }, 1)
+    }
+
+    /// A session whose link has ended is still there while its port is kept. The next one doesn't
+    /// have to wait for it, and isn't disturbed when the old one goes.
+    func testAKeptSessionLetsTheNextOneConnect() throws {
+        try KeyedConnection.reserve()
+        KeyedConnection.releaseReservation(before: 900_101)
+        XCTAssertFalse(KeyedConnection.isReservedForTesting)
+        try KeyedConnection.reserve()
+        // Asked again, and then disposed of.
+        KeyedConnection.releaseReservation(before: 900_101)
+        XCTAssertTrue(KeyedConnection.isReservedForTesting)
+        _ = KeyedConnection.dispose(900_101)
+        XCTAssertTrue(KeyedConnection.isReservedForTesting, "the old session freed the new one's place")
+        _ = KeyedConnection.dispose(900_102)
+        XCTAssertFalse(KeyedConnection.isReservedForTesting)
     }
 
     // MARK: - Local Network Prompt Wait & Retry

@@ -2168,6 +2168,8 @@ struct SolstoneSwiftApp: App {
             if Self.isIntegrationMode || Self.isUITest {
                 return
             }
+            // iOS may take the loopback listener from a suspended app, so journal pages stop asking first.
+            JournalPageBackgroundTime.shared.appLeft()
             self.observerBackgroundTunnelCoordinator.startBackgroundDrain()
         default:
             break

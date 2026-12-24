@@ -456,6 +456,27 @@ nonisolated final class AuthenticatedHomeClient: Sendable {
         }
     }
 
+    /// Whether the journal's pages ask for a PIN.
+    enum DashboardPIN: Equatable {
+        case off
+        case on
+        /// The journal knows no such address, which by itself doesn't say why.
+        case notThere
+    }
+
+    /// Nil if the journal didn't say, or said something else than it should.
+    func fetchDashboardPIN(localPort: Int, timeout: Duration = .seconds(5)) async -> DashboardPIN? {
+        struct Lock: Decodable {
+            let enabled: Bool
+            let revision: String
+        }
+        guard let (data, code) = try? await self.sourceRequest(localPort: localPort, path: "/api/dashboard-lock", timeout: timeout)
+        else { return nil }
+        if code == 404 { return .notThere }
+        guard code == 200, let lock = try? JSONDecoder().decode(Lock.self, from: data), !lock.revision.isEmpty else { return nil }
+        return lock.enabled ? .on : .off
+    }
+
     func fetchStatus(localPort: Int, timeout: Duration = .seconds(5)) async -> String? {
         guard case let .read(version, _) = await self.fetchStatusReport(localPort: localPort, timeout: timeout) else { return nil }
         return version
