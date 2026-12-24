@@ -14,7 +14,7 @@ ios.about.relative.second = { $count ->
    *[other] { $count } detik yang lalu
 }
 
-ios.calendar.accessrevoked = akses kalender nonaktif di Pengaturan iOS, sehingga tidak ada acara baru yang masuk. yang sudah ada di jurnal Anda tetap ada.
+ios.calendar.accessrevoked = akses kalender nonaktif di Pengaturan ios, sehingga tidak ada acara baru yang masuk. yang sudah ada di jurnal Anda tetap ada.
 
 ios.calendar.activesubtextpaired = aplikasi menambahkan acara di kalender Anda ke jurnal Anda selama fitur ini aktif.
 
@@ -28,13 +28,13 @@ ios.calendar.calendarsheader = kalender mana
 
 ios.calendar.calendarswitchhint = menyertakan acara dari kalender ini di jurnal Anda.
 
-ios.calendar.cannotread = aplikasi solstone tidak dapat membaca kalender Anda. izinkan Akses Penuh di Pengaturan iOS untuk mengaktifkannya.
+ios.calendar.cannotread = aplikasi solstone tidak dapat membaca kalender Anda. izinkan Akses Penuh di Pengaturan ios untuk mengaktifkannya.
 
 ios.calendar.confirmhint = mulai menambahkan acara kalender ke jurnal Anda.
 
 ios.calendar.countfailed = tidak dapat menghitung acara kalender Anda.
 
-ios.calendar.honestyline = iOS mengizinkan aplikasi solstone memeriksa kalender Anda hanya selama aplikasi berjalan, sehingga perubahan dapat memerlukan waktu sebelum sampai ke jurnal Anda.
+ios.calendar.honestyline = ios mengizinkan aplikasi solstone memeriksa kalender Anda hanya selama aplikasi berjalan, sehingga perubahan dapat memerlukan waktu sebelum sampai ke jurnal Anda.
 
 ios.calendar.keepswhatsin = yang sudah ada di jurnal Anda tetap ada saat Anda menjeda atau menonaktifkan kalender.
 
@@ -68,7 +68,7 @@ ios.calendar.startfromtoday = mulai dari hari ini
 
 ios.calendar.turnon = aktifkan kalender
 
-ios.calendar.turnonhint = meminta akses ke kalender Anda kepada iOS.
+ios.calendar.turnonhint = meminta akses ke kalender Anda kepada ios.
 
 ios.calendar.valuelinepaired = acara di kalender Anda, disimpan di jurnal Anda, hanya milik Anda.
 
@@ -76,7 +76,7 @@ ios.calendar.valuelineunpaired = acara di kalender Anda. acara tersebut tetap di
 
 ios.calendar.waitingforjournalupdate = jurnal Anda perlu diperbarui sebelum acara kalender dapat masuk ke dalamnya. acara tersebut menunggu di perangkat ini sampai saat itu.
 
-ios.calendar.writeonly = akses kalender diatur hanya untuk menambahkan acara, sehingga aplikasi solstone tidak dapat membacanya. izinkan Akses Penuh di Pengaturan iOS agar jurnal Anda tetap terkini.
+ios.calendar.writeonly = akses kalender diatur hanya untuk menambahkan acara, sehingga aplikasi solstone tidak dapat membacanya. izinkan Akses Penuh di Pengaturan ios agar jurnal Anda tetap terkini.
 
 ios.calendarvocabulary.allofit = semuanya
 
@@ -142,7 +142,7 @@ ios.glow.close.a11y = tutup glow
 
 ios.glow.editor.placeholder.a11y = pikiran yang diketik
 
-ios.glow.guide.footer.camerasoff = setelah kamera aktif, seret pratinjau kamera untuk memindahkannya, atau cubit untuk menutup dan menonaktifkannya.
+ios.glow.guide.footer.camerasoff = setelah kamera aktif, seret pratinjau kamera untuk memindahkannya, atau cubit hingga tertutup untuk menonaktifkannya.
 
 ios.glow.guide.footer.ios = mengetik akan membisukan mikrofon. mengunci layar atau meninggalkan aplikasi juga mengakhiri glow.
 
@@ -170,7 +170,7 @@ ios.glow.guide.motion.pause.a11y = jeda animasi
 
 ios.glow.guide.motion.play.a11y = putar animasi
 
-ios.glow.guide.tile.cameramove.caption = seret ke mana saja
+ios.glow.guide.tile.cameramove.caption = seret untuk memindahkan ke mana saja
 
 ios.glow.guide.tile.cameramove.title = pindahkan kamera
 
@@ -294,7 +294,7 @@ ios.glow.state.micunavailable = mikrofon tidak tersedia · hanya mengetik
 
 ios.glow.state.micunavailable.mobile = mikrofon tidak tersedia · mode mengetik
 
-ios.glow.state.notready = glow belum siap di perangkat ini. penyiapan awal dari jurnal Anda masih perlu diselesaikan.
+ios.glow.state.notready = glow belum siap di perangkat ini. glow masih perlu menyelesaikan penyiapan dari jurnal Anda.
 
 ios.glow.state.notready.retry = coba lagi
 
@@ -310,7 +310,7 @@ ios.glow.state.sendconflict.count = { $count ->
    *[other] { $display } glow tidak dapat ditambahkan ke jurnal Anda dan tetap di perangkat ini.
 }
 
-ios.glow.watch.mode.tap.a11y = beralih ke mengetuk
+ios.glow.watch.mode.tap.a11y = beralih ke ketukan
 
 ios.glow.watch.note.body.idrankwater.label = saya minum air
 
@@ -342,7 +342,7 @@ ios.glow.watch.note.body.ijustate.skippedameal.label = melewatkan makan
 
 ios.glow.watch.note.body.ijustate.skippedameal.note = saya melewatkan makan
 
-ios.glow.watch.note.body.ijustate.somethingheavy.label = yang berat
+ios.glow.watch.note.body.ijustate.somethingheavy.label = makanan berat
 
 ios.glow.watch.note.body.ijustate.somethingheavy.note = saya baru saja makan yang berat
 
@@ -366,9 +366,9 @@ ios.glow.watch.note.body.islept.baddreams.label = mimpi buruk
 
 ios.glow.watch.note.body.islept.baddreams.note = saya mimpi buruk
 
-ios.glow.watch.note.body.islept.badly.label = buruk
+ios.glow.watch.note.body.islept.badly.label = kurang nyenyak
 
-ios.glow.watch.note.body.islept.badly.note = tidur saya buruk
+ios.glow.watch.note.body.islept.badly.note = saya tidur kurang nyenyak
 
 ios.glow.watch.note.body.islept.hadanap.label = tidur siang
 
@@ -382,7 +382,7 @@ ios.glow.watch.note.body.islept.toolittle.note = saya kurang tidur
 
 ios.glow.watch.note.body.islept.well.label = nyenyak
 
-ios.glow.watch.note.body.islept.well.note = tidur saya nyenyak
+ios.glow.watch.note.body.islept.well.note = saya tidur nyenyak
 
 ios.glow.watch.note.body.islept.wokeupalot.label = sering terbangun
 
@@ -468,9 +468,9 @@ ios.glow.watch.note.body.notfeelingwell.afever.note = saya demam
 
 ios.glow.watch.note.body.notfeelingwell.allergies.label = alergi
 
-ios.glow.watch.note.body.notfeelingwell.allergies.note = alergi saya kambuh
+ios.glow.watch.note.body.notfeelingwell.allergies.note = alergi saya sedang kambuh
 
-ios.glow.watch.note.body.notfeelingwell.backpain.label = nyeri punggung
+ios.glow.watch.note.body.notfeelingwell.backpain.label = sakit punggung
 
 ios.glow.watch.note.body.notfeelingwell.backpain.note = punggung saya sakit
 
@@ -488,7 +488,7 @@ ios.glow.watch.note.body.notfeelingwell.headache.note = saya sakit kepala
 
 ios.glow.watch.note.body.notfeelingwell.inpain.label = kesakitan
 
-ios.glow.watch.note.body.notfeelingwell.inpain.note = saya merasa kesakitan
+ios.glow.watch.note.body.notfeelingwell.inpain.note = saya kesakitan
 
 ios.glow.watch.note.body.notfeelingwell.label = tidak enak badan …
 
@@ -610,7 +610,7 @@ ios.glow.watch.note.mind.anidea.someone.note = saya punya ide tentang seseorang
 
 ios.glow.watch.note.mind.anidea.somethingtomake.label = sesuatu untuk dibuat
 
-ios.glow.watch.note.mind.anidea.somethingtomake.note = saya punya ide untuk sesuatu yang ingin dibuat
+ios.glow.watch.note.mind.anidea.somethingtomake.note = saya punya ide untuk membuat sesuatu
 
 ios.glow.watch.note.mind.anidea.template = saya punya ide tentang { $name }
 
@@ -712,15 +712,15 @@ ios.glow.watch.note.mind.imthinkingabout.tile = memikirkan …
 
 ios.glow.watch.note.mind.imthinkingabout.whatsnext.label = langkah berikutnya
 
-ios.glow.watch.note.mind.imthinkingabout.whatsnext.note = saya memikirkan apa yang akan terjadi selanjutnya
+ios.glow.watch.note.mind.imthinkingabout.whatsnext.note = saya memikirkan langkah berikutnya
 
 ios.glow.watch.note.mind.imthinkingabout.work.label = pekerjaan
 
 ios.glow.watch.note.mind.imthinkingabout.work.note = saya memikirkan pekerjaan
 
-ios.glow.watch.note.mind.imworriedabout.adeadline.label = tenggat waktu
+ios.glow.watch.note.mind.imworriedabout.adeadline.label = tenggat
 
-ios.glow.watch.note.mind.imworriedabout.adeadline.note = saya khawatir tentang tenggat waktu
+ios.glow.watch.note.mind.imworriedabout.adeadline.note = saya khawatir tentang tenggat
 
 ios.glow.watch.note.mind.imworriedabout.family.label = keluarga
 
@@ -752,9 +752,9 @@ ios.glow.watch.note.mind.imworriedabout.work.label = pekerjaan
 
 ios.glow.watch.note.mind.imworriedabout.work.note = saya khawatir tentang pekerjaan
 
-ios.glow.watch.note.mind.mymindis.busy.label = ramai
+ios.glow.watch.note.mind.mymindis.busy.label = sibuk
 
-ios.glow.watch.note.mind.mymindis.busy.note = pikiran saya ramai
+ios.glow.watch.note.mind.mymindis.busy.note = pikiran saya sibuk
 
 ios.glow.watch.note.mind.mymindis.clear.label = jernih
 
@@ -762,25 +762,25 @@ ios.glow.watch.note.mind.mymindis.clear.note = pikiran saya jernih
 
 ios.glow.watch.note.mind.mymindis.label = pikiran saya …
 
-ios.glow.watch.note.mind.mymindis.racing.label = berlarian
+ios.glow.watch.note.mind.mymindis.racing.label = berpacu
 
-ios.glow.watch.note.mind.mymindis.racing.note = pikiran saya berlarian
+ios.glow.watch.note.mind.mymindis.racing.note = pikiran saya berpacu
 
 ios.glow.watch.note.mind.mymindis.wandering.label = melayang
 
 ios.glow.watch.note.mind.mymindis.wandering.note = pikiran saya melayang
 
-ios.glow.watch.note.mind.rememberto.adate.label = suatu tanggal
+ios.glow.watch.note.mind.rememberto.adate.label = tanggal
 
-ios.glow.watch.note.mind.rememberto.adate.note = ingat suatu tanggal
+ios.glow.watch.note.mind.rememberto.adate.note = ingat tanggal
 
 ios.glow.watch.note.mind.rememberto.buysomething.label = beli sesuatu
 
 ios.glow.watch.note.mind.rememberto.buysomething.note = ingat untuk membeli sesuatu
 
-ios.glow.watch.note.mind.rememberto.callsomeone.label = hubungi seseorang
+ios.glow.watch.note.mind.rememberto.callsomeone.label = menelepon seseorang
 
-ios.glow.watch.note.mind.rememberto.callsomeone.note = ingat untuk menghubungi seseorang
+ios.glow.watch.note.mind.rememberto.callsomeone.note = ingat untuk menelepon seseorang
 
 ios.glow.watch.note.mind.rememberto.finishsomething.label = selesaikan sesuatu
 
@@ -788,9 +788,9 @@ ios.glow.watch.note.mind.rememberto.finishsomething.note = ingat untuk menyelesa
 
 ios.glow.watch.note.mind.rememberto.label = ingat untuk …
 
-ios.glow.watch.note.mind.rememberto.row = hubungi { $name }
+ios.glow.watch.note.mind.rememberto.row = menelepon { $name }
 
-ios.glow.watch.note.mind.rememberto.template = ingat untuk menghubungi { $name }
+ios.glow.watch.note.mind.rememberto.template = ingat untuk menelepon { $name }
 
 ios.glow.watch.note.moment.imat.home.label = rumah
 
@@ -798,9 +798,9 @@ ios.glow.watch.note.moment.imat.home.note = saya di rumah
 
 ios.glow.watch.note.moment.imat.label = saya di …
 
-ios.glow.watch.note.moment.imat.ontheroad.label = di jalan
+ios.glow.watch.note.moment.imat.ontheroad.label = di perjalanan
 
-ios.glow.watch.note.moment.imat.ontheroad.note = saya di jalan
+ios.glow.watch.note.moment.imat.ontheroad.note = saya di perjalanan
 
 ios.glow.watch.note.moment.imat.outside.label = di luar
 
@@ -856,13 +856,13 @@ ios.glow.watch.note.moment.myday.donefortheday.label = selesai untuk hari ini
 
 ios.glow.watch.note.moment.myday.donefortheday.note = saya selesai untuk hari ini
 
-ios.glow.watch.note.moment.myday.goingtobed.label = akan tidur
+ios.glow.watch.note.moment.myday.goingtobed.label = mau tidur
 
-ios.glow.watch.note.moment.myday.goingtobed.note = saya akan tidur
+ios.glow.watch.note.moment.myday.goingtobed.note = saya mau tidur
 
-ios.glow.watch.note.moment.myday.headingout.label = pergi keluar
+ios.glow.watch.note.moment.myday.headingout.label = mau keluar
 
-ios.glow.watch.note.moment.myday.headingout.note = saya pergi keluar
+ios.glow.watch.note.moment.myday.headingout.note = saya mau keluar
 
 ios.glow.watch.note.moment.myday.label = hari saya …
 
@@ -870,7 +870,7 @@ ios.glow.watch.note.moment.myday.startingwork.label = mulai bekerja
 
 ios.glow.watch.note.moment.myday.startingwork.note = saya mulai bekerja
 
-ios.glow.watch.note.moment.myday.takingabreak.label = beristirahat
+ios.glow.watch.note.moment.myday.takingabreak.label = sedang beristirahat
 
 ios.glow.watch.note.moment.myday.takingabreak.note = saya sedang beristirahat
 
@@ -934,9 +934,9 @@ ios.glow.watch.note.moment.somethinghard.ascare.label = momen menegangkan
 
 ios.glow.watch.note.moment.somethinghard.ascare.note = saya baru saja mengalami momen menegangkan
 
-ios.glow.watch.note.moment.somethinghard.asetback.label = hambatan
+ios.glow.watch.note.moment.somethinghard.asetback.label = kemunduran
 
-ios.glow.watch.note.moment.somethinghard.asetback.note = hambatan baru saja terjadi
+ios.glow.watch.note.moment.somethinghard.asetback.note = kemunduran baru saja terjadi
 
 ios.glow.watch.note.moment.somethinghard.badnews.label = kabar buruk
 
@@ -956,15 +956,15 @@ ios.glow.watch.note.moment.thisis.afirst.note = ini pertama kalinya
 
 ios.glow.watch.note.moment.thisis.agoodbye.label = perpisahan
 
-ios.glow.watch.note.moment.thisis.agoodbye.note = ini adalah perpisahan
+ios.glow.watch.note.moment.thisis.agoodbye.note = ini perpisahan
 
 ios.glow.watch.note.moment.thisis.amilestone.label = pencapaian penting
 
-ios.glow.watch.note.moment.thisis.amilestone.note = ini adalah pencapaian penting
+ios.glow.watch.note.moment.thisis.amilestone.note = ini pencapaian penting
 
 ios.glow.watch.note.moment.thisis.aturningpoint.label = titik balik
 
-ios.glow.watch.note.moment.thisis.aturningpoint.note = ini adalah titik balik
+ios.glow.watch.note.moment.thisis.aturningpoint.note = ini titik balik
 
 ios.glow.watch.note.moment.thisis.beautiful.label = indah
 
@@ -980,15 +980,15 @@ ios.glow.watch.note.moment.thisis.peaceful.label = damai
 
 ios.glow.watch.note.moment.thisis.peaceful.note = ini damai
 
-ios.glow.watch.pending = apa yang Anda bagikan di glow tetap di sini sampai iPhone Anda menerimanya.
+ios.glow.watch.pending = apa yang Anda bagikan di glow tetap di sini sampai iphone Anda menerimanya.
 
-ios.glow.watch.state.micdenied = mikrofon nonaktif · hanya mengetuk
+ios.glow.watch.state.micdenied = mikrofon nonaktif · hanya ketukan
 
 ios.glow.watch.state.micdenied.help = izinkan akses mikrofon di pengaturan jam tangan Anda untuk menggunakan suara di glow.
 
-ios.glow.watch.state.miclost = mikrofon berhenti · beralih ke mengetuk
+ios.glow.watch.state.miclost = mikrofon berhenti · beralih ke ketukan
 
-ios.glow.watch.state.micunavailable = mikrofon tidak tersedia · hanya mengetuk
+ios.glow.watch.state.micunavailable = mikrofon tidak tersedia · hanya ketukan
 
 ios.glow.watch.tap.back.a11y = kembali
 
@@ -1014,7 +1014,7 @@ ios.home.body12 = lupakan
 
 ios.home.body13 = haptik
 
-ios.home.body14 = notifikasi untuk solstone nonaktif di iOS.
+ios.home.body14 = notifikasi untuk solstone nonaktif di ios.
 
 ios.home.body15 = root jurnal
 
@@ -1092,13 +1092,13 @@ ios.home.localdenied = peringatan dinonaktifkan di pengaturan sistem. buka Penga
 
 ios.home.localoff = nonaktif. Anda tetap dapat membaca setiap notifikasi di riwayat notifikasi.
 
-ios.home.localon.ipad = aktif. notifikasi baru muncul di iPad ini dan hilang pada sinkronisasi berikutnya setelah Anda membacanya di tempat lain.
+ios.home.localon.ipad = aktif. notifikasi baru muncul di ipad ini dan hilang pada sinkronisasi berikutnya setelah Anda membacanya di tempat lain.
 
-ios.home.localon.iphone = aktif. notifikasi baru muncul di iPhone ini dan hilang pada sinkronisasi berikutnya setelah Anda membacanya di tempat lain.
+ios.home.localon.iphone = aktif. notifikasi baru muncul di iphone ini dan hilang pada sinkronisasi berikutnya setelah Anda membacanya di tempat lain.
 
-ios.home.localsectionipad = notifikasi di iPad ini
+ios.home.localsectionipad = notifikasi di ipad ini
 
-ios.home.localsectioniphone = notifikasi di iPhone ini
+ios.home.localsectioniphone = notifikasi di iphone ini
 
 ios.home.localtest = kirim notifikasi uji
 
@@ -1200,9 +1200,9 @@ ios.home.taprecoverytitle = tidak dapat membuka "{ $title }"
 
 ios.home.taptotestconnectionhealth = ketuk untuk menguji kondisi koneksi
 
-ios.home.testrequested.ipad = pengujian diminta untuk iPad ini.
+ios.home.testrequested.ipad = pengujian diminta untuk ipad ini.
 
-ios.home.testrequested.iphone = pengujian diminta untuk iPhone ini.
+ios.home.testrequested.iphone = pengujian diminta untuk iphone ini.
 
 ios.home.throughtherelay = melalui relai
 
@@ -1232,7 +1232,7 @@ ios.home.tile.subline.audio = suara dari mikrofon Anda
 
 ios.home.tile.subline.location = tempat yang Anda kunjungi
 
-ios.home.tile.subline.screen = apa yang ada di layar Anda
+ios.home.tile.subline.screen = yang ada di layar Anda
 
 ios.home.unpairthisdevice = lepaskan pemasangan perangkat ini
 
@@ -1282,7 +1282,7 @@ ios.intents.startorstopaudio = mulai atau hentikan audio
 
 ios.intents.text = izinkan akses mikrofon
 
-ios.intents.text2 = izinkan mikrofon di Pengaturan iOS
+ios.intents.text2 = izinkan mikrofon di Pengaturan ios
 
 ios.intents.text3 = buka aplikasi solstone
 
@@ -1312,7 +1312,7 @@ ios.journalgap.weekday.tuesday = Selasa
 
 ios.journalgap.weekday.wednesday = Rabu
 
-ios.journalwebpanels.ok = OK
+ios.journalwebpanels.ok = ok
 
 ios.lookup.about.licenses = lisensi
 
@@ -1460,7 +1460,7 @@ ios.metadata.solstoneswift.nscalendarsfullaccessusagedescription = aplikasi sols
 
 ios.metadata.solstoneswift.nscamerausagedescription = aplikasi solstone menggunakan kamera Anda untuk memindai kode pemasangan jurnal Anda dan selama glow yang Anda buka. apa yang Anda bagikan masuk ke jurnal Anda, atau tetap di perangkat ini sampai Anda menghubungkan jurnal.
 
-ios.metadata.solstoneswift.nslocalnetworkusagedescription = hubungkan iPhone atau iPad ini langsung ke jurnal Anda saat keduanya berada di jaringan yang sama.
+ios.metadata.solstoneswift.nslocalnetworkusagedescription = hubungkan iphone atau ipad ini langsung ke jurnal Anda saat keduanya berada di jaringan yang sama.
 
 ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = aplikasi solstone menerima lokasi Anda, sebagai bagian dari apa yang Anda bagikan dengannya, termasuk di latar belakang. apa yang Anda bagikan tetap di perangkat ini sampai Anda menghubungkan jurnal untuk menampungnya. Anda memilih seberapa banyak, dan Anda dapat mengubahnya kapan saja.
 
@@ -1472,9 +1472,9 @@ ios.metadata.solstoneswift.nsphotolibraryusagedescription = aplikasi solstone me
 
 ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
-ios.metadata.solstonewatch.nslocationwheninuseusagedescription = aplikasi solstone menerima lokasi Anda, sebagai bagian dari apa yang Anda bagikan dengannya selama momen yang Anda mulai di jam tangan Anda. apa yang Anda bagikan tetap di jam tangan sampai dapat dikirim ke iPhone Anda, dan dari sana ke jurnal Anda.
+ios.metadata.solstonewatch.nslocationwheninuseusagedescription = aplikasi solstone menerima lokasi Anda, sebagai bagian dari apa yang Anda bagikan dengannya selama momen yang Anda mulai di jam tangan Anda. apa yang Anda bagikan tetap di jam tangan sampai dapat dikirim ke iphone Anda, dan dari sana ke jurnal Anda.
 
-ios.metadata.solstonewatch.nsmicrophoneusagedescription = aplikasi solstone menerima audio dari momen yang Anda mulai di jam tangan Anda dan selama glow dalam mode suara. apa yang Anda bagikan tetap di jam tangan sampai dapat dikirim ke iPhone Anda, dan dari sana ke jurnal Anda.
+ios.metadata.solstonewatch.nsmicrophoneusagedescription = aplikasi solstone menerima audio dari momen yang Anda mulai di jam tangan Anda dan selama glow dalam mode suara. apa yang Anda bagikan tetap di jam tangan sampai dapat dikirim ke iphone Anda, dan dari sana ke jurnal Anda.
 
 ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 
@@ -1534,7 +1534,7 @@ ios.obsidian.changesfromanothervaultstay = perubahan dari vault lain tetap di pe
 
 ios.obsidian.checknow = periksa sekarang
 
-ios.obsidian.checkswhilethisappis = vault diperiksa selama aplikasi ini terbuka. iOS juga dapat mengizinkan pemeriksaan di latar belakang.
+ios.obsidian.checkswhilethisappis = vault diperiksa selama aplikasi ini terbuka. ios juga dapat mengizinkan pemeriksaan di latar belakang.
 
 ios.obsidian.chooseavault = pilih vault
 
@@ -1580,7 +1580,7 @@ ios.obsidian.waitingforajournalupdate = menunggu pembaruan jurnal
 
 ios.obsidian.waitingtocheckyourjournal = menunggu untuk memeriksa jurnal Anda
 
-ios.obsidian.waitingtogotoyour = menunggu masuk ke jurnal Anda
+ios.obsidian.waitingtogotoyour = menunggu dikirim ke jurnal Anda
 
 ios.obsidian.waslastsharedfromon = { $vault } terakhir dibagikan dari { $device } pada { $date }. lanjutkan dengan vault ini?
 
@@ -1758,7 +1758,7 @@ ios.problemreports.appendfailure.native = kind={ $value0 }{ $slot0 }count={ $val
 
 ios.problemreports.ingest = laporan masalah tidak dapat disimpan
 
-ios.problemreports.make = solstone untuk iOS
+ios.problemreports.make = solstone untuk ios
 
 ios.problemreports.problemreportcouldnotberead = laporan masalah tidak dapat dibaca
 
@@ -1838,7 +1838,7 @@ ios.safarisource.privatebrowsing = ekstensi solstone tidak menerima apa pun dari
 
 ios.safarisource.safari = Safari
 
-ios.safarisource.shareeverysite = bagikan semua situs
+ios.safarisource.shareeverysite = bagikan setiap situs
 
 ios.safarisource.solstoneisfurtherdownthe = solstone ada di bagian bawah menu halaman. pilih Selalu Izinkan agar tetap berfungsi saat Anda kembali.
 
@@ -1874,21 +1874,21 @@ ios.safarisource.withallowextensiononset = dengan Izinkan Ekstensi nyala, atur S
 
 ios.safarisource.yourfirstpagejustcame = halaman pertama Anda baru saja masuk. halaman itu sedang dalam perjalanan ke jurnal Anda.
 
-ios.screenshots.addsthescreenshotsyoutake = aplikasi menambahkan tangkapan layar yang Anda ambil ke jurnal Anda selama fitur ini aktif.
+ios.screenshots.addsthescreenshotsyoutake = aplikasi menambahkan tangkapan layar yang Anda ambil ke jurnal Anda selama sumber ini aktif.
 
 ios.screenshots.ascreenshotalreadyinyour = tangkapan layar yang sudah ada di jurnal Anda tetap ada di sana jika Anda menghapusnya dari Foto.
 
-ios.screenshots.asksiosforaccessto = meminta akses ke foto Anda kepada iOS.
+ios.screenshots.asksiosforaccessto = meminta akses ke foto Anda kepada ios.
 
 ios.screenshots.choosehowfarbackto = pilih seberapa jauh ke belakang untuk memulai, lalu masukkan tangkapan layarnya.
 
 ios.screenshots.couldntcountyourscreenshots = tidak dapat menghitung tangkapan layar Anda.
 
-ios.screenshots.iosissharingonlythe = iOS hanya membagikan foto yang Anda pilih, sehingga tangkapan layar baru tidak dapat masuk. izinkan Akses Penuh di Pengaturan iOS untuk mengaktifkannya.
+ios.screenshots.iosissharingonlythe = ios hanya membagikan foto yang Anda pilih, sehingga tangkapan layar baru tidak dapat masuk. izinkan Akses Penuh di Pengaturan ios untuk mengaktifkannya.
 
-ios.screenshots.iosissharingonlythe2 = iOS hanya membagikan foto yang Anda pilih, sehingga tangkapan layar baru tidak dapat masuk. izinkan Akses Penuh di Pengaturan iOS.
+ios.screenshots.iosissharingonlythe2 = ios hanya membagikan foto yang Anda pilih, sehingga tangkapan layar baru tidak dapat masuk. izinkan Akses Penuh di Pengaturan ios.
 
-ios.screenshots.iosletsthesolstoneapp = iOS mengizinkan aplikasi solstone memeriksa tangkapan layar baru hanya selama aplikasi berjalan, sehingga tangkapan layar dapat memerlukan waktu untuk sampai ke jurnal Anda.
+ios.screenshots.iosletsthesolstoneapp = ios mengizinkan aplikasi solstone memeriksa tangkapan layar baru hanya selama aplikasi berjalan, sehingga tangkapan layar dapat memerlukan waktu untuk sampai ke jurnal Anda.
 
 ios.screenshots.openscreenshots = buka tangkapan layar
 
@@ -1900,7 +1900,7 @@ ios.screenshots.photoaccessislimitedto = akses foto dibatasi pada foto yang Anda
 
 ios.screenshots.photoaccessisoff = akses foto nonaktif.
 
-ios.screenshots.photoaccessisoffin = akses foto nonaktif di Pengaturan iOS, sehingga tidak ada yang baru masuk. yang sudah ada di jurnal Anda tetap ada.
+ios.screenshots.photoaccessisoffin = akses foto nonaktif di Pengaturan ios, sehingga tidak ada yang baru masuk. yang sudah ada di jurnal Anda tetap ada.
 
 ios.screenshots.photosareturnedofffor = foto dinonaktifkan untuk aplikasi solstone oleh pembatasan di perangkat ini.
 
@@ -1912,7 +1912,7 @@ ios.screenshots.setupscreenshots = siapkan tangkapan layar
 
 ios.screenshots.thescreenshotsyoutakewait = tangkapan layar yang Anda ambil menunggu di perangkat ini sampai Anda menghubungkan jurnal.
 
-ios.screenshots.thesolstoneappcantread = aplikasi solstone tidak dapat membaca foto Anda. izinkan Akses Penuh di Pengaturan iOS untuk mengaktifkannya.
+ios.screenshots.thesolstoneappcantread = aplikasi solstone tidak dapat membaca foto Anda. izinkan Akses Penuh di Pengaturan ios untuk mengaktifkannya.
 
 ios.screenshots.thesolstoneapptakesin = aplikasi solstone membaca detail untuk sumber foto yang Anda aktifkan, dan hanya menerima tangkapan layar atau salinan kecil dari foto yang dipilih jurnal Anda, lalu menambahkannya ke jurnal Anda. tidak ada yang diubah di perpustakaan Anda, dan foto tersembunyi tidak pernah dibaca.
 
@@ -1938,13 +1938,13 @@ ios.screenshots.whatsalreadyinyourjournal = yang sudah ada di jurnal Anda tetap 
 
 ios.screenshots.whilethisisonthe = selama fitur ini aktif, aplikasi solstone hanya menerima tangkapan layar yang Anda ambil, dan jurnal Anda menyimpannya pada menit saat Anda mengambilnya.
 
-ios.screenshots.youllseehowmanyscreenshots = Anda akan melihat jumlah tangkapan layar sebelum ada yang dimasukkan.
+ios.screenshots.youllseehowmanyscreenshots = Anda akan melihat jumlah tangkapan layar sebelum ada yang masuk.
 
-ios.screenshots.youpausedthisscreenshotsyou = Anda menjeda ini. tangkapan layar yang Anda ambil selama fitur ini dijeda tidak masuk.
+ios.screenshots.youpausedthisscreenshotsyou = Anda menjeda sumber ini. tangkapan layar yang Anda ambil selama dijeda tidak masuk.
 
 ios.services.connect = pemasangan tidak ada
 
-ios.services.iosappline = aplikasi iOS
+ios.services.iosappline = aplikasi ios
 
 ios.services.journalline = jurnal
 
@@ -1960,7 +1960,7 @@ ios.services.observe = sesi terputus saat menghubungkan
 
 ios.services.watchapp = aplikasi jam tangan
 
-ios.services.watchline = watchOS
+ios.services.watchline = watchos
 
 ios.share.adopt = ID item tidak valid
 
@@ -2020,7 +2020,7 @@ ios.social.join.status.needsupdate = baru saja diperiksa. jurnal Anda tidak dapa
 
 ios.social.join.status.notready = baru saja diperiksa. jurnal Anda sedang disiapkan atau dipulihkan.
 
-ios.social.join.status.stillneedsupdate = baru saja diperiksa. jurnal Anda masih tidak dapat membuka undangan ini.
+ios.social.join.status.stillneedsupdate = baru saja diperiksa. jurnal Anda masih belum dapat membuka undangan ini.
 
 ios.social.join.status.stillnotready = baru saja diperiksa. jurnal Anda masih disiapkan atau dipulihkan.
 
@@ -2030,7 +2030,7 @@ ios.sourcevocabularyconnectionprobe.checked = diperiksa{ $slot0 }{ $value0 }{ $s
 
 ios.sourcevocabularyswift.addspdfsaudioandtext = aplikasi menambahkan file apa pun yang Anda pilih di sini atau Anda kirim dari lembar berbagi. jurnal Anda menentukan jenisnya.
 
-ios.sourcevocabularyswift.beforeiosasks = sebelum iOS bertanya
+ios.sourcevocabularyswift.beforeiosasks = sebelum ios bertanya
 
 ios.sourcevocabularyswift.couldntdisconnectthisdeviceyet = belum dapat memutuskan koneksi perangkat ini. tidak ada yang disimpan perangkat ini yang masuk ke jurnal tersebut melalui tautan ini. coba lagi.
 
@@ -2246,7 +2246,7 @@ ios.transfer.unsupportedsavepayload = muatan penyimpanan tidak didukung
 
 ios.watch.backgroundwaketext = { $hole1 }; reason { $reason }; held { $heldTaskCount }; completed { $completedTaskCount }; deadlines { $deadlineCount }
 
-ios.watch.classificationtext = relasi Apple { $hole1 }
+ios.watch.classificationtext = relasi apple { $hole1 }
 
 ios.watch.classificationtext2 = koleksi { $hole1 }
 
@@ -2283,15 +2283,15 @@ ios.watch.count.waitingtocomeover = { $count ->
 }
 
 ios.watch.count.watchabandonedcount = { $count ->
-   *[other] { $count } tidak pernah sampai ke iPhone Anda
+   *[other] { $count } tidak pernah sampai ke iphone Anda
 }
 
 ios.watch.count.watchconfirmingcount = { $count ->
-   *[other] { $count } sedang mengonfirmasi dengan iPhone Anda
+   *[other] { $count } sedang mengonfirmasi dengan iphone Anda
 }
 
 ios.watch.count.watchhandedtophonecount = { $count ->
-   *[other] { $count } diserahkan ke iPhone Anda
+   *[other] { $count } diserahkan ke iphone Anda
 }
 
 ios.watch.count.watchsavedonwatchcount = { $count ->
@@ -2482,17 +2482,17 @@ ios.watch.reportenvironmentrows = pemberitahuan alur saat ini
 
 ios.watch.reportenvironmentrows2 = versi iOS
 
-ios.watch.reportenvironmentrows3 = build aplikasi iPhone
+ios.watch.reportenvironmentrows3 = build aplikasi iphone
 
-ios.watch.reportenvironmentrows4 = versi aplikasi iPhone
+ios.watch.reportenvironmentrows4 = versi aplikasi iphone
 
-ios.watch.reportenvironmentrows5 = tingkat baterai iPhone saat laporan dibuat
+ios.watch.reportenvironmentrows5 = tingkat baterai iphone saat laporan dibuat
 
-ios.watch.reportenvironmentrows6 = status baterai iPhone saat laporan dibuat
+ios.watch.reportenvironmentrows6 = status baterai iphone saat laporan dibuat
 
-ios.watch.reportenvironmentrows7 = Mode Daya Rendah iPhone saat laporan dibuat
+ios.watch.reportenvironmentrows7 = Mode Daya Rendah iphone saat laporan dibuat
 
-ios.watch.reportenvironmentrows8 = kondisi termal iPhone saat laporan dibuat
+ios.watch.reportenvironmentrows8 = kondisi termal iphone saat laporan dibuat
 
 ios.watch.result = { $whitespace1 }· terakhir terlihat { $hole1 }
 
@@ -2586,7 +2586,7 @@ ios.watch.watchsnapshotrows12 = versi watchOS
 
 ios.watch.watchsnapshotrows2 = bukti diagnostik
 
-ios.watch.watchsnapshotrows3 = buka kunci iPhone setelah mulai ulang diperlukan untuk keterjangkauan
+ios.watch.watchsnapshotrows3 = buka kunci iphone setelah mulai ulang diperlukan untuk keterjangkauan
 
 ios.watch.watchsnapshotrows4 = penerima memiliki konten yang menunggu
 
