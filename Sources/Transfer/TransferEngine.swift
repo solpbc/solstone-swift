@@ -335,6 +335,8 @@ actor TransferEngine {
     private var attentionHooks: [String: TransferAttentionHook] = [:]
     private var workPassScheduled = false
     private var workPassRunning = false
+    /// When the last look at the queue began. What came due since then hasn't been looked at.
+    private var workPassStartedAt = Date.distantFuture
     private var dispatchSuspendedForLaunch = true
     private var initializedForLaunch = false
     private var legacyRepairTask: Task<Void, Never>?
@@ -1618,6 +1620,7 @@ actor TransferEngine {
         while true {
             self.workPassScheduled = false
             guard !self.paused else { return }
+            self.workPassStartedAt = self.clock.wallNow()
             var dispatchedThisPass = false
             var stoppedForNoEligibleItem = false
             while true {
@@ -2586,8 +2589,11 @@ actor TransferEngine {
         self.retrySleepTask = nil
         guard !self.paused else { return }
         let wallNow = self.clock.wallNow()
-        let backoff = self.backoffPending(now: wallNow)
+        // What was due when the last look began waits for something else, and looking again wouldn't
+        // help it. What came due since goes at once.
+        let backoff = self.backoffPending(now: wallNow, after: min(self.workPassStartedAt, wallNow))
         guard let soonest = backoff.soonest else { return }
+        if soonest <= wallNow { return self.scheduleWork() }
         let delay = TransferClockMath.sleepDurationUntil(
             nextAttemptAt: soonest,
             wallNow: wallNow,
@@ -2784,17 +2790,17 @@ extension TransferEngine {
         }
     }
 
-    func backoffPending(now: Date) -> (count: Int, soonest: Date?) {
-        let dates = self.backoffPendingItems(now: now).compactMap { $0.manifest.nextAttemptAt }
+    func backoffPending(now: Date, after: Date? = nil) -> (count: Int, soonest: Date?) {
+        let dates = self.backoffPendingItems(now: now, after: after).compactMap { $0.manifest.nextAttemptAt }
         return (dates.count, dates.min())
     }
 
-    func backoffPendingItems(now: Date) -> [TransferStoredItem] {
+    func backoffPendingItems(now: Date, after: Date? = nil) -> [TransferStoredItem] {
         let latestAttemptAt = now.addingTimeInterval(self.pacer.defaults.maxDelay)
         return self.queuedItems.values.compactMap { item in
             guard !self.inFlight.contains(item.manifest.itemID),
                   let next = item.manifest.nextAttemptAt,
-                  next > now,
+                  next > after ?? now,
                   next <= latestAttemptAt
             else {
                 return nil

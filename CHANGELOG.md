@@ -31,6 +31,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 - on iphone and ipad, when an Obsidian vault has the same name as one you shared from another device, the "continue with this vault?" question now shows the day the other one was last shared, such as "november 8". it used to show a long timestamp.
 - on iphone and ipad, if your device stops the journal page you have open, the app now usually loads it again by itself. it used to show an error and wait for you to try again.
 - on iphone and ipad, if you use dashboard lock and VoiceOver, swiping forward on the locked dashboard now takes you to the unlock button. before, VoiceOver could go to a second lock message hidden behind the first, with no unlock button.
+- on iphone and ipad, something that couldn't go to your journal the first time could stay waiting until something else got syncing going again, such as a new connection. the app now tries again as soon as it's due.
 
 ## [2.0.44 (200)] - 2026-12-22
 
