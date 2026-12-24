@@ -60,7 +60,7 @@ TOOLS = {
     "sdk_build": "24C60", "watchos": "27.3", "xcodegen": "Version: 2.45.3",
     "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
     "swiftc": "Apple Swift version 6.4.4 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)",
-    "ld": "27200", "codesign_os_build": "26C62",
+    "ld": "27200", "codesign_os_build": "26C91",
     "codesign_sha256": "41bc269e5f729351976fd822c696721b6ace353465d405f7e563ec92180c9ec4",
 }
 SCHEMA = Draft202012Validator(json.loads((RUST / "rust-release-manifest.schema.json").read_bytes()),
