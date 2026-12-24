@@ -94,6 +94,7 @@ struct JournalWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> JournalWebContainer {
         let container = JournalWebContainer()
+        container.isBehindCover = context.environment.isBehindCover
         if self.showKeptPage(in: container, coordinator: context.coordinator) { return container }
         // The page before this one may have ended by no doing of the owner's.
         let place = self.keeper?.takeLeftPlace(for: self.identity, url: self.url)
@@ -269,6 +270,7 @@ struct JournalWebView: UIViewRepresentable {
     }
 
     func updateUIView(_ container: JournalWebContainer, context: Context) {
+        container.isBehindCover = context.environment.isBehindCover
         if self.keeper?.isClosing == true { return }
         if container.webView == nil, self.keeper?.hasHiddenPage == true {
             _ = self.showKeptPage(in: container, coordinator: context.coordinator)
@@ -1205,6 +1207,14 @@ nonisolated enum InAppJournalPresentation {
         case loading
         case waiting
         case error(message: String)
+
+        /// Nothing of the page can be seen through it.
+        var isOpaque: Bool {
+            switch self {
+            case .waiting, .error: true
+            case .none, .loading: false
+            }
+        }
     }
 
     static func mountedOverlay(
@@ -1588,8 +1598,9 @@ struct InAppJournalView: View {
         .onChange(of: self.dashboard.covered) { _, isCovered in
             if isCovered { self.keeper.forgetPlace() }
         }
+        // Here too, because a pane opened from elsewhere in the app has a keeper of its own.
         .onChange(of: self.tunnelManager.state.asksToPairAgain) { _, isRefused in
-            if isRefused { self.keeper.forgetPlace() }
+            if isRefused { self.keeper.endPage(because: "refused") }
         }
         .onChange(of: self.keeper.pageGeneration) { _, _ in
             self.keeper.previousWebMount = self.activeWebMount
@@ -1746,8 +1757,8 @@ struct InAppJournalView: View {
                             "\(JournalWebView.webViewIdentity(for: mount.url, journalInstanceID: self.appConfig.deviceID))|"
                                 + "\(mount.ownerID?.uuidString ?? "")|\(self.keeper.pageGeneration)"
                         )
-                        .allowsHitTesting(overlay != .waiting && !self.keeper.isCovered)
-                        .accessibilityHidden(overlay == .waiting || self.keeper.isCovered)
+                        .allowsHitTesting(!overlay.isOpaque && !self.keeper.isCovered)
+                        .hiddenFromAssistiveTech(behindCover: overlay.isOpaque || self.keeper.isCovered)
                         if self.keeper.isCovered { self.checkingView(showsProgress: overlay == .none) }
                         self.overlayView(for: overlay)
                     }

@@ -360,6 +360,26 @@ struct DashboardLockSettings: View {
     }
 }
 
+private struct IsBehindCoverKey: EnvironmentKey { static let defaultValue = false }
+
+extension EnvironmentValues {
+    /// Something opaque lies over this view.
+    var isBehindCover: Bool {
+        get { self[IsBehindCoverKey.self] }
+        set { self[IsBehindCoverKey.self] = newValue }
+    }
+}
+
+extension View {
+    /// Keeps what an opaque cover hides from being read out through it. `accessibilityHidden`
+    /// doesn't reach into a web view, so a view that holds one hides it itself.
+    func hiddenFromAssistiveTech(behindCover isCovered: Bool) -> some View {
+        self
+            .accessibilityHidden(isCovered)
+            .transformEnvironment(\.isBehindCover) { $0 = $0 || isCovered }
+    }
+}
+
 /// Native cover for the journal content. The hosting pane and its web view stay mounted.
 struct DashboardCover: ViewModifier {
     @Bindable var admission: DashboardAdmission
@@ -376,7 +396,7 @@ struct DashboardCover: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .accessibilityHidden(hidden)
+            .hiddenFromAssistiveTech(behindCover: hidden)
             .allowsHitTesting(!hidden)
             .overlay {
                 if hidden {

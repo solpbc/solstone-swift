@@ -50,6 +50,8 @@ final class JournalPageKeeperTests: XCTestCase {
     final class Shell {
         var isOpen = true
         var isOpenAbove = false
+        /// Whether anything ends a kept page once there is no more reason to keep it.
+        var isGuarded = true
         var path = "/"
         var openID = UUID()
         var joinRequest: PendingSocialJoinState.OpenRequest?
@@ -86,7 +88,7 @@ final class JournalPageKeeperTests: XCTestCase {
                 if self.shell.isOpenAbove { self.pane }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .modifier(KeptJournalPageGuard(keeper: self.shell.keeper))
+            .background { if self.shell.isGuarded { Color.clear.modifier(KeptJournalPageGuard(keeper: self.shell.keeper)) } }
             .background {
                 if let preparation = self.shell.preparation {
                     InAppJournalView(
@@ -448,6 +450,161 @@ final class JournalPageKeeperTests: XCTestCase {
         try await self.waitUntil { stage.webViews.isEmpty }
         XCTAssertFalse(stage.keeper.hasHiddenPage)
         XCTAssertTrue(coordinator.isTornDown)
+    }
+
+    /// The lock and the cards about the connection lie over the page, which stays where it is.
+    /// SwiftUI's own hiding stops at a web view, so assistive tech could still be given the page.
+    /// The lock also takes the keyboard. A card about the connection doesn't, because a page may
+    /// save when its field is left, and put the old words back if it can't.
+    func testAPageBehindANativeCoverIsHiddenAndKeepsWhatIsBeingTyped() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let preference = DashboardLockPreference(directory: directory, capability: { (true, nil) }) { _ in true }
+        await preference.setEnabled(true)
+        for (cover, isOlder) in [("locked", false), ("expired", false), ("failed", false), ("locked", true), ("expired", true), ("failed", true)] {
+            let stage = try await self.stage(page: isOlder ? Self.olderPage : Self.page, takesPart: !isOlder, keeper: JournalPageKeeper(keepsPages: true, makeAdmission: { DashboardAdmission(preference: preference) }))
+            defer { stage.end() }
+            await stage.keeper.admission.unlock()
+            let (webView, _) = try await self.readyPage(on: stage)
+            try await self.waitUntil { !stage.keeper.isCovered && !webView.accessibilityElementsHidden }
+            XCTAssertFalse(webView.accessibilityElementsHidden, "\(cover): it couldn't be read while it was shown")
+            XCTAssertTrue(Self.isTouched(webView, in: stage.window), "\(cover): it couldn't be tapped while it was shown")
+            _ = try await webView.evaluateJavaScript("""
+                const draft = document.getElementById('draft');
+                draft.value = 'half typed';
+                draft.addEventListener('blur', () => { draft.value = 'put back'; });
+                draft.focus();
+                0
+                """)
+            webView.becomeFirstResponder()
+            XCTAssertTrue(Self.holdsKeyboard(webView), "\(cover): it never had the keyboard, so losing it shows nothing")
+
+            switch cover {
+            case "locked": stage.keeper.admission.deviceLocked()
+            case "expired":
+                stage.keeper.admission.away(at: .now.addingTimeInterval(-86_400))
+                stage.keeper.admission.returned()
+                XCTAssertTrue(stage.keeper.admission.covered, "the unlock didn't run out")
+            default: stage.keeper.loadState = .error(message: "made up")
+            }
+            try await self.waitUntil { webView.accessibilityElementsHidden }
+            try await Task.sleep(for: .milliseconds(200))
+            XCTAssertTrue(webView.accessibilityElementsHidden, "\(cover): it could be read through the cover")
+            XCTAssertEqual(Self.holdsKeyboard(webView), cover == "failed", "\(cover): the keyboard")
+            let draft = "document.getElementById('draft').value"
+            if cover == "failed" {
+                let words = try await webView.evaluateJavaScript(draft) as? String
+                XCTAssertEqual(words, "half typed", "the card cost the owner what was being typed")
+                webView.endEditing(true)
+                try await Task.sleep(for: .milliseconds(200))
+                let left = try await webView.evaluateJavaScript(draft) as? String
+                XCTAssertEqual(left, "put back", "leaving the field did nothing here, so this shows nothing")
+            }
+            XCTAssertFalse(Self.isTouched(webView, in: stage.window), "\(cover): it could be tapped through the cover")
+            XCTAssertFalse(stage.keeper.isCovered, "\(cover): the page's own cover hid it, so this shows nothing")
+            XCTAssertTrue(stage.webViews.first === webView, cover)
+
+            guard cover == "locked" else { continue }
+            // Two covers at once: lifting one of them doesn't uncover the page.
+            stage.keeper.loadState = .error(message: "made up")
+            try await Task.sleep(for: .milliseconds(100))
+            await stage.keeper.admission.unlock()
+            try await Task.sleep(for: .milliseconds(200))
+            XCTAssertFalse(stage.keeper.admission.covered)
+            XCTAssertTrue(webView.accessibilityElementsHidden, "unlocking uncovered it behind the other card")
+            stage.keeper.loadState = .loaded
+            try await self.waitUntil { !webView.accessibilityElementsHidden && Self.isTouched(webView, in: stage.window) }
+            XCTAssertFalse(webView.accessibilityElementsHidden, "it stayed hidden with nothing over it")
+            XCTAssertTrue(Self.isTouched(webView, in: stage.window), "it couldn't be tapped with nothing over it")
+            XCTAssertEqual(stage.server.loads(of: "/"), 1)
+        }
+    }
+
+    /// The journal stops accepting this device while its page is open and a field is half typed. The
+    /// page saves whenever that field is left or the page goes away, as the journal's own do.
+    func testAPageOfAJournalThatRefusesThisDeviceEndsAndSavesNothing() async throws {
+        for (change, isOlder) in [("the field is left", false), ("refused", false), ("the field is left", true), ("refused", true)] {
+            let stage = try await self.stage(page: isOlder ? Self.olderPage : Self.page, takesPart: !isOlder)
+            defer { stage.end() }
+            let (webView, marker) = try await self.readyPage(on: stage)
+            try await self.waitUntil { !stage.keeper.isCovered }
+            _ = try await webView.evaluateJavaScript("""
+                const draft = document.getElementById('draft');
+                const save = (why) => fetch('/save?' + why, { method: 'PUT', keepalive: true, body: draft.value }).catch(() => {});
+                draft.addEventListener('blur', () => save('blur'));
+                draft.addEventListener('change', () => save('change'));
+                addEventListener('pagehide', () => save('pagehide'));
+                document.addEventListener('visibilitychange', () => save('visibility'));
+                draft.focus();
+                draft.value = 'made up words';
+                0
+                """)
+            webView.becomeFirstResponder()
+            XCTAssertTrue(Self.holdsKeyboard(webView), "it never had the keyboard, so losing it shows nothing")
+            XCTAssertEqual(stage.server.saves("/save"), 0)
+            guard change == "refused" else {
+                webView.endEditing(true)
+                try await self.waitUntil { stage.server.saves("/save") > 0 }
+                XCTAssertGreaterThan(stage.server.saves("/save"), 0, "leaving the field saves nothing here, so the rest shows nothing")
+                continue
+            }
+
+            stage.tunnel.forceRefusedForTesting()
+            try await self.waitUntil { stage.webViews.isEmpty && stage.keeper.page == nil }
+            XCTAssertTrue(stage.webViews.isEmpty, "the page is still there")
+            XCTAssertNil(stage.keeper.page)
+            XCTAssertFalse(stage.keeper.hasLeftPlace, "its place or words were kept for another visit")
+            XCTAssertFalse(Self.holdsKeyboard(stage.window), "the keyboard is still up")
+            try await Task.sleep(for: .milliseconds(700))
+            XCTAssertEqual(stage.server.saves("/save"), 0, "what was being typed was sent")
+            XCTAssertTrue(stage.webViews.isEmpty, "another page was made while the journal refuses this device")
+            XCTAssertEqual(stage.server.loads(of: "/"), 1, "the page was loaded again while the journal refuses this device")
+            let left = try await webView.evaluateJavaScript("[location.href, document.querySelector('textarea')?.value ?? ''].join()") as? String
+            XCTAssertEqual(left, "about:blank,", "its words are still in the old page")
+
+            // Accepted again, it starts over.
+            stage.tunnel.forceConnected(port: Int(stage.server.port), via: .lan)
+            let (next, nextMarker) = try await self.readyPage(on: stage)
+            XCTAssertFalse(next === webView)
+            XCTAssertNotEqual(nextMarker, marker)
+            let words = try await next.evaluateJavaScript("document.getElementById('draft').value") as? String
+            XCTAssertEqual(words, "", "the words came back with the new page")
+        }
+    }
+
+    /// The refusal came while no view was there to see it change.
+    func testAPageKeptFromBeforeARefusalEndsWhenItsGuardComes() async throws {
+        let stage = try await self.stage()
+        defer { stage.end() }
+        let (webView, _) = try await self.readyPage(on: stage)
+        stage.shell.close()
+        try await self.waitUntil { stage.keeper.hasHiddenPage }
+        stage.shell.isGuarded = false
+        try await Task.sleep(for: .milliseconds(200))
+        stage.tunnel.forceRefusedForTesting()
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertTrue(stage.keeper.page?.webView === webView, "something else saw the refusal, so this shows nothing")
+        stage.shell.isGuarded = true
+        try await self.waitUntil { stage.keeper.page == nil }
+        XCTAssertNil(stage.keeper.page, "a page of a journal that refuses this device was kept")
+        XCTAssertFalse(stage.keeper.hasLeftPlace)
+    }
+
+    /// A page can come into a view that is covered already, and two covers can lie over it.
+    func testAPageThatComesUnderACoverIsNotReadOut() {
+        let container = JournalWebContainer()
+        container.isBehindCover = true
+        let webView = WKWebView()
+        container.show(webView)
+        XCTAssertTrue(webView.accessibilityElementsHidden, "it could be read when it came")
+        container.isCovered = true
+        container.isBehindCover = false
+        XCTAssertTrue(webView.accessibilityElementsHidden, "it could be read through the page's own cover")
+        container.isBehindCover = true
+        container.isCovered = false
+        XCTAssertTrue(webView.accessibilityElementsHidden, "it could be read behind the lock or a card")
+        container.isBehindCover = false
+        XCTAssertFalse(webView.accessibilityElementsHidden)
     }
 
     func testClosingEndsTheUnlockOfAKeptPage() async throws {
@@ -1886,6 +2043,11 @@ final class JournalPageKeeperTests: XCTestCase {
         var alpha: CGFloat = 0
         cover.backgroundColor?.resolvedColor(with: container.traitCollection).getRed(nil, green: nil, blue: nil, alpha: &alpha)
         return alpha == 1
+    }
+
+    private static func isTouched(_ webView: WKWebView, in window: UIWindow) -> Bool {
+        window.layoutIfNeeded()
+        return window.hitTest(CGPoint(x: window.bounds.midX, y: window.bounds.midY), with: nil)?.isDescendant(of: webView) == true
     }
 
     private static func holdsKeyboard(_ view: UIView) -> Bool {

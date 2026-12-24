@@ -820,6 +820,14 @@ final class JournalPageKeeper {
         return true
     }
 
+    /// The journal no longer accepts this device, so its page ends even while it is on screen.
+    /// Nothing is left to read or to type into, and it is kept from asking before it is ended, so
+    /// what was being typed isn't sent either.
+    func endPage(because reason: StaticString) {
+        if !self.dropHiddenPage(because: reason), let page = self.page { self.end(page, because: reason) }
+        self.forgetPlace()
+    }
+
     private func end(_ page: Page, because reason: StaticString) {
         journalWebLog.notice("kept journal page dropped: \(reason, privacy: .public)")
         self.fence.retire(page.webView)
@@ -891,9 +899,18 @@ final class JournalWebContainer: UIView {
         didSet {
             self.cover.isHidden = !self.isCovered
             self.bringSubviewToFront(self.cover)
-            // Assistive tech must not read what can't be seen.
-            self.webView?.accessibilityElementsHidden = self.isCovered
+            self.hideFromAssistiveTech()
         }
+    }
+
+    /// Something outside this view lies over the page: a lock, or a card about the connection.
+    var isBehindCover = false {
+        didSet { self.hideFromAssistiveTech() }
+    }
+
+    /// Assistive tech must not read what can't be seen.
+    private func hideFromAssistiveTech() {
+        self.webView?.accessibilityElementsHidden = self.isCovered || self.isBehindCover
     }
 
     override init(frame: CGRect) {
@@ -911,6 +928,8 @@ final class JournalWebContainer: UIView {
     func show(_ webView: WKWebView) {
         webView.frame = self.bounds
         webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        // Only ever hides it. Whether a page that was kept may be read is the keeper's to say.
+        if self.isCovered || self.isBehindCover { webView.accessibilityElementsHidden = true }
         self.insertSubview(webView, belowSubview: self.cover)
     }
 
@@ -942,8 +961,9 @@ struct KeptJournalPageGuard: ViewModifier {
             .onChange(of: self.appConfig.journalSendConfirmed) { _, isConfirmed in
                 if !isConfirmed { self.end(because: "not-confirmed") }
             }
-            .onChange(of: self.tunnelManager.state.asksToPairAgain) { _, isRefused in
-                if isRefused { self.end(because: "refused") }
+            // It may have been refused before this view was there to see it.
+            .onChange(of: self.tunnelManager.state.asksToPairAgain, initial: true) { _, isRefused in
+                if isRefused { self.keeper.endPage(because: "refused") }
             }
             // Either may have changed while the page was open, with nothing hidden to end.
             .onChange(of: self.mayKeep, initial: true) { _, mayKeep in self.keeper.mayKeep = mayKeep }

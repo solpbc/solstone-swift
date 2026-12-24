@@ -232,25 +232,7 @@ final class JournalWKWebViewRuntimeTests: XCTestCase {
             "loaded WKWebView must remain accessible during transient reconnect"
         )
 
-        // Negative twin 1: terminal pairing refusal must cover the loaded WebView immediately.
-        tunnel.state = .error(.refusalsExhausted)
-        syncModel.refreshNow()
-        try await self.waitUntil {
-            window.layoutIfNeeded()
-            return !Self.hitTestResolvesInto(originalWebView, in: window)
-        }
-        XCTAssertFalse(
-            Self.hitTestResolvesInto(originalWebView, in: window),
-            "asksToPairAgain must cover the mounted WebView behind the waiting overlay"
-        )
-
-        // Negative twin 2: sustained offline state must cover the loaded WebView behind waitingView.
-        tunnel.state = .connecting
-        syncModel.refreshNow()
-        try await self.waitUntil {
-            window.layoutIfNeeded()
-            return Self.hitTestResolvesInto(originalWebView, in: window)
-        }
+        // Negative twin 1: sustained offline state must cover the loaded WebView behind waitingView.
         tunnel.forceDisconnectedForUITest()
         syncModel.refreshNow()
         XCTAssertEqual(syncModel.status, .offline)
@@ -261,6 +243,10 @@ final class JournalWKWebViewRuntimeTests: XCTestCase {
         XCTAssertFalse(
             Self.hitTestResolvesInto(originalWebView, in: window),
             "sustained offline must cover the mounted WebView behind the waiting overlay"
+        )
+        XCTAssertFalse(
+            Self.isAccessibleInHierarchy(originalWebView, root: controller.view),
+            "the page could be read out behind the waiting card"
         )
 
         // Returning to transient .connecting and reconnecting on the same port keeps the exact DOM.
@@ -276,11 +262,26 @@ final class JournalWKWebViewRuntimeTests: XCTestCase {
             Self.findWKWebView(in: controller.view) ?? Self.findWKWebView(in: window)
         )
         XCTAssertTrue(currentWebView === originalWebView)
+        XCTAssertTrue(
+            Self.isAccessibleInHierarchy(originalWebView, root: controller.view),
+            "the page stayed hidden from assistive tech after the connection returned"
+        )
         XCTAssertEqual(fixture.requestedPaths.filter { $0 == "/" }.count, 1)
         let code = try await currentWebView.evaluateJavaScript("window.sessionStorage.getItem('pairing_code')") as? String
         XCTAssertEqual(code, "A85BF5BM")
         let timeOrigin = try await currentWebView.evaluateJavaScript("performance.timeOrigin") as? Double
         XCTAssertEqual(timeOrigin ?? -1, initial.timeOrigin, accuracy: Self.timeOriginTolerance)
+
+        // Negative twin 2: terminal pairing refusal must end the page. This pane has a keeper of its own.
+        tunnel.state = .error(.refusalsExhausted)
+        syncModel.refreshNow()
+        try await self.waitUntil {
+            window.layoutIfNeeded()
+            return Self.findWKWebView(in: window) == nil
+        }
+        XCTAssertNil(Self.findWKWebView(in: window), "the page is still there behind the pair again card")
+        XCTAssertNil(originalWebView.navigationDelegate)
+        XCTAssertEqual(fixture.requestedPaths.filter { $0 == "/" }.count, 1)
 
         // Negative twin 3: cold-opening a fresh pane while disconnected must show waitingView.
         let coldTunnel = TunnelManager(transport: MockCFTunnelTransport(), store: credentials)
@@ -542,6 +543,7 @@ final class JournalWKWebViewRuntimeTests: XCTestCase {
         }
         let webView = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
         webView.navigationDelegate = coordinator
+        await Self.makeOneOfTheApps(webView, port: port)
         defer {
             coordinator.teardown()
             webView.stopLoading()
@@ -580,6 +582,7 @@ final class JournalWKWebViewRuntimeTests: XCTestCase {
         }
         let webView = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
         webView.navigationDelegate = coordinator
+        await Self.makeOneOfTheApps(webView, port: port)
         defer {
             coordinator.teardown()
             webView.stopLoading()
@@ -618,6 +621,7 @@ final class JournalWKWebViewRuntimeTests: XCTestCase {
         }
         let webView = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
         webView.navigationDelegate = coordinator
+        await Self.makeOneOfTheApps(webView, port: port)
         defer {
             coordinator.teardown()
             webView.stopLoading()
@@ -683,6 +687,7 @@ final class JournalWKWebViewRuntimeTests: XCTestCase {
         }
         let webView = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
         webView.navigationDelegate = coordinator
+        await Self.makeOneOfTheApps(webView, port: port)
         defer {
             coordinator.teardown()
             webView.stopLoading()
@@ -721,6 +726,14 @@ final class JournalWKWebViewRuntimeTests: XCTestCase {
             )
             try await Task.sleep(for: .milliseconds(50))
         }
+    }
+
+    /// What `JournalWebView` does for every page it makes. Only such a page gets the key to its port.
+    private static func makeOneOfTheApps(_ webView: WKWebView, port: UInt16) async {
+        let fence = JournalPageFence.shared
+        fence.add(webView, port: Int(port), handlers: .init())
+        // An earlier test may have left pages blocked.
+        await fence.open(port: Int(port))
     }
 
     private func deleteLoopbackCookies(from webView: WKWebView) async {
@@ -898,6 +911,7 @@ final class JournalWKWebViewRuntimeTests: XCTestCase {
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = coordinator
         webView.uiDelegate = coordinator
+        await Self.makeOneOfTheApps(webView, port: port)
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
         let root = UIViewController()
         window.rootViewController = root
