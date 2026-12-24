@@ -4809,9 +4809,9 @@ ios.watch.count.waitingtocomeover = { $count ->
 
 ios.app.journalgapsinceyesterday = une partie de ce que tu as partagé depuis hier n’y est pas arrivée.
 
-ios.folders.overlapfact.folder = chevauche ton dossier { $name }.
+ios.folders.overlapfact.folder = ce dossier chevauche ton dossier { $name }.
 
-ios.folders.overlapfact.obsidian = chevauche ton coffre Obsidian ({ $name }).
+ios.folders.overlapfact.obsidian = ce dossier chevauche ton coffre Obsidian ({ $name }).
 
 ios.folders.overlapheading.folder = ce dossier chevauche ton dossier { $name }.
 

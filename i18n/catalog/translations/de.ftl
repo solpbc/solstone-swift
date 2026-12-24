@@ -4710,7 +4710,7 @@ ios.watch.count.waitingtocomeover = { $count ->
    *[other] { $count } auf deiner Uhr warten darauf, herüberzukommen. behalte deine Uhr in der Nähe.
     }
 
-ios.app.journalgapsinceyesterday = einiges von dem, was du seit gestern geteilt hast, hat es nicht erreicht.
+ios.app.journalgapsinceyesterday = einiges, was du seit gestern geteilt hast, kam nicht in deinem Journal an.
 
 ios.folders.overlapfact.folder = überschneidet sich mit deinem Ordner "{ $name }".
 

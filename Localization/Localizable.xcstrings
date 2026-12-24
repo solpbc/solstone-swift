@@ -17014,7 +17014,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "einiges von dem, was du seit gestern geteilt hast, hat es nicht erreicht."
+            "value": "einiges, was du seit gestern geteilt hast, kam nicht in deinem Journal an."
           }
         },
         "en-US": {
@@ -60582,7 +60582,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "chevauche ton dossier ⁨%1$@⁩."
+            "value": "ce dossier chevauche ton dossier ⁨%1$@⁩."
           }
         },
         "hi": {
@@ -60652,7 +60652,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "chevauche ton coffre Obsidian (⁨%1$@⁩)."
+            "value": "ce dossier chevauche ton coffre Obsidian (⁨%1$@⁩)."
           }
         },
         "hi": {
