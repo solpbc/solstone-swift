@@ -726,6 +726,17 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
 
     @MainActor
     func testInterruptedChunkReconcilesAcrossRestartAndRegrowsAfterFastReceipts() async throws {
+        try await self.deliverAfterInterruptedChunk(nextRetrySteps: [0.01])
+    }
+
+    /// Its second try is due at the very moment it is planned, so no time is left to wait for.
+    @MainActor
+    func testAnUploadThatIsAlreadyDueAgainGoesOnAtOnce() async throws {
+        try await self.deliverAfterInterruptedChunk(nextRetrySteps: [0.5, 0])
+    }
+
+    @MainActor
+    private func deliverAfterInterruptedChunk(nextRetrySteps: [TimeInterval]) async throws {
         let unit = 256 * 1024
         let id = Self.uuid(48)
         let payload = Self.deterministicData(count: 16 * unit, seed: 48)
@@ -779,7 +790,7 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
         XCTAssertEqual(stored?.interruptedChunkBytes, 4 * unit)
         await resolver.switchTo(Self.endpoint(port: 19002, instanceID: "journal-A"))
         routeAvailable.withLock { $0 = true }
-        let next = self.makeEngine(spool: spool, endpointResolver: resolver, retrySteps: [0.01])
+        let next = self.makeEngine(spool: spool, endpointResolver: resolver, retrySteps: nextRetrySteps)
         try await next.start()
         await next.noteNewConnectionEstablished(pairingIdentity: "pairing-A")
         try await transferTestWaitFor("delivered through the new relay connection") {
@@ -791,6 +802,38 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
         XCTAssertEqual(receipt.createCount, 1)
         XCTAssertEqual(receipt.assembledSHA256[id.uuidString.lowercased()], ResumableFileReader.sha256Hex(of: payload))
         await next.pause()
+    }
+
+    /// It is due, but the journal is out of reach. Looking at it again and again wouldn't change that.
+    @MainActor
+    func testAnUploadThatIsDueButHeldIsNotLookedAtAgainAndAgain() async throws {
+        let id = Self.uuid(49)
+        let payload = Self.deterministicData(count: 128 * 1024, seed: 49)
+        let isReachable = OSAllocatedUnfairLock(initialState: true)
+        let looks = OSAllocatedUnfairLock(initialState: 0)
+        TransferURLProtocol.handler = { _, _ in
+            isReachable.withLock { $0 = false }
+            throw URLError(.networkConnectionLost)
+        }
+        let resolver = MutableEndpointResolver(endpoint: Self.endpoint(port: 19001, instanceID: "journal-A")) {
+            looks.withLock { $0 += 1 }
+            return isReachable.withLock { $0 }
+        }
+        let engine = self.makeEngine(endpointResolver: resolver)
+        try await engine.start()
+        await engine.noteNewConnectionEstablished(pairingIdentity: "pairing-A")
+        _ = try await engine.enqueue(
+            manifest: self.shareFileManifest(itemID: id, filename: "held.zip", byteCount: payload.count),
+            payloads: ["file": payload]
+        )
+        try await transferTestWaitFor("due while the journal is out of reach") {
+            guard let due = await engine.itemSnapshot(itemID: id)?.manifest.nextAttemptAt else { return false }
+            return due < Date().addingTimeInterval(-0.1)
+        }
+        let before = looks.withLock { $0 }
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertLessThanOrEqual(looks.withLock { $0 } - before, 1)
+        await engine.pause()
     }
 
     // MARK: - Pairing-switch rule
