@@ -115,7 +115,7 @@ final class JournalImportHostTests: XCTestCase {
         }
         continuity.show(as: .hidden)
         for type in [
-            "import.pick", "tile.open", auth.prepare, auth.authorize,
+            "import.pick", "tile.open", auth.prepare,
             export.start, export.resume, export.pause, export.reveal,
         ] {
             let answer = try await ask(type)
@@ -123,13 +123,31 @@ final class JournalImportHostTests: XCTestCase {
         }
         XCTAssertEqual(presented, 0)
         XCTAssertEqual(tiles, 0)
-        for type in ["host.ready", "host.status", "tile.covered", auth.cancel, export.status, export.cancel] {
+        for type in ["host.ready", "host.status", "tile.covered", auth.cancel, export.status, export.cancel, export.deviceSpace] {
             let answer = try await ask(type)
             XCTAssertNotEqual(answer, refused, type)
         }
+
+        // A sign-in begun in the open journal is told no, so its page doesn't go on waiting for it.
+        func begin(_ id: String) async throws -> [String: Any] {
+            try await self.send([
+                "type": auth.prepare, "id": id,
+                "preferences": [["mode": "custom_scheme", "uri": "solstone://oauth/callback"]],
+            ], to: host)
+        }
         continuity.show(as: .visible)
-        let prepared = try await ask(auth.prepare)
-        XCTAssertNotEqual(prepared, refused, "it can't open anything in the open journal either")
+        let prepared = try await begin("sign-in")
+        XCTAssertEqual(prepared["outcome"] as? String, "ready", "it can't open anything in the open journal either")
+        continuity.show(as: .hidden)
+        let answer = await host.handle(packet: try self.packet([
+            "type": auth.authorize, "id": "sign-in-2", "session_id": prepared["session_id"] as? String ?? "",
+            "authorize_url": "https://example.test/authorize", "expected_state": "made_up_state",
+        ]))
+        guard case .success(let json) = answer else { return XCTFail("the page would go on waiting for the sign-in") }
+        let reply = try self.object(json)
+        XCTAssertEqual(reply["type"] as? String, auth.result)
+        XCTAssertEqual(reply["id"] as? String, "sign-in-2")
+        XCTAssertEqual(reply["outcome"] as? String, "refused")
     }
 
     func testPickedFilesQueueWithTheirNamesAreaAndWholeContext() async throws {

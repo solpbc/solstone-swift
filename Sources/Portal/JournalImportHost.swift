@@ -998,7 +998,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
         case .hidden:
             allowed += ["dashboardLock.lock", "host.status", "tile.covered"]
             if let auth = self.authHost?.contract { allowed.append(auth.cancel) }
-            if let export = self.exportHost?.contract { allowed += [export.status, export.cancel] }
+            if let export = self.exportHost?.contract { allowed += [export.status, export.cancel, export.deviceSpace] }
         case .visible, .retired, nil: return true
         }
         return type.map(allowed.contains) ?? false
@@ -1025,7 +1025,15 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
         if let type = message["type"] as? String, type.hasPrefix("continuity.") {
             return await self.handleContinuity(message, document: documentID)
         }
-        guard self.mayAsk(for: message["type"] as? String) else { return .failure(Refusal(message: "unavailable")) }
+        guard self.mayAsk(for: message["type"] as? String) else {
+            // The page has begun to sign the owner in and waits for this answer. Without one it
+            // would go on waiting for minutes.
+            if self.continuity?.visibility == .hidden, let authHost = self.authHost,
+               message["type"] as? String == authHost.contract.authorize {
+                return .success(Self.json(authHost.refusal(of: message)))
+            }
+            return .failure(Refusal(message: "unavailable"))
+        }
         if documentID != self.documentID {
             // A new journal document. Anything the old one was waiting on no longer has a page.
             self.documentID = documentID
