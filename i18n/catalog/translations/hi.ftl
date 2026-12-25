@@ -272,7 +272,7 @@ ios.app.onthisphonedropscreencastdescriptor = स्क्रीन वीडि
 
 ios.app.onthisphonedropsnackbar = "{ $descriptor }" हटा दिया।
 
-ios.app.onthisphoneempty = अभी कोई आइटम नहीं। कोई डेटा स्रोत चालू करें। आप जो साझा करें, solstone ऐप उसे लेता है और वह आपके जर्नल में जाता है।
+ios.app.onthisphoneempty = अभी कोई आइटम नहीं। डेटा स्रोत चालू करें। आप solstone ऐप के साथ जो साझा करें, ऐप उसे लेता है और वह आपके जर्नल में जाता है।
 
 ios.app.onthisphonefailurelasttried = आखिरी कोशिश { $datePhrase }
 
@@ -1432,9 +1432,9 @@ ios.metadata.solstoneswift.nscamerausagedescription = solstone ऐप आपक�
 
 ios.metadata.solstoneswift.nslocalnetworkusagedescription = जब यह iPhone या iPad और आपका जर्नल एक ही नेटवर्क पर हों, तो इन्हें सीधे कनेक्ट करें।
 
-ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = आप जो साझा करें, उसके हिस्से के तौर पर solstone ऐप आपके डिवाइस का स्थान लेता है, बैकग्राउंड में भी। आपने जो साझा किया, वह इस डिवाइस पर रहता है, जब तक आप किसी जर्नल से कनेक्ट न करें जिसमें वह जा सके। कितनी जानकारी साझा करें, यह आप चुनते हैं। इसे किसी भी समय बदल सकते हैं।
+ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = आप solstone ऐप के साथ जो साझा करते हैं, उसके हिस्से के तौर पर ऐप आपके स्थान की जानकारी लेता है, बैकग्राउंड में भी। आपने जो साझा किया, वह इस डिवाइस पर रहता है, जब तक आप किसी जर्नल से कनेक्ट न करें जिसमें वह जा सके। कितनी जानकारी साझा करें, यह आप चुनते हैं। इसे किसी भी समय बदल सकते हैं।
 
-ios.metadata.solstoneswift.nslocationwheninuseusagedescription = आप जो साझा करें, उसके हिस्से के तौर पर solstone ऐप आपके डिवाइस का स्थान लेता है। आपने जो साझा किया, वह इस डिवाइस पर रहता है, जब तक आप किसी जर्नल से कनेक्ट न करें जिसमें वह जा सके। कितनी जानकारी साझा करें, यह आप चुनते हैं। इसे किसी भी समय बदल सकते हैं।
+ios.metadata.solstoneswift.nslocationwheninuseusagedescription = आप solstone ऐप के साथ जो साझा करते हैं, उसके हिस्से के तौर पर ऐप आपके स्थान की जानकारी लेता है। आपने जो साझा किया, वह इस डिवाइस पर रहता है, जब तक आप किसी जर्नल से कनेक्ट न करें जिसमें वह जा सके। कितनी जानकारी साझा करें, यह आप चुनते हैं। इसे किसी भी समय बदल सकते हैं।
 
 ios.metadata.solstoneswift.nsmicrophoneusagedescription = जब आप ऑडियो चालू करते हैं और जब आपका ग्लो आवाज़ मोड में होता है, तब solstone ऐप ऑडियो लेता है। आप जो साझा करते हैं वह आपके जर्नल में जाता है या जर्नल कनेक्ट करने तक इसी डिवाइस पर रहता है।
 
@@ -1442,7 +1442,7 @@ ios.metadata.solstoneswift.nsphotolibraryusagedescription = solstone ऐप आ�
 
 ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
-ios.metadata.solstonewatch.nslocationwheninuseusagedescription = आप अपनी घड़ी पर जो पल शुरू करें, उसमें आप जो साझा करें, उसके हिस्से के तौर पर solstone ऐप आपकी घड़ी का स्थान लेता है। आपने जो साझा किया, वह घड़ी पर रहता है, जब तक वह आपके iPhone पर और वहाँ से आपके जर्नल में न जा सके।
+ios.metadata.solstonewatch.nslocationwheninuseusagedescription = आप अपनी घड़ी पर जो पल शुरू करें, उसमें आप solstone ऐप के साथ जो साझा करते हैं, उसके हिस्से के तौर पर ऐप आपके स्थान की जानकारी लेता है। आपने जो साझा किया, वह घड़ी पर रहता है, जब तक वह आपके iPhone पर और वहाँ से आपके जर्नल में न जा सके।
 
 ios.metadata.solstonewatch.nsmicrophoneusagedescription = solstone ऐप उस पल का ऑडियो लेता है जिसे आप अपनी घड़ी पर शुरू करते हैं। ग्लो के दौरान भी ऐप ऑडियो लेता है, जब ग्लो आवाज़ मोड में हो। आप जो साझा करते हैं, वह तब तक घड़ी पर रहता है जब तक वह आपके iphone पर न जा सके; वहाँ से वह आपके जर्नल में जाता है।
 
