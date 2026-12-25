@@ -279,9 +279,17 @@ nonisolated enum OnThisPhoneItemDetailPresentation {
                 message = SourceVocabulary.onThisPhoneWaitingExplain
             }
         } else {
-            let bucket = self.failureBucket(for: item.failureReason)
-            let reason = self.failurePlainReason(for: bucket)
-            message = SourceVocabulary.onThisPhoneFailurePermanentMessage(reason: reason)
+            switch item.sendState {
+            case .needsAttention:
+                let bucket = self.failureBucket(for: item.failureReason)
+                let reason = self.failurePlainReason(for: bucket)
+                message = SourceVocabulary.onThisPhoneFailurePermanentMessage(reason: reason)
+            case .savedOnThisPhone, .sending:
+                // It has been tried and is still going. Never suggest removing it.
+                message = SourceVocabulary.onThisPhoneWaitingExplain
+            case .inYourJournal:
+                return nil
+            }
         }
 
         let lastTried = item.lastAttemptAt.map { lastAttemptAt in
@@ -362,7 +370,9 @@ nonisolated enum OnThisPhoneItemDetailPresentation {
             if let failureReason = self.nonEmpty(item.failureReason) {
                 rows.append(OnThisPhoneDetailRow(label: SourceVocabulary.onThisPhoneFailureReasonLabel, value: failureReason))
             }
-            if let failureAttemptCount = item.failureAttemptCount {
+            if item.retryAvailable || item.sendState == .needsAttention,
+               let failureAttemptCount = item.failureAttemptCount
+            {
                 rows.append(OnThisPhoneDetailRow(
                     label: SourceVocabulary.onThisPhoneFailureStatusLabel,
                     value: SourceVocabulary.onThisPhoneFailureAttemptStatus(count: failureAttemptCount)

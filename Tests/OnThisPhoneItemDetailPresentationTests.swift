@@ -259,6 +259,21 @@ nonisolated final class OnThisPhoneItemDetailPresentationTests: XCTestCase {
         XCTAssertEqual(waiting.message, SourceVocabulary.onThisPhoneWaitingExplain)
     }
 
+    func testAnItemStillOnItsWayNeverSaysItCannotGo() throws {
+        for sendState in [OnThisPhoneSendState.savedOnThisPhone, .sending] {
+            let item = Self.item(sourceKind: .audio, sendState: sendState, failureAttemptCount: 1)
+            let legibility = try XCTUnwrap(OnThisPhoneItemDetailPresentation.failureLegibility(for: item, now: Date()))
+            XCTAssertEqual(legibility.message, SourceVocabulary.onThisPhoneWaitingExplain)
+            XCTAssertFalse(OnThisPhoneItemDetailPresentation.detailRows(for: item).contains {
+                $0.label == SourceVocabulary.onThisPhoneFailureStatusLabel
+            })
+        }
+        XCTAssertNil(OnThisPhoneItemDetailPresentation.failureLegibility(
+            for: Self.item(sourceKind: .audio, sendState: .inYourJournal, failureAttemptCount: 1),
+            now: Date()
+        ))
+    }
+
     func testFailureLegibilityRetryableMessageUsesSingularAndPluralAttempts() throws {
         let now = Self.date(year: 2026, month: 6, day: 14, hour: 12, minute: 0)
 
