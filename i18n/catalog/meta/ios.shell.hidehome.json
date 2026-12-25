@@ -1,0 +1,16 @@
+{
+  "description": "hide home",
+  "context": "Spoken name of the button at the end of home's bar, on a tablet or an open foldable where home and the journal are side by side. It puts home away so the journal gets the whole screen. Home is the app's first screen, with a tile for each source: use the same word for it as in ios.app.givethisatileonhome.",
+  "surfaces": [
+    "rootshellview"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 60,
+  "source_revision": "e9a582e9222613e8a3adba6bc3303054f58ebeca57b8036b42016c7b488bcb43",
+  "risk": "routine",
+  "auto_merge": true
+}

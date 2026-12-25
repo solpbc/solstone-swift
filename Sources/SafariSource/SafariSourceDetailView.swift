@@ -8,7 +8,6 @@ import SwiftUI
 struct SafariSourceDetailView: View {
     @Environment(SafariSourceModel.self) private var model
     @Environment(AppConfig.self) private var appConfig
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
 
@@ -63,7 +62,7 @@ struct SafariSourceDetailView: View {
                     }
                     SourceIntakeFacts(source: .safari)
                 }
-                .frame(maxWidth: self.horizontalSizeClass == .regular ? 560 : .infinity, alignment: .leading)
+                .paneColumn()
                 .padding()
                 .frame(maxWidth: .infinity)
             }

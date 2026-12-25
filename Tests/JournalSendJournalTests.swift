@@ -101,61 +101,6 @@ nonisolated final class JournalSendJournalTests: XCTestCase {
     }
 
     @MainActor
-    func testResolvedShellIsPhoneHoldsForegroundShapeDuringBackgroundSnapshots() {
-        XCTAssertFalse(
-            RootShellView.resolvedShellIsPhone(
-                horizontalSizeClass: .regular,
-                dynamicTypeSize: .large,
-                scenePhase: .active,
-                lastForegroundIsPhone: nil
-            )
-        )
-        // Transient compact snapshot while backgrounded keeps the iPad split mounted.
-        XCTAssertFalse(
-            RootShellView.resolvedShellIsPhone(
-                horizontalSizeClass: .compact,
-                dynamicTypeSize: .large,
-                scenePhase: .background,
-                lastForegroundIsPhone: false
-            )
-        )
-        // Transient regular snapshot while backgrounded keeps the compact stack mounted.
-        XCTAssertTrue(
-            RootShellView.resolvedShellIsPhone(
-                horizontalSizeClass: .regular,
-                dynamicTypeSize: .large,
-                scenePhase: .background,
-                lastForegroundIsPhone: true
-            )
-        )
-        // Leaving background immediately honors the live size class again.
-        XCTAssertTrue(
-            RootShellView.resolvedShellIsPhone(
-                horizontalSizeClass: .compact,
-                dynamicTypeSize: .large,
-                scenePhase: .inactive,
-                lastForegroundIsPhone: false
-            )
-        )
-        XCTAssertTrue(
-            RootShellView.resolvedShellIsPhone(
-                horizontalSizeClass: .compact,
-                dynamicTypeSize: .large,
-                scenePhase: .active,
-                lastForegroundIsPhone: false
-            )
-        )
-        XCTAssertTrue(
-            RootShellView.resolvedShellIsPhone(
-                horizontalSizeClass: .compact,
-                dynamicTypeSize: .large,
-                scenePhase: .background,
-                lastForegroundIsPhone: nil
-            )
-        )
-    }
-
-    @MainActor
     func testAppConfigConfirmationTransitionsForJournalWebView() throws {
         let pairing = StoredPairing(
             instanceID: "inst-1",

@@ -34,8 +34,11 @@ nonisolated enum ShellDestination: Hashable, Sendable {
     case diagnostics
     case problemReports
     case pairFlow
-    /// A Web Tile in the detail column, by its journal tile id.
+    /// A Web Tile on the right, by its journal tile id.
     case webTile(String)
+    /// A journal page that a tile opened over itself, by its path. It has a page of its own, so
+    /// the journal resting underneath stays where the owner left it.
+    case journalRecord(String)
 
     var shelfTitle: String {
         switch self {
@@ -52,7 +55,7 @@ nonisolated enum ShellDestination: Hashable, Sendable {
         case .shelfAbout:
             AppStrings.ios_home_shelftitle()
         case .status, .journal, .journalSetup, .source, .folderDetail, .addMore, .import, .onThisDevice, .shelf,
-             .licenses, .diagnostics, .problemReports, .pairFlow, .webTile:
+             .licenses, .diagnostics, .problemReports, .pairFlow, .webTile, .journalRecord:
             preconditionFailure("shelfTitle is only available for shelf destinations")
         }
     }
@@ -74,7 +77,7 @@ nonisolated enum ShellDestination: Hashable, Sendable {
         case .shelfAbout:
             "sun.max"
         case .status, .journal, .journalSetup, .source, .folderDetail, .addMore, .import, .onThisDevice, .shelf,
-             .licenses, .diagnostics, .problemReports, .pairFlow, .webTile:
+             .licenses, .diagnostics, .problemReports, .pairFlow, .webTile, .journalRecord:
             preconditionFailure("shelfGlyph is only available for shelf destinations")
         }
     }
@@ -94,22 +97,29 @@ nonisolated enum ShellDestination: Hashable, Sendable {
         case .shelfAbout:
             "shell.pane.shelf.about"
         case .status, .journal, .journalSetup, .source, .folderDetail, .addMore, .import, .onThisDevice, .shelf,
-             .licenses, .diagnostics, .problemReports, .pairFlow, .webTile:
+             .licenses, .diagnostics, .problemReports, .pairFlow, .webTile, .journalRecord:
             preconditionFailure("shelfRowIdentifier is only available for shelf destinations")
         }
     }
 }
 
-/// Whether the deck is showing beside this pane, its pill carrying the journal's mark.
-/// Set only on the iPad split's pane root: a pushed pane has a back button to carry,
-/// and the phone's single stack has no deck beside it.
+/// Whether Home is showing beside this pane, its pill carrying the journal's mark.
+/// Set only on the resting journal: a page on top of it has a bar of its own, and with
+/// one side there is no Home beside it.
 private struct PaneBesideDeckKey: EnvironmentKey { static let defaultValue = false }
+/// Whether this is a page on the right side of a window that has room for two.
+private struct IsOnRightSideKey: EnvironmentKey { static let defaultValue = false }
 private struct PushShellDestinationKey: EnvironmentKey { static let defaultValue: (@MainActor (ShellDestination) -> Void)? = nil }
 private struct OpenJournalSetupKey: EnvironmentKey { static let defaultValue: (@MainActor () -> Void)? = nil }
 extension EnvironmentValues {
     var paneBesideDeck: Bool {
         get { self[PaneBesideDeckKey.self] }
         set { self[PaneBesideDeckKey.self] = newValue }
+    }
+
+    var isOnRightSide: Bool {
+        get { self[IsOnRightSideKey.self] }
+        set { self[IsOnRightSideKey.self] = newValue }
     }
 
     var pushShellDestination: (@MainActor (ShellDestination) -> Void)? {
@@ -145,6 +155,8 @@ struct ShellDestinationView: View {
     var journalOpenID: UUID? = nil
     var journalReconnectLocation: JournalWebReconnectLocation? = nil
     var journalPageKeeper: JournalPageKeeper? = nil
+    /// The journal resting on the right, rather than one the owner has just opened.
+    var journalRests = false
     var onOpenJournal: (() -> Void)? = nil
 
     @Environment(ShellNavModel.self) private var nav
@@ -194,8 +206,11 @@ struct ShellDestinationView: View {
                 socialJoinRequest: self.journalSocialJoinRequest,
                 openID: self.journalOpenID,
                 sharedReconnectLocation: self.journalReconnectLocation,
-                sharedPageKeeper: self.journalPageKeeper
+                sharedPageKeeper: self.journalPageKeeper,
+                rests: self.journalRests
             )
+        case .journalRecord(let path):
+            InAppJournalView(mark: self.journalMark, presentation: .detail, path: path)
         case .journalSetup:
             JournalLivesPane()
         case .addMore:

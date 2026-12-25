@@ -3,14 +3,17 @@
 
 import SwiftUI
 
-/// The iPad shell's two navigation channels.
+/// The shell's two navigation channels, and which of its two sides is in use.
 ///
-/// The leading column is permanently the deck; everything variable lives in the
-/// detail column. Two channels reach it:
+/// Where the window has room, Home is on the left and the journal rests on the right.
+/// Everything else opens on top of the journal, through two channels:
 ///
-///   `paneRoot`  is the replace channel. A tap in the deck replaces what the pane
-///                 shows and clears anything pushed on top of it.
-///   `paneStack` is the push channel. A link inside the pane adds to the stack.
+///   `paneRoot`  is the replace channel. A tap on Home replaces what is on top and
+///                 clears anything pushed above it.
+///   `paneStack` is the push channel. A link inside the page adds to the stack.
+///
+/// While the journal rests there it is neither a root nor a push: sending the owner to
+/// `.journal` takes away what is on top of it. See `goToJournal()`.
 ///
 /// `selectFromDeck(_:)` is the writer that replaces `paneRoot`. A deck tap
 /// clears the stack. `adoptDefaultRoot(isPaired:)` is the other writer: it
@@ -23,18 +26,36 @@ final class ShellNavModel {
     /// selection has been made yet and the computed default stands in; the default
     /// is never written here. See `resolvedPaneRoot(isPaired:)`.
     private(set) var paneRoot: ShellDestination? {
-        didSet { checkTileDestination() }
+        didSet { destinationsChanged() }
     }
 
     /// Pushed above `paneRoot`. Settable because it is the detail column's
     /// `NavigationStack(path:)` binding.
     var paneStack: [ShellDestination] = [] {
-        didSet { checkTileDestination() }
+        didSet { destinationsChanged() }
     }
 
-    /// The split's column visibility. Settable because it is the split's binding;
-    /// the system sidebar toggle writes through it.
-    var columnVisibility: NavigationSplitViewVisibility = .all
+    /// The window has room for Home and the right side together.
+    private(set) var hasTwoSides = false
+
+    /// The journal is on the right: one is paired, and the window has room for both sides.
+    private(set) var journalRests = false
+
+    /// Home is tucked away and the right side has the window. It stays so while the window has
+    /// room for only one side, and is so again when it has room for both.
+    private(set) var homeHidden = false
+
+    /// The side the owner touched last. Nothing touched counts as Home.
+    private(set) var lastTouched: ShellSide = .home
+
+    /// The window has room for one side, and that is Home. What was on top of the journal waits
+    /// here, out of sight, for the window to have room again.
+    private(set) var isTopParked = false
+
+    /// Rises each time the owner goes to the resting journal, so its pane can take the focus.
+    private(set) var journalVisits = 0
+    @ObservationIgnored private var focusedVisits = 0
+    @ObservationIgnored private var isGoingToJournal = false
 
     /// Latched while the unpaired shell rests at its default pane (`paneRoot == nil`,
     /// `paneStack.isEmpty`, no active pairing flow) once local memories are waiting.
@@ -83,6 +104,9 @@ final class ShellNavModel {
         guard isPaired, journalSendConfirmed else { return }
         if self.paneRoot == .pairFlow {
             self.selectFromDeck(nil)
+        } else if self.paneRoot == .journalSetup {
+            // Setting up is done, and what is pushed above it closes itself.
+            self.paneRoot = nil
         }
     }
 
@@ -91,8 +115,106 @@ final class ShellNavModel {
     /// Takes an optional so that returning to the deck, which the collapsed shell
     /// does on a back navigation, stays inside this method.
     func selectFromDeck(_ destination: ShellDestination?) {
+        self.isTopParked = false
+        if destination != nil { self.lastTouched = .right }
         self.paneRoot = destination
         self.paneStack.removeAll()
+    }
+
+    // MARK: - Two sides
+
+    /// Something is open on top of the resting journal, or in the place of one.
+    var hasTop: Bool { self.paneRoot != nil || !self.paneStack.isEmpty }
+
+    /// What the right side draws above the resting journal, or in its place while there is none.
+    func topRoot(isPaired: Bool) -> ShellDestination? {
+        guard self.journalRests, !self.hasTop else { return self.resolvedPaneRoot(isPaired: isPaired) }
+        return nil
+    }
+
+    /// Takes the owner to the resting journal, as it was left.
+    func goToJournal() {
+        self.selectFromDeck(nil)
+        self.lastTouched = .right
+        self.journalVisits += 1
+    }
+
+    /// True once for each visit. At rest the journal never takes the focus.
+    func takeJournalFocus() -> Bool {
+        guard self.focusedVisits != self.journalVisits else { return false }
+        self.focusedVisits = self.journalVisits
+        return true
+    }
+
+    func closeTop() {
+        self.selectFromDeck(nil)
+        self.lastTouched = .right
+    }
+
+    func touched(_ side: ShellSide) {
+        if self.lastTouched != side { self.lastTouched = side }
+    }
+
+    /// The owner tucks Home away. The journal gets the window, so nothing stays on top of it.
+    func hideHome() {
+        guard self.hasTwoSides else { return }
+        self.closeTop()
+        self.homeHidden = true
+    }
+
+    func showHome() {
+        self.homeHidden = false
+        self.lastTouched = .home
+    }
+
+    func toggleHome() {
+        guard self.hasTwoSides else { return }
+        if self.homeHidden { self.showHome() } else { self.hideHome() }
+    }
+
+    /// A web tile's own full screen. The tile stays.
+    func toggleHomeBesideTile() {
+        guard self.hasTwoSides else { return }
+        self.homeHidden.toggle()
+    }
+
+    /// Tells the model what the window has room for, and whether there is a journal to rest there.
+    func arrange(twoSides: Bool, isPaired: Bool) {
+        self.hasTwoSides = twoSides
+        self.journalRests = twoSides && isPaired
+        if self.journalRests, self.paneRoot == .journal || self.paneStack.contains(.journal) { self.goToJournal() }
+    }
+
+    /// The window has room for only one side now. Returns the one that stays.
+    func keepOneSide() -> ShellSide {
+        let side: ShellSide = self.homeHidden ? .right : self.lastTouched
+        self.isTopParked = side == .home && self.hasTop
+        return side
+    }
+
+    /// The window has room for both sides again, and the owner was last on `side`.
+    func returnToTwoSides(from side: ShellSide) {
+        self.isTopParked = false
+        self.lastTouched = side
+    }
+
+    /// With no journal, `page` rests on the right. One side alone can only show it as if the owner
+    /// had opened it, and with both sides again it isn't on top of itself.
+    func restAgain(on page: ShellDestination) {
+        if !self.journalRests, self.paneRoot == page { self.paneRoot = nil }
+    }
+
+    /// Runs inside every write to either channel, so no caller can put a second journal over the
+    /// one that rests there.
+    private func destinationsChanged() {
+        guard !self.isGoingToJournal else { return }
+        if self.journalRests, self.paneRoot == .journal || self.paneStack.contains(.journal) {
+            // Its own writes come back here before both channels are empty.
+            self.isGoingToJournal = true
+            self.goToJournal()
+            self.isGoingToJournal = false
+        }
+        self.checkTileDestination()
     }
 
     // The path owns the tile at either width. Catch a pop or replacement in
@@ -115,6 +237,8 @@ final class ShellNavModel {
                            removed: @escaping () -> Void) -> Bool {
         let prior = tile.map { ShellDestination.webTile($0.id) }
         guard !collapsed || prior != nil else { return false }
+        isTopParked = false
+        lastTouched = .right
         tile = nil
         let destination = ShellDestination.webTile(id)
         if let prior, let index = paneStack.firstIndex(of: prior) {
@@ -172,21 +296,12 @@ final class ShellNavModel {
         self.unpairedDefaultedToStatus = hasWaitingMemories
     }
 
-    /// Swap between the full split and its detail column without disturbing
-    /// either navigation channel.
-    func toggleDeckVisibility() {
-        if self.columnVisibility == .detailOnly {
-            self.columnVisibility = .all
-        } else {
-            self.columnVisibility = .detailOnly
-        }
-    }
-
-    /// What the pane shows before the owner has chosen anything.
+    /// What the right side shows with no journal resting there and nothing chosen, and what
+    /// lies under a page pushed before anything was chosen.
     ///
     /// Journal setup when there is no journal yet and nothing waiting; status once
-    /// paired or once local memories are waiting. Never the journal itself: the pane
-    /// is a resting state, not a destination the owner asked for.
+    /// paired or once local memories are waiting. Never the journal itself, which
+    /// rests on the right without being a destination. See `topRoot(isPaired:)`.
     nonisolated static func defaultPane(
         isPaired: Bool,
         hasWaitingMemories: Bool = false
@@ -207,5 +322,17 @@ final class ShellNavModel {
             isPaired: isPaired,
             hasWaitingMemories: hasWaitingMemories || self.unpairedDefaultedToStatus
         )
+    }
+}
+
+/// Gives each window its own navigation. Two windows can have different widths, and then what is
+/// open, which side was touched and whether Home is tucked away differ too.
+struct ShellSceneNavigation: ViewModifier {
+    @State private var nav = ShellNavModel()
+
+    func body(content: Content) -> some View {
+        content
+            .environment(self.nav)
+            .focusedSceneValue(self.nav)
     }
 }

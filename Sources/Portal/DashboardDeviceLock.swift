@@ -267,6 +267,48 @@ final class DashboardAdmission {
         screenLocked?()
     }
 
+    // MARK: - A window that changes shape
+
+    /// How long what is behind the unlock may be out of sight on its way to another pane.
+    static let moveLimit: Duration = .seconds(2)
+    @ObservationIgnored private var move: Task<Void, Never>?
+    @ObservationIgnored private var moveObservers: [any NSObjectProtocol] = []
+
+    /// The window is changing shape, and the content goes from one pane to another. That isn't
+    /// leaving, so a pane that goes meanwhile doesn't end the unlock.
+    var isMoving: Bool { self.move != nil }
+
+    /// For a moment there may be no pane to notice that the device locks or the app leaves the
+    /// screen, so this watches for both itself, and either ends the unlock at once.
+    func beginMove(limit: Duration = DashboardAdmission.moveLimit, ended: @escaping @MainActor () -> Void) {
+        self.endMove()
+        for name in [UIApplication.protectedDataWillBecomeUnavailableNotification, UIScene.didEnterBackgroundNotification] {
+            self.moveObservers.append(NotificationCenter.default.addObserver(
+                forName: name, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self, self.isMoving else { return }
+                    self.endMove()
+                    self.revoke()
+                    ended()
+                }
+            })
+        }
+        self.move = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: limit)
+            guard !Task.isCancelled, let self else { return }
+            self.endMove()
+            ended()
+        }
+    }
+
+    func endMove() {
+        self.move?.cancel()
+        self.move = nil
+        self.moveObservers.forEach(NotificationCenter.default.removeObserver)
+        self.moveObservers = []
+    }
+
     func away(at now: Date = .now) {
         if awaySince == nil { awaySince = now }
         invalidatePrompt()
@@ -346,6 +388,7 @@ struct DashboardLockSettings: View {
                 Text(failure)
             }
         }
+        .paneListColumn()
         .accessibilityIdentifier("dashboardLock.settings")
         .navigationTitle(AppStrings.ios_dashboard_title())
         .onAppear { preference.refresh() }
@@ -445,7 +488,7 @@ struct DashboardCover: ViewModifier {
             }
             .onDisappear {
                 showed = false
-                admission.away()
+                if !admission.isMoving { admission.away() }
             }
             .onChange(of: phase) { _, phase in
                 switch phase {

@@ -87,7 +87,8 @@ nonisolated func shellMenuCommandIsEnabled(
 
 @MainActor
 struct ShellMenuCommands: Commands {
-    let nav: ShellNavModel
+    /// The window the owner is in.
+    @FocusedValue(ShellNavModel.self) private var nav: ShellNavModel?
     let onboardingFlow: OnboardingFlow
     let appConfig: AppConfig
     let connectionSyncModel: ConnectionSyncModel
@@ -137,13 +138,13 @@ struct ShellMenuCommands: Commands {
             Task { await self.tunnelManager.wakeForOpen() }
         }
         if let destination = target.destination {
-            self.nav.selectFromDeck(target == .journal && self.journalState == .noJournal ? .journalSetup : destination)
+            self.nav?.selectFromDeck(target == .journal && self.journalState == .noJournal ? .journalSetup : destination)
             return
         }
 
         switch target {
         case .deckToggle:
-            self.nav.toggleDeckVisibility()
+            self.nav?.toggleHome()
         case .settings:
             UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)
         case .status, .journal, .journalSetup, .import, .addMore, .shelf:

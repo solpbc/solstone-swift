@@ -1318,6 +1318,8 @@ struct InAppJournalView: View {
     var sharedReconnectLocation: JournalWebReconnectLocation? = nil
     /// The scene's page, so closing the journal and opening it again shows the same one.
     var sharedPageKeeper: JournalPageKeeper? = nil
+    /// It rests on the right for as long as there is room, and isn't being opened now.
+    var rests = false
     /// Set on the one that shows nothing and only opens the page ahead of time.
     var preparation: JournalPreparation? = nil
     @Environment(AppConfig.self) private var appConfig
@@ -1337,6 +1339,10 @@ struct InAppJournalView: View {
     @Environment(\.noticeSceneID) private var noticeSceneID
     @Environment(\.dismiss) private var dismiss
     @Environment(\.paneBesideDeck) private var paneBesideDeck
+    @Environment(\.isOnRightSide) private var isOnRightSide
+    /// The owner has opened something on top of it.
+    @Environment(\.isBehindCover) private var isBehindCover
+    @Environment(ShellNavModel.self) private var nav: ShellNavModel?
     @AccessibilityFocusState private var headingFocused: Bool
     @State private var ownPageKeeper = JournalPageKeeper()
     @State private var presenterID = UUID()
@@ -1357,7 +1363,7 @@ struct InAppJournalView: View {
         _ = self.pendingRoute?.noticeRevision
         let pending = self.pendingRoute?.notice
         let claimant = !self.noticeSceneID.isEmpty && self.noticeSceneID == self.pendingRoute?.claimingSceneID()
-        let covered = self.dashboard.covered || self.scenePhase != .active
+        let covered = self.dashboard.covered || self.isBehindCover || self.scenePhase != .active
         return NoticeRecovery.hostState(
             pending: pending,
             claimant: claimant,
@@ -1462,9 +1468,9 @@ struct InAppJournalView: View {
         self.journalIdentity.title
     }
 
-    /// Beside the deck the pill already shows the mark, so a bar repeating it above
-    /// the journal is only lost height. Without the deck, or above a pushed pane, the
-    /// bar stays: it carries the sidebar toggle or the back button.
+    /// Beside Home the pill already shows the mark, so a bar repeating it above the
+    /// journal is only lost height. Without Home, or above another page, the bar stays:
+    /// it carries the way back.
     private var hidesBar: Bool {
         self.paneBesideDeck && self.appConfig.isPaired
     }
@@ -1560,8 +1566,12 @@ struct InAppJournalView: View {
             }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("shell.pane.journal")
+        .onChange(of: self.nav?.journalVisits) { _, _ in
+            // At rest the journal leaves the focus alone until the owner goes to it.
+            if self.rests, self.nav?.takeJournalFocus() == true { self.headingFocused = true }
+        }
         .onAppear {
-            self.headingFocused = true
+            if !self.rests || self.nav?.takeJournalFocus() == true { self.headingFocused = true }
             self.appConfig.tilePins.setJournalVisible(true, id: self.journalVisibilityID)
             self.keeper.present(as: self.presenterID)
         }
@@ -1771,6 +1781,9 @@ struct InAppJournalView: View {
                         if self.keeper.isCovered { self.checkingView(showsProgress: overlay == .none) }
                         self.overlayView(for: overlay)
                     }
+                    // The page runs to the bottom of the window and is told the inset, so it keeps
+                    // what can be tapped clear of it. Its covers go down as far as it does.
+                    .ignoresSafeArea(.container, edges: self.isOnRightSide ? .bottom : [])
                 } else {
                     self.waitingView
                 }
@@ -1807,7 +1820,7 @@ struct InAppJournalView: View {
             noticeScript: NoticeRecovery.script(for: self.noticeHostState),
             noticeResignScript: NoticeRecovery.script(for: self.noticeResignState),
             onNoticeSelection: { selection in
-                let covered = self.dashboard.covered || self.scenePhase != .active
+                let covered = self.dashboard.covered || self.isBehindCover || self.scenePhase != .active
                 return self.pendingRoute?.consume(
                     selection,
                     sceneID: self.noticeSceneID,

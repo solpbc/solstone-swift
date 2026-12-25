@@ -16,6 +16,7 @@ struct HomePinnedTileCard: View {
     let offline: Bool
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.narrowTileWidth) private var narrowTileWidth
 
     var body: some View {
         Button {
@@ -36,17 +37,15 @@ struct HomePinnedTileCard: View {
                 }
                 .frame(minHeight: ShellMetrics.tileTopLineHeight, alignment: .top)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(self.pin.title)
-                        .font(ShellFont.tileName)
+                    HomeTileText(self.pin.title, role: .name)
                         .foregroundStyle(self.offline ? AnyShapeStyle(Color.inkSoft) : AnyShapeStyle(.primary))
-                        .lineLimit(2)
+                        .tileLineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(self.subline)
-                        .font(.footnote)
+                    HomeTileText(self.subline, role: .line)
                         .foregroundStyle(.secondary)
-                        .lineLimit(self.offline ? 2 : 1)
+                        .tileLineLimit(self.offline ? 2 : 1)
                         .truncationMode(.tail)
-                        .fixedSize(horizontal: false, vertical: self.offline)
+                        .fixedSize(horizontal: false, vertical: self.offline || self.narrowTileWidth != nil)
                 }
                 .accessibilityHidden(true)
                 Spacer(minLength: 0)

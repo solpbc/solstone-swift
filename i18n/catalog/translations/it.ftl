@@ -2518,6 +2518,10 @@ ios.shareimportcoordinator.saved = salvato
 
 ios.shelfpane.unpaired = senza abbinamento
 
+ios.shell.hidehome = nascondi la schermata di inizio
+
+ios.shell.showhome = mostra la schermata di inizio
+
 ios.shortcuts.audio.after = { $applicationName } audio attivo
 
 ios.shortcuts.audio.on = attiva l'audio in { $applicationName }

@@ -5,25 +5,39 @@ import SwiftUI
 import UIKit
 import UIKit.UIGestureRecognizerSubclass
 
-/// The tile's locked web view, mounted once per opening.
+/// Where one open tile's web view is, and whether it is still being made.
+@MainActor
+final class WebTileMount {
+    let panes = PagePanes()
+    var isMounting = false
+}
+
+/// The tile's locked web view. It is made once for each opening, and goes along when the window
+/// changes shape and the tile is shown in another place.
 private struct WebTileSurface: UIViewRepresentable {
     let session: WebTileSession
+    let mount: WebTileMount
 
     func makeUIView(context: Context) -> UIView {
-        let container = UIView()
+        let container = mount.panes.makePane()
         container.backgroundColor = .clear
-        container.addGestureRecognizer(WebTileTouchWatcher { WebTileOpener.shared.noteActivity() })
+        container.addGestureRecognizer(TouchDownWatcher { _ in WebTileOpener.shared.noteActivity() })
         guard let host = session.host else { return container }
-        let session = self.session
-        Task { @MainActor [weak container, weak session] in
-            do {
-                let view = try await host.open(frame: container?.bounds ?? .zero)
-                guard let container, let session, session.isOpen else { return }
-                view.frame = container.bounds
-                view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-                container.addSubview(view)
-            } catch {
-                session?.close(.ended)
+        if let view = host.webView {
+            mount.panes.show(view)
+        } else if !mount.isMounting {
+            mount.isMounting = true
+            let mount = self.mount
+            let session = self.session
+            Task { @MainActor [weak session] in
+                do {
+                    let view = try await host.open(frame: CGRect(origin: .zero, size: mount.panes.size))
+                    mount.isMounting = false
+                    guard let session, session.isOpen else { return }
+                    mount.panes.show(view)
+                } catch {
+                    session?.close(.ended)
+                }
             }
         }
         return container
@@ -34,41 +48,15 @@ private struct WebTileSurface: UIViewRepresentable {
     }
 }
 
-/// Notes every touch that starts in the tile without taking part in it: it never recognizes,
-/// so the tile's own handling is untouched.
-private final class WebTileTouchWatcher: UIGestureRecognizer, UIGestureRecognizerDelegate {
-    private let touched: () -> Void
-
-    init(_ touched: @escaping () -> Void) {
-        self.touched = touched
-        super.init(target: nil, action: nil)
-        cancelsTouchesInView = false
-        delaysTouchesBegan = false
-        delaysTouchesEnded = false
-        delegate = self
-    }
-
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
-        touched()
-        state = .failed
-    }
-
-    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
-        true
-    }
-}
-
 /// The tile, or one line in its place, behind the tile's own unlock cover.
 struct WebTileBody: View {
-    @Environment(AppConfig.self) private var appConfig
-    @Environment(\.scenePhase) private var scenePhase
     private let opener = WebTileOpener.shared
 
     var body: some View {
         ZStack {
             Color.deckGround.ignoresSafeArea()
             if let session = opener.session {
-                WebTileSurface(session: session)
+                WebTileSurface(session: session, mount: opener.mount)
                     .id(ObjectIdentifier(session))
                     .ignoresSafeArea(edges: .bottom)
             } else if let notice = opener.notice {
@@ -80,13 +68,34 @@ struct WebTileBody: View {
             }
         }
         .modifier(DashboardCover(admission: opener.admission, waitingForWeb: false, retryLoad: {}))
-        .onChange(of: appConfig.tilePins.dashboardLockRevision) { _, _ in opener.statusChanged() }
-        .onChange(of: appConfig.tilePins.availability) { _, _ in opener.statusChanged() }
-        .onChange(of: scenePhase) { _, phase in opener.scenePhaseChanged(phase) }
-        .task(id: opener.session.map(ObjectIdentifier.init)) { await opener.watchIdle() }
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataWillBecomeUnavailableNotification)) { _ in
-            opener.deviceLocked()
-        }
+        .modifier(WebTileLockWatch())
+    }
+}
+
+/// What closes an open tile when its lock is due. The tile has it while it is on screen, and the
+/// shell while the tile waits out of sight for room to come back.
+struct WebTileLockWatch: ViewModifier {
+    var isOn = true
+    @Environment(AppConfig.self) private var appConfig
+    @Environment(\.scenePhase) private var scenePhase
+    private let opener = WebTileOpener.shared
+
+    private struct Watched: Equatable {
+        let session: ObjectIdentifier?
+        let isOn: Bool
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: appConfig.tilePins.dashboardLockRevision) { _, _ in if isOn { opener.statusChanged() } }
+            .onChange(of: appConfig.tilePins.availability) { _, _ in if isOn { opener.statusChanged() } }
+            .onChange(of: scenePhase) { _, phase in if isOn { opener.scenePhaseChanged(phase) } }
+            .task(id: Watched(session: opener.session.map(ObjectIdentifier.init), isOn: isOn)) {
+                if isOn { await opener.watchIdle() }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataWillBecomeUnavailableNotification)) { _ in
+                if isOn { opener.deviceLocked() }
+            }
     }
 }
 
@@ -114,7 +123,7 @@ private struct WebTileMoreMenu: View {
     }
 }
 
-/// The iPad detail column: the tile under a native bar the tile can't reach.
+/// The tile on the right, beside Home or in its place, under a native bar the tile can't reach.
 struct WebTilePane: View {
     @Environment(ShellNavModel.self) private var nav
     private let opener = WebTileOpener.shared
@@ -130,8 +139,8 @@ struct WebTilePane: View {
                         Label(AppStrings.ios_webtile_bar_reload(), systemImage: "arrow.clockwise")
                     }
                     .accessibilityIdentifier("webTile.reload")
-                    Button { nav.toggleDeckVisibility() } label: {
-                        if nav.columnVisibility == .detailOnly {
+                    Button { nav.toggleHomeBesideTile() } label: {
+                        if nav.homeHidden {
                             Label(AppStrings.ios_webtile_bar_exitfullscreen(), systemImage: "arrow.down.right.and.arrow.up.left")
                         } else {
                             Label(AppStrings.ios_webtile_bar_fullscreen(), systemImage: "arrow.up.left.and.arrow.down.right")

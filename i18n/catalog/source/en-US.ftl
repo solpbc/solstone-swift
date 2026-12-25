@@ -2057,6 +2057,10 @@ ios.shareimportcoordinator.saved = saved
 
 ios.shelfpane.unpaired = unpaired
 
+ios.shell.hidehome = hide home
+
+ios.shell.showhome = show home
+
 ios.sourceintakeformatting.april = april
 
 ios.sourceintakeformatting.august = august

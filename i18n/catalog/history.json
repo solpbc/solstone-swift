@@ -37457,6 +37457,30 @@
       "selector": null
     },
     {
+      "id": "ios.shell.hidehome",
+      "resource": "m696f732e7368656c6c2e68696465686f6d65",
+      "namespace": "ios.shell",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.shell.showhome",
+      "resource": "m696f732e7368656c6c2e73686f77686f6d65",
+      "namespace": "ios.shell",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.shortcuts.audio.after",
       "resource": "m696f732e73686f7274637574732e617564696f2e6166746572",
       "namespace": "ios.shortcuts.audio",

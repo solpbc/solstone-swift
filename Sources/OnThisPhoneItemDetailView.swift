@@ -5,7 +5,6 @@ import SwiftUI
 
 struct OnThisPhoneItemDetailView: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(TunnelManager.self) private var tunnelManager
     @Environment(AppConfig.self) private var appConfig
     @Environment(ObserverManager.self) private var observerManager
@@ -42,7 +41,7 @@ struct OnThisPhoneItemDetailView: View {
                 self.detailsBlock
                 self.actionsBlock
             }
-            .frame(maxWidth: self.horizontalSizeClass == .regular ? 560 : .infinity, alignment: .leading)
+            .paneColumn()
             .padding()
             .frame(maxWidth: .infinity)
         }

@@ -120,25 +120,20 @@ struct HomeSourceTile: View {
 
     private var caption: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(self.source.displayName)
-                .font(ShellFont.tileName)
+            HomeTileText(self.source.displayName, role: .name)
                 .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
             if let device = otherDevices.first, let entry = device.sources.first {
                 SharedSourceHeading(count: otherDevices.count)
                 SharedSourceTileLine(device: device, entry: entry, now: now)
             } else {
-                HStack(spacing: 6) {
+                HomeTileStateRow(word: self.source.state.label, color: self.stateLabelColor) {
                     HomeSourceStateDot(state: self.source.state)
-                    Text(self.source.state.label)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(self.stateLabelColor)
                 }
                 if self.source.showsSubtext, let subtext = self.subtext {
-                    Text(subtext)
-                        .font(.footnote)
+                    HomeTileText(subtext, role: .line)
                         .foregroundStyle(.secondary)
-                        .lineLimit(self.dynamicTypeSize.isAccessibilitySize ? nil : 3)
+                        .tileLineLimit(self.dynamicTypeSize.isAccessibilitySize ? nil : 3)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -258,17 +253,15 @@ private struct HomeDestinationTile: View {
                     }
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(self.title)
-                        .font(ShellFont.tileName)
+                    HomeTileText(self.title, role: .name)
                         .foregroundStyle(.primary)
-                    Text(self.subline)
-                        .font(.footnote)
+                    HomeTileText(self.subline, role: .line)
                         // A slot has no fill, so its subline sits straight on the sun arc's
                         // ground: `.secondary` measured 2.8:1 on the light true-dark ground
                         // and over the sun. 85 % primary also clears the selected deeper
                         // light night ground while keeping the empty-slot distinction.
                         .foregroundStyle(self.isSlot ? AnyShapeStyle(Color.primary.opacity(0.85)) : AnyShapeStyle(.secondary))
-                        .lineLimit(2)
+                        .tileLineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .accessibilityHidden(true)
@@ -644,24 +637,17 @@ struct HomeImportTile: View {
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(SourceVocabulary.importTitle)
-                        .font(ShellFont.tileName)
+                    HomeTileText(SourceVocabulary.importTitle, role: .name)
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                     if let statusWord = resolved.statusWord {
-                        HStack(spacing: 6) {
+                        HomeTileStateRow(word: statusWord, color: self.wordColor(for: resolved), lines: 2) {
                             HomeImportStateMarker(signal: resolved)
-                            Text(statusWord)
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(self.wordColor(for: resolved))
-                                .lineLimit(2)
-                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                    Text(resolved.detailText)
-                        .font(.footnote)
+                    HomeTileText(resolved.detailText, role: .line)
                         .foregroundStyle(.secondary)
-                        .lineLimit(2)
+                        .tileLineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .accessibilityHidden(true)

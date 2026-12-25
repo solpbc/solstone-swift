@@ -2980,6 +2980,10 @@ ios.shareimportcoordinator.saved = gespeichert
 
 ios.shelfpane.unpaired = nicht gekoppelt
 
+ios.shell.hidehome = Start ausblenden
+
+ios.shell.showhome = Start einblenden
+
 ios.shortcuts.audio.after = { $applicationName } Audio an
 
 ios.shortcuts.audio.on = Audio in { $applicationName } einschalten

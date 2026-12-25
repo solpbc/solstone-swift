@@ -18,7 +18,6 @@ private struct PhotosLibraryPage: View {
     @Environment(AppConfig.self) private var config
     private static let journalPhotosPath = "/app/sources/photos"
 
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.locale) private var locale
     @Environment(PendingJournalOpenState.self) private var pendingJournalOpen: PendingJournalOpenState?
@@ -59,7 +58,7 @@ private struct PhotosLibraryPage: View {
 
                 self.factsBlock
             }
-            .frame(maxWidth: self.horizontalSizeClass == .regular ? 560 : .infinity, alignment: .leading)
+            .paneColumn()
             .padding()
             .frame(maxWidth: .infinity)
         }

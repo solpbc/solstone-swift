@@ -157,7 +157,11 @@ final class JournalPageKeeper {
 
     func present(as presenter: UUID) { self.presenter = presenter }
 
-    func journalClosed() { self.isClosing = !self.isPageHidden }
+    func journalClosed() {
+        // Closing it is leaving, even right after the window changed shape.
+        self.admission.endMove()
+        self.isClosing = !self.isPageHidden
+    }
 
     func journalOpened() { self.isClosing = false }
 
@@ -166,6 +170,31 @@ final class JournalPageKeeper {
     func leave(_ presenter: UUID) {
         guard self.presenter == presenter else { return }
         self.presenter = nil
+        if self.page == nil { self.reset() }
+    }
+
+    /// The window is about to show the journal in another pane, because it now has room for two
+    /// sides or no longer has. The owner isn't leaving the journal, so the unlock outlasts the pane.
+    /// The page is still covered until it has checked its own lock.
+    func beginMove(limit: Duration = DashboardAdmission.moveLimit) {
+        guard self.presenter != nil, !self.isAway else { return }
+        self.admission.beginMove(limit: limit) { [weak self] in self?.moveEnded() }
+    }
+
+    /// The journal is no longer the one that was unlocked.
+    func breakMove() {
+        guard self.admission.isMoving else { return }
+        self.admission.endMove()
+        self.admission.revoke()
+        self.moveEnded()
+    }
+
+    /// With no pane to show it by now, the journal has been closed after all.
+    private func moveEnded() {
+        guard self.presenter == nil else { return }
+        self.admission.revoke()
+        // What was noted behind the unlock goes with it, as when the journal closes.
+        if self.admission.covered { self.leftPlace = nil }
         if self.page == nil { self.reset() }
     }
 
@@ -349,7 +378,7 @@ final class JournalPageKeeper {
         self.reveal = .checking(ticket: .max)
         continuity.show(as: .hidden)
         // Closing the journal has always ended its unlock, and it still does.
-        self.admission.revoke()
+        if !self.admission.isMoving { self.admission.revoke() }
         // Whatever was behind that unlock goes with it, except on the page itself.
         self.leftPlace = self.admission.covered ? nil : place.map { ($0, page.identity) }
         self.admission.settingsPresented = false
@@ -496,20 +525,30 @@ final class JournalPageKeeper {
     private func fitToPane(_ webView: WKWebView) async {
         guard let size = self.sizeOutOfSight else { return }
         webView.window?.layoutIfNeeded()
-        guard webView.bounds.size != size else { return self.sizeOutOfSight = nil }
+        // A pane that is only being made isn't in the window yet, and until it is the page has its
+        // old size. It gets no frames there either, so this waits for the pane as well.
+        guard webView.window == nil || webView.isWaitingForPane || webView.bounds.size != size else {
+            return self.sizeOutOfSight = nil
+        }
         let check = self.check
-        _ = try? await webView.callAsyncJavaScript("""
-            const frame = () => new Promise(requestAnimationFrame);
-            let isOver = false;
-            const settle = async () => {
-                while (!isOver && Math.abs(document.documentElement.clientWidth - width) > 1) { await frame(); }
-                await frame();
-                await frame();
-            };
-            await Promise.race([settle(), new Promise((done) => setTimeout(done, 2000))]);
-            isOver = true;
-            """, arguments: ["width": Double(webView.bounds.width)], contentWorld: .defaultClient)
-        if self.check == check { self.sizeOutOfSight = nil }
+        // Once more if the pane came meanwhile with another width.
+        for _ in 0..<2 {
+            let width = webView.bounds.width
+            _ = try? await webView.callAsyncJavaScript("""
+                const frame = () => new Promise(requestAnimationFrame);
+                let isOver = false;
+                const settle = async () => {
+                    while (!isOver && Math.abs(document.documentElement.clientWidth - width) > 1) { await frame(); }
+                    await frame();
+                    await frame();
+                };
+                await Promise.race([settle(), new Promise((done) => setTimeout(done, 2000))]);
+                isOver = true;
+                """, arguments: ["width": Double(width)], contentWorld: .defaultClient)
+            guard self.check == check else { return }
+            if webView.bounds.width == width { break }
+        }
+        self.sizeOutOfSight = nil
     }
 
     private func checkOlderPage(_ webView: WKWebView) async {
@@ -983,8 +1022,9 @@ final class JournalPageKeeper {
         self.reloadToken = 0
         self.previousWebMount = nil
         self.lastRebuild = nil
-        // A new admission each time, so nothing about the last opening carries over.
-        self.admission = self.makeAdmission()
+        // A new admission each time, so nothing about the last opening carries over. A page that
+        // can't come along in a move starts over in the next pane, which is still the same opening.
+        if !self.admission.isMoving { self.admission = self.makeAdmission() }
     }
 
     /// Whatever was still being checked no longer counts.
@@ -1140,8 +1180,7 @@ final class JournalWebContainer: UIView {
     required init?(coder: NSCoder) { fatalError("init(coder:) is unavailable") }
 
     func show(_ webView: WKWebView) {
-        webView.frame = self.bounds
-        webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        webView.fill(pane: self)
         // Only ever hides it. Whether a page that was kept may be read is the keeper's to say.
         if self.isCovered || self.isBehindCover { webView.accessibilityElementsHidden = true }
         self.pageOutside = nil
@@ -1169,6 +1208,7 @@ final class JournalWebContainer: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        self.pageInside?.fillIfWaiting(pane: self)
         if self.window != nil { self.placeFound() }
     }
 
@@ -1190,7 +1230,10 @@ struct KeptJournalPageGuard: ViewModifier {
             }
             // It may have been refused before this view was there to see it.
             .onChange(of: self.tunnelManager.state.asksToPairAgain, initial: true) { _, isRefused in
-                if isRefused { self.keeper.endPage(because: "refused") }
+                if isRefused {
+                    self.keeper.breakMove()
+                    self.keeper.endPage(because: "refused")
+                }
             }
             // Either may have changed while the page was open, with nothing hidden to end.
             .onChange(of: self.mayKeep, initial: true) { _, mayKeep in self.keeper.mayKeep = mayKeep }
@@ -1205,6 +1248,7 @@ struct KeptJournalPageGuard: ViewModifier {
     }
 
     private func end(because reason: StaticString) {
+        self.keeper.breakMove()
         self.keeper.dropHiddenPage(because: reason)
         self.keeper.forgetPlace()
     }

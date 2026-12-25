@@ -20,6 +20,8 @@ final class WebTileOpener: WebTileOpenEnvironment {
 
     /// What the tile view shows: the open tile, or one line in its place.
     private(set) var session: WebTileSession?
+    /// Where that tile's web view is.
+    @ObservationIgnored private(set) var mount = WebTileMount()
     private(set) var notice: String?
     private(set) var tileId: String?
     private(set) var title = ""
@@ -134,8 +136,12 @@ final class WebTileOpener: WebTileOpenEnvironment {
 
     func noteActivity() { idle.input() }
 
+    /// The tile whose idle time is being counted. Showing it in another place isn't input.
+    @ObservationIgnored private weak var watched: WebTileSession?
+
     func watchIdle() async {
-        idle.input()
+        if watched == nil || watched !== session { idle.input() }
+        watched = session
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled, let session else { continue }
@@ -282,6 +288,7 @@ final class WebTileOpener: WebTileOpenEnvironment {
     }
 
     func present(_ session: WebTileSession) {
+        if self.session !== session { self.mount = WebTileMount() }
         self.session = session
         notice = nil
         tileId = session.tileId
@@ -313,6 +320,7 @@ final class WebTileOpener: WebTileOpenEnvironment {
         // The flow only dismisses the ticket that still owns this presentation.
         // Remove its pane synchronously, before a same-id successor can take it.
         paneNavigation?.dismissPresentedTile()
+        admission.endMove()
         admission.revoke()
         session = nil
         notice = nil

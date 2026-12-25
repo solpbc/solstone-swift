@@ -8,7 +8,6 @@ struct ScreencastSourceDetailView: View {
     @Environment(ScreencastManager.self) private var screencastManager
     @Environment(MobileSegmentTransferHolder.self) private var mobileSegmentTransferHolder
     @Environment(TunnelManager.self) private var tunnelManager
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var screencastStartRequest = 0
     @State private var recentResult: ObserverManifestResult?
     @State private var recentPort: Int?
@@ -30,7 +29,7 @@ struct ScreencastSourceDetailView: View {
 
                 SourceIntakeFacts(source: .screen)
             }
-            .frame(maxWidth: self.horizontalSizeClass == .regular ? 560 : .infinity, alignment: .leading)
+            .paneColumn()
             .padding()
             .frame(maxWidth: .infinity)
         }

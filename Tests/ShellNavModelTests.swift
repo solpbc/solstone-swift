@@ -152,29 +152,6 @@ final class ShellNavModelTests: XCTestCase {
         XCTAssertEqual(nav.resolvedPaneRoot(isPaired: false), .import)
     }
 
-    /// Retention, not display: changing how the split is shown must not disturb
-    /// either channel. This is the layer a collapse can actually be driven at.
-    func testColumnVisibilityChangesRetainBothChannels() {
-        let nav = ShellNavModel()
-        nav.selectFromDeck(.source(.location))
-        nav.paneStack = [.shelfThisDevice, .shelfHelp]
-        let rootBefore = nav.paneRoot
-        let stackBefore = nav.paneStack
-
-        for visibility in [
-            NavigationSplitViewVisibility.detailOnly,
-            .doubleColumn,
-            .all,
-            .automatic,
-            .detailOnly,
-            .all,
-        ] {
-            nav.columnVisibility = visibility
-            XCTAssertEqual(nav.paneRoot, rootBefore)
-            XCTAssertEqual(nav.paneStack, stackBefore)
-        }
-    }
-
     func testTileDismissalPreservesTheJournalAndUnrelatedPanes() {
         let nav = ShellNavModel()
         nav.selectFromDeck(.webTile("one"))
@@ -190,40 +167,5 @@ final class ShellNavModelTests: XCTestCase {
         nav.selectFromDeck(.webTile("two"))
         nav.dismissWebTile("one")
         XCTAssertEqual(nav.paneRoot, .webTile("two"))
-    }
-
-    func testToggleDeckVisibilityChangesOnlyColumnVisibility() {
-        let nav = ShellNavModel()
-        nav.selectFromDeck(.source(.audio))
-        nav.paneStack = [.shelfThisDevice]
-        let rootBefore = nav.paneRoot
-        let stackBefore = nav.paneStack
-
-        nav.columnVisibility = .detailOnly
-        nav.toggleDeckVisibility()
-        XCTAssertEqual(nav.columnVisibility, .all)
-        XCTAssertEqual(nav.paneRoot, rootBefore)
-        XCTAssertEqual(nav.paneStack, stackBefore)
-
-        for visibility in [
-            NavigationSplitViewVisibility.all,
-            .doubleColumn,
-        ] {
-            nav.columnVisibility = visibility
-            nav.toggleDeckVisibility()
-            XCTAssertEqual(nav.columnVisibility, .detailOnly)
-            XCTAssertEqual(nav.paneRoot, rootBefore)
-            XCTAssertEqual(nav.paneStack, stackBefore)
-        }
-
-        // This SDK canonicalizes `.automatic` to `.detailOnly` when it is
-        // assigned to the binding. The toggle therefore follows the binding's
-        // observable value, which is the only public state SwiftUI exposes.
-        nav.columnVisibility = .automatic
-        XCTAssertEqual(nav.columnVisibility, .detailOnly)
-        nav.toggleDeckVisibility()
-        XCTAssertEqual(nav.columnVisibility, .all)
-        XCTAssertEqual(nav.paneRoot, rootBefore)
-        XCTAssertEqual(nav.paneStack, stackBefore)
     }
 }

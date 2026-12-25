@@ -30,7 +30,6 @@ struct AddMoreView: View {
     @Environment(PendingJournalOpenState.self) private var pendingJournalOpen: PendingJournalOpenState?
     @Environment(\.pushShellDestination) private var pushShellDestination
     @Environment(\.openJournalSetupAction) private var openJournalSetupAction
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var searchQuery = ""
@@ -182,7 +181,7 @@ struct AddMoreView: View {
                     AddMoreSuggestionsCard()
                 }
             }
-            .frame(maxWidth: self.horizontalSizeClass == .regular ? 560 : .infinity, alignment: .leading)
+            .paneColumn()
             .padding(ShellMetrics.screenMargin)
             .frame(maxWidth: .infinity)
         }

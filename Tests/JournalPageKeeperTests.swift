@@ -861,6 +861,84 @@ final class JournalPageKeeperTests: XCTestCase {
         XCTAssertFalse(stage.keeper.hasLeftPlace)
     }
 
+    /// The pane a page moves to is made before it is given a size. Laid out at that, the page would
+    /// be seen as a sliver.
+    func testAPageKeepsItsSizeUntilItsNewPaneHasOne() {
+        let old = CGRect(x: 0, y: 0, width: 628, height: 1376)
+        let first = JournalWebContainer(frame: old)
+        let webView = WKWebView()
+        first.show(webView)
+        XCTAssertEqual(webView.frame, old)
+
+        let second = JournalWebContainer()
+        second.show(webView)
+        XCTAssertEqual(webView.frame.size, old.size, "it was given the size of a pane that has none")
+        second.frame = CGRect(x: 0, y: 0, width: 593, height: 1100)
+        second.layoutIfNeeded()
+        XCTAssertEqual(webView.frame, second.bounds)
+        second.frame.size.width = 400
+        second.layoutIfNeeded()
+        XCTAssertEqual(webView.frame, second.bounds, "it no longer follows its pane")
+    }
+
+    /// A journal with a PIN takes its page's content away while it can't check the lock.
+    func testThePlaceComesBackFromBehindTheJournalsOwnLock() async throws {
+        let stage = try await self.stage()
+        defer { stage.end() }
+        let (webView, _) = try await self.readyPage(on: stage)
+        let reader = try self.reader(of: webView)
+        _ = try await webView.evaluateJavaScript("""
+            document.head.insertAdjacentHTML('beforeend', '<style>html[\(JournalPlaceReader.cover)] body { height: 0 !important; overflow: hidden }</style>');
+            scrollTo(0, 2500); 0
+            """)
+        try await self.waitUntil { reader.mark?.scrollY == 2500 }
+
+        for _ in 0..<2 {
+            _ = try await webView.evaluateJavaScript("document.documentElement.toggleAttribute('\(JournalPlaceReader.cover)', true); 0")
+            try await self.waitUntil { reader.mark?.scrollY == 0 }
+            XCTAssertEqual(reader.mark?.scrollY, 0, "the covered page kept its place, so this shows nothing")
+            _ = try await webView.evaluateJavaScript("document.documentElement.toggleAttribute('\(JournalPlaceReader.cover)', false); 0")
+            try await self.waitUntil { reader.mark?.scrollY == 2500 }
+            XCTAssertEqual(reader.mark?.scrollY, 2500)
+        }
+    }
+
+    /// Home tucked away and brought back, or a tablet turned and turned back.
+    func testThePlaceComesBackWithTheWidthItWasAt() async throws {
+        let stage = try await self.stage()
+        defer { stage.end() }
+        let (webView, _) = try await self.readyPage(on: stage)
+        let reader = try self.reader(of: webView)
+        // The wider page ends long before the place on the narrow one.
+        _ = try await webView.evaluateJavaScript("""
+            document.head.insertAdjacentHTML('beforeend', '<style>@media (min-width: 600px) { body { height: 1200px !important } }</style>');
+            scrollTo(0, 2500); 0
+            """)
+        try await self.waitUntil { reader.mark?.scrollY == 2500 }
+        let settled = Duration.milliseconds(JournalPlaceReader.settleTime + 200)
+
+        for _ in 0..<2 {
+            stage.window.frame.size.width = 800
+            try await self.waitUntil { (reader.mark?.scrollY ?? .infinity) < 500 }
+            XCTAssertLessThan(try XCTUnwrap(reader.mark?.scrollY), 500, "the wider page wasn't shorter")
+            try await Task.sleep(for: settled)
+            stage.window.frame.size.width = 390
+            try await self.waitUntil { reader.mark?.scrollY == 2500 }
+            XCTAssertEqual(reader.mark?.scrollY, 2500)
+        }
+
+        // Somewhere else by then, so that is the place.
+        stage.window.frame.size.width = 800
+        try await self.waitUntil { (reader.mark?.scrollY ?? .infinity) < 500 }
+        try await Task.sleep(for: settled)
+        _ = try await webView.evaluateJavaScript("scrollTo(0, 100); 0")
+        try await self.waitUntil { reader.mark?.scrollY == 100 }
+        stage.window.frame.size.width = 390
+        try await Task.sleep(for: settled)
+        let place = try await webView.evaluateJavaScript("Math.round(scrollY)") as? Int
+        XCTAssertEqual(place, 100, "it went back although the owner had moved")
+    }
+
     /// A page can come into a view that is covered already, and two covers can lie over it.
     func testAPageThatComesUnderACoverIsNotReadOut() {
         let container = JournalWebContainer()
@@ -912,6 +990,131 @@ final class JournalPageKeeperTests: XCTestCase {
         try await self.waitForReady(next)
         let back = try await next.evaluateJavaScript(Self.whereItIs) as? String
         XCTAssertEqual(back, "/,,0,0,0")
+    }
+
+    // MARK: - A window that changes shape
+
+    private func unlockedStage() async throws -> (Stage, WKWebView, Double) {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        self.addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        let preference = DashboardLockPreference(directory: directory, capability: { (true, nil) }) { _ in true }
+        await preference.setEnabled(true)
+        let keeper = JournalPageKeeper(keepsPages: true, makeAdmission: { DashboardAdmission(preference: preference) })
+        let stage = try await self.stage(keeper: keeper, isOpen: false)
+        await stage.keeper.admission.unlock()
+        // A view with a name, so there is a place to keep or to lose.
+        stage.shell.open("/app/home/")
+        let (webView, marker) = try await self.readyPage(on: stage)
+        // As strict as it can be set: any time away ends the unlock.
+        stage.keeper.admission.interval = 0
+        XCTAssertTrue(stage.keeper.admission.admitted)
+        return (stage, webView, marker)
+    }
+
+    func testAWindowThatChangesShapeKeepsThePageAndItsUnlock() async throws {
+        let (stage, webView, marker) = try await self.unlockedStage()
+        defer { stage.end() }
+        stage.keeper.beginMove()
+        stage.shell.isOpen = false
+        try await self.waitUntil { stage.keeper.hasHiddenPage }
+        XCTAssertTrue(stage.keeper.hasHiddenPage)
+        XCTAssertTrue(stage.keeper.isCovered, "the page could be seen before it had checked its lock")
+        stage.shell.isOpen = true
+        try await self.waitUntil { stage.webViews.count == 1 && !stage.keeper.isCovered }
+        XCTAssertTrue(stage.webViews.first === webView)
+        let kept = try await webView.evaluateJavaScript("marker") as? Double
+        XCTAssertEqual(kept, marker)
+        XCTAssertTrue(stage.keeper.admission.admitted, "changing shape asked for the unlock again")
+
+        try await self.waitUntil { !stage.keeper.admission.isMoving }
+        XCTAssertFalse(stage.keeper.admission.isMoving)
+        XCTAssertTrue(stage.keeper.admission.admitted)
+        stage.shell.close()
+        try await self.waitUntil { stage.keeper.hasHiddenPage }
+        XCTAssertFalse(stage.keeper.admission.admitted, "closing no longer ended the unlock")
+    }
+
+    /// The new pane can take the page before the old one goes, and the old one going isn't leaving.
+    func testAnOldPaneThatGoesLastDoesNotEndTheUnlock() async throws {
+        let (stage, webView, _) = try await self.unlockedStage()
+        defer { stage.end() }
+        stage.keeper.beginMove()
+        stage.shell.isOpenAbove = true
+        try await Task.sleep(for: .milliseconds(200))
+        stage.shell.isOpen = false
+        try await self.waitUntil { !stage.keeper.admission.isMoving }
+        XCTAssertTrue(stage.webViews.first === webView)
+        XCTAssertTrue(stage.keeper.admission.admitted)
+        stage.keeper.admission.returned(at: .now.addingTimeInterval(3600))
+        XCTAssertTrue(stage.keeper.admission.admitted, "the pane that went was still counted as time away")
+    }
+
+    func testADeviceThatLocksBetweenPanesEndsTheUnlockAtOnce() async throws {
+        for name in [UIApplication.protectedDataWillBecomeUnavailableNotification, UIScene.didEnterBackgroundNotification] {
+            let (stage, _, _) = try await self.unlockedStage()
+            defer { stage.end() }
+            stage.keeper.beginMove()
+            stage.shell.isOpen = false
+            try await self.waitUntil { stage.keeper.hasHiddenPage }
+            XCTAssertTrue(stage.keeper.admission.admitted)
+            NotificationCenter.default.post(name: name, object: nil)
+            XCTAssertFalse(stage.keeper.admission.admitted, "\(name.rawValue) went unnoticed between panes")
+            stage.shell.isOpen = true
+            try await self.waitUntil { !stage.keeper.hasHiddenPage }
+            XCTAssertTrue(stage.keeper.admission.covered)
+        }
+    }
+
+    func testClosingRightAfterTheWindowChangedShapeStillEndsTheUnlock() async throws {
+        let (stage, _, _) = try await self.unlockedStage()
+        defer { stage.end() }
+        stage.keeper.beginMove()
+        stage.shell.isOpen = false
+        try await self.waitUntil { stage.keeper.hasHiddenPage }
+        stage.shell.isOpen = true
+        try await self.waitUntil { stage.webViews.count == 1 && !stage.keeper.isCovered }
+        stage.shell.close()
+        try await self.waitUntil { stage.keeper.hasHiddenPage }
+        XCTAssertFalse(stage.keeper.admission.admitted, "the unlock outlasted the owner closing the journal")
+    }
+
+    func testAMoveThatEndsWithoutAPaneEndsTheUnlock() async throws {
+        let (stage, webView, _) = try await self.unlockedStage()
+        defer { stage.end() }
+        stage.keeper.beginMove(limit: .milliseconds(400))
+        stage.shell.isOpen = false
+        try await self.waitUntil { stage.keeper.hasHiddenPage }
+        XCTAssertTrue(stage.keeper.admission.admitted)
+        XCTAssertTrue(stage.keeper.hasLeftPlace)
+        try await self.waitUntil { !stage.keeper.admission.isMoving }
+        XCTAssertFalse(stage.keeper.admission.admitted)
+        XCTAssertFalse(stage.keeper.hasLeftPlace, "what was noted behind the unlock outlasted it")
+        XCTAssertTrue(stage.keeper.page?.webView === webView, "the page itself is kept, as after closing")
+    }
+
+    func testAPairingThatChangesOnTheWayEndsTheUnlock() async throws {
+        let (stage, _, _) = try await self.unlockedStage()
+        defer { stage.end() }
+        stage.keeper.beginMove()
+        stage.shell.isOpen = false
+        try await self.waitUntil { stage.keeper.hasHiddenPage }
+        stage.appConfig.seedUITestPairing(deviceID: "another-journal")
+        try await self.waitUntil { !stage.keeper.admission.isMoving }
+        XCTAssertFalse(stage.keeper.admission.admitted)
+        XCTAssertNil(stage.keeper.page)
+    }
+
+    /// Without a lock there is nothing to hold, and a window that shows Home alone for a while
+    /// leaves the place as closing the journal does.
+    func testAMoveWithoutALockKeepsThePlace() async throws {
+        let stage = try await self.stage(isOpen: false)
+        defer { stage.end() }
+        stage.shell.open("/app/home/")
+        _ = try await self.readyPage(on: stage)
+        stage.keeper.beginMove(limit: .milliseconds(300))
+        stage.shell.isOpen = false
+        try await self.waitUntil { stage.keeper.hasHiddenPage && !stage.keeper.admission.isMoving }
+        XCTAssertTrue(stage.keeper.hasLeftPlace)
     }
 
     // MARK: - Two panes

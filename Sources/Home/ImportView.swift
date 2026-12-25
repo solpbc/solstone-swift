@@ -274,7 +274,6 @@ struct ImportView: View {
     @Environment(ObserverManager.self) private var observerManager: ObserverManager?
     @Environment(ExportBackgroundDownloadCoordinator.self) private var exportBackgroundDownloadCoordinator: ExportBackgroundDownloadCoordinator?
     @Environment(FinishSyncingCoordinator.self) private var finishSyncingCoordinator: FinishSyncingCoordinator?
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AccessibilityFocusState private var sectionFocused: Bool
 
@@ -450,7 +449,7 @@ struct ImportView: View {
 
                 self.recentSection
             }
-            .frame(maxWidth: self.horizontalSizeClass == .regular ? 560 : .infinity, alignment: .leading)
+            .paneColumn()
             .padding(ShellMetrics.screenMargin)
             .frame(maxWidth: .infinity)
         }

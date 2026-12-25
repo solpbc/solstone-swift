@@ -1902,6 +1902,10 @@ ios.shareimportcoordinator.saved = सहेज लिया गया
 
 ios.shelfpane.unpaired = जोड़ी नहीं बनी है
 
+ios.shell.hidehome = होम छिपाएँ
+
+ios.shell.showhome = होम दिखाएँ
+
 ios.sourceintakeformatting.april = अप्रैल
 
 ios.sourceintakeformatting.august = अगस्त

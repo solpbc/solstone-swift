@@ -9,7 +9,6 @@ struct ObsidianSourceDetailView: View {
     @Environment(AppConfig.self) private var config
     @Environment(ObsidianSourceHandle.self) private var handle
     @Environment(ObsidianTransferHolder.self) private var transferHolder: ObsidianTransferHolder?
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     @State private var showingPicker = false
     @State private var refusalSentence: String?
@@ -30,7 +29,7 @@ struct ObsidianSourceDetailView: View {
 
                 SourceIntakeFacts(source: .obsidian)
             }
-            .frame(maxWidth: self.horizontalSizeClass == .regular ? 560 : .infinity, alignment: .leading)
+            .paneColumn()
             .padding()
             .frame(maxWidth: .infinity)
         }

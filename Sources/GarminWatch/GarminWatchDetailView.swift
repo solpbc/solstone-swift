@@ -8,7 +8,6 @@ struct GarminWatchDetailView: View {
     @Environment(AppConfig.self) private var appConfig
     @Environment(GarminWatchManager.self) private var garminManager
     @Environment(WatchUploaderHolder.self) private var watchUploaderHolder
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var now = Date()
 
     var body: some View {
@@ -101,7 +100,7 @@ struct GarminWatchDetailView: View {
 
                 SourceIntakeFacts(source: .watch)
             }
-            .frame(maxWidth: self.horizontalSizeClass == .regular ? 560 : .infinity, alignment: .leading)
+            .paneColumn()
             .padding()
             .frame(maxWidth: .infinity)
         }

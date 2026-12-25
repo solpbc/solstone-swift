@@ -70,7 +70,6 @@ struct SolstoneSwiftApp: App {
     @State private var pendingGlowOpen: PendingGlowOpenState
     @State private var pendingSocialJoin: PendingSocialJoinState
     @State private var pairingHandoff = PairingHandoffState()
-    @State private var shellNav = ShellNavModel()
     @State private var finishSyncingCoordinator: FinishSyncingCoordinator
     @State private var journalExportTransferManager: JournalExportTransferManager
     @State private var exportBackgroundDownloadCoordinator: ExportBackgroundDownloadCoordinator
@@ -1689,7 +1688,7 @@ struct SolstoneSwiftApp: App {
             .environment(self.appConfig)
             .environment(self.appGroupMirror)
             .environment(self.onboardingFlow)
-            .environment(self.shellNav)
+            .modifier(ShellSceneNavigation())
             .environment(self.tunnelManager)
             .environment(self.connectionStallMonitor)
             .environment(self.connectionSyncModel)
@@ -2040,7 +2039,6 @@ struct SolstoneSwiftApp: App {
         .commands {
             if shouldBuildShellMenuCommands(userInterfaceIdiom: UIDevice.current.userInterfaceIdiom) {
                 ShellMenuCommands(
-                    nav: self.shellNav,
                     onboardingFlow: self.onboardingFlow,
                     appConfig: self.appConfig,
                     connectionSyncModel: self.connectionSyncModel,

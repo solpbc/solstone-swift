@@ -6,6 +6,13 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Changed
+
+- on ipad and an open iphone duo, where there's room for both, your journal now stays on the right, with home on the left. status, settings, a source's page and other pages you open from home come up on top of your journal, with an X to close them. your journal is still there underneath, as you left it.
+- on ipad and an open iphone duo, a button at the end of home's top bar hides home, so your journal has the whole screen. the X at the top of your journal brings home back.
+- on ipad and iphone duo, with your journal on 2.0.120 or later, turning, folding or resizing keeps the journal page you have open, with the words you've typed. while your journal stays on screen, you no longer have to unlock it again. where there's only room for one side, the app shows the side you used last.
+- on a large iphone held on its side, home now has the whole screen, as it does when you hold it upright.
+
 ### Fixed
 
 - this is a security fix. on your iphone or ipad, another app could have received the key that opens the solstone app's connection to your journal, and used it to reach your journal with the same access you have. it could also have received anything that was on its way to your journal at that moment, such as audio, your location, a photo or file, or a setting you had just changed. that could happen when the app's connection to your journal dropped, or after the app had been in the background. your journal can't tell whether this ever happened. you can look in your journal's network and agents views for a device or agent you don't recognize, and unpair or disconnect it. that shows only access that was added, not what was read or changed. the app now checks that the connection is still its own before anything from the app or your open journal page goes out on it. each connection also gets a new key, so an old one opens nothing.

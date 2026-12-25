@@ -416,4 +416,34 @@ struct WebTileIOSTests {
         page.applyPolicy(pinEnabled: false, timeoutSeconds: 300)
         #expect(preference.journalInterval == 300)
     }
+
+    /// While a window changes shape the tile can have several panes, and some never come on screen.
+    @Test func aTileIsInThePaneThatCameOnScreenLast() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 1000, height: 900))
+        let panes = PagePanes()
+        let page = UIView()
+        let side = panes.makePane()
+        side.frame = CGRect(x: 400, y: 0, width: 600, height: 900)
+        window.addSubview(side)
+        panes.show(page)
+        #expect(page.superview === side)
+
+        let alone = panes.makePane()
+        #expect(page.superview === side, "it went to a pane that isn't on screen")
+        alone.frame = CGRect(x: 0, y: 0, width: 590, height: 900)
+        window.addSubview(alone)
+        #expect(page.superview === alone)
+        #expect(page.frame == alone.bounds)
+
+        let stray = panes.makePane()
+        side.removeFromSuperview()
+        #expect(page.superview === alone)
+        window.addSubview(stray)
+        #expect(page.superview === stray)
+        #expect(page.frame.size == alone.bounds.size, "it was drawn as a sliver")
+        stray.removeFromSuperview()
+        #expect(page.superview === alone, "it was left in a pane that is gone")
+        alone.removeFromSuperview()
+        #expect(page.superview === alone, "nobody else has it")
+    }
 }

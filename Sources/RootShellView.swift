@@ -6,18 +6,6 @@ import os
 
 private let mainTabLog = Logger(subsystem: "app.solstone.swift", category: "ui")
 
-/// Geometry around the status content, plus whether that content is showing.
-/// A change of size class, orientation, text size, or split columns is not the content hiding.
-struct JournalGapSurfaceTransition: Equatable {
-    var horizontalSizeClass: UserInterfaceSizeClass?
-    var verticalSizeClass: UserInterfaceSizeClass?
-    var dynamicTypeSize: DynamicTypeSize
-    var columnVisibility: NavigationSplitViewVisibility
-    var surfaceVisible: Bool
-    /// Whether the window holds the split's deck column and a readable detail pane.
-    var splitFits: Bool = true
-}
-
 /// A write through the collapsed shell's path.
 enum CollapsedPhonePathUpdate: Equatable {
     case ignore
@@ -26,22 +14,22 @@ enum CollapsedPhonePathUpdate: Equatable {
     case pinDefaultAndSetStack([ShellDestination])
 }
 
-/// What a geometry change does to the visit.
-enum JournalGapSurfaceEffect: Equatable {
-    /// The content is still showing, or a carry keeps it showing.
-    case keep(JournalGapSurfaceCarry?)
-    case capture
-    case end
+/// What is on top of the journal. A choice on Home that replaces it counts as opening it anew.
+private struct ShellTop: Equatable {
+    let root: ShellDestination?
+    let isOpen: Bool
 }
 
-/// How a layout change keeps the losses on screen.
-enum JournalGapSurfaceCarry: Equatable {
-    /// The collapsed shell would show the deck. Present the status sheet.
-    case presentStatusSheet
-    /// A push was showing on the default pane. Pin that root so the collapsed stack shows it.
-    case showPushedStack
-    /// The split detail is the status content. Drop the phone sheet that would cover it.
-    case dismissStatusSheet
+/// Cuts a side off at its trailing edge only, because it draws under the system's bars at the others.
+private nonisolated struct SideClip: Shape {
+    private static let bleed: CGFloat = 2000
+
+    func path(in rect: CGRect) -> Path {
+        Path(CGRect(
+            x: rect.minX - Self.bleed, y: rect.minY - Self.bleed,
+            width: rect.width + Self.bleed, height: rect.height + 2 * Self.bleed
+        ))
+    }
 }
 
 struct RootShellView: View {
@@ -77,7 +65,6 @@ struct RootShellView: View {
     @Environment(ShareTransferHolder.self) private var shareTransferHolder: ShareTransferHolder?
     @Environment(\.scenePhase) private var scenePhase
     @Namespace private var homeChrome
-    @State private var preferredCompactColumn = NavigationSplitViewColumn.sidebar
     @State private var showingJournalLives = false
     @State private var presentedPane: PresentedShellPane?
     @State private var pendingJournalHandoff: PhoneJournalSheetHandoff.PendingDestination?
@@ -108,6 +95,8 @@ struct RootShellView: View {
     @State private var presentedLimitationKey: String?
     @State private var preservingNoticeOnRecoveryDismiss = false
     @State private var programmaticNoticeDismiss = false
+    /// The last tapped notice that brought a locked journal forward.
+    @State private var unlockAskedSerial: Int?
     @State private var observerSourcePauseState = ObserverSourcePauseState()
     @State private var crossFadePreference = AccessibilityCrossFadePreference()
     @State private var glowCurtain = GlowCurtainCoordinator()
@@ -115,11 +104,18 @@ struct RootShellView: View {
     /// one disturbed layout and presentation across surfaces that have nothing to do
     /// with the shelf.
     @State private var shellWidth: CGFloat = 0
-    /// The whole shell's width, for the stack-or-split decision. Measured with
-    /// `onGeometryChange` for the same reason as `shellWidth`.
-    @State private var windowWidth: CGFloat = 0
-    @State private var detailSize: CGSize = .zero
-    @State private var lastForegroundIsPhoneShell: Bool?
+    /// The window as last measured, with `onGeometryChange` for the same reason as `shellWidth`.
+    @State private var window = ShellWindow.beforeLayout()
+    /// How the window is shared. Nil where one side has it. Only `reshape` writes this, so what
+    /// moves from one shape to the other is arranged before either is drawn.
+    @State private var sides = ShellSides.plan(
+        window: .beforeLayout(),
+        dynamicTypeSize: DynamicTypeSize(UIApplication.shared.preferredContentSizeCategory) ?? .large
+    )
+    @State private var returnFocus = ShellReturnFocus()
+    @State private var lastImportReconcile: ContinuousClock.Instant?
+    @AccessibilityFocusState private var topCloseFocused: Bool
+    @AccessibilityFocusState private var showHomeFocused: Bool
 #if DEBUG
     @State private var sunArcDebugOverride: SunArcBackgroundDebugOverride?
 #endif
@@ -210,7 +206,7 @@ struct RootShellView: View {
             InAppJournalView(
                 sharedReconnectLocation: self.journalReconnectLocation,
                 sharedPageKeeper: self.journalPageKeeper,
-                preparation: JournalPreparation(isQuiet: self.isHomeQuiet, paneSize: self.journalPaneSize)
+                preparation: JournalPreparation(isQuiet: self.isHomeQuiet)
             )
         }
         .sheet(isPresented: self.isJournalPresented, onDismiss: {
@@ -321,9 +317,12 @@ struct RootShellView: View {
         .environment(self.observerSourcePauseState)
         .environment(self.journalGapVisit)
         .environment(\.openJournalSetupAction, { self.openJournalSetup() })
-        .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.size.width
-        } action: { self.windowWidth = $0 }
+        .onGeometryChange(for: ShellWindow.self) { proxy in
+            ShellWindow(proxy)
+        } action: { window in
+            self.window = window
+            self.reshape()
+        }
         .task(id: self.appConfig.deviceID) {
             await self.refreshJournalMark()
         }
@@ -344,7 +343,7 @@ struct RootShellView: View {
         }
         .environment(\.noticeSceneID, self.noticeSceneID)
         .onAppear {
-            self.syncForegroundShellShapeIfVisible()
+            self.nav.arrange(twoSides: !self.isPhoneShell, isPaired: self.appConfig.isPaired)
             if let route = self.pendingRoute.route {
                 self.apply(route)
             }
@@ -358,19 +357,21 @@ struct RootShellView: View {
             self.applyDebugSeeds()
             Task { await self.captureJournalGapIfVisible() }
         }
-        .onChange(of: self.journalGapSurfaceTransition) { prior, next in
-            self.applyJournalGapSurfaceChange(from: prior, to: next)
-        }
-        .onChange(of: self.liveIsPhoneShell, initial: true) { _, _ in
-            self.syncForegroundShellShapeIfVisible()
-        }
-        .onChange(of: self.isPhoneShell) { wasPhone, isPhone in
-            if wasPhone && !isPhone {
-                self.handoffPhonePresentationToSplit()
+        .onChange(of: self.journalGapSurfaceVisible) { _, isVisible in
+            if isVisible {
+                Task { await self.captureJournalGapIfVisible() }
+            } else {
+                self.journalGapVisit.end()
             }
         }
+        .onChange(of: self.dynamicTypeSize) { _, _ in self.reshape() }
+        .onChange(of: ShellTop(root: self.nav.paneRoot, isOpen: self.nav.hasTop)) { _, top in
+            self.topChanged(isOpen: top.isOpen)
+        }
+        .onChange(of: self.nav.homeHidden) { _, isHidden in if isHidden { self.showHomeFocused = true } }
         .onChange(of: self.scenePhase) { _, phase in
-            self.syncForegroundShellShapeIfVisible()
+            // The window may have changed while the app was away.
+            self.reshape()
             guard phase == .active else {
                 self.journalGapVisit.background()
                 return
@@ -404,7 +405,18 @@ struct RootShellView: View {
             self.openPendingNotice()
             self.syncNoticeLimitation()
         }
-        .onChange(of: self.appConfig.isPaired) { _, _ in
+        .onChange(of: self.serialWaitingForUnlock, initial: true) { _, serial in
+            guard let serial, serial != self.unlockAskedSerial else { return }
+            self.unlockAskedSerial = serial
+            self.nav.goToJournal()
+        }
+        .onChange(of: self.appConfig.isPaired) { _, isPaired in
+            self.nav.arrange(twoSides: !self.isPhoneShell, isPaired: isPaired)
+            // A journal at rest never closes, so what it was last opened at ends with its pairing.
+            self.journalInitialPath = "/"
+            self.journalSocialJoinRequest = nil
+            // What waits out of sight was opened over the other journal, or over none.
+            if self.nav.isTopParked { self.nav.selectFromDeck(nil) }
             self.dropNoticeIfPairingChanged()
         }
         .onChange(of: self.appConfig.journalSendConfirmed) { _, confirmed in
@@ -499,7 +511,7 @@ struct RootShellView: View {
             self.statusDetent = count > 0 ? .large : .medium
         }
         .onChange(of: self.presentedPane) { previous, pane in
-            if previous == .journal && pane != .journal && !self.isJournalOpenInNav {
+            if previous == .journal && pane != .journal && !self.isJournalMounted {
                 self.journalPageKeeper.journalClosed()
                 self.journalInitialPath = "/"
                 self.journalSocialJoinRequest = nil
@@ -510,13 +522,10 @@ struct RootShellView: View {
             if pane != .status {
                 self.statusPath = []
                 self.statusDetent = .medium
-                if !self.journalGapSurfaceVisible {
-                    self.journalGapVisit.end()
-                }
             }
         }
         .onChange(of: self.nav.paneRoot) { previous, next in
-            if previous == .journal && next != .journal && self.presentedPane != .journal && !self.nav.paneStack.contains(.journal) {
+            if previous == .journal && next != .journal && self.presentedPane != .journal && !self.isJournalMounted {
                 self.journalPageKeeper.journalClosed()
                 self.journalInitialPath = "/"
                 self.journalSocialJoinRequest = nil
@@ -564,62 +573,146 @@ struct RootShellView: View {
 
     /// The shell.
     ///
-    /// The shape decision keys on size class ABOVE the split. At regular width the
-    /// deck is permanently the leading column of a two-column split. Collapsed,
-    /// the shell is the phone's single stack: a `NavigationSplitView` only pushes
-    /// its detail from a selection-driven sidebar, and the deck is a grid of
-    /// controls rather than a selection list, so a collapsed split strands every
-    /// deck tap. Both shapes read the same two channels, so neither the pane root
-    /// nor the pane stack is disturbed by crossing between them.
+    /// Home and the right side share the window where it has room for both. Otherwise one of them
+    /// has it, in the phone's single stack. Both shapes read the same two channels, so neither the
+    /// pane root nor the pane stack is disturbed by crossing between them.
     /// Type-erased deliberately. The two shapes are large, unrelated view types,
     /// and carrying both through every modifier in `body` is what the type-checker
     /// gives up on. Crossing between them is a genuine shell change, so a fresh
     /// identity here is right rather than merely tolerable.
     private var splitShell: AnyView {
-        self.isPhoneShell ? AnyView(self.phoneStack) : AnyView(self.padSplit)
+        guard let sides = self.sides else {
+            // A tile that waits out of sight closes when its lock is due, as it would on screen.
+            let hasTileWaiting = self.nav.isTopParked && WebTileOpener.shared.isShowing
+            return AnyView(self.phoneStack.modifier(WebTileLockWatch(isOn: hasTileWaiting)))
+        }
+        return AnyView(self.twoSides(sides))
     }
 
-    private var liveIsPhoneShell: Bool {
-        Self.shellIsPhone(
-            horizontalSizeClass: self.horizontalSizeClass,
-            dynamicTypeSize: self.dynamicTypeSize,
-            shellWidth: self.windowWidth
-        )
-    }
-
-    /// Whether the shell is the phone's single stack rather than the split.
-    ///
-    /// Compact width, a window too narrow for the deck column beside a readable
-    /// detail pane, or a pinned deck column that cannot hold two tiles. The deck
-    /// is never degenerated to one column inside a split: at an accessibility text
-    /// size, and past the text size the column band was derived for, the split
-    /// collapses and the shell behaves as compact. While the scene is in the
-    /// background, hold the last foreground shell shape so iPadOS multitasking
-    /// snapshots do not tear down live detail state (such as an open journal sign-in).
-    private var isPhoneShell: Bool {
-        Self.resolvedShellIsPhone(
-            horizontalSizeClass: self.horizontalSizeClass,
-            dynamicTypeSize: self.dynamicTypeSize,
-            shellWidth: self.windowWidth,
-            scenePhase: self.scenePhase,
-            lastForegroundIsPhone: self.lastForegroundIsPhoneShell
-        )
-    }
-
-    /// Beside the deck, the journal opens in the detail column. Nil where it takes the window.
-    private var journalPaneSize: CGSize? {
-        self.isPhoneShell || self.detailSize.width <= 0 ? nil : self.detailSize
-    }
+    /// One side at a time, as on a phone. The deck is never degenerated to one column beside the
+    /// journal: at a text size that needs that, the window has one side.
+    private var isPhoneShell: Bool { self.sides == nil }
 
     /// Nothing is open over Home, so work the owner didn't ask for can't get in their way.
     private var isHomeQuiet: Bool {
         self.presentedPane == nil && !self.showingSources && !self.showingJournalLives && self.noticeLimitation == nil
-            && !self.isJournalOpenInNav && !self.glowCurtain.isOpen && self.pairFlowRouter.request == nil
+            && !self.isJournalMounted && !self.glowCurtain.isOpen && self.pairFlowRouter.request == nil
             && !WebTileOpener.shared.isShowing
     }
 
-    private var isJournalOpenInNav: Bool {
-        self.nav.paneRoot == .journal || self.nav.paneStack.contains(.journal)
+    /// The journal has a pane, whether or not something is on top of it.
+    private var isJournalMounted: Bool {
+        self.nav.journalRests || self.nav.paneRoot == .journal || self.nav.paneStack.contains(.journal)
+    }
+
+    private var isJournalShowing: Bool {
+        if self.nav.journalRests { return !self.nav.hasTop }
+        return self.presentedPane == .journal || self.isJournalMounted
+    }
+
+    // MARK: - From one shape to the other
+
+    /// Settles how the window is shared, after its size or the text size changed.
+    private func reshape() {
+        let next = ShellSides.settled(
+            from: self.sides, window: self.window, dynamicTypeSize: self.dynamicTypeSize, scenePhase: self.scenePhase
+        )
+        guard next != self.sides else { return }
+        if (self.sides == nil) != (next == nil) {
+            self.journalPageKeeper.beginMove()
+            if WebTileOpener.shared.isShowing {
+                let nav = self.nav
+                WebTileOpener.shared.admission.beginMove {
+                    // It waits where the owner can't see it.
+                    if nav.isTopParked { WebTileOpener.shared.admission.away() }
+                }
+            }
+            if next == nil { self.keepOneSide() } else { self.returnToTwoSides() }
+        }
+        self.sides = next
+    }
+
+    /// The side the owner touched last stays. The rest waits as it was, for room to come back.
+    private func keepOneSide() {
+        let side = self.nav.keepOneSide()
+        let rested = self.nav.journalRests
+        self.nav.arrange(twoSides: false, isPaired: self.appConfig.isPaired)
+        guard side == .right else {
+            if rested { self.reconcileImportsAfterJournalClose() }
+            return
+        }
+        // Two presentations can't come up at once, so another one that is up leaves Home behind it.
+        let isBusy = self.noticeLimitation != nil || self.pairFlowRouter.request != nil || self.glowCurtain.isOpen
+        let root = self.nav.resolvedPaneRoot(isPaired: self.appConfig.isPaired)
+        switch OneSideAlone.right(
+            journalRested: rested, hasTop: self.nav.hasTop, root: root,
+            hasPushedPages: !self.nav.paneStack.isEmpty, isBusy: isBusy
+        ) {
+        case .home:
+            break
+        case .journal:
+            self.presentedPane = .journal
+        case .status:
+            self.nav.selectFromDeck(nil)
+            self.presentedPane = .status
+        case .page:
+            if self.nav.hasTop {
+                self.nav.adoptDefaultRoot(isPaired: self.appConfig.isPaired)
+            } else {
+                self.nav.selectFromDeck(root)
+            }
+        }
+    }
+
+    /// Home and the right side are together again, with what the owner had open back on the right.
+    private func returnToTwoSides() {
+        let isPaired = self.appConfig.isPaired
+        let presented = Self.phonePresentationToSplitRoot(
+            presentedPane: self.presentedPane,
+            showingSources: self.showingSources,
+            showingJournalLives: self.showingJournalLives
+        )
+        let wasRight = presented != nil || (self.nav.hasTop && !self.nav.isTopParked)
+        self.nav.promotePairFlowRootForSplit()
+        self.nav.arrange(twoSides: true, isPaired: isPaired)
+        if presented == .journal, isPaired {
+            self.nav.goToJournal()
+        } else if let presented {
+            let pushed = presented == .status ? self.statusPath : []
+            self.nav.selectFromDeck(presented)
+            self.nav.paneStack = pushed
+        }
+        // Nothing was chosen if this is where the right side rests anyway.
+        self.nav.restAgain(on: ShellNavModel.defaultPane(
+            isPaired: isPaired, hasWaitingMemories: self.unpairedHasWaitingMemories
+        ))
+        self.presentedPane = nil
+        self.showingSources = false
+        self.showingJournalLives = false
+        self.nav.returnToTwoSides(from: wasRight || self.nav.homeHidden ? .right : .home)
+    }
+
+    /// The assistive focus goes into what opens on top of the journal, and back to where it came
+    /// from when that closes. Text being typed underneath would go on getting the keys.
+    private func topChanged(isOpen: Bool) {
+        guard self.nav.hasTwoSides else { return }
+        if isOpen {
+            self.returnFocus.remember()
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            self.topCloseFocused = true
+        } else {
+            self.returnFocus.restore()
+        }
+    }
+
+    private func sideTouched(_ side: ShellSide) {
+        guard side != self.nav.lastTouched else { return }
+        self.nav.touched(side)
+        // The journal never closes here, so its imports are looked at when the owner leaves it.
+        guard side == .home, self.nav.journalRests else { return }
+        if let last = self.lastImportReconcile, last.duration(to: .now) < .seconds(30) { return }
+        self.lastImportReconcile = .now
+        self.reconcileImportsAfterJournalClose()
     }
 
     /// Maps an open phone-only presentation onto the split shell's pane root when
@@ -642,54 +735,57 @@ struct RootShellView: View {
         return nil
     }
 
-    private func handoffPhonePresentationToSplit() {
-        self.nav.promotePairFlowRootForSplit()
-        guard let destination = Self.phonePresentationToSplitRoot(
-            presentedPane: self.presentedPane,
-            showingSources: self.showingSources,
-            showingJournalLives: self.showingJournalLives
-        ) else {
-            return
-        }
-        // Set the split destination before clearing the phone channel so closing
-        // the journal sheet sees the journal stay open in the detail pane.
-        self.nav.selectFromDeck(destination)
-        self.presentedPane = nil
-        self.showingSources = false
-        self.showingJournalLives = false
-    }
+    // MARK: - Two sides
 
-    private func syncForegroundShellShapeIfVisible() {
-        guard self.scenePhase != .background else { return }
-        self.lastForegroundIsPhoneShell = self.liveIsPhoneShell
-    }
-
-    private var padSplit: some View {
-        @Bindable var nav = self.nav
-        return NavigationSplitView(
-            columnVisibility: $nav.columnVisibility,
-            preferredCompactColumn: self.$preferredCompactColumn
-        ) {
-            self.deckColumn
-                .accessibilityHidden(self.glowCurtain.isFullyOpen)
-                .navigationSplitViewColumnWidth(
-                    min: DeckMetrics.columnMinimum,
-                    ideal: DeckMetrics.columnIdeal,
-                    max: DeckMetrics.columnMaximum
+    /// Home on the left, the right side with the rest.
+    ///
+    /// ⛔ Not a `NavigationSplitView`: below about 800 points that one slides its first column over
+    /// the second, and Home never covers the journal.
+    private func twoSides(_ sides: ShellSides) -> some View {
+        let isHidden = self.nav.homeHidden
+        // The row starts inside the leading safe area. A crease is measured from the window's edge.
+        let home = max(0, sides.home - self.window.leadingInset)
+        return HStack(spacing: 0) {
+            self.homeSide
+                .frame(width: home)
+                // It keeps its width and its state while it is away.
+                .frame(width: isHidden ? 0 : home, alignment: .trailing)
+                .clipShape(SideClip())
+                .opacity(isHidden ? 0 : 1)
+                .allowsHitTesting(!isHidden)
+                .accessibilityHidden(isHidden)
+                .accessibilitySortPriority(1)
+            Color.clear
+                .frame(width: isHidden ? 0 : sides.gap)
+                .accessibilityHidden(true)
+            self.rightSide
+                .environment(\.isOnRightSide, true)
+                // A window that shrinks is laid out once in its old shape. What Home leaves then can
+                // be a sliver, and the journal would be drawn that narrow on its way to one side.
+                .frame(
+                    minWidth: isHidden ? 0 : max(0, sides.right - self.window.trailingInset),
+                    maxWidth: .infinity, maxHeight: .infinity
                 )
-        } detail: {
-            self.paneColumn
-                .accessibilityHidden(self.glowCurtain.isFullyOpen)
-                .onGeometryChange(for: CGSize.self) { proxy in
-                    proxy.size
-                } action: { self.detailSize = $0 }
+                .overlay(alignment: .leading) {
+                    // On a crease the gap already parts the two.
+                    if !isHidden, sides.gap == 0 {
+                        Color.journalHairline
+                            .frame(width: 1)
+                            .ignoresSafeArea()
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
         }
-        .navigationSplitViewStyle(.balanced)
-        // `padSplit` only mounts in the foreground when `horizontalSizeClass == .regular`.
-        // Pinning `.regular` here prevents `NavigationSplitView` from collapsing its
-        // detail column if iPadOS sweeps a compact trait collection during background
-        // snapshotting while `isPhoneShell` holds the foreground shape.
+        // No wider than the window, whatever is in it: the window is measured from here.
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+        .animation(self.reduceMotion || self.prefersCrossFade ? nil : .easeOut(duration: ShelfMetrics.openDuration), value: isHidden)
+        // The pages in here were drawn for a window this wide, whatever class one side alone has.
         .environment(\.horizontalSizeClass, .regular)
+        .background {
+            SideTouchReader(boundary: isHidden ? 0 : home + sides.gap / 2) { self.sideTouched($0) }
+                .accessibilityHidden(true)
+        }
 #if DEBUG
         .overlay(alignment: .topLeading) {
             if self.showsColumnVisibilityProbe {
@@ -704,19 +800,115 @@ struct RootShellView: View {
 #endif
     }
 
+    private var homeSide: some View {
+        NavigationStack {
+            self.deckColumn
+                .accessibilityHidden(self.nav.homeHidden || self.glowCurtain.isFullyOpen)
+                // Words being typed on the right are no reason to move Home. Inside the stack,
+                // because it hosts its content on its own.
+                .ignoresSafeArea(.keyboard)
+        }
+    }
+
+    /// The resting journal, and above it whatever the owner has opened. With no journal paired
+    /// there is only the second.
+    private var rightSide: some View {
+        let top = self.nav.topRoot(isPaired: self.appConfig.isPaired)
+        return ZStack {
+            if self.nav.journalRests {
+                self.restingJournal(isCovered: top != nil)
+                    // Out of sight at once, so none of it shows around a page that is arriving.
+                    .opacity(top == nil ? 1 : 0)
+                    .allowsHitTesting(top == nil)
+            }
+            if let top {
+                self.topPage(top)
+                    .transition(.opacity)
+                    .zIndex(1)
+            }
+        }
+        .animation(self.reduceMotion ? nil : .easeOut(duration: 0.2), value: top != nil)
+    }
+
+    private func restingJournal(isCovered: Bool) -> some View {
+        NavigationStack {
+            self.destinationView(.journal, isResting: true)
+                .environment(\.paneBesideDeck, !self.nav.homeHidden)
+                .hiddenFromAssistiveTech(behindCover: isCovered || self.glowCurtain.isFullyOpen)
+                .toolbar {
+                    if self.nav.homeHidden { self.showHomeItem }
+                }
+        }
+        .environment(\.pushShellDestination, { self.nav.selectFromDeck($0) })
+    }
+
+    private func topPage(_ root: ShellDestination) -> some View {
+        @Bindable var nav = self.nav
+        return NavigationStack(path: $nav.paneStack) {
+            self.destinationView(root)
+                .accessibilityHidden(self.glowCurtain.isFullyOpen)
+                .toolbar {
+                    if self.nav.paneRoot != nil {
+                        self.closeTopItem
+                    } else if self.nav.homeHidden, self.nav.paneStack.isEmpty {
+                        self.showHomeItem
+                    }
+                }
+                .navigationDestination(for: ShellDestination.self) { destination in
+                    self.destinationView(destination)
+                        .accessibilityHidden(self.glowCurtain.isFullyOpen)
+                }
+        }
+        .environment(\.pushShellDestination, { destination in
+            self.nav.paneStack.append(destination)
+        })
+    }
+
+    private var closeTopItem: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            Button { self.nav.closeTop() } label: {
+                Label(AppStrings.ios_contentview_close(), systemImage: "xmark")
+            }
+            .keyboardShortcut(.cancelAction)
+            .accessibilityFocused(self.$topCloseFocused)
+            .accessibilityIdentifier("shell.top.close")
+        }
+    }
+
+    private var showHomeItem: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            // The size of Home's own first button, so it lands exactly where that one was.
+            Button { self.nav.showHome() } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 17, weight: .semibold))
+            }
+            .frame(minWidth: 44, minHeight: 44)
+            .accessibilityLabel(AppStrings.ios_shell_showhome())
+            .accessibilityFocused(self.$showHomeFocused)
+            .accessibilityIdentifier("shell.showHome")
+        }
+    }
+
+    private func destinationView(_ destination: ShellDestination, isResting: Bool = false) -> ShellDestinationView {
+        ShellDestinationView(
+            destination: destination,
+            journalMark: self.journalMark,
+            journalPath: self.journalInitialPath,
+            journalSocialJoinRequest: self.journalSocialJoinRequest,
+            journalOpenID: self.journalOpenID,
+            journalReconnectLocation: self.journalReconnectLocation,
+            journalPageKeeper: self.journalPageKeeper,
+            journalRests: isResting
+        )
+    }
+
 #if DEBUG
     private var showsColumnVisibilityProbe: Bool {
         ProcessInfo.processInfo.arguments.contains("--ui-test")
     }
 
     private var columnVisibilityProbeIdentifier: String {
-        if self.nav.columnVisibility == .all {
-            "shell.columnVisibility.all"
-        } else if self.nav.columnVisibility == .detailOnly {
-            "shell.columnVisibility.detailOnly"
-        } else {
-            "shell.columnVisibility.unknown"
-        }
+        self.nav.homeHidden ? "shell.columnVisibility.detailOnly" : "shell.columnVisibility.all"
     }
 #endif
 
@@ -733,16 +925,8 @@ struct RootShellView: View {
                 // stopped the shell rendering. Applied to the content it simply works.
                 .accessibilityHidden(self.presentedPane == .shelf || self.glowCurtain.isFullyOpen)
                 .navigationDestination(for: ShellDestination.self) { destination in
-                    ShellDestinationView(
-                        destination: destination,
-                        journalMark: self.journalMark,
-                        journalPath: self.journalInitialPath,
-                        journalSocialJoinRequest: self.journalSocialJoinRequest,
-                        journalOpenID: self.journalOpenID,
-                        journalReconnectLocation: self.journalReconnectLocation,
-                        journalPageKeeper: self.journalPageKeeper
-                    )
-                    .accessibilityHidden(self.glowCurtain.isFullyOpen)
+                    self.destinationView(destination)
+                        .accessibilityHidden(self.glowCurtain.isFullyOpen)
                 }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -757,13 +941,16 @@ struct RootShellView: View {
     private var phonePath: Binding<[ShellDestination]> {
         Binding(
             get: {
-                Self.collapsedPhoneDestinations(
+                if self.nav.isTopParked { return [] }
+                return Self.collapsedPhoneDestinations(
                     paneRoot: self.nav.paneRoot,
                     paneStack: self.nav.paneStack,
                     resolvedRoot: self.nav.resolvedPaneRoot(isPaired: self.appConfig.isPaired)
                 )
             },
             set: { path in
+                // What waits for room to come back isn't in this stack, so nothing here pops it.
+                if self.nav.isTopParked, path.isEmpty { return }
                 let resolved = self.nav.resolvedPaneRoot(isPaired: self.appConfig.isPaired)
                 switch Self.collapsedPhonePathUpdate(
                     paneRoot: self.nav.paneRoot,
@@ -840,7 +1027,8 @@ struct RootShellView: View {
             onOpenStatus: { self.openStatus() },
             sourcesBadgeVisible: self.sourcesBadgeVisible,
             shelfOpen: self.presentedPane == .shelf,
-            inSplitSidebar: !self.isPhoneShell
+            inSplitSidebar: !self.isPhoneShell,
+            isTuckedAway: self.nav.homeHidden && !self.isPhoneShell
         )
         .overlay(alignment: .leading) {
             if self.isPhoneShellAtRest {
@@ -849,51 +1037,11 @@ struct RootShellView: View {
         }
     }
 
-    /// The pane. Its stack carries the push channel and owns the detail column's
-    /// `ShellDestination` registration, so a link inside the pane pushes while a
-    /// tap in the deck replaces.
-    private var paneColumn: some View {
-        @Bindable var nav = self.nav
-        return NavigationStack(path: $nav.paneStack) {
-            ShellDestinationView(
-                destination: self.paneRootDestination,
-                journalMark: self.journalMark,
-                journalPath: self.journalInitialPath,
-                journalSocialJoinRequest: self.journalSocialJoinRequest,
-                journalOpenID: self.journalOpenID,
-                journalReconnectLocation: self.journalReconnectLocation,
-                journalPageKeeper: self.journalPageKeeper
-            )
-                .environment(\.paneBesideDeck, self.nav.columnVisibility != .detailOnly)
-                .navigationDestination(for: ShellDestination.self) { destination in
-                    ShellDestinationView(
-                        destination: destination,
-                        journalMark: self.journalMark,
-                        journalPath: self.journalInitialPath,
-                        journalSocialJoinRequest: self.journalSocialJoinRequest,
-                        journalOpenID: self.journalOpenID,
-                        journalReconnectLocation: self.journalReconnectLocation,
-                        journalPageKeeper: self.journalPageKeeper
-                    )
-                        .environment(\.paneBesideDeck, false)
-                }
-        }
-        .environment(\.pushShellDestination, { destination in
-            self.nav.paneStack.append(destination)
-        })
-    }
-
-    /// What the pane shows at its root: the deck's selection, or the computed
-    /// default when the owner has not chosen yet.
-    private var paneRootDestination: ShellDestination {
-        self.nav.resolvedPaneRoot(isPaired: self.appConfig.isPaired)
-    }
-
     /// The edge gestures and the hit strip belong to the phone shell only: on
     /// iPad the leading edge is the system sidebar swipe and the top edge is the
     /// menu bar.
     private var isPhoneShellAtRest: Bool {
-        self.isPhoneShell && self.nav.paneRoot == nil && self.nav.paneStack.isEmpty
+        self.isPhoneShell && (self.nav.isTopParked || !self.nav.hasTop)
     }
 
     /// The four fixed openers, plus the journal-setup door.
@@ -912,11 +1060,9 @@ struct RootShellView: View {
             if opener.coverAnchor != nil {
                 opener.record = record
             } else {
-                // iPad: the record goes over the tile in the detail stack; back returns to it.
-                self.journalInitialPath = record.journalPath
-                self.journalSocialJoinRequest = nil
-                self.journalOpenID = UUID()
-                self.nav.paneStack.append(.journal)
+                // The record goes over the tile, in a page of its own, and back returns to the
+                // tile. The scene's one kept page stays as it is underneath.
+                self.nav.paneStack.append(.journalRecord(record.journalPath))
             }
         }
     }
@@ -925,7 +1071,7 @@ struct RootShellView: View {
         let opener = WebTileOpener.shared
         guard let tileId = opener.tileId else { return }
         let presentation = opener.shown
-        if self.nav.presentTileInPane(tileId, collapsed: self.isPhoneShell, overJournal: self.isJournalOpenInNav, removed: { [weak opener] in
+        if self.nav.presentTileInPane(tileId, collapsed: self.isPhoneShell, overJournal: !self.nav.journalRests && self.isJournalMounted, removed: { [weak opener] in
             guard let opener, opener.shown == presentation, opener.coverAnchor == nil else { return }
             opener.ownerClosed()
         }) {
@@ -952,6 +1098,13 @@ struct RootShellView: View {
     }
 
     private func openJournal(path: String = "/") {
+        // At rest it is open already, wherever the owner left it.
+        if self.nav.journalRests, path == "/", self.journalSocialJoinRequest == nil, self.noticeLimitation == nil {
+            self.pendingJournalHandoff = nil
+            self.deferredJournalOpenTask?.cancel()
+            self.deferredJournalOpenTask = nil
+            return self.nav.goToJournal()
+        }
         self.journalPageKeeper.journalOpened()
         self.deferredJournalOpenTask?.cancel()
         self.deferredJournalOpenTask = nil
@@ -1112,7 +1265,7 @@ struct RootShellView: View {
             showingJournalLives: self.showingJournalLives,
             paneRoot: self.nav.paneRoot,
             paneStack: self.nav.paneStack,
-            resolvedPaneRoot: self.nav.resolvedPaneRoot(isPaired: self.appConfig.isPaired),
+            resolvedPaneRoot: self.nav.topRoot(isPaired: self.appConfig.isPaired) ?? .journal,
             hasSocialJoinRequest: self.journalSocialJoinRequest != nil,
             phoneWebTileShowing: self.isPhoneShell && opener.isShowing,
             phoneWebTileCoverAnchored: self.isPhoneShell && opener.coverAnchor != nil
@@ -1123,7 +1276,7 @@ struct RootShellView: View {
                 opener.ownerClosed()
             }
         case .popToMountedJournalRoot:
-            self.nav.paneStack.removeAll()
+            self.nav.goToJournal()
         case .openNow(let path, let dismissCover):
             if dismissCover {
                 opener.ownerClosed()
@@ -1238,187 +1391,9 @@ struct RootShellView: View {
         sceneIsActive && surfaceVisible
     }
 
-    /// Rotation, size class, and a split-view resize keep a visit while its content is still showing.
-    /// A change that hides that content, and has nothing to carry it, ends the visit.
-    static func journalGapKeepsVisit(
-        from prior: JournalGapSurfaceTransition,
-        to next: JournalGapSurfaceTransition
-    ) -> Bool {
-        let geometryChanged = prior.horizontalSizeClass != next.horizontalSizeClass
-            || prior.verticalSizeClass != next.verticalSizeClass
-            || prior.dynamicTypeSize != next.dynamicTypeSize
-            || prior.columnVisibility != next.columnVisibility
-            || prior.splitFits != next.splitFits
-        if geometryChanged && prior.surfaceVisible {
-            return true
-        }
-        return next.surfaceVisible
-    }
-
-    /// The shell shape that hides status content, and the shape that would cover it with a sheet.
-    static func journalGapSurfaceCarry(
-        from prior: JournalGapSurfaceTransition,
-        to next: JournalGapSurfaceTransition,
-        paneRootIsNil: Bool,
-        paneStackIsEmpty: Bool,
-        statusSheetPresented: Bool,
-        otherSheetPresented: Bool,
-        visitShowsLoss: Bool
-    ) -> JournalGapSurfaceCarry? {
-        guard self.journalGapKeepsVisit(from: prior, to: next), prior.surfaceVisible else { return nil }
-        let wasPhone = Self.shellIsPhone(
-            horizontalSizeClass: prior.horizontalSizeClass,
-            dynamicTypeSize: prior.dynamicTypeSize,
-            splitFits: prior.splitFits
-        )
-        let isPhone = Self.shellIsPhone(
-            horizontalSizeClass: next.horizontalSizeClass,
-            dynamicTypeSize: next.dynamicTypeSize,
-            splitFits: next.splitFits
-        )
-        if !wasPhone && isPhone && !otherSheetPresented {
-            if paneRootIsNil && !paneStackIsEmpty {
-                return .showPushedStack
-            }
-            if paneStackIsEmpty && !next.surfaceVisible && !statusSheetPresented && visitShowsLoss {
-                return .presentStatusSheet
-            }
-        }
-        if wasPhone && !isPhone && statusSheetPresented && next.surfaceVisible {
-            return .dismissStatusSheet
-        }
-        return nil
-    }
-
-    /// A geometry change keeps the visit when the content stays visible or a carry shows it.
-    /// Hiding the content with nothing to carry ends the visit, so the next showing is a new one.
-    static func journalGapSurfaceEffect(
-        from prior: JournalGapSurfaceTransition,
-        to next: JournalGapSurfaceTransition,
-        paneRootIsNil: Bool,
-        paneStackIsEmpty: Bool,
-        statusSheetPresented: Bool,
-        otherSheetPresented: Bool,
-        visitShowsLoss: Bool
-    ) -> JournalGapSurfaceEffect {
-        if self.journalGapKeepsVisit(from: prior, to: next), prior.surfaceVisible {
-            let carry = self.journalGapSurfaceCarry(
-                from: prior,
-                to: next,
-                paneRootIsNil: paneRootIsNil,
-                paneStackIsEmpty: paneStackIsEmpty,
-                statusSheetPresented: statusSheetPresented,
-                otherSheetPresented: otherSheetPresented,
-                visitShowsLoss: visitShowsLoss
-            )
-            if next.surfaceVisible || carry != nil {
-                return .keep(carry)
-            }
-            return .end
-        }
-        if next.surfaceVisible {
-            return .capture
-        }
-        return .end
-    }
-
-    static func shellIsPhone(
-        horizontalSizeClass: UserInterfaceSizeClass?,
-        dynamicTypeSize: DynamicTypeSize,
-        splitFits: Bool = true
-    ) -> Bool {
-        if horizontalSizeClass != .regular {
-            return true
-        }
-        if !splitFits {
-            return true
-        }
-        return splitCollapses(dynamicTypeSize: dynamicTypeSize)
-    }
-
-    static func shellIsPhone(
-        horizontalSizeClass: UserInterfaceSizeClass?,
-        dynamicTypeSize: DynamicTypeSize,
-        shellWidth: CGFloat
-    ) -> Bool {
-        Self.shellIsPhone(
-            horizontalSizeClass: horizontalSizeClass,
-            dynamicTypeSize: dynamicTypeSize,
-            splitFits: splitFits(shellWidth: shellWidth)
-        )
-    }
-
-    static func resolvedShellIsPhone(
-        horizontalSizeClass: UserInterfaceSizeClass?,
-        dynamicTypeSize: DynamicTypeSize,
-        shellWidth: CGFloat = 0,
-        scenePhase: ScenePhase,
-        lastForegroundIsPhone: Bool?
-    ) -> Bool {
-        let live = Self.shellIsPhone(
-            horizontalSizeClass: horizontalSizeClass,
-            dynamicTypeSize: dynamicTypeSize,
-            shellWidth: shellWidth
-        )
-        if scenePhase == .background, let lastForegroundIsPhone {
-            return lastForegroundIsPhone
-        }
-        return live
-    }
-
-    private func applyJournalGapSurfaceChange(
-        from prior: JournalGapSurfaceTransition,
-        to next: JournalGapSurfaceTransition
-    ) {
-        switch Self.journalGapSurfaceEffect(
-            from: prior,
-            to: next,
-            paneRootIsNil: self.nav.paneRoot == nil,
-            paneStackIsEmpty: self.nav.paneStack.isEmpty,
-            statusSheetPresented: self.presentedPane == .status,
-            otherSheetPresented: self.journalGapOtherSheetPresented,
-            visitShowsLoss: self.journalGapVisitShowsLoss
-        ) {
-        case .keep(let carry):
-            switch carry {
-            case .presentStatusSheet:
-                self.presentedPane = .status
-            case .showPushedStack:
-                self.nav.adoptDefaultRoot(isPaired: self.appConfig.isPaired)
-            case .dismissStatusSheet:
-                self.presentedPane = nil
-            case nil:
-                break
-            }
-        case .capture:
-            Task { await self.captureJournalGapIfVisible() }
-        case .end:
-            self.journalGapVisit.end()
-        }
-    }
-
-    private var journalGapVisitShowsLoss: Bool {
-        !self.journalGapVisit.displayed(live: self.mobileSegmentTransferHolder.journalGapNotice.losses).isEmpty
-    }
-
-    private var journalGapOtherSheetPresented: Bool {
-        let paneCovers = self.presentedPane != nil && self.presentedPane != .status
-        return paneCovers || self.showingSources || self.showingJournalLives || self.noticeLimitation != nil
-    }
-
-    private var journalGapSurfaceTransition: JournalGapSurfaceTransition {
-        JournalGapSurfaceTransition(
-            horizontalSizeClass: self.horizontalSizeClass,
-            verticalSizeClass: self.verticalSizeClass,
-            dynamicTypeSize: self.dynamicTypeSize,
-            columnVisibility: self.nav.columnVisibility,
-            surfaceVisible: self.journalGapSurfaceVisible,
-            splitFits: splitFits(shellWidth: self.windowWidth)
-        )
-    }
-
-    /// Phone status is the sheet. iPad status is the detail pane, including the paired default.
-    /// A push that covers that content is not a visit. On-this-device is a path value.
+    /// Whether the status content is on screen, which is what a visit is. With one side it is the
+    /// sheet, with two it is on the right. A push that covers it ends the visit, and a turn, a fold
+    /// or a resize that keeps it on screen doesn't. On-this-device is a path value.
     private var journalGapSurfaceVisible: Bool {
         self.statusSurfaceVisible || self.onThisDeviceVisible
     }
@@ -1429,14 +1404,14 @@ struct RootShellView: View {
         }
         if self.nav.paneStack.contains(.status) { return true }
         return self.nav.paneStack.isEmpty
-            && self.nav.resolvedPaneRoot(isPaired: self.appConfig.isPaired) == .status
+            && self.nav.topRoot(isPaired: self.appConfig.isPaired) == .status
     }
 
     private var onThisDeviceVisible: Bool {
         if self.isPhoneShell && self.presentedPane == .status {
             return self.statusPath.last == .onThisDevice
         }
-        return self.nav.paneStack.contains(.onThisDevice)
+        return !self.nav.isTopParked && self.nav.paneStack.contains(.onThisDevice)
     }
 
     /// Starts a visit when none is underway. A visit already showing does not mark a later loss.
@@ -1840,6 +1815,15 @@ struct RootShellView: View {
         self.pendingRoute.noteProbe(intent: intent, list: pair.list, ready: pair.ready)
     }
 
+    /// A tapped notice opens once the journal is unlocked. With the journal at rest something may
+    /// be on top of the lock, and then the owner has to be taken to it first.
+    private var serialWaitingForUnlock: Int? {
+        guard self.nav.journalRests, self.scenePhase == .active, self.isKeyScene,
+              self.journalPageKeeper.admission.covered, self.pendingRoute.notice?.open != nil
+        else { return nil }
+        return self.pendingRoute.presentSerial
+    }
+
     private func openPendingNotice() {
         guard let notice = self.pendingRoute.notice,
               let path = notice.destinationPath,
@@ -1847,7 +1831,7 @@ struct RootShellView: View {
         else { return }
         let key = "\(notice.intent)|\(path)"
         let attempts = self.noticeOpenAttempts[key] ?? 0
-        let journalShowing = self.presentedPane == .journal || self.isJournalOpenInNav
+        let journalShowing = self.isJournalShowing
         guard NoticeRecovery.shouldPresentNotice(
             key: key,
             appliedKey: self.appliedNoticeKey,
@@ -1952,6 +1936,11 @@ struct RootShellView: View {
             self.pendingRoute.route = nil
         case .sources:
             self.pendingRoute.route = nil
+            if !self.isPhoneShell {
+                self.pendingJournalHandoff = nil
+                self.noticeLimitation = nil
+                return self.nav.selectFromDeck(.addMore)
+            }
             let active = PhoneJournalSheetHandoff.activeSheet(
                 presentedPaneIsStatus: self.presentedPane == .status,
                 showingSources: self.showingSources,

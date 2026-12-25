@@ -92,7 +92,6 @@ struct WatchSourceDetailView: View {
     @Environment(WatchSourceFacts.self) private var watchSourceFacts
     @Environment(WatchLink.self) private var watchLink
     @Environment(GarminWatchManager.self) private var garminWatchManager: GarminWatchManager?
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @State private var now = Date()
@@ -118,7 +117,7 @@ struct WatchSourceDetailView: View {
                     self.content
                     SourceIntakeFacts(source: .watch)
                 }
-                .frame(maxWidth: self.horizontalSizeClass == .regular ? 560 : .infinity, alignment: .leading)
+                .paneColumn()
                 .padding()
                 .frame(maxWidth: .infinity)
             }

@@ -16,7 +16,6 @@ struct CalendarSourceDetailView: View {
 
 private struct CalendarSourcePageView: View {
     @Environment(AppConfig.self) private var appConfig
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.scenePhase) private var scenePhase
     @ScaledMetric(relativeTo: .subheadline) private var markWidth: CGFloat = 24
     @State private var model: CalendarPageModel
@@ -39,7 +38,7 @@ private struct CalendarSourcePageView: View {
                 }
                 SourceIntakeFacts(source: .calendar)
             }
-            .frame(maxWidth: self.horizontalSizeClass == .regular ? 560 : .infinity, alignment: .leading)
+            .paneColumn()
             .padding()
             .frame(maxWidth: .infinity)
         }
