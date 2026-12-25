@@ -272,7 +272,7 @@ ios.app.onthisphonedropscreencastdescriptor = 屏幕视频
 
 ios.app.onthisphonedropsnackbar = 已去掉“{ $descriptor }”。
 
-ios.app.onthisphoneempty = 这里还没有内容。打开一个来源后，solstone 应用会收下你分享的内容，这些内容会送到你的 journal。
+ios.app.onthisphoneempty = 这里还没有内容。打开一个来源后，solstone 应用会收下你分享给它的内容，这些内容会送到你的 journal。
 
 ios.app.onthisphonefailurelasttried = 上次尝试 { $datePhrase }
 
@@ -1432,9 +1432,9 @@ ios.metadata.solstoneswift.nscamerausagedescription = solstone 应用会在扫�
 
 ios.metadata.solstoneswift.nslocalnetworkusagedescription = 当这台 iphone 或 ipad 和你的 journal 在同一网络上时，可直接连接。
 
-ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = solstone 应用会收下你分享的位置信息，在后台也会收下。连接 journal 前，你分享的内容会留在这台设备上。连接后，这些内容会送到 journal。分享多少由你决定，随时可以更改。
+ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = solstone 应用会收下你分享给它的位置信息，在后台也会收下。连接 journal 前，你分享的内容会留在这台设备上。连接后，这些内容会送到 journal。分享多少由你决定，随时可以更改。
 
-ios.metadata.solstoneswift.nslocationwheninuseusagedescription = solstone 应用会收下你分享的位置信息。连接 journal 前，这些信息会留在这台设备上，连接后才会送入 journal。分享多少由你决定，随时可以更改。
+ios.metadata.solstoneswift.nslocationwheninuseusagedescription = solstone 应用会收下你分享给它的位置信息。连接 journal 前，这些信息会留在这台设备上，连接后才会送入 journal。分享多少由你决定，随时可以更改。
 
 ios.metadata.solstoneswift.nsmicrophoneusagedescription = solstone 应用会在你打开音频时以及 glow 处于语音模式时收下音频。你分享的内容会进入你的 journal，或留在这台设备上，直到你连接 journal。
 
@@ -1442,7 +1442,7 @@ ios.metadata.solstoneswift.nsphotolibraryusagedescription = solstone 应用会�
 
 ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
-ios.metadata.solstonewatch.nslocationwheninuseusagedescription = 当你在手表上开始一个时刻时，solstone 应用会收下你在这段时间分享的位置信息。你分享的内容会先留在手表上，等能传到你的 iPhone 时再传过去，随后送到你的 journal。
+ios.metadata.solstonewatch.nslocationwheninuseusagedescription = 当你在手表上开始一个时刻时，solstone 应用会收下你在这段时间分享给它的位置信息。你分享的内容会先留在手表上，等能传到你的 iPhone 时再传过去，随后送到你的 journal。
 
 ios.metadata.solstonewatch.nsmicrophoneusagedescription = solstone 应用会收下你在手表上开始的时刻中的音频，也会在 glow 处于语音模式时收下音频。你分享的内容会先留在手表上，等能传到你的 iphone 时再传过去，随后送到你的 journal。
 

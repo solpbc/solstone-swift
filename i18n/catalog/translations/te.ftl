@@ -1430,9 +1430,9 @@ ios.metadata.solstoneswift.nscamerausagedescription = solstone యాప్ మ�
 
 ios.metadata.solstoneswift.nslocalnetworkusagedescription = ఈ iphone లేదా ipad, మీ జర్నల్ ఒకే నెట్‌వర్క్‌లో ఉన్నప్పుడు వాటిని నేరుగా కనెక్ట్ చేయండి.
 
-ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = మీరు పంచుకున్న వాటిలో భాగంగా, మీరు ఎక్కడ ఉన్నారో solstone యాప్ స్వీకరిస్తుంది. ఇది బ్యాక్‌గ్రౌండ్‌లోనూ జరుగుతుంది. మీరు పంచుకున్నది, అది చేరడానికి మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది. ఎంత పంచుకోవాలో మీరు ఎంచుకోవచ్చు. దాన్ని ఎప్పుడైనా మార్చవచ్చు.
+ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = మీరు solstone యాప్‌తో పంచుకున్న వాటిలో భాగంగా, మీరు ఎక్కడ ఉన్నారో ఆ యాప్ స్వీకరిస్తుంది. ఇది బ్యాక్‌గ్రౌండ్‌లోనూ జరుగుతుంది. మీరు పంచుకున్నది, అది చేరడానికి మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది. ఎంత పంచుకోవాలో మీరు ఎంచుకోవచ్చు. దాన్ని ఎప్పుడైనా మార్చవచ్చు.
 
-ios.metadata.solstoneswift.nslocationwheninuseusagedescription = మీరు పంచుకున్న వాటిలో భాగంగా, మీరు ఎక్కడ ఉన్నారో solstone యాప్ స్వీకరిస్తుంది. మీరు పంచుకున్నది, అది చేరడానికి మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది. ఎంత పంచుకోవాలో మీరు ఎంచుకోవచ్చు. దాన్ని ఎప్పుడైనా మార్చవచ్చు.
+ios.metadata.solstoneswift.nslocationwheninuseusagedescription = మీరు solstone యాప్‌తో పంచుకున్న వాటిలో భాగంగా, మీరు ఎక్కడ ఉన్నారో ఆ యాప్ స్వీకరిస్తుంది. మీరు పంచుకున్నది, అది చేరడానికి మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది. ఎంత పంచుకోవాలో మీరు ఎంచుకోవచ్చు. దాన్ని ఎప్పుడైనా మార్చవచ్చు.
 
 ios.metadata.solstoneswift.nsmicrophoneusagedescription = మీరు ఆడియో ఆన్ చేసినప్పుడు, అలాగే వాయిస్ మోడ్‌లో ఉన్న గ్లోల సమయంలో solstone యాప్ ఆడియోను స్వీకరిస్తుంది. మీరు పంచుకున్నది మీ జర్నల్‌లోకి వెళ్తుంది లేదా మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలోనే ఉంటుంది.
 
@@ -1440,7 +1440,7 @@ ios.metadata.solstoneswift.nsphotolibraryusagedescription = మీరు ఆన�
 
 ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
-ios.metadata.solstonewatch.nslocationwheninuseusagedescription = మీ వాచ్‌లో మీరు ప్రారంభించే క్షణంలో పంచుకునే వాటిలో భాగంగా, మీరు ఎక్కడ ఉన్నారో solstone యాప్ స్వీకరిస్తుంది. మీరు పంచుకున్నది మీ iphone‌కు పంపగలిగే వరకు వాచ్‌లోనే ఉంటుంది. అక్కడి నుంచి మీ జర్నల్‌లోకి వెళ్తుంది.
+ios.metadata.solstonewatch.nslocationwheninuseusagedescription = మీ వాచ్‌లో మీరు ప్రారంభించే క్షణంలో solstone యాప్‌తో పంచుకునే వాటిలో భాగంగా, మీరు ఎక్కడ ఉన్నారో ఆ యాప్ స్వీకరిస్తుంది. మీరు పంచుకున్నది మీ iphone‌కు పంపగలిగే వరకు వాచ్‌లోనే ఉంటుంది. అక్కడి నుంచి మీ జర్నల్‌లోకి వెళ్తుంది.
 
 ios.metadata.solstonewatch.nsmicrophoneusagedescription = మీ వాచ్‌లో మీరు ప్రారంభించే క్షణంలోని, వాయిస్ మోడ్‌లో ఉన్న గ్లోలలోని ఆడియోను solstone యాప్ స్వీకరిస్తుంది. మీరు పంచుకున్నది మీ iphoneకు పంపగలిగే వరకు వాచ్‌లోనే ఉంటుంది, అక్కడి నుండి మీ జర్నల్‌లోకి వెళ్తుంది.
 
@@ -1562,7 +1562,7 @@ ios.obsidian.waslastsharedoncontinue = { $vault } చివరిసారి { 
 
 ios.onboarding.body2 = జర్నల్‌ను కనెక్ట్ చేయకుండా మీ రోజును తెరుస్తుంది
 
-ios.onboarding.body5 = solstone యాప్ మీరు పంచుకున్నదాన్ని స్వీకరిస్తుంది. అదంతా మీ జర్నల్‌లోకి వెళ్తుంది.
+ios.onboarding.body5 = solstone యాప్ మీరు దానితో పంచుకున్నదాన్ని స్వీకరిస్తుంది. అదంతా మీ జర్నల్‌లోకి వెళ్తుంది.
 
 ios.onboarding.body7 = solstone‌కు స్వాగతం.
 

@@ -506,7 +506,7 @@ ios.app.onthisphonedropscreencastdescriptor = วิดีโอหน้าจ�
 
 ios.app.onthisphonedropsnackbar = นำ "{ $descriptor }" ออกแล้ว
 
-ios.app.onthisphoneempty = ยังไม่มีรายการ เปิดแหล่งข้อมูลเพื่อให้แอป solstone รับสิ่งที่คุณแชร์และส่งเข้า journal ของคุณ
+ios.app.onthisphoneempty = ยังไม่มีรายการ เปิดแหล่งข้อมูลเพื่อให้แอป solstone รับสิ่งที่คุณแชร์กับแอป แล้วส่งเข้า journal ของคุณ
 
 ios.app.onthisphonefailurelasttried = ลองล่าสุด { $datePhrase }
 
