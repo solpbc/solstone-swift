@@ -389,6 +389,8 @@ struct SafariSourceDetailView: View {
                         .font(.caption2)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
+                        // Into the arrows' gaps, so a word a little wider than its tile isn't split.
+                        .padding(.horizontal, -7)
                 }
                 .frame(maxWidth: .infinity)
             }
