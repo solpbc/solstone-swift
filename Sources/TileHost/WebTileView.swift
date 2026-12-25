@@ -187,6 +187,7 @@ struct WebTilePhoneView: View {
 /// opens: the shell itself, or a journal sheet over it.
 struct WebTileCoverHost: ViewModifier {
     var enabled = true
+    @Environment(ShellNavModel.self) private var nav: ShellNavModel?
     @State private var anchor = UUID()
     private let opener = WebTileOpener.shared
 
@@ -198,7 +199,7 @@ struct WebTileCoverHost: ViewModifier {
             )) {
                 WebTilePhoneView()
             }
-            .onAppear { if enabled { opener.coverAnchors.append(anchor) } }
-            .onDisappear { opener.coverAnchors.removeAll { $0 == anchor } }
+            .onAppear { if enabled { opener.addCoverAnchor(anchor, in: nav) } }
+            .onDisappear { opener.removeCoverAnchor(anchor) }
     }
 }

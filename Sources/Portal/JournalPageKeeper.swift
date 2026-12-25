@@ -158,8 +158,9 @@ final class JournalPageKeeper {
     func present(as presenter: UUID) { self.presenter = presenter }
 
     func journalClosed() {
-        // Closing it is leaving, even right after the window changed shape.
-        self.admission.endMove()
+        // Closing it is leaving, even right after the window changed shape. If its pane is gone
+        // already, that went as part of the move, and nothing else would end the unlock.
+        if self.presenter == nil || self.isPageHidden { self.breakMove() } else { self.admission.endMove() }
         self.isClosing = !self.isPageHidden
     }
 
@@ -178,22 +179,23 @@ final class JournalPageKeeper {
     /// The page is still covered until it has checked its own lock.
     func beginMove(limit: Duration = DashboardAdmission.moveLimit) {
         guard self.presenter != nil, !self.isAway else { return }
-        self.admission.beginMove(limit: limit) { [weak self] in self?.moveEnded() }
+        self.admission.beginMove(limit: limit, in: self.container?.window?.windowScene) { [weak self] in self?.moveEnded() }
     }
 
-    /// The journal is no longer the one that was unlocked.
+    /// The journal is no longer the one that was unlocked, or was closed on the way.
     func breakMove() {
         guard self.admission.isMoving else { return }
         self.admission.endMove()
         self.admission.revoke()
-        self.moveEnded()
+        // What was noted behind the unlock goes with it, as when the journal closes.
+        if self.admission.covered { self.leftPlace = nil }
+        if self.presenter == nil, self.page == nil { self.reset() }
     }
 
     /// With no pane to show it by now, the journal has been closed after all.
     private func moveEnded() {
         guard self.presenter == nil else { return }
         self.admission.revoke()
-        // What was noted behind the unlock goes with it, as when the journal closes.
         if self.admission.covered { self.leftPlace = nil }
         if self.page == nil { self.reset() }
     }
@@ -1118,6 +1120,9 @@ final class JournalWebContainer: UIView {
         didSet { self.hideFromAssistiveTech() }
     }
 
+    /// The owner has opened something of the app's on top of the resting journal.
+    var isUnderPage = false
+
     /// The app's own lock lies over the page. The journal shows a lock page of its own then, as an
     /// open dialog, and VoiceOver goes into that however the web view is hidden. It never gets to
     /// the app's unlock button, so the page is taken out of the window instead.
@@ -1252,4 +1257,10 @@ struct KeptJournalPageGuard: ViewModifier {
         self.keeper.dropHiddenPage(because: reason)
         self.keeper.forgetPlace()
     }
+}
+
+extension WKWebView {
+    /// What is up in the window now belongs to a page on top of the journal, and what this one asks
+    /// can't be seen in its place.
+    var isUnderPage: Bool { (self.superview as? JournalWebContainer)?.isUnderPage ?? false }
 }

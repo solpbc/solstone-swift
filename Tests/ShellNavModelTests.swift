@@ -152,6 +152,44 @@ final class ShellNavModelTests: XCTestCase {
         XCTAssertEqual(nav.resolvedPaneRoot(isPaired: false), .import)
     }
 
+    func testFocusGoesBackOnlyWhenThePageOnTopWasClosed() {
+        let nav = ShellNavModel()
+        nav.arrange(twoSides: true, isPaired: true)
+        let open = {
+            nav.selectFromDeck(.status)
+            return nav.journalVisits
+        }
+
+        var visit = open()
+        nav.closeTop()
+        XCTAssertTrue(nav.returnsFocus(openedAtVisit: visit))
+
+        visit = open()
+        nav.goToJournal()
+        XCTAssertFalse(nav.returnsFocus(openedAtVisit: visit), "the journal's heading takes it")
+
+        visit = open()
+        nav.hideHome()
+        XCTAssertFalse(nav.returnsFocus(openedAtVisit: visit), "what opened it is on the side that went")
+    }
+
+    func testAReplacedJournalLeavesNothingOfTheOldOne() {
+        let nav = ShellNavModel()
+        nav.arrange(twoSides: true, isPaired: true)
+        nav.selectFromDeck(.status)
+        nav.paneStack = [.onThisDevice, .journalRecord("/app/one")]
+        nav.journalReplaced()
+        XCTAssertEqual(nav.paneRoot, .status, "the owner is on this page, and it is the app's own")
+        XCTAssertEqual(nav.paneStack, [.onThisDevice])
+
+        nav.touched(.home)
+        XCTAssertEqual(nav.keepOneSide(), .home)
+        XCTAssertTrue(nav.isTopParked)
+        nav.journalReplaced()
+        XCTAssertFalse(nav.hasTop, "what waited out of sight was opened over the old journal")
+        XCTAssertFalse(nav.isTopParked)
+    }
+
     func testTileDismissalPreservesTheJournalAndUnrelatedPanes() {
         let nav = ShellNavModel()
         nav.selectFromDeck(.webTile("one"))

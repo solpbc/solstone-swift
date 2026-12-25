@@ -219,7 +219,8 @@ struct RootShellView: View {
                 socialJoinRequest: self.journalSocialJoinRequest,
                 openID: self.journalOpenID,
                 sharedReconnectLocation: self.journalReconnectLocation,
-                sharedPageKeeper: self.journalPageKeeper
+                sharedPageKeeper: self.journalPageKeeper,
+                onJoined: self.journalJoined
             )
                 // Full height — the largest system detent, so the pane's top reaches
                 // the top of the screen instead of leaving the deck readable above it.
@@ -333,6 +334,7 @@ struct RootShellView: View {
             NoticeSceneAnchor(active: self.scenePhase == .active) { id, present, isKey in
                 self.isKeyScene = present && isKey
                 if present {
+                    self.nav.sceneID = id
                     self.noticeSceneID = id
                     self.pendingRoute.reportShell(id: id, active: self.scenePhase == .active, key: isKey)
                 } else {
@@ -376,6 +378,7 @@ struct RootShellView: View {
                 self.journalGapVisit.background()
                 return
             }
+            WebTileOpener.shared.use(self.nav)
             self.noticeOpenAttempts = [:]
             self.refreshNoticePairing()
             self.pendingRoute.recheckHeldOpen()
@@ -583,7 +586,7 @@ struct RootShellView: View {
     private var splitShell: AnyView {
         guard let sides = self.sides else {
             // A tile that waits out of sight closes when its lock is due, as it would on screen.
-            let hasTileWaiting = self.nav.isTopParked && WebTileOpener.shared.isShowing
+            let hasTileWaiting = self.nav.isTopParked && self.hasWebTile && self.nav.hasPresentedTile
             return AnyView(self.phoneStack.modifier(WebTileLockWatch(isOn: hasTileWaiting)))
         }
         return AnyView(self.twoSides(sides))
@@ -597,8 +600,11 @@ struct RootShellView: View {
     private var isHomeQuiet: Bool {
         self.presentedPane == nil && !self.showingSources && !self.showingJournalLives && self.noticeLimitation == nil
             && !self.isJournalMounted && !self.glowCurtain.isOpen && self.pairFlowRouter.request == nil
-            && !WebTileOpener.shared.isShowing
+            && !self.hasWebTile
     }
+
+    /// The open web tile is in this window.
+    private var hasWebTile: Bool { WebTileOpener.shared.isShowing(in: self.nav) }
 
     /// The journal has a pane, whether or not something is on top of it.
     private var isJournalMounted: Bool {
@@ -620,16 +626,22 @@ struct RootShellView: View {
         guard next != self.sides else { return }
         if (self.sides == nil) != (next == nil) {
             self.journalPageKeeper.beginMove()
-            if WebTileOpener.shared.isShowing {
-                let nav = self.nav
-                WebTileOpener.shared.admission.beginMove {
-                    // It waits where the owner can't see it.
-                    if nav.isTopParked { WebTileOpener.shared.admission.away() }
-                }
-            }
+            if self.hasWebTile { WebTileOpener.shared.beginMove() }
             if next == nil { self.keepOneSide() } else { self.returnToTwoSides() }
         }
         self.sides = next
+        if next != nil { self.takeTileFromCover() }
+    }
+
+    /// A full-screen tile goes on top of the journal once there is room, with a record it opened.
+    /// In a cover it would go with the sheet that presented it.
+    private func takeTileFromCover() {
+        let opener = WebTileOpener.shared
+        guard self.hasWebTile, opener.coverAnchor != nil else { return }
+        let record = opener.record
+        opener.record = nil
+        self.showWebTile()
+        if let record { self.nav.paneStack.append(.journalRecord(record.journalPath)) }
     }
 
     /// The side the owner touched last stays. The rest waits as it was, for room to come back.
@@ -697,11 +709,11 @@ struct RootShellView: View {
     private func topChanged(isOpen: Bool) {
         guard self.nav.hasTwoSides else { return }
         if isOpen {
-            self.returnFocus.remember()
+            self.returnFocus.remember(in: self.nav)
             UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
             self.topCloseFocused = true
         } else {
-            self.returnFocus.restore()
+            self.returnFocus.restore(in: self.nav)
         }
     }
 
@@ -813,7 +825,9 @@ struct RootShellView: View {
     /// The resting journal, and above it whatever the owner has opened. With no journal paired
     /// there is only the second.
     private var rightSide: some View {
-        let top = self.nav.topRoot(isPaired: self.appConfig.isPaired)
+        // The first pass comes before the model is told that a journal rests here.
+        let isJournalComing = self.appConfig.isPaired && !self.nav.hasTwoSides && !self.nav.hasTop
+        let top = isJournalComing ? nil : self.nav.topRoot(isPaired: self.appConfig.isPaired)
         return ZStack {
             if self.nav.journalRests {
                 self.restingJournal(isCovered: top != nil)
@@ -834,6 +848,7 @@ struct RootShellView: View {
         NavigationStack {
             self.destinationView(.journal, isResting: true)
                 .environment(\.paneBesideDeck, !self.nav.homeHidden)
+                .environment(\.isUnderPage, isCovered)
                 .hiddenFromAssistiveTech(behindCover: isCovered || self.glowCurtain.isFullyOpen)
                 .toolbar {
                     if self.nav.homeHidden { self.showHomeItem }
@@ -898,7 +913,8 @@ struct RootShellView: View {
             journalOpenID: self.journalOpenID,
             journalReconnectLocation: self.journalReconnectLocation,
             journalPageKeeper: self.journalPageKeeper,
-            journalRests: isResting
+            journalRests: isResting,
+            onJournalJoined: self.journalJoined
         )
     }
 
@@ -1054,22 +1070,25 @@ struct RootShellView: View {
 
     private func installWebTileHooks() {
         let opener = WebTileOpener.shared
-        opener.paneNavigation = self.nav
-        opener.openJournal = { path in self.openJournal(path: path) }
-        opener.showRecord = { record in
-            if opener.coverAnchor != nil {
-                opener.record = record
-            } else {
-                // The record goes over the tile, in a page of its own, and back returns to the
-                // tile. The scene's one kept page stays as it is underneath.
-                self.nav.paneStack.append(.journalRecord(record.journalPath))
+        opener.add(.init(
+            navigation: self.nav,
+            journal: self.journalPageKeeper,
+            openJournal: { path in self.openJournal(path: path) },
+            showRecord: { record in
+                if opener.coverAnchor != nil {
+                    opener.record = record
+                } else {
+                    // The record goes over the tile, in a page of its own, and back returns to the
+                    // tile. The scene's one kept page stays as it is underneath.
+                    self.nav.paneStack.append(.journalRecord(record.journalPath))
+                }
             }
-        }
+        ))
     }
 
     private func showWebTile() {
         let opener = WebTileOpener.shared
-        guard let tileId = opener.tileId else { return }
+        guard self.hasWebTile, let tileId = opener.tileId else { return }
         let presentation = opener.shown
         if self.nav.presentTileInPane(tileId, collapsed: self.isPhoneShell, overJournal: !self.nav.journalRests && self.isJournalMounted, removed: { [weak opener] in
             guard let opener, opener.shown == presentation, opener.coverAnchor == nil else { return }
@@ -1078,14 +1097,14 @@ struct RootShellView: View {
             opener.coverAnchor = nil
             return
         }
-        if opener.coverAnchor == nil { opener.coverAnchor = opener.coverAnchors.last }
+        if opener.coverAnchor == nil { opener.coverAnchor = opener.topCoverAnchor(in: self.nav) }
         if opener.coverAnchor == nil {
             // A cold link can arrive before the shell has an anchor.
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(500))
-                guard opener.shown == presentation, opener.isShowing, opener.coverAnchor == nil,
+                guard opener.shown == presentation, self.hasWebTile, opener.coverAnchor == nil,
                       !self.nav.hasPresentedTile else { return }
-                if let anchor = opener.coverAnchors.last { opener.coverAnchor = anchor } else { opener.ownerClosed() }
+                if let anchor = opener.topCoverAnchor(in: self.nav) { opener.coverAnchor = anchor } else { opener.ownerClosed() }
             }
         }
     }
@@ -1098,8 +1117,8 @@ struct RootShellView: View {
     }
 
     private func openJournal(path: String = "/") {
-        // At rest it is open already, wherever the owner left it.
-        if self.nav.journalRests, path == "/", self.journalSocialJoinRequest == nil, self.noticeLimitation == nil {
+        // At rest it is open already, wherever the owner left it, an invite included.
+        if self.nav.journalRests, path == "/", self.noticeLimitation == nil {
             self.pendingJournalHandoff = nil
             self.deferredJournalOpenTask?.cancel()
             self.deferredJournalOpenTask = nil
@@ -1135,6 +1154,12 @@ struct RootShellView: View {
             self.pendingJournalHandoff = .path(path)
             self.dismissSheetForJournalHandoff(sheet)
         }
+    }
+
+    /// An accepted invite is done with, and the journal stays open where it led.
+    private func journalJoined(at path: String) {
+        self.journalInitialPath = path
+        self.journalSocialJoinRequest = nil
     }
 
     private func openSocialJoin(_ request: PendingSocialJoinState.OpenRequest) {
@@ -1267,8 +1292,8 @@ struct RootShellView: View {
             paneStack: self.nav.paneStack,
             resolvedPaneRoot: self.nav.topRoot(isPaired: self.appConfig.isPaired) ?? .journal,
             hasSocialJoinRequest: self.journalSocialJoinRequest != nil,
-            phoneWebTileShowing: self.isPhoneShell && opener.isShowing,
-            phoneWebTileCoverAnchored: self.isPhoneShell && opener.coverAnchor != nil
+            phoneWebTileShowing: self.isPhoneShell && self.hasWebTile,
+            phoneWebTileCoverAnchored: self.isPhoneShell && self.hasWebTile && opener.coverAnchor != nil
         )
         switch action {
         case .preserveCurrent(let dismissCover):
@@ -1320,7 +1345,7 @@ struct RootShellView: View {
             || self.presentedPane == .status
             || self.showingSources
             || self.showingJournalLives
-            || WebTileOpener.shared.coverAnchor != nil
+            || (self.hasWebTile && WebTileOpener.shared.coverAnchor != nil)
     }
 
     private func dismissBlockingPresentationsForGlow() {
@@ -1335,7 +1360,7 @@ struct RootShellView: View {
             self.programmaticNoticeDismiss = true
             self.noticeLimitation = nil
         }
-        if self.isPhoneShell && WebTileOpener.shared.isShowing {
+        if self.isPhoneShell && self.hasWebTile {
             WebTileOpener.shared.ownerClosed()
         }
     }
@@ -1537,6 +1562,10 @@ struct RootShellView: View {
 #endif
         guard !priorInstanceID.isEmpty, priorInstanceID != currentInstanceID else { return }
         self.journalReconnectLocation.reset()
+        // The journal may be open at rest, and then no closing has reset what it was opened at.
+        self.journalInitialPath = "/"
+        self.journalSocialJoinRequest = nil
+        self.nav.journalReplaced()
         if !currentInstanceID.isEmpty {
             self.journalMarkStore.clear()
         }
@@ -2033,7 +2062,7 @@ private struct WebTileShellHooks: ViewModifier {
             .onAppear {
                 install()
                 // A link that opened a tile before the shell was up.
-                if WebTileOpener.shared.isShowing { shown() }
+                shown()
             }
             .onChange(of: WebTileOpener.shared.shown) { _, _ in shown() }
     }

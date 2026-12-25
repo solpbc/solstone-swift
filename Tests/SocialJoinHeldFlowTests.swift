@@ -434,6 +434,16 @@ nonisolated final class SocialJoinHeldFlowTests: XCTestCase {
     // MARK: - State transitions
 
     @MainActor
+    func testAnAcceptedInviteLeavesTheJournalAtItsPage() throws {
+        let request = PendingSocialJoinState.OpenRequest(spaceRef: Self.refA)
+        let path = try XCTUnwrap(SocialJoinLink.joinPath(for: Self.refA))
+        XCTAssertEqual(SocialJoinGatePhase.loadWeb(path: path).joinedPath(for: request), path)
+        XCTAssertNil(SocialJoinGatePhase.loadWeb(path: path).joinedPath(for: nil))
+        XCTAssertNil(SocialJoinGatePhase.loadWeb(path: "/").joinedPath(for: request), "put off, not accepted")
+        XCTAssertNil(SocialJoinGatePhase.probingInitial(mode: .explicitJoin, spaceRef: Self.refA).joinedPath(for: request))
+    }
+
+    @MainActor
     func testExplicitJoinSupportedClearsHeldInviteAndOpensJoinPath() async {
         let store = MemoryHeldSocialJoinStore()
         let queue = ProbeQueue([.supported])

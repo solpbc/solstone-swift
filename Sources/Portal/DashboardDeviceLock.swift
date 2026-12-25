@@ -279,12 +279,19 @@ final class DashboardAdmission {
     var isMoving: Bool { self.move != nil }
 
     /// For a moment there may be no pane to notice that the device locks or the app leaves the
-    /// screen, so this watches for both itself, and either ends the unlock at once.
-    func beginMove(limit: Duration = DashboardAdmission.moveLimit, ended: @escaping @MainActor () -> Void) {
+    /// screen, so this watches for both itself, and either ends the unlock at once. Another window
+    /// that goes, as when the owner gives this one its room, is not this one leaving.
+    func beginMove(
+        limit: Duration = DashboardAdmission.moveLimit, in scene: UIScene?, ended: @escaping @MainActor () -> Void
+    ) {
         self.endMove()
-        for name in [UIApplication.protectedDataWillBecomeUnavailableNotification, UIScene.didEnterBackgroundNotification] {
+        let ends: [(Notification.Name, UIScene?)] = [
+            (UIApplication.protectedDataWillBecomeUnavailableNotification, nil),
+            (UIScene.didEnterBackgroundNotification, scene),
+        ]
+        for (name, sender) in ends {
             self.moveObservers.append(NotificationCenter.default.addObserver(
-                forName: name, object: nil, queue: .main
+                forName: name, object: sender, queue: .main
             ) { [weak self] _ in
                 MainActor.assumeIsolated {
                     guard let self, self.isMoving else { return }

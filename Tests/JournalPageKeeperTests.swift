@@ -64,6 +64,9 @@ final class JournalPageKeeperTests: XCTestCase {
         let keeper: JournalPageKeeper
         let location = JournalWebReconnectLocation()
         @ObservationIgnored let pending = PendingJournalOpenState()
+        @ObservationIgnored let invites = PendingSocialJoinState(
+            store: MemoryHeldSocialJoinStore(), probeStatus: { _ in .supported }
+        )
 
         init(keeper: JournalPageKeeper) { self.keeper = keeper }
 
@@ -112,7 +115,11 @@ final class JournalPageKeeperTests: XCTestCase {
                 socialJoinRequest: self.shell.joinRequest,
                 openID: self.shell.openID,
                 sharedReconnectLocation: self.shell.location,
-                sharedPageKeeper: self.shell.keeper
+                sharedPageKeeper: self.shell.keeper,
+                onJoined: { path in
+                    self.shell.path = path
+                    self.shell.joinRequest = nil
+                }
             )
         }
     }
@@ -152,6 +159,7 @@ final class JournalPageKeeperTests: XCTestCase {
                 .environment(PairFlowRouter())
                 .environment(DiagnosticLog())
                 .environment(shell.pending)
+                .environment(shell.invites)
                 .environment(ConnectionSyncModel(clock: SystemObserverClock()) {
                     ConnectionSyncInputs(
                         tunnelState: tunnel.state, reconnectCountdown: nil, isNetworkSatisfied: true,
@@ -1053,11 +1061,13 @@ final class JournalPageKeeperTests: XCTestCase {
         for name in [UIApplication.protectedDataWillBecomeUnavailableNotification, UIScene.didEnterBackgroundNotification] {
             let (stage, _, _) = try await self.unlockedStage()
             defer { stage.end() }
+            let scene = stage.window.windowScene
+            XCTAssertNotNil(scene)
             stage.keeper.beginMove()
             stage.shell.isOpen = false
             try await self.waitUntil { stage.keeper.hasHiddenPage }
             XCTAssertTrue(stage.keeper.admission.admitted)
-            NotificationCenter.default.post(name: name, object: nil)
+            NotificationCenter.default.post(name: name, object: scene)
             XCTAssertFalse(stage.keeper.admission.admitted, "\(name.rawValue) went unnoticed between panes")
             stage.shell.isOpen = true
             try await self.waitUntil { !stage.keeper.hasHiddenPage }
@@ -1076,6 +1086,62 @@ final class JournalPageKeeperTests: XCTestCase {
         stage.shell.close()
         try await self.waitUntil { stage.keeper.hasHiddenPage }
         XCTAssertFalse(stage.keeper.admission.admitted, "the unlock outlasted the owner closing the journal")
+    }
+
+    /// The request for it goes once the journal is there, or every new pane would ask for it again.
+    func testAnAcceptedInviteIsNotOpenedAgainInTheNextPane() async throws {
+        let stage = try await self.stage()
+        defer { stage.end() }
+        _ = try await self.readyPage(on: stage)
+        let invite = "at:space/did:plc:ewvi7nxzyoun6zhxrhs64oiz/app.solstone.memory.shared/3lbkxqpbsmt2c"
+        let path = try XCTUnwrap(SocialJoinLink.joinPath(for: invite))
+        stage.shell.joinRequest = .init(spaceRef: invite)
+        stage.shell.open()
+        try await self.waitUntil { stage.shell.path == path && stage.webViews.first?.url?.query?.hasPrefix("join=") == true }
+        XCTAssertNil(stage.shell.joinRequest)
+        let (webView, marker) = try await self.readyPage(on: stage)
+        try await self.waitUntil { !stage.keeper.isCovered }
+        _ = try await webView.evaluateJavaScript("document.getElementById('draft').value = 'not sent'; 0")
+
+        let asked = stage.server.total
+        stage.keeper.beginMove()
+        stage.shell.isOpen = false
+        try await self.waitUntil { stage.keeper.hasHiddenPage }
+        stage.shell.isOpen = true
+        try await self.waitUntil { stage.webViews.count == 1 && !stage.keeper.isCovered }
+        XCTAssertTrue(stage.webViews.first === webView)
+        let kept = try await webView.evaluateJavaScript("[marker, document.getElementById('draft').value].join()") as? String
+        XCTAssertEqual(kept, "\(marker),not sent")
+        XCTAssertFalse(Self.asked(of: stage.server, since: asked).contains(SocialJoinLink.journalPath), "the invite was opened again")
+    }
+
+    /// The old pane went as part of the move, so it left the unlock alone, and there is no new one.
+    func testClosingBetweenPanesEndsTheUnlockAtOnce() async throws {
+        let (stage, webView, _) = try await self.unlockedStage()
+        defer { stage.end() }
+        stage.keeper.beginMove()
+        stage.shell.isOpen = false
+        try await self.waitUntil { stage.keeper.hasHiddenPage }
+        XCTAssertTrue(stage.keeper.admission.admitted)
+        XCTAssertTrue(stage.keeper.hasLeftPlace)
+        stage.keeper.journalClosed()
+        XCTAssertFalse(stage.keeper.admission.admitted, "nothing was left to end the unlock")
+        XCTAssertFalse(stage.keeper.hasLeftPlace)
+        XCTAssertTrue(stage.keeper.page?.webView === webView, "the page itself is kept, as after closing")
+        stage.keeper.journalOpened()
+        stage.shell.isOpen = true
+        try await self.waitUntil { !stage.keeper.hasHiddenPage }
+        XCTAssertTrue(stage.keeper.admission.covered)
+    }
+
+    /// The owner gives this window the room of the one beside it, and that one goes.
+    func testAnotherWindowThatGoesDoesNotEndTheUnlock() async throws {
+        let (stage, _, _) = try await self.unlockedStage()
+        defer { stage.end() }
+        stage.keeper.beginMove()
+        NotificationCenter.default.post(name: UIScene.didEnterBackgroundNotification, object: NSObject())
+        XCTAssertTrue(stage.keeper.admission.admitted)
+        XCTAssertTrue(stage.keeper.admission.isMoving)
     }
 
     func testAMoveThatEndsWithoutAPaneEndsTheUnlock() async throws {

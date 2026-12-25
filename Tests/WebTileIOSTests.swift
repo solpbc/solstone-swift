@@ -122,6 +122,96 @@ struct WebTileIOSTests {
         }
     }
 
+    /// A window as the opener knows it. What it is asked for is noted.
+    @MainActor
+    private final class TileWindow {
+        let nav = ShellNavModel()
+        let keeper = JournalPageKeeper()
+        private(set) var opened: [String] = []
+
+        init(in opener: WebTileOpener) {
+            self.nav.sceneID = UUID().uuidString
+            self.nav.arrange(twoSides: true, isPaired: true)
+            opener.add(.init(
+                navigation: self.nav, journal: self.keeper,
+                openJournal: { [weak self] in self?.opened.append($0) },
+                showRecord: { [weak self] in self?.opened.append($0.journalPath) }
+            ))
+        }
+
+        /// What the shell does in each window when a tile is shown.
+        func show(from opener: WebTileOpener) {
+            guard opener.isShowing(in: self.nav), let tileID = opener.tileId else { return }
+            _ = self.nav.presentTileInPane(tileID, collapsed: false, overJournal: false) {}
+        }
+    }
+
+    @Test func aTileIsInTheWindowItWasAskedForIn() async throws {
+        let opener = WebTileOpener.shared
+        let config = opener.config
+        opener.config = nil
+        let one = TileWindow(in: opener), two = TileWindow(in: opener)
+        defer {
+            opener.windowClosed(one.nav.sceneID)
+            opener.windowClosed(two.nav.sceneID)
+            opener.config = config
+        }
+        two.nav.selectFromDeck(.status)
+
+        // With no journal to ask, each open shows its one line in the tile's place.
+        await opener.open(tileId: tileA, title: "", entry: .card, in: one.nav)
+        [one, two].forEach { $0.show(from: opener) }
+        #expect(one.nav.paneRoot == .webTile(tileA))
+        #expect(two.nav.paneRoot == .status, "a tile opened in one window came up in the other")
+
+        opener.openRecord(try #require(WebTileRecordPath("/app/one")))
+        opener.manage()
+        #expect(one.opened == ["/app/one", "/app/tiles/"])
+        #expect(two.opened.isEmpty)
+        #expect(one.nav.paneRoot == nil)
+        #expect(!opener.isShowing)
+
+        // Opened in the other one now, it leaves the first with nothing of it.
+        await opener.open(tileId: tileA, title: "", entry: .card, in: one.nav)
+        [one, two].forEach { $0.show(from: opener) }
+        await opener.open(tileId: tileA, title: "", entry: .card, in: two.nav)
+        [one, two].forEach { $0.show(from: opener) }
+        #expect(one.nav.paneRoot == nil)
+        #expect(!one.nav.hasPresentedTile)
+        #expect(two.nav.paneRoot == .webTile(tileA))
+
+        // The dashboard is known by its own unlock.
+        _ = await opener.openFromDashboard(tileId: tileA, page: one.keeper.admission)
+        #expect(opener.isShowing(in: two.nav), "a refused open moved the tile")
+
+        opener.windowClosed(one.nav.sceneID)
+        #expect(opener.isShowing(in: two.nav))
+        opener.windowClosed(two.nav.sceneID)
+        #expect(!opener.isShowing, "a tile outlasted its window, with nothing to close it")
+    }
+
+    @Test func aTileInNoPaneAfterAMoveIsAway() async {
+        let opener = WebTileOpener.shared
+        let saved = (opener.admission.preference, opener.admission.interval)
+        defer {
+            opener.dismissTile()
+            (opener.admission.preference, opener.admission.interval) = saved
+        }
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let preference = DashboardLockPreference(directory: directory, capability: { (true, nil) }) { _ in true }
+        await preference.setEnabled(true)
+        opener.admission.preference = preference
+        opener.admission.interval = 0
+        await opener.admission.unlock()
+        #expect(opener.admission.admitted)
+        opener.beginMove(limit: .milliseconds(50))
+        #expect(opener.admission.isMoving)
+        #expect(opener.admission.admitted, "going from one pane to another isn't leaving")
+        for _ in 0..<100 where opener.admission.isMoving { try? await Task.sleep(for: .milliseconds(20)) }
+        #expect(!opener.admission.admitted)
+    }
+
     @Test func tileLinksParse() {
         #expect(SolstoneDeepLink.parse(URL(string: "solstone://tile/\(tileA)")!) == .tile(tileA))
         #expect(SolstoneDeepLink.parse(URL(string: "solstone://tile/\(tileA)?x=1")!) == nil)

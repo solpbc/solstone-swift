@@ -45,6 +45,8 @@ final class PagePanes {
     private(set) weak var page: UIView?
 
     var size: CGSize { self.best?.bounds.size ?? .zero }
+    /// The window one of them is in. None is while the page waits or something is pushed over it.
+    var window: UIWindow? { self.best?.window }
 
     func makePane() -> Pane {
         let pane = Pane()

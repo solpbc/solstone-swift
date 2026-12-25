@@ -95,6 +95,7 @@ struct JournalWebView: UIViewRepresentable {
     func makeUIView(context: Context) -> JournalWebContainer {
         let container = JournalWebContainer()
         container.isBehindCover = context.environment.isBehindCover
+        container.isUnderPage = context.environment.isUnderPage
         container.isBehindLock = context.environment.isBehindLock
         if self.showKeptPage(in: container, coordinator: context.coordinator) { return container }
         // The page before this one may have ended by no doing of the owner's.
@@ -272,6 +273,7 @@ struct JournalWebView: UIViewRepresentable {
 
     func updateUIView(_ container: JournalWebContainer, context: Context) {
         container.isBehindCover = context.environment.isBehindCover
+        container.isUnderPage = context.environment.isUnderPage
         container.isBehindLock = context.environment.isBehindLock
         if self.keeper?.isClosing == true { return }
         if container.webView == nil, self.keeper?.hasHiddenPage == true {
@@ -1322,6 +1324,8 @@ struct InAppJournalView: View {
     var sharedPageKeeper: JournalPageKeeper? = nil
     /// It rests on the right for as long as there is room, and isn't being opened now.
     var rests = false
+    /// The invite this was opened with has been accepted, and the journal is at this path now.
+    var onJoined: ((String) -> Void)? = nil
     /// Set on the one that shows nothing and only opens the page ahead of time.
     var preparation: JournalPreparation? = nil
     @Environment(AppConfig.self) private var appConfig
@@ -1622,6 +1626,11 @@ struct InAppJournalView: View {
                     self.pendingJournalOpen?.noteNavigation()
                 }
             )
+        }
+        .onChange(of: self.socialJoinGate.phase) { _, phase in
+            guard self.socialJoinGate.activeOpenKey == self.socialJoinOpenKey,
+                  let path = phase.joinedPath(for: self.socialJoinRequest) else { return }
+            self.onJoined?(path)
         }
         .onChange(of: self.effectiveWebPath == nil) { _, gatingWeb in
             if gatingWeb {

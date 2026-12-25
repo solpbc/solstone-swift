@@ -40,6 +40,13 @@ nonisolated enum SocialJoinGatePhase: Equatable, Sendable, CustomStringConvertib
         return nil
     }
 
+    /// The page an accepted invite has opened. From here the journal is open there, as at any
+    /// other address, and showing it again must not ask for the invite again.
+    func joinedPath(for request: PendingSocialJoinState.OpenRequest?) -> String? {
+        guard let request, let path = self.webPath, path == SocialJoinLink.joinPath(for: request.spaceRef) else { return nil }
+        return path
+    }
+
     var activeExplicitJoinSpaceRef: String? {
         switch self {
         case .waitingForConnection(.explicitJoin, let ref),

@@ -858,8 +858,9 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
     /// A UIKit picker or JavaScript alert sits above SwiftUI's journal cover.
     /// Keep the presentation and its continuation alive behind the same unlock action.
     func updatePanelCover() {
+        // With a page on top of the journal, what is up belongs to that page.
         guard !isTornDown, let dashboard, dashboard.activeHost === self, dashboard.covered,
-              let window = webView?.window, let scene = window.windowScene,
+              let webView, !webView.isUnderPage, let window = webView.window, let scene = window.windowScene,
               var top = window.rootViewController else {
             dismissPanelCover()
             return

@@ -15,13 +15,16 @@ struct HomePinnedTileCard: View {
     /// The journal can't be reached: the card stays, goes quieter, and says so.
     let offline: Bool
 
+    @Environment(ShellNavModel.self) private var nav: ShellNavModel?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.narrowTileWidth) private var narrowTileWidth
 
     var body: some View {
         Button {
             Task {
-                await WebTileOpener.shared.open(tileId: self.pin.tileID, manifestCid: self.pin.manifestCID, title: self.pin.title)
+                await WebTileOpener.shared.open(
+                    tileId: self.pin.tileID, manifestCid: self.pin.manifestCID, title: self.pin.title, in: self.nav
+                )
             }
         } label: {
             VStack(alignment: .leading, spacing: 10) {

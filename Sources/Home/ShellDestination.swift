@@ -109,6 +109,8 @@ nonisolated enum ShellDestination: Hashable, Sendable {
 private struct PaneBesideDeckKey: EnvironmentKey { static let defaultValue = false }
 /// Whether this is a page on the right side of a window that has room for two.
 private struct IsOnRightSideKey: EnvironmentKey { static let defaultValue = false }
+/// Whether this is the resting journal with a page the owner opened on top of it.
+private struct IsUnderPageKey: EnvironmentKey { static let defaultValue = false }
 private struct PushShellDestinationKey: EnvironmentKey { static let defaultValue: (@MainActor (ShellDestination) -> Void)? = nil }
 private struct OpenJournalSetupKey: EnvironmentKey { static let defaultValue: (@MainActor () -> Void)? = nil }
 extension EnvironmentValues {
@@ -120,6 +122,11 @@ extension EnvironmentValues {
     var isOnRightSide: Bool {
         get { self[IsOnRightSideKey.self] }
         set { self[IsOnRightSideKey.self] = newValue }
+    }
+
+    var isUnderPage: Bool {
+        get { self[IsUnderPageKey.self] }
+        set { self[IsUnderPageKey.self] = newValue }
     }
 
     var pushShellDestination: (@MainActor (ShellDestination) -> Void)? {
@@ -157,6 +164,7 @@ struct ShellDestinationView: View {
     var journalPageKeeper: JournalPageKeeper? = nil
     /// The journal resting on the right, rather than one the owner has just opened.
     var journalRests = false
+    var onJournalJoined: ((String) -> Void)? = nil
     var onOpenJournal: (() -> Void)? = nil
 
     @Environment(ShellNavModel.self) private var nav
@@ -207,7 +215,8 @@ struct ShellDestinationView: View {
                 openID: self.journalOpenID,
                 sharedReconnectLocation: self.journalReconnectLocation,
                 sharedPageKeeper: self.journalPageKeeper,
-                rests: self.journalRests
+                rests: self.journalRests,
+                onJoined: self.onJournalJoined
             )
         case .journalRecord(let path):
             InAppJournalView(mark: self.journalMark, presentation: .detail, path: path)

@@ -57,6 +57,9 @@ final class ShellNavModel {
     @ObservationIgnored private var focusedVisits = 0
     @ObservationIgnored private var isGoingToJournal = false
 
+    /// The scene this window belongs to, once it is on screen.
+    @ObservationIgnored var sceneID = ""
+
     /// Latched while the unpaired shell rests at its default pane (`paneRoot == nil`,
     /// `paneStack.isEmpty`, no active pairing flow) once local memories are waiting.
     private(set) var unpairedDefaultedToStatus: Bool = false
@@ -149,6 +152,21 @@ final class ShellNavModel {
     func closeTop() {
         self.selectFromDeck(nil)
         self.lastTouched = .right
+    }
+
+    /// What was on top of the journal has closed. The assistive focus goes back to what opened it,
+    /// unless the owner went to the journal or tucked Home away, which have a place of their own
+    /// for it.
+    func returnsFocus(openedAtVisit visit: Int) -> Bool {
+        !self.homeHidden && self.journalVisits == visit
+    }
+
+    /// Another journal is paired in place of this one. What waits out of sight was opened over the
+    /// old one, and a record of it is nothing the new one has.
+    func journalReplaced() {
+        if self.isTopParked { return self.selectFromDeck(nil) }
+        let kept = self.paneStack.filter { if case .journalRecord = $0 { false } else { true } }
+        if kept != self.paneStack { self.paneStack = kept }
     }
 
     func touched(_ side: ShellSide) {
