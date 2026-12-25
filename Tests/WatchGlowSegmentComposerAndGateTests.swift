@@ -541,11 +541,11 @@ nonisolated final class WatchGlowSegmentComposerAndGateTests: XCTestCase {
         // Upgrade journal to advertise glow_watch -> journalChanged wakes watchGlowGate and delivers Watch Glow!
         supportsWatchGlow.withLock { $0 = true }
         await watchGlowGate.journalChanged(identity: "journal-1", version: "2.1.0")
-        try await transferTestWaitFor("upgraded journal delivers held watch glow", timeout: .seconds(10)) {
-            deliveredIDs.withLock { $0.contains(watchID.uuidString.lowercased()) }
+        // The stub sees the request before the engine can process its receipt.
+        try await transferTestWaitFor("upgraded journal receives held watch glow and the queue clears", timeout: .seconds(10)) {
+            guard deliveredIDs.withLock({ $0.contains(watchID.uuidString.lowercased()) }) else { return false }
+            return await engine.queuedItems[watchID] == nil
         }
-        let remainingWatch = await engine.queuedItems[watchID]
-        XCTAssertNil(remainingWatch)
         await engine.pause()
     }
 
