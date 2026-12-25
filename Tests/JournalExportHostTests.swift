@@ -1741,7 +1741,6 @@ private struct ImmediateExportBgClock: ObserverClock {
     }
 }
 
-/// Minimal IPv4 loopback HTTP/1.1 server supporting `Range`, `If-Range`, and deterministic drops.
 private nonisolated final class CutDataTask: URLSessionDataTask, @unchecked Sendable {
     private let cut = OSAllocatedUnfairLock(initialState: false)
     var isCut: Bool {
@@ -1754,6 +1753,7 @@ private nonisolated final class CutDataTask: URLSessionDataTask, @unchecked Send
     override func cancel() {}
 }
 
+/// Minimal IPv4 loopback HTTP/1.1 server supporting `Range`, `If-Range`, and deterministic drops.
 private final class IOSLoopbackExportServer: @unchecked Sendable {
     struct RequestRecord: Sendable {
         let range: String?

@@ -146,19 +146,41 @@ final class LoopbackReasonTests: XCTestCase {
 
     /// iOS ends the work just as it ends by itself. Neither goes on while a request is still ending.
     @MainActor
-    func test05bTwoEndsAtOnceBothWaitForWhatTheFirstHasCut() async throws {
+    func test05bASecondEndAtTheSameTimeWaitsAsWell() async throws {
         try await self.callTime()
         let reason = self.sut.reason(.export)
         reason.begin()
+        try await self.assertASecondEndWaits { reason.end() }
+    }
+
+    /// The same for a recording, which the system and the app can end at the same time.
+    @MainActor
+    func test05cASecondEndOfARecordingAtTheSameTimeWaitsAsWell() async throws {
+        try await self.callTime()
+        let microphone = MicrophoneReason(loopback: self.sut)
+        microphone.starts()
+        microphone.runs()
+        try await self.assertASecondEndWaits { microphone.stops() }
+        microphone.starts()
+        microphone.runs()
+        XCTAssertEqual(self.sut.reasons, [.recording], "it doesn't count again")
+        microphone.stops()
+        XCTAssertEqual(self.sut.reasons, [])
+    }
+
+    @MainActor
+    private func assertASecondEndWaits(line: UInt = #line, _ end: @escaping @Sendable () -> Void) async throws {
         let pass = try await self.sut.pass(for: self.request("/hang/slow").url)
         let started = self.sut.start(self.request("/hang/slow"), with: pass) { _ in StuckTask() }
-        let slow = try XCTUnwrap(started)
-        let first = Task.detached { reason.end() }
+        let slow = try XCTUnwrap(started, line: line)
+        // It ends only once the second end is waiting for it too.
+        slow.endsAfterSecondCancel = true
+        let first = Task.detached { end() }
         try await self.waitUntil { slow.isCancelled }
-        XCTAssertEqual(slow.state, .running)
-        DispatchQueue.global().asyncAfter(deadline: .now() + 0.1) { slow.isStuck = false }
-        reason.end()
-        XCTAssertEqual(slow.state, .completed, "the second end went on while it was still ending")
+        XCTAssertEqual(slow.state, .running, line: line)
+        end()
+        XCTAssertEqual(slow.state, .completed, "the second end went on while it was still ending", line: line)
+        slow.isStuck = false
         await first.value
     }
 
@@ -874,14 +896,33 @@ private final class SilentSession: ObserverAudioSession {
 
 /// Goes on however often it is cancelled.
 private nonisolated final class StuckTask: URLSessionDataTask, @unchecked Sendable {
-    private let stuck = OSAllocatedUnfairLock(initialState: true)
-    private let cancelled = OSAllocatedUnfairLock(initialState: false)
-    var isCancelled: Bool { self.cancelled.withLock { $0 } }
-    var isStuck: Bool {
-        get { self.stuck.withLock { $0 } }
-        set { self.stuck.withLock { $0 = newValue } }
+    private struct Steps {
+        var isStuck = true
+        var cancels = 0
+        var endsAfterSecondCancel = false
+        var looks = 0
     }
-    override var state: URLSessionTask.State { self.isStuck ? .running : .completed }
+
+    private let steps = OSAllocatedUnfairLock(initialState: Steps())
+    var isCancelled: Bool { self.steps.withLock { $0.cancels > 0 } }
+    var isStuck: Bool {
+        get { self.steps.withLock { $0.isStuck } }
+        set { self.steps.withLock { $0.isStuck = newValue } }
+    }
+    /// It then ends at the fifth look after the second cancel. No clock is needed for that.
+    var endsAfterSecondCancel: Bool {
+        get { self.steps.withLock { $0.endsAfterSecondCancel } }
+        set { self.steps.withLock { $0.endsAfterSecondCancel = newValue } }
+    }
+    override var state: URLSessionTask.State {
+        self.steps.withLock { steps in
+            if steps.endsAfterSecondCancel, steps.cancels > 1 {
+                steps.looks += 1
+                if steps.looks >= 5 { steps.isStuck = false }
+            }
+            return steps.isStuck ? .running : .completed
+        }
+    }
     override func resume() {}
-    override func cancel() { self.cancelled.withLock { $0 = true } }
+    override func cancel() { self.steps.withLock { $0.cancels += 1 } }
 }

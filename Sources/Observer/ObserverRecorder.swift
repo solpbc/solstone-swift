@@ -515,7 +515,7 @@ extension LiveObserverRecorder {
 /// from the next start.
 nonisolated final class MicrophoneReason: Sendable {
     private let loopback: LoopbackGuard
-    /// The last is the newest. It hasn't begun before `runs`.
+    /// The last is the newest. It hasn't begun before `runs`, and may have ended.
     private let reasons = OSAllocatedUnfairLock<[LoopbackGuard.Reason]>(initialState: [])
 
     init(loopback: LoopbackGuard) { self.loopback = loopback }
@@ -539,7 +539,8 @@ nonisolated final class MicrophoneReason: Sendable {
     /// Before the engine stops, or as soon as the system says that it has.
     func stops() {
         let all = self.reasons.withLock { reasons in
-            defer { reasons = [] }
+            // The last one stays, so that a second end which comes at the same time waits as well.
+            defer { reasons = Array(reasons.suffix(1)) }
             return reasons
         }
         for reason in all { reason.end() }
