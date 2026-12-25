@@ -154,14 +154,15 @@ nonisolated final class JournalSendReAskTests: XCTestCase {
     @MainActor
     func testPairFlowViewConfirmHeldJournalRendersConnectingFirstAndCompletesViaYes() async throws {
         let onboardingSuite = "test.onboarding.\(UUID().uuidString)"
-        let markSuite = "test.mark.\(UUID().uuidString)"
         let onboardingDefaults = UserDefaults(suiteName: onboardingSuite)!
-        let markDefaults = UserDefaults(suiteName: markSuite)!
         onboardingDefaults.removePersistentDomain(forName: onboardingSuite)
-        markDefaults.removePersistentDomain(forName: markSuite)
+        let files = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: files, withIntermediateDirectories: true)
         defer {
             onboardingDefaults.removePersistentDomain(forName: onboardingSuite)
-            markDefaults.removePersistentDomain(forName: markSuite)
+            try? FileManager.default.removeItem(at: files)
+            // The screen keeps the mark it derives in the standard defaults.
+            JournalMarkStore().clear()
         }
 
         let pairing = StoredPairing(
@@ -186,26 +187,35 @@ nonisolated final class JournalSendReAskTests: XCTestCase {
         )
         let appConfig = AppConfig(
             confirmationStore: confirmationStore,
-            store: credentialStore
+            store: credentialStore,
+            endpointCache: EndpointCache(fileURL: files.appendingPathComponent("endpoints.json")),
+            appGroupMirror: AppGroupMirror(rootURLProvider: { files })
         )
         try appConfig.applyPairing(pairing)
 
         let flow = OnboardingFlow(defaults: onboardingDefaults)
         XCTAssertFalse(flow.isCompleted)
 
+        // Every queued upload asks this resolver where to go. JournalSendHoldTests runs the queue
+        // itself against the same answers.
+        let resolver = LoopbackTransferEndpointResolver(credentials: credentialStore, confirmation: confirmationStore)
+        await resolver.update(activeLocalPort: 7071)
+        let upload = TransferEndpointDescriptor(destinationKind: .observerIngest, path: "/app/devices/ingest")
         let release = JournalSendRelease(
             credentialStore: credentialStore,
             confirmationStore: confirmationStore,
             transferEngine: TransferEngine(
-                spool: TransferSpool(rootURL: FileManager.default.temporaryDirectory),
+                spool: TransferSpool(rootURL: files),
                 transport: TransferTransport(),
-                endpointResolver: LoopbackTransferEndpointResolver(credentials: credentialStore, confirmation: confirmationStore)
+                endpointResolver: resolver
             ),
             foregroundDrainGate: ForegroundDrainGate(drive: {})
         )
 
         let presence = PairFlowPresence()
         let handoff = PairingHandoffState()
+        let waitingLink = "https://go.solstone.app/p#waiting"
+        handoff.stagedDraft = waitingLink
         let tunnel = TunnelManager(
             transport: MockCFTunnelTransport(),
             loadPairing: { pairing },
@@ -216,6 +226,8 @@ nonisolated final class JournalSendReAskTests: XCTestCase {
         var renderedPhases: [PairFlowPhase] = []
         var scanPhaseMountedCount = 0
         var pairOperationCount = 0
+        let asksAboutTheMark = XCTestExpectation(description: "the screen asks about the held journal's mark")
+        asksAboutTheMark.assertForOverFulfill = false
 
         let view = PairFlowView(
             startMode: .confirmHeldJournal,
@@ -225,6 +237,7 @@ nonisolated final class JournalSendReAskTests: XCTestCase {
             },
             onRenderPhase: { phase in
                 renderedPhases.append(phase)
+                if case .confirm = phase { asksAboutTheMark.fulfill() }
             },
             onScanPhaseMounted: {
                 scanPhaseMountedCount += 1
@@ -232,66 +245,35 @@ nonisolated final class JournalSendReAskTests: XCTestCase {
             onBack: {},
             onComplete: { flow.completeViaPairing() }
         )
+        .environment(appConfig)
         .environment(release)
         .environment(presence)
         .environment(handoff)
         .environment(tunnel)
 
-        #if DEBUG && SOLSTONE_SPL2
-        func showsEntry(_ owner: AppConfig) async throws -> Bool {
-            let controller = UIHostingController(rootView: view.environment(owner).id(UUID()))
-            let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-            let window = UIWindow(windowScene: scene)
-            window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
-            window.rootViewController = controller
-            handoff.stagedDraft = "https://go.solstone.app/p#bad"
-            window.makeKeyAndVisible()
-            defer {
-                window.isHidden = true
-                window.rootViewController = nil
-            }
-            try await Task.sleep(for: .milliseconds(350))
-            window.layoutIfNeeded()
-            XCTAssertNil(handoff.stagedDraft)
-            XCTAssertEqual(presence.count, 1)
-            func hasInput(_ node: UIView) -> Bool {
-                if let field = node as? UITextField, field.isSecureTextEntry { return true }
-                return node.subviews.contains(where: { hasInput($0) })
-            }
-            return hasInput(controller.view)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        window.rootViewController = UIHostingController(rootView: view)
+        window.makeKeyAndVisible()
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
         }
-        let held = try await showsEntry(appConfig)
-        XCTAssertFalse(held)
-        let clean = JournalSendConfirmationStore.memory()
-        let empty = PairingCredentialStore(
-            confirmationStore: clean, loadPairing: { nil }, savePairing: { _ in }, deletePairing: {}
-        )
-        let available = try await showsEntry(AppConfig(confirmationStore: clean, store: empty))
-        XCTAssertTrue(available)
-        #else
-        let controller = UIHostingController(rootView: view.environment(appConfig))
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
-        window.rootViewController = controller
-        window.isHidden = false
-        controller.loadViewIfNeeded()
-        controller.view.frame = window.bounds
+        await fulfillment(of: [asksAboutTheMark], timeout: 10)
         window.layoutIfNeeded()
+        await Task.yield()
 
-        window.isHidden = true
-        window.rootViewController = nil
-        #endif
-
-        #if DEBUG && SOLSTONE_SPL2
-        XCTAssertTrue(renderedPhases.isEmpty)
-        XCTAssertTrue(appConfig.awaitingMarkConfirmation)
-        XCTAssertFalse(flow.isCompleted)
-        XCTAssertEqual(scanPhaseMountedCount, 0)
-        XCTAssertEqual(pairOperationCount, 0)
-        #else
+        // Asked, not answered: nothing may go to this journal yet, and the pairing link stays staged.
         XCTAssertEqual(renderedPhases.first, .connecting)
         XCTAssertFalse(renderedPhases.contains(.pairing))
         XCTAssertEqual(scanPhaseMountedCount, 0)
         XCTAssertEqual(pairOperationCount, 0)
+        XCTAssertEqual(handoff.stagedDraft, waitingLink)
+        XCTAssertFalse(flow.isCompleted)
+        XCTAssertTrue(appConfig.awaitingMarkConfirmation)
+        let held = await resolver.resolve(upload)
+        XCTAssertEqual(held, .unavailable("journal-send-held"))
 
         let gate = PairFlowCompletionGate()
         let didComplete = completeJournalSend(
@@ -306,6 +288,9 @@ nonisolated final class JournalSendReAskTests: XCTestCase {
         XCTAssertTrue(didComplete)
         XCTAssertTrue(flow.isCompleted)
         XCTAssertTrue(appConfig.journalSendConfirmed)
-        #endif
+        guard case .available(let endpoint) = await resolver.resolve(upload) else {
+            return XCTFail("a confirmed journal must resolve")
+        }
+        XCTAssertEqual(endpoint.dispatchOwner?.journalInstanceID, pairing.instanceID)
     }
 }
