@@ -75,9 +75,11 @@ CI_IPAD_SIM_DEVICETYPE   ?= com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-in
 CI_ATTEMPT_TIMEOUT ?= 3600
 CI_MAX_ATTEMPTS    ?= 2
 
-# Override the store age check for a build (AGE_SIGNAL=NO compiles it out). Left empty, the
-# build takes project.yml's setting, which is on.
-SOLSTONE_SPL2 ?= 0
+# Compile-time switches. Left empty, a build takes project.yml's setting, which is on for
+# all of them and is what ships. SOLSTONE_SPL2=0 compiles SPL/2 pairing out, AGE_SIGNAL=NO
+# the store age check, PHOTOS_LIBRARY=NO the Photos source.
+SOLSTONE_SPL2 ?=
+SPL2_SETTING = $(if $(strip $(SOLSTONE_SPL2)),SOLSTONE_SPL2=$(SOLSTONE_SPL2))
 AGE_SIGNAL ?=
 AGE_SIGNAL_SETTING = $(if $(strip $(AGE_SIGNAL)),SOLSTONE_AGE_SIGNAL=$(AGE_SIGNAL))
 PHOTOS_LIBRARY ?=
@@ -121,8 +123,8 @@ rust-test:
 	bash Rust/build.sh test
 
 build-architectures: deps
-	xcodebuild -project $(PROJECT) -scheme $(SCHEME) SOLSTONE_SPL2=$(SOLSTONE_SPL2) -skipMacroValidation -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath $(DERIVED) CODE_SIGNING_ALLOWED=NO build
-	xcodebuild -project $(PROJECT) -scheme $(SCHEME) SOLSTONE_SPL2=$(SOLSTONE_SPL2) -skipMacroValidation -configuration Release -destination 'generic/platform=iOS' -derivedDataPath $(DERIVED) CODE_SIGNING_ALLOWED=NO build
+	xcodebuild -project $(PROJECT) -scheme $(SCHEME) $(SPL2_SETTING) -skipMacroValidation -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath $(DERIVED) CODE_SIGNING_ALLOWED=NO build
+	xcodebuild -project $(PROJECT) -scheme $(SCHEME) $(SPL2_SETTING) -skipMacroValidation -configuration Release -destination 'generic/platform=iOS' -derivedDataPath $(DERIVED) CODE_SIGNING_ALLOWED=NO build
 
 generate: rust check-versions build-metadata-bootstrap $(if $(filter production,$(I18N_CHANNEL)),i18n-check)
 	xcodegen generate
@@ -240,7 +242,7 @@ sim: deps
 		-destination '$(SIM_DESTINATION)' \
 		-derivedDataPath $(DERIVED) \
 		COMPILATION_CACHE_ENABLE_CACHING=YES \
-		SOLSTONE_SPL2=$(SOLSTONE_SPL2) \
+		$(SPL2_SETTING) \
 		$(AGE_SIGNAL_SETTING) \
 		$(PHOTOS_LIBRARY_SETTING) \
 		build
@@ -253,7 +255,7 @@ sim-json: deps
 		-destination '$(SIM_DESTINATION)' \
 		-derivedDataPath $(DERIVED) \
 		COMPILATION_CACHE_ENABLE_CACHING=YES \
-		SOLSTONE_SPL2=$(SOLSTONE_SPL2) \
+		$(SPL2_SETTING) \
 		$(AGE_SIGNAL_SETTING) \
 		$(PHOTOS_LIBRARY_SETTING) \
 		build 2>&1 | xcsift
@@ -768,7 +770,7 @@ test-one: deps
 		-skipMacroValidation \
 		-destination '$(SIM_DESTINATION)' \
 		-derivedDataPath $(DERIVED) \
-		SOLSTONE_SPL2=$(SOLSTONE_SPL2) \
+		$(SPL2_SETTING) \
 		$(AGE_SIGNAL_SETTING) \
 		$(PHOTOS_LIBRARY_SETTING) \
 		-only-testing:'$(TEST_TARGET)/$(TEST)'
@@ -816,7 +818,7 @@ build-generic: deps unlock
 		build
 
 release: deps unlock
-	xcodebuild archive -project $(PROJECT) -scheme $(SCHEME) SOLSTONE_SPL2=$(SOLSTONE_SPL2) \
+	xcodebuild archive -project $(PROJECT) -scheme $(SCHEME) $(SPL2_SETTING) \
 		-skipMacroValidation \
 		-configuration Release \
 		-archivePath $(ARCHIVE) \
@@ -864,7 +866,7 @@ verify-rust-export:
 release-distribution: check-asc-config rust-release-preflight
 	@test "$(ARCHIVE_DISTRIBUTION)" = build/solstone-swift-distribution.xcarchive && test "$(DERIVED)" = DerivedData
 	CARGO_NET_OFFLINE=true $(MAKE) deps unlock
-	xcodebuild archive -project $(PROJECT) -scheme $(SCHEME) SOLSTONE_SPL2=$(SOLSTONE_SPL2) \
+	xcodebuild archive -project $(PROJECT) -scheme $(SCHEME) $(SPL2_SETTING) \
 		-skipMacroValidation \
 		-configuration Release \
 		-archivePath $(ARCHIVE_DISTRIBUTION) \
