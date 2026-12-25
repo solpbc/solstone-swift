@@ -60,7 +60,7 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
     private(set) var shouldDropSamples: Bool = false
     private var lastHeartbeatAt: Date?
     private var lastPollAt: Date?
-    private var sessionHasVideo = false
+    private var firstVideoAt: Date?
     private(set) var hiddenFrameCount: Int = 0
     private(set) var lastHiddenReason: String?
     private var reportedHiddenFrameCount: Int = 0
@@ -88,7 +88,7 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
 
     func broadcastStarted(sessionID: UUID) {
         self.sessionID = sessionID
-        self.sessionHasVideo = false
+        self.firstVideoAt = nil
         self.hiddenFrameCount = 0
         self.lastHiddenReason = nil
         self.reportedHiddenFrameCount = 0
@@ -166,7 +166,7 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
             do {
                 try self.writer.appendVideo(sampleBuffer, now: now)
                 if before == 0, self.writer.acceptedFrameCount > 0, let handoff = self.currentHandoff {
-                    self.sessionHasVideo = true
+                    if self.firstVideoAt == nil { self.firstVideoAt = now }
                     try self.writer.writeLiveness(now: now, force: true)
                     self.writeRuntime(state: .writerOpen, sessionID: sessionID, segmentID: handoff.segmentID, revision: handoff.revision, now: now)
                     self.postChangedHook()
@@ -330,7 +330,7 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
     private func finishWindow(now: Date) -> Bool {
         guard let sessionID else { return false }
         self.closeCurrentSidecar(now: now)
-        if self.writer.acceptedFrameCount > 0 { self.sessionHasVideo = true }
+        if self.writer.acceptedFrameCount > 0, self.firstVideoAt == nil { self.firstVideoAt = now }
         let outcome = self.finishAudioThenScreen(now: now)
         let message: String
         switch outcome {
@@ -601,7 +601,8 @@ nonisolated final class ScreencastBroadcastSession: @unchecked Sendable {
         )
         record.scheduleAnchorMs = self.currentHandoff?.scheduleAnchorMs
         record.launchedAt = self.broadcastStartedAt
-        record.sessionHasVideo = self.sessionHasVideo
+        record.sessionHasVideo = self.firstVideoAt != nil
+        record.firstVideoAt = self.firstVideoAt
         if self.hiddenFrameCount > 0 {
             record.hiddenFrameCount = self.hiddenFrameCount
             record.lastHiddenReason = self.lastHiddenReason

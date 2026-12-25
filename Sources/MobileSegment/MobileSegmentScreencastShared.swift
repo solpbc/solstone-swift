@@ -381,6 +381,7 @@ nonisolated struct MobileSegmentScreencastRuntimeRecord: Codable, Equatable, Sen
     var scheduleAnchorMs: Int64?
     var launchedAt: Date?
     var sessionHasVideo: Bool?
+    var firstVideoAt: Date?
     var hiddenFrameCount: Int?
     var lastHiddenReason: String?
     let acceptedFrameCount: Int

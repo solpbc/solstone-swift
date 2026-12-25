@@ -57,6 +57,8 @@ nonisolated func screencastAttentionLine(_ attention: ScreencastAttention) -> St
     switch attention {
     case .storageLow:
         SourceVocabulary.screencastAttentionStorageLow
+    case .unconfirmed:
+        AppStrings.ios_app_screenunconfirmed()
     case .noVideo:
         SourceVocabulary.screencastAttentionNoVideo
     case .finalizeFailed:
@@ -70,6 +72,8 @@ nonisolated func screencastAttentionMessage(_ attention: ScreencastAttention) ->
     switch attention {
     case .storageLow:
         SourceVocabulary.screencastStorageLowText
+    case .unconfirmed:
+        AppStrings.ios_app_screenretry()
     case .noVideo:
         SourceVocabulary.screencastNoVideoText
     case .finalizeFailed:
@@ -82,6 +86,8 @@ nonisolated func screencastAttentionMessage(_ attention: ScreencastAttention) ->
 extension SourceVocabulary {
     static func screencastPrimerBody(state: ScreencastManager.State) -> String {
         switch state {
+        case .needsAttention(.unconfirmed):
+            screencastAttentionMessage(.unconfirmed)
         case .active:
             screencastPrimerBodyActive
         default:
@@ -91,7 +97,7 @@ extension SourceVocabulary {
 
     static func screencastActionTitle(state: ScreencastManager.State) -> String {
         switch state {
-        case .active:
+        case .active, .needsAttention(.unconfirmed):
             screencastOpenSystemSheet
         default:
             screencastStartButton

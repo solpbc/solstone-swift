@@ -28069,6 +28069,146 @@
         }
       }
     },
+    "m696f732e6170702e73637265656e7265747279": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+          }
+        }
+      }
+    },
+    "m696f732e6170702e73637265656e756e636f6e6669726d6564": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "screen sharing unconfirmed"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "screen sharing unconfirmed"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "screen sharing unconfirmed"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "screen sharing unconfirmed"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "screen sharing unconfirmed"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "screen sharing unconfirmed"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "screen sharing unconfirmed"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "screen sharing unconfirmed"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "screen sharing unconfirmed"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "screen sharing unconfirmed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "screen sharing unconfirmed"
+          }
+        }
+      }
+    },
     "m696f732e6170702e73656e64696e67": {
       "localizations": {
         "de": {

@@ -479,6 +479,10 @@ ios.app.screencaststopbutton = stop screen
 
 ios.app.screencastsystemendedsubtext = screen sharing ended
 
+ios.app.screenretry = solstone can't confirm that screen sharing started. open the system sheet to stop sharing, then try again.
+
+ios.app.screenunconfirmed = screen sharing unconfirmed
+
 ios.app.sending = sending
 
 ios.app.sendstatecompactontheway = on the way

@@ -261,17 +261,21 @@ nonisolated final class SampleHandler: RPBroadcastSampleHandler, @unchecked Send
         screencastHandlerLog.notice(
             "broadcast handler initialized pid=\(pid, privacy: .public) build=\(bundleVersion ?? "unknown", privacy: .public)"
         )
-        guard let rootURL = try? AppGroupContainer.rootURL() else { return }
-        let record = MobileSegmentScreencastLaunchRecord(
-            initializedAt: Date(),
-            pid: pid,
-            bundleVersion: bundleVersion
-        )
-        let url = MobileSegmentScreencastPaths.url(
-            root: rootURL,
-            relativePath: MobileSegmentScreencastPaths.launchRelativePath()
-        )
-        try? MobileSegmentScreencastJSONStore.write(record, to: url)
+        do {
+            let rootURL = try AppGroupContainer.rootURL()
+            let record = MobileSegmentScreencastLaunchRecord(
+                initializedAt: Date(),
+                pid: pid,
+                bundleVersion: bundleVersion
+            )
+            let url = MobileSegmentScreencastPaths.url(
+                root: rootURL,
+                relativePath: MobileSegmentScreencastPaths.launchRelativePath()
+            )
+            try MobileSegmentScreencastJSONStore.write(record, to: url)
+        } catch {
+            screencastHandlerLog.error("broadcast launch stamp failed: \(DiagnosticErrorCode.describe(error), privacy: .public)")
+        }
     }
 
     private static func writeEarlyFailure(rootURL: URL, sessionID: UUID, message: String, now: Date) {

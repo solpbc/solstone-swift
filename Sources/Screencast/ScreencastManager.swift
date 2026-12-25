@@ -152,6 +152,7 @@ nonisolated func isDeadScreencastSession(
 nonisolated enum ScreencastAttention: String, Codable, Equatable, Sendable {
     case storageLow
     case noVideo
+    case unconfirmed
     case finalizeFailed
     case appGroupUnavailable
 }
@@ -484,6 +485,40 @@ final class ScreencastManager {
         case unavailable(ScreencastUnavailableReason)
     }
 
+    /// Owner picker attempts only. The extension can also start from Control Center.
+    private struct Attempt: Codable, Equatable {
+        let opened: Date
+        let alreadyCaptured: Bool?
+        var captureOn: Date?
+        var captureOff: Date?
+        var initialized: Date?
+        var broadcast: Date?
+        var video: Date?
+        var outcome = "pending"
+
+        var line: String {
+            let times = [("on", captureOn), ("off", captureOff), ("init", initialized),
+                         ("broadcast", broadcast), ("video", video)]
+            let offsets = times.compactMap { name, date in
+                date.map { "\(name)=\(Int($0.timeIntervalSince(opened) * 1000))ms" }
+            }
+            let initial = alreadyCaptured.map { String($0) } ?? "unknown"
+            return (["screen attempt: opened=\(opened.ISO8601Format()) capturedAtOpen=\(initial) outcome=\(outcome)"] + offsets).joined(separator: " ")
+        }
+    }
+
+    @ObservationIgnored private var attempts: [Attempt] = [] {
+        didSet {
+            guard attempts != oldValue, let bytes = try? JSONEncoder().encode(attempts) else { return }
+            defaults?.set(bytes, forKey: Key.attempts)
+        }
+    }
+
+    private func updateAttempt(_ change: (inout Attempt) -> Void) {
+        guard let index = attempts.indices.last else { return }
+        change(&attempts[index])
+    }
+
     var state: State = .off
 
     @ObservationIgnored private let engine: any ScreencastEngineDriving
@@ -508,6 +543,7 @@ final class ScreencastManager {
         static let lastSessionID = "screencast.lastSessionID"
         static let enrolled = "screencast.enrolled"
         static let priorTerminal = "screencast.priorTerminal"
+        static let attempts = "screencast.attempts"
         static let startingDeadline = "screencast.startingDeadline"
         static let lastAttentionReason = "screencast.lastAttentionReason"
         static let lastAttentionAt = "screencast.lastAttentionAt"
@@ -581,6 +617,10 @@ final class ScreencastManager {
         self.startAssertion = startAssertion
         self.darwin = darwin
         self.sessionLivenessScanner = sessionLivenessScanner
+        if let bytes = defaults?.data(forKey: Key.attempts),
+           let saved = try? JSONDecoder().decode([Attempt].self, from: bytes) {
+            self.attempts = saved
+        }
         self.restoreStartingState()
         if self.defaults?.object(forKey: Key.lastSessionID) != nil {
             self.persistEnrolled()
@@ -609,16 +649,38 @@ final class ScreencastManager {
     }
 
     func receiveCaptureStateChanged(_ isCaptured: Bool) async {
-        if isCaptured, case .starting(let startedAt, let deadline) = self.state {
-            let now = self.clock.now()
-            if deadline.timeIntervalSince(now) < Self.startingCaptureGraceSeconds {
-                let extended = now.addingTimeInterval(Self.startingCaptureGraceSeconds)
-                self.state = .starting(startedAt: startedAt, deadline: extended)
-                self.defaults?.set(extended, forKey: Key.startingDeadline)
-                self.startStartingTimeoutTask(until: extended)
-            }
-        }
+        await self.observeCapture(isCaptured)
         await self.reconcileScreencast(reason: .captureStateChanged)
+    }
+
+    private func observeCapture(_ captured: Bool) async {
+        guard let attempt = attempts.last, attempt.captureOff == nil else { return }
+        let now = clock.now()
+        if !captured {
+            // The stop prompt hides the scene from capture just before it
+            // becomes inactive. Let the transition settle, even on a watchdog read.
+            guard scenePhase == .active, attempt.captureOn != nil else { return }
+            do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+            guard scenePhase == .active, systemCapture() == false,
+                  attempts.last?.opened == attempt.opened, attempts.last?.captureOff == nil else { return }
+            updateAttempt { $0.captureOff = now }
+            if state == .needsAttention(.unconfirmed) {
+                state = .off
+                syncWatchdog()
+            }
+            return
+        }
+        // Capture can also mean mirroring. Associate only the first new edge
+        // inside our picker window, and never treat the edge as proof of video.
+        guard attempt.alreadyCaptured == false, attempt.captureOn == nil,
+              now <= attempt.opened.addingTimeInterval(Self.startingTimeoutSeconds),
+              attempt.outcome == "pending" || attempt.outcome == "video" else { return }
+        updateAttempt { $0.captureOn = now }
+        guard case .starting(let opened, _) = state, opened == attempt.opened else { return }
+        let deadline = now.addingTimeInterval(Self.startingCaptureGraceSeconds)
+        state = .starting(startedAt: opened, deadline: deadline)
+        defaults?.set(deadline, forKey: Key.startingDeadline)
+        startStartingTimeoutTask(until: deadline)
     }
 
     func receiveScenePhase(_ phase: ScreencastScenePhase) {
@@ -640,7 +702,8 @@ final class ScreencastManager {
         let shouldRun: Bool = {
             guard self.scenePhase == .active else { return false }
             if case .active = self.state { return true }
-            if case .needsAttention(.noVideo) = self.state {
+            if self.state == .needsAttention(.unconfirmed) { return true }
+            if self.state == .needsAttention(.noVideo) {
                 return self.engine.currentScreencastSources.contains(.screencast) || self.systemCapture() == true
             }
             return false
@@ -672,10 +735,11 @@ final class ScreencastManager {
     }
 
     func watchdogNeedsReconcile() -> Bool {
+        if state == .needsAttention(.unconfirmed), systemCapture() == false { return true }
         guard let root = try? self.rootURLProvider() else { return false }
         let runtime = self.readRuntime(root: root)
         guard let runtime else { return false }
-        if case .needsAttention(.noVideo) = self.state {
+        if self.state == .needsAttention(.noVideo) || self.state == .needsAttention(.unconfirmed) {
             if runtime.state == .writerOpen, runtime.sessionID.uuidString != self.defaults?.string(forKey: Key.priorTerminal),
                self.hasVideo(runtime, segment: runtime.currentSegmentID, root: root) { return true }
             guard self.engine.currentScreencastSources.contains(.screencast) else { return false }
@@ -725,7 +789,19 @@ final class ScreencastManager {
         if case .active = self.state {
             return
         }
+        let captured = systemCapture()
+        // Opening a stop sheet must not overwrite the attempt it describes.
+        if captured != false, state == .needsAttention(.unconfirmed) || state == .needsAttention(.noVideo) { return }
+        if case .starting = state, captured == true, attempts.last?.captureOn != nil { return }
+        if attempts.last?.outcome == "pending" {
+            if let root = try? rootURLProvider() {
+                recordStartEvidence(root: root, runtime: readRuntime(root: root))
+            }
+            if attempts.last?.outcome == "pending" { updateAttempt { $0.outcome = "retried" } }
+        }
         self.beginStarting()
+        guard case .starting(let opened, _) = state else { return }
+        attempts = Array(attempts.suffix(4)) + [Attempt(opened: opened, alreadyCaptured: captured)]
     }
 
     func beginStarting() {
@@ -747,6 +823,9 @@ final class ScreencastManager {
 
     func dismissAttention() {
         guard case .needsAttention = self.state else { return }
+        if state == .needsAttention(.unconfirmed) {
+            updateAttempt { $0.outcome = "dismissed" }
+        }
         if let root = try? self.rootURLProvider() {
             let runtime = self.readRuntime(root: root)
             let handoff = self.readHandoff(root: root)
@@ -827,6 +906,9 @@ final class ScreencastManager {
         // The timeout speaks only for the attempt whose timer fired: the owner may open the
         // picker again while this pass is suspended.
         let timedOutDeadline: Date? = if reason == .startingTimeout, case .starting(_, let deadline) = self.state { deadline } else { nil }
+        if reason != .captureStateChanged, let captured = systemCapture() {
+            await observeCapture(captured)
+        }
         // A Darwin wake can arrive during the uploader or the engine boundary.
         // Read disk again afterwards instead of racing two adoptions of one window.
         if self.pendingReconcile?.0 != .startingTimeout || reason == .startingTimeout {
@@ -839,6 +921,33 @@ final class ScreencastManager {
             self.pendingReconcile = nil
             await self.reconcileScreencastOnce()
             self.resolveExpiredStarting(timedOutDeadline: deadline, trigger: trigger)
+            if case .starting(let opened, _) = state, opened == attempts.last?.opened,
+               attempts.last?.captureOff != nil, attempts.last?.broadcast == nil {
+                clearStarting()
+                state = .off
+                updateAttempt { $0.outcome = "stoppedBeforeConfirmation" }
+            }
+        }
+    }
+
+    private func recordStartEvidence(root: URL, runtime: MobileSegmentScreencastRuntimeRecord?) {
+        guard let attempt = attempts.last,
+              attempt.outcome == "pending" || attempt.outcome == "unconfirmed" || attempt.outcome == "no_video" else { return }
+        let latestStart = attempt.opened.addingTimeInterval(Self.startingTimeoutSeconds)
+        let launch = attempt.initialized == nil ? readLaunch(root: root)?.initializedAt : nil
+        let prior = defaults?.string(forKey: Key.priorTerminal)
+        updateAttempt { item in
+            if let launch, launch >= item.opened, launch <= latestStart { item.initialized = launch }
+            guard let runtime, runtime.sessionID.uuidString != prior,
+                  let start = runtime.launchedAt, start >= item.opened.addingTimeInterval(-1),
+                  start <= latestStart, item.broadcast == nil || item.broadcast == start else { return }
+            item.broadcast = start
+            item.video = runtime.firstVideoAt
+            if hasVideo(runtime, segment: runtime.currentSegmentID, root: root) {
+                item.outcome = "video"
+            } else if runtime.state == .failed || runtime.state == .finalized {
+                item.outcome = runtime.state.rawValue
+            }
         }
     }
 
@@ -862,6 +971,7 @@ final class ScreencastManager {
         }
 
         let runtime = self.readRuntime(root: root)
+        recordStartEvidence(root: root, runtime: runtime)
         // Returning from the system sheet can precede extension startup.
         if case .starting = self.state, runtime == nil { return }
         if let runtime, runtime.sessionID.uuidString == self.defaults?.string(forKey: Key.priorTerminal) {
@@ -1034,7 +1144,14 @@ extension ScreencastManager {
             self.recordScreencastEvent(root: root, segmentID: thisAttempt?.currentSegmentID, reason: reason, message: detail)
         }
         self.clearStarting()
-        if reason == "no_video" || (captured && thisAttempt == nil) {
+        let unconfirmed = thisAttempt == nil && attempts.last?.opened == attemptStartedAt
+            && attempts.last?.captureOn != nil && attempts.last?.captureOff == nil
+        if attempts.last?.opened == attemptStartedAt {
+            updateAttempt { $0.outcome = unconfirmed ? "unconfirmed" : reason }
+        }
+        if unconfirmed {
+            self.state = .needsAttention(.unconfirmed)
+        } else if reason == "no_video" {
             self.persistAttention(.noVideo)
             self.state = .needsAttention(.noVideo)
         } else {
@@ -1048,22 +1165,19 @@ extension ScreencastManager {
     nonisolated static let attemptSkewSeconds: TimeInterval = 2
 
     func restoreStartingState() {
-        guard let deadline = self.defaults?.object(forKey: Key.startingDeadline) as? Date else { return }
-        let now = self.clock.now()
-        if deadline > now {
-            self.state = .starting(
-                startedAt: deadline.addingTimeInterval(-Self.startingTimeoutSeconds),
-                deadline: deadline
-            )
-            self.startStartingTimeoutTask(until: deadline)
+        guard let deadline = self.defaults?.object(forKey: Key.startingDeadline) as? Date else {
+            if attempts.last?.outcome == "unconfirmed", attempts.last?.captureOff == nil {
+                state = .needsAttention(.unconfirmed)
+            }
+            return
+        }
+        let pending = attempts.last.flatMap { $0.outcome == "pending" ? $0.opened : nil }
+        state = .starting(startedAt: pending ?? deadline.addingTimeInterval(-Self.startingTimeoutSeconds), deadline: deadline)
+        if pending != nil || deadline > clock.now() {
+            // Even an expired picker gets a disk reconciliation before deciding.
+            startStartingTimeoutTask(until: deadline)
         } else {
-            // The app ended while setting up and its deadline passed meanwhile: settle it now, so
-            // a session that began and died in between is still told, not lost to the relaunch.
-            self.state = .starting(
-                startedAt: deadline.addingTimeInterval(-Self.startingTimeoutSeconds),
-                deadline: deadline
-            )
-            self.resolveExpiredStarting()
+            resolveExpiredStarting()
         }
     }
 
@@ -1473,7 +1587,7 @@ extension ScreencastManager {
         let root = try? self.rootURLProvider()
         let runtime = root.flatMap { self.readRuntime(root: $0) }
         let launch = root.flatMap { self.readLaunch(root: $0) }
-        guard runtime != nil || launch != nil || self.state != .off || self.isEnrolled else { return [] }
+        guard runtime != nil || launch != nil || self.state != .off || self.isEnrolled || !attempts.isEmpty else { return [] }
 
         var head = "screen: state=\(Self.diagnosticLabel(self.state, now: now))"
         head += " enrolled=\(self.isEnrolled)"
@@ -1484,7 +1598,7 @@ extension ScreencastManager {
             let at = (self.defaults?.object(forKey: Key.lastAttentionAt) as? Date).map { " \(Self.age($0, now))" } ?? ""
             head += " lastAttention=\(reason)\(at)"
         }
-        var lines = [head]
+        var lines = [head] + attempts.reversed().map(\.line)
 
         guard let root, let runtime else { return lines }
         let lastSessionID = self.defaults?.string(forKey: Key.lastSessionID).flatMap(UUID.init)

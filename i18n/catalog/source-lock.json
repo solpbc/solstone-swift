@@ -26790,6 +26790,20 @@
       ]
     },
     {
+      "id": "ios.app.screenretry",
+      "source": "7515e061164fcc78c437afa2d2efbe7547f1085078029bfbc8f078570ee3c8ff",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.app.screenunconfirmed",
+      "source": "e0bf1615992e37a6f8f6d84aa0ac22859496960e4bb84dd1057acd821b5c2d53",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "ios.app.sending",
       "source": "3b1ccc49ef49cdd061dbf0daff050a6ca3d84b3e58c8523cb0062f65b6206db2",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
