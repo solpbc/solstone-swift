@@ -274,6 +274,67 @@ nonisolated final class OnThisPhoneItemDetailPresentationTests: XCTestCase {
         ))
     }
 
+    func testAReviewIsNeverExplainedAsAFailure() {
+        for sendState in [OnThisPhoneSendState.readyToReview, .reviewExpired] {
+            XCTAssertNil(OnThisPhoneItemDetailPresentation.failureLegibility(
+                for: Self.item(
+                    sourceKind: .share,
+                    sendState: sendState,
+                    failureReason: "saved",
+                    failureAttemptCount: 2,
+                    retryAvailable: sendState == .reviewExpired,
+                    lastAttemptAt: Date()
+                ),
+                now: Date()
+            ))
+        }
+    }
+
+    func testAReadyReviewOpensInTheJournalOncePairedAndConfirmed() {
+        let item = Self.item(sourceKind: .share, sendState: .readyToReview, importID: "20261122_140500")
+        for (isPaired, isConfirmed) in [(true, true), (true, false), (false, false)] {
+            // Reachable or not makes no difference: opening the journal reconnects it.
+            for hasConveyURL in [true, false] {
+                let availability = OnThisPhoneItemDetailPresentation.journalAvailability(
+                    for: item,
+                    hasConveyURL: hasConveyURL,
+                    isJournalPaired: isPaired,
+                    journalSendConfirmed: isConfirmed
+                )
+                XCTAssertEqual(availability.action, .review(path: "/app/import/20261122_140500"))
+                XCTAssertEqual(availability.enabled, isPaired && isConfirmed)
+                XCTAssertNotEqual(availability.hint, SourceVocabulary.onThisPhoneJournalHintPending)
+            }
+        }
+    }
+
+    /// Apple Health exports wait only an hour in the journal, so their page has to say so.
+    func testOnlyAnAppleHealthReviewCarriesTheHourLimit() {
+        for (kind, expected) in [
+            ("body_confirmation_required", AppStrings.ios_app_importreviewdetailexpiry()),
+            ("confirmation_required", AppStrings.ios_app_importreviewdetail()),
+        ] {
+            let availability = OnThisPhoneItemDetailPresentation.journalAvailability(
+                for: Self.item(sourceKind: .share, sendState: .readyToReview, importPreviewKind: kind),
+                hasConveyURL: true,
+                isJournalPaired: true,
+                journalSendConfirmed: true
+            )
+            XCTAssertEqual(availability.hint, expected, kind)
+        }
+    }
+
+    func testAnExpiredReviewHasNothingToOpen() {
+        let availability = OnThisPhoneItemDetailPresentation.journalAvailability(
+            for: Self.item(sourceKind: .share, sendState: .reviewExpired, importID: "20261122_140500"),
+            hasConveyURL: true,
+            isJournalPaired: true,
+            journalSendConfirmed: true
+        )
+        XCTAssertEqual(availability.action, .none)
+        XCTAssertNotEqual(availability.hint, SourceVocabulary.onThisPhoneJournalHintPending)
+    }
+
     func testFailureLegibilityRetryableMessageUsesSingularAndPluralAttempts() throws {
         let now = Self.date(year: 2026, month: 6, day: 14, hour: 12, minute: 0)
 
@@ -365,10 +426,10 @@ nonisolated final class OnThisPhoneItemDetailPresentationTests: XCTestCase {
     func testJournalAvailabilityMatrix() {
         XCTAssertEqual(
             OnThisPhoneItemDetailPresentation.journalAvailability(
-                sendState: .savedOnThisPhone,
+                for: Self.item(sourceKind: .audio, sendState: .savedOnThisPhone),
                 hasConveyURL: true,
                 isJournalPaired: true,
-                sourceKind: .audio
+                journalSendConfirmed: true
             ),
             OnThisPhoneJournalAvailability(
                 enabled: false,
@@ -377,10 +438,10 @@ nonisolated final class OnThisPhoneItemDetailPresentationTests: XCTestCase {
         )
         XCTAssertEqual(
             OnThisPhoneItemDetailPresentation.journalAvailability(
-                sendState: .sending,
+                for: Self.item(sourceKind: .share, sendState: .sending),
                 hasConveyURL: true,
                 isJournalPaired: true,
-                sourceKind: .share
+                journalSendConfirmed: true
             ),
             OnThisPhoneJournalAvailability(
                 enabled: false,
@@ -389,10 +450,10 @@ nonisolated final class OnThisPhoneItemDetailPresentationTests: XCTestCase {
         )
         XCTAssertEqual(
             OnThisPhoneItemDetailPresentation.journalAvailability(
-                sendState: .needsAttention,
+                for: Self.item(sourceKind: .location, sendState: .needsAttention),
                 hasConveyURL: true,
                 isJournalPaired: true,
-                sourceKind: .location
+                journalSendConfirmed: true
             ),
             OnThisPhoneJournalAvailability(
                 enabled: false,
@@ -401,10 +462,10 @@ nonisolated final class OnThisPhoneItemDetailPresentationTests: XCTestCase {
         )
         XCTAssertEqual(
             OnThisPhoneItemDetailPresentation.journalAvailability(
-                sendState: .inYourJournal,
+                for: Self.item(sourceKind: .share, sendState: .inYourJournal),
                 hasConveyURL: true,
                 isJournalPaired: true,
-                sourceKind: .share
+                journalSendConfirmed: true
             ),
             OnThisPhoneJournalAvailability(
                 enabled: true,
@@ -413,10 +474,10 @@ nonisolated final class OnThisPhoneItemDetailPresentationTests: XCTestCase {
         )
         XCTAssertEqual(
             OnThisPhoneItemDetailPresentation.journalAvailability(
-                sendState: .inYourJournal,
+                for: Self.item(sourceKind: .location, sendState: .inYourJournal),
                 hasConveyURL: true,
                 isJournalPaired: true,
-                sourceKind: .location
+                journalSendConfirmed: true
             ),
             OnThisPhoneJournalAvailability(
                 enabled: true,
@@ -425,10 +486,10 @@ nonisolated final class OnThisPhoneItemDetailPresentationTests: XCTestCase {
         )
         XCTAssertEqual(
             OnThisPhoneItemDetailPresentation.journalAvailability(
-                sendState: .inYourJournal,
+                for: Self.item(sourceKind: .audio, sendState: .inYourJournal),
                 hasConveyURL: false,
                 isJournalPaired: true,
-                sourceKind: .audio
+                journalSendConfirmed: true
             ),
             OnThisPhoneJournalAvailability(
                 enabled: false,
@@ -437,10 +498,10 @@ nonisolated final class OnThisPhoneItemDetailPresentationTests: XCTestCase {
         )
         XCTAssertEqual(
             OnThisPhoneItemDetailPresentation.journalAvailability(
-                sendState: .inYourJournal,
+                for: Self.item(sourceKind: .location, sendState: .inYourJournal),
                 hasConveyURL: false,
                 isJournalPaired: true,
-                sourceKind: .location
+                journalSendConfirmed: true
             ),
             OnThisPhoneJournalAvailability(
                 enabled: false,
@@ -449,10 +510,10 @@ nonisolated final class OnThisPhoneItemDetailPresentationTests: XCTestCase {
         )
         XCTAssertEqual(
             OnThisPhoneItemDetailPresentation.journalAvailability(
-                sendState: .inYourJournal,
+                for: Self.item(sourceKind: .audio, sendState: .inYourJournal),
                 hasConveyURL: false,
                 isJournalPaired: false,
-                sourceKind: .audio
+                journalSendConfirmed: false
             ),
             OnThisPhoneJournalAvailability(
                 enabled: false,
@@ -461,10 +522,10 @@ nonisolated final class OnThisPhoneItemDetailPresentationTests: XCTestCase {
         )
         XCTAssertEqual(
             OnThisPhoneItemDetailPresentation.journalAvailability(
-                sendState: .inYourJournal,
+                for: Self.item(sourceKind: .location, sendState: .inYourJournal),
                 hasConveyURL: false,
                 isJournalPaired: false,
-                sourceKind: .location
+                journalSendConfirmed: false
             ),
             OnThisPhoneJournalAvailability(
                 enabled: false,
@@ -588,7 +649,9 @@ private extension OnThisPhoneItemDetailPresentationTests {
         failureAttemptCount: Int? = nil,
         sourceLabel: String? = nil,
         retryAvailable: Bool = false,
-        lastAttemptAt: Date? = nil
+        lastAttemptAt: Date? = nil,
+        importID: String? = nil,
+        importPreviewKind: String? = nil
     ) -> OnThisPhoneItem {
         OnThisPhoneItem(
             id: UUID().uuidString,
@@ -612,7 +675,9 @@ private extension OnThisPhoneItemDetailPresentationTests {
             failureAttemptCount: failureAttemptCount,
             sourceLabel: sourceLabel,
             retryAvailable: retryAvailable,
-            lastAttemptAt: lastAttemptAt
+            lastAttemptAt: lastAttemptAt,
+            importID: importID,
+            importPreviewKind: importPreviewKind
         )
     }
 

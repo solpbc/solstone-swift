@@ -663,7 +663,6 @@ nonisolated enum ShareTransferSnapshotMapper {
             }
             let rawURL = await engine.payloadFileURL(itemID: snapshot.itemID, partID: part.partID)
             let attention = manifest.attention
-            let failureReason = attention.map { $0.ownerFailureReason(totalBytes: fields.bytes) }
             let itemTime: Date?
             if let value = fields.itemTime {
                 itemTime = ShareImportStore.parseItemTime(value)
@@ -672,10 +671,13 @@ nonisolated enum ShareTransferSnapshotMapper {
             }
             let importID = ShareImportID.validated(attention?.importID ?? manifest.saveThenStart?.savedTimestamp)
             let retryAvailable = snapshot.state == .attention && (attention?.isRetryableAttention ?? true)
+            let sendState = self.sendState(for: snapshot.state, attention: attention, importID: importID)
+            // A review is the journal's answer, not a failure, so it carries no reason or attempts.
+            let isReview = sendState == .readyToReview || sendState == .reviewExpired
             items.append(OnThisPhoneItem(
                 id: manifest.itemID.uuidString.lowercased(),
                 sourceKind: .share,
-                sendState: self.sendState(for: snapshot.state),
+                sendState: sendState,
                 contentType: fields.contentType,
                 filename: fields.filename,
                 bytes: fields.bytes,
@@ -688,25 +690,34 @@ nonisolated enum ShareTransferSnapshotMapper {
                 segment: nil,
                 deliveredAt: nil,
                 rawFileURL: rawURL,
-                failureReason: failureReason,
-                failureAttemptCount: snapshot.attempts > 0 ? snapshot.attempts : nil,
+                failureReason: isReview ? nil : attention.map { $0.ownerFailureReason(totalBytes: fields.bytes) },
+                failureAttemptCount: !isReview && snapshot.attempts > 0 ? snapshot.attempts : nil,
                 retryAvailable: retryAvailable,
                 lastAttemptAt: attention?.movedAt,
                 refusalPaced: snapshot.refusalPaced,
-                importID: importID
+                importID: importID,
+                importPreviewKind: attention?.importPreviewKind
             ))
         }
         return OnThisPhoneItemSort.newestFirst(items)
     }
 
-    private static func sendState(for state: TransferRuntimeState) -> OnThisPhoneSendState {
+    private static func sendState(
+        for state: TransferRuntimeState,
+        attention: TransferAttentionInfo?,
+        importID: String?
+    ) -> OnThisPhoneSendState {
         switch state {
         case .queued, .held, .paused, .salvaged:
             return .savedOnThisPhone
         case .dispatching:
             return .sending
         case .attention:
-            return .needsAttention
+            // Without a valid import ID there is no review to open.
+            if attention?.isReadyToReview == true, importID != nil {
+                return .readyToReview
+            }
+            return attention?.isReviewExpired == true ? .reviewExpired : .needsAttention
         case .delivered:
             return .inYourJournal
         case .dropped, .staged:

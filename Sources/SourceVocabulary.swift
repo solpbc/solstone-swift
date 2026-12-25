@@ -824,8 +824,10 @@ nonisolated enum SourceVocabulary {
 extension SourceVocabulary {
     nonisolated static func onThisPhoneDropConfirmMessage(sendState: OnThisPhoneSendState) -> String {
         switch sendState {
-        case .savedOnThisPhone, .sending, .needsAttention:
+        case .savedOnThisPhone, .sending, .needsAttention, .reviewExpired:
             return AppStrings.ios_app_onthisphonedropconfirmmessage2()
+        case .readyToReview:
+            return AppStrings.ios_app_importremovebodyreview()
         case .inYourJournal:
             return AppStrings.ios_app_onthisphonedropconfirmmessage()
         }

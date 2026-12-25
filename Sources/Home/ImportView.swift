@@ -45,6 +45,15 @@ nonisolated enum ImportQueueHoldPresentation {
     }
 }
 
+nonisolated enum ImportReviewPresentation {
+    /// What a waiting review says. Apple Health exports wait an hour in the journal, others stay.
+    static func detail(kind: String?) -> String {
+        kind == "body_confirmation_required"
+            ? AppStrings.ios_app_importreviewdetailexpiry()
+            : AppStrings.ios_app_importreviewdetail()
+    }
+}
+
 nonisolated enum ImportRemoveDialogPresentation {
     static func title(for item: ShareImportActiveItem) -> String {
         AppStrings.ios_app_importremovetitle(item.filename)
@@ -682,9 +691,7 @@ struct ImportView: View {
         switch item.phase {
         case .readyToReview(let kind, _):
             isExpired = false
-            detail = kind == "body_confirmation_required"
-                ? AppStrings.ios_app_importreviewdetailexpiry()
-                : AppStrings.ios_app_importreviewdetail()
+            detail = ImportReviewPresentation.detail(kind: kind)
             statusWord = AppStrings.ios_app_importtilereadytoreview()
             markerSignal = .readyToReview(detail: item.filename)
             statusColor = Color.solOrangeAdaptive

@@ -38,7 +38,8 @@ nonisolated func onThisPhoneMigration(
         switch item.sendState {
         case .inYourJournal:
             break
-        case .needsAttention:
+        // A review is waiting on the owner, so the page must not say it is all caught up.
+        case .needsAttention, .readyToReview, .reviewExpired:
             needsAttention += 1
         case .savedOnThisPhone:
             onThisPhone += 1

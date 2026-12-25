@@ -272,7 +272,12 @@ struct OnThisPhoneMomentsView: View {
             .onChange(of: self.shareTransferHolder.pendingCount) { _, _ in
                 self.coalescer.schedule { await self.loadSnapshot(trigger: .importCounts) }
             }
-            .onChange(of: self.shareTransferHolder.failedCount) { _, _ in
+            // `failedCount` leaves reviews out, so one that expired or was dropped needs its own say.
+            .onChange(of: [
+                self.shareTransferHolder.failedCount,
+                self.shareTransferHolder.readyToReviewCount,
+                self.shareTransferHolder.reviewExpiredCount,
+            ]) { _, _ in
                 self.coalescer.schedule { await self.loadSnapshot(trigger: .importCounts) }
             }
             .onChange(of: self.mobileSegmentUploader.pendingCount) { _, _ in
@@ -1037,7 +1042,12 @@ private extension SwipeToDropRow {
 }
 
 nonisolated func shouldShowChip(_ state: OnThisPhoneSendState) -> Bool {
-    state == .needsAttention || state == .inYourJournal
+    switch state {
+    case .needsAttention, .inYourJournal, .readyToReview, .reviewExpired:
+        true
+    case .savedOnThisPhone, .sending:
+        false
+    }
 }
 
 private struct OnThisPhoneRow: View {

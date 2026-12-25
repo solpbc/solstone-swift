@@ -69,6 +69,10 @@ nonisolated enum OnThisPhoneSendState: Equatable, Sendable {
     case savedOnThisPhone
     case sending
     case inYourJournal
+    /// Saved in the journal, which is holding it until the owner previews and confirms it there.
+    case readyToReview
+    /// The journal let its waiting copy go before the owner reviewed it. This device still has the file.
+    case reviewExpired
     case needsAttention
 
     var label: String {
@@ -79,6 +83,10 @@ nonisolated enum OnThisPhoneSendState: Equatable, Sendable {
             SourceVocabulary.sendStateSending
         case .inYourJournal:
             SourceVocabulary.shareDeliveredProgress
+        case .readyToReview:
+            AppStrings.ios_app_importtilereadytoreview()
+        case .reviewExpired:
+            AppStrings.ios_app_importexpired()
         case .needsAttention:
             SourceVocabulary.needsAttention
         }
@@ -92,6 +100,10 @@ nonisolated enum OnThisPhoneSendState: Equatable, Sendable {
             "sending"
         case .inYourJournal:
             "inYourJournal"
+        case .readyToReview:
+            "readyToReview"
+        case .reviewExpired:
+            "reviewExpired"
         case .needsAttention:
             "needsAttention"
         }
@@ -101,6 +113,8 @@ nonisolated enum OnThisPhoneSendState: Equatable, Sendable {
         .savedOnThisPhone,
         .sending,
         .inYourJournal,
+        .readyToReview,
+        .reviewExpired,
         .needsAttention,
     ]
 }
@@ -161,6 +175,8 @@ nonisolated struct OnThisPhoneItem: Identifiable, Sendable, Equatable {
     let refusalPaced: Bool
     /// Validated ASCII `YYYYMMDD_HHMMSS` journal import ID for share items, when known.
     let importID: String?
+    /// What the journal asked the owner to review, for a `.readyToReview` item.
+    let importPreviewKind: String?
 
     init(
         id: String,
@@ -187,7 +203,8 @@ nonisolated struct OnThisPhoneItem: Identifiable, Sendable, Equatable {
         retryAvailable: Bool = false,
         lastAttemptAt: Date? = nil,
         refusalPaced: Bool = false,
-        importID: String? = nil
+        importID: String? = nil,
+        importPreviewKind: String? = nil
     ) {
         self.id = id
         self.dropGroupID = dropGroupID
@@ -214,6 +231,7 @@ nonisolated struct OnThisPhoneItem: Identifiable, Sendable, Equatable {
         self.lastAttemptAt = lastAttemptAt
         self.refusalPaced = refusalPaced
         self.importID = ShareImportID.validated(importID)
+        self.importPreviewKind = importPreviewKind
     }
 
     var hasLocalRaw: Bool {

@@ -22,6 +22,13 @@ nonisolated struct OnThisPhoneItemSummary: Equatable, Sendable {
 }
 
 nonisolated struct OnThisPhoneJournalAvailability: Equatable, Sendable {
+    enum Action: Equatable, Sendable {
+        case openJournal
+        case review(path: String)
+        case none
+    }
+
+    var action: Action = .openJournal
     let enabled: Bool
     let hint: String
 }
@@ -263,6 +270,10 @@ nonisolated enum OnThisPhoneItemDetailPresentation {
         locale: Locale = .current,
         timeZone: TimeZone = .current
     ) -> OnThisPhoneFailureLegibility? {
+        // Nothing failed: the journal block says where these are and what comes next.
+        if item.sendState == .readyToReview || item.sendState == .reviewExpired {
+            return nil
+        }
         let shouldExplain = item.retryAvailable
             || item.failureReason != nil
             || item.failureAttemptCount != nil
@@ -287,7 +298,7 @@ nonisolated enum OnThisPhoneItemDetailPresentation {
             case .savedOnThisPhone, .sending:
                 // It has been tried and is still going. Never suggest removing it.
                 message = SourceVocabulary.onThisPhoneWaitingExplain
-            case .inYourJournal:
+            case .inYourJournal, .readyToReview, .reviewExpired:
                 return nil
             }
         }
@@ -312,19 +323,35 @@ nonisolated enum OnThisPhoneItemDetailPresentation {
     }
 
     static func journalAvailability(
-        sendState: OnThisPhoneSendState,
+        for item: OnThisPhoneItem,
         hasConveyURL: Bool,
         isJournalPaired: Bool,
-        sourceKind: OnThisPhoneSourceKind
+        journalSendConfirmed: Bool
     ) -> OnThisPhoneJournalAvailability {
-        guard sendState == .inYourJournal else {
+        switch item.sendState {
+        case .inYourJournal:
+            break
+        case .readyToReview:
+            // The same gate as the import screen: the journal opens and reconnects by itself.
+            return OnThisPhoneJournalAvailability(
+                action: .review(path: self.journalPath(for: item)),
+                enabled: isJournalPaired && journalSendConfirmed,
+                hint: ImportReviewPresentation.detail(kind: item.importPreviewKind)
+            )
+        case .reviewExpired:
+            return OnThisPhoneJournalAvailability(
+                action: .none,
+                enabled: false,
+                hint: AppStrings.ios_app_importreviewexpired()
+            )
+        case .savedOnThisPhone, .sending, .needsAttention:
             return OnThisPhoneJournalAvailability(
                 enabled: false,
                 hint: SourceVocabulary.onThisPhoneJournalHintPending
             )
         }
 
-        let savedHint = sourceKind == .location
+        let savedHint = item.sourceKind == .location
             ? SourceVocabulary.onThisPhoneJournalHintLocationSaved
             : SourceVocabulary.onThisPhoneJournalHintSaved
         if hasConveyURL {
@@ -337,7 +364,7 @@ nonisolated enum OnThisPhoneItemDetailPresentation {
 
         return OnThisPhoneJournalAvailability(
             enabled: false,
-            hint: sourceKind == .location
+            hint: item.sourceKind == .location
                 ? SourceVocabulary.onThisPhoneJournalHintLocationUnreachable
                 : SourceVocabulary.onThisPhoneJournalHintUnreachable
         )

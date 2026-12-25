@@ -8,6 +8,8 @@ nonisolated final class OnThisPhoneRowTests: XCTestCase {
     func testShouldShowChipOnlyForNeedsAttentionAndDeliveredStates() {
         XCTAssertTrue(shouldShowChip(.needsAttention))
         XCTAssertTrue(shouldShowChip(.inYourJournal))
+        XCTAssertTrue(shouldShowChip(.readyToReview))
+        XCTAssertTrue(shouldShowChip(.reviewExpired))
         XCTAssertFalse(shouldShowChip(.savedOnThisPhone))
         XCTAssertFalse(shouldShowChip(.sending))
     }

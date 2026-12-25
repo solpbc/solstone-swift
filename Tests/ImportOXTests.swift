@@ -462,6 +462,17 @@ final class ImportOXTests: XCTestCase {
         let expiredPayload = await transfer.engine.payloadFileURL(itemID: expiredID, partID: "file")
         XCTAssertNotNil(expiredPayload)
 
+        // Under "on this device" each one keeps its id, so its open page follows it to the new state.
+        let onThisDevice = await holder.onThisPhoneSourceSnapshot()
+        for (itemID, expected) in [
+            (confirmedID, OnThisPhoneSendState.inYourJournal),
+            (keepPendingID, .readyToReview),
+            (expiredID, .reviewExpired),
+        ] {
+            let item = onThisDevice.items.first { $0.id == itemID.uuidString.lowercased() }
+            XCTAssertEqual(item?.sendState, expected)
+        }
+
         // 4. sendAgain resets saveThenStart to .savePending, drops cached body.upload, and moves to queued!
         let bodyCacheURL = spool.attentionDirectoryURL
             .appendingPathComponent(expiredID.uuidString, isDirectory: true)
@@ -505,6 +516,59 @@ final class ImportOXTests: XCTestCase {
         let stayedOnBSnap = await transfer.engine.itemSnapshot(itemID: otherJournalID)
         let stayedOnB = try XCTUnwrap(stayedOnBSnap)
         XCTAssertEqual(stayedOnB.manifest.attention?.importReviewState, .readyToReview)
+    }
+
+    /// A file under "on this device" carries the same review state the import screen shows.
+    func testOnThisDeviceItemsCarryTheReviewState() async throws {
+        let baseDate = Date(timeIntervalSince1970: 1_800_000_000)
+        let store = ShareImportStore(
+            cacheRootURL: self.tempRoot.appendingPathComponent("ImportQueue", isDirectory: true),
+            now: { baseDate }
+        )
+        let transferRoot = self.tempRoot.appendingPathComponent("Transfers", isDirectory: true)
+        let spool = TransferSpool(rootURL: transferRoot)
+        _ = try spool.initialize(now: baseDate)
+
+        let cases: [(name: String, importID: String, review: TransferImportReviewState?, expected: OnThisPhoneSendState)] = [
+            ("ready.zip", "20261122_140100", .readyToReview, .readyToReview),
+            ("no-valid-id.zip", "not-an-import-id", .readyToReview, .needsAttention),
+            ("expired.zip", "20261122_140300", .reviewExpired, .reviewExpired),
+            ("refused.zip", "20261122_140400", nil, .needsAttention),
+        ]
+        for entry in cases {
+            try self.writeDirectAttentionShare(
+                spool: spool,
+                itemID: UUID(),
+                filename: entry.name,
+                instanceID: "journal-a",
+                importID: entry.importID,
+                reviewState: entry.review,
+                kind: "body_confirmation_required",
+                retryable: false,
+                now: baseDate
+            )
+        }
+
+        let transfer = makeTransferCutoverHarness(
+            rootURL: transferRoot,
+            endpointResolver: TransferEndpointResolverStub(.unavailable("paused")),
+            bodyBuilder: TransferCutoverDispatchTests.shareBodyBuilder
+        )
+        let holder = ShareTransferHolder(transferEngine: transfer.engine, mirror: transfer.mirror, store: store)
+        try await transfer.engine.start()
+        await transfer.engine.pause()
+
+        let snapshot = await holder.onThisPhoneSourceSnapshot()
+        XCTAssertEqual(snapshot.items.count, cases.count)
+        for entry in cases {
+            let item = try XCTUnwrap(snapshot.items.first { $0.filename == entry.name }, entry.name)
+            XCTAssertEqual(item.sendState, entry.expected, entry.name)
+            XCTAssertEqual(item.failureReason == nil, entry.expected != .needsAttention, entry.name)
+        }
+        let ready = try XCTUnwrap(snapshot.items.first { $0.sendState == .readyToReview })
+        XCTAssertEqual(ready.importPreviewKind, "body_confirmation_required")
+        XCTAssertFalse(ready.retryAvailable)
+        XCTAssertEqual(snapshot.items.first { $0.sendState == .reviewExpired }?.retryAvailable, true)
     }
 
     func testReconciliationClassifierRules() {

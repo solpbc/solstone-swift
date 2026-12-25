@@ -9,10 +9,13 @@ struct OnThisPhoneItemDetailView: View {
     @Environment(TunnelManager.self) private var tunnelManager
     @Environment(AppConfig.self) private var appConfig
     @Environment(ObserverManager.self) private var observerManager
+    @Environment(ShareTransferHolder.self) private var shareTransferHolder
+    @Environment(PendingJournalOpenState.self) private var pendingJournalOpen: PendingJournalOpenState?
 
-    let item: OnThisPhoneItem
+    private let openedItem: OnThisPhoneItem
     let onRequestRetry: @MainActor (OnThisPhoneItem) async -> Bool
     let onRequestDrop: @MainActor (OnThisPhoneItem) -> Void
+    @State private var followedItem: OnThisPhoneItem?
     @State private var showingDropConfirm = false
     @State private var showingJournal = false
     @State private var isRetrying = false
@@ -23,7 +26,7 @@ struct OnThisPhoneItemDetailView: View {
         onRequestRetry: @escaping @MainActor (OnThisPhoneItem) async -> Bool,
         onRequestDrop: @escaping @MainActor (OnThisPhoneItem) -> Void
     ) {
-        self.item = item
+        self.openedItem = item
         self.onRequestRetry = onRequestRetry
         self.onRequestDrop = onRequestDrop
     }
@@ -45,10 +48,32 @@ struct OnThisPhoneItemDetailView: View {
         }
         .navigationTitle(OnThisPhoneItemDetailPresentation.navigationTitle(for: self.item))
         .navigationBarTitleDisplayMode(.inline)
+        // The list under this page does not hand it a changed item, so a shared file's page reads
+        // its own again: once it is confirmed, expired or sent again, the old state is untrue.
+        .task(id: self.shareCounts) {
+            guard self.openedItem.sourceKind == .share else { return }
+            let current = await self.shareTransferHolder.onThisPhoneSourceSnapshot().items
+            if !Task.isCancelled, let match = current.first(where: { $0.id == self.openedItem.id }) {
+                self.followedItem = match
+            }
+        }
     }
 }
 
 private extension OnThisPhoneItemDetailView {
+    var item: OnThisPhoneItem {
+        self.followedItem ?? self.openedItem
+    }
+
+    var shareCounts: [Int] {
+        [
+            self.shareTransferHolder.pendingCount,
+            self.shareTransferHolder.failedCount,
+            self.shareTransferHolder.readyToReviewCount,
+            self.shareTransferHolder.reviewExpiredCount,
+        ]
+    }
+
     var stateChip: some View {
         HStack {
             Spacer(minLength: 0)
@@ -126,10 +151,10 @@ private extension OnThisPhoneItemDetailView {
     var journalBlock: some View {
         let conveyURL = ConveyURL.rootURL(activeLocalPort: self.tunnelManager.activeConnection?.port)
         let availability = OnThisPhoneItemDetailPresentation.journalAvailability(
-            sendState: self.item.sendState,
+            for: self.item,
             hasConveyURL: conveyURL != nil,
             isJournalPaired: self.appConfig.isPaired,
-            sourceKind: self.item.sourceKind
+            journalSendConfirmed: self.appConfig.journalSendConfirmed
         )
 
         return SourceDetailBlock(title: SourceVocabulary.yourJournalSection) {
@@ -142,23 +167,48 @@ private extension OnThisPhoneItemDetailView {
                 if !self.appConfig.isPaired {
                     JournalPrerequisite(style: .embedded, usesInlineNavigationLink: true)
                 } else {
-                    Button(SourceVocabulary.openJournalLink) {
-                        self.showingJournal = true
-                    }
-                    .buttonStyle(BrandQuietButtonStyle())
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .disabled(!availability.enabled)
-                    .accessibilityLabel(SourceVocabulary.openJournalLink)
-                    .accessibilityHint(AppStrings.ios_home_opensyourjournalinsidethesolstoneapp())
-                    .sheet(isPresented: self.$showingJournal) {
-                        InAppJournalView(
-                            mark: RootShellView.storedJournalMark(),
-                            path: OnThisPhoneItemDetailPresentation.journalPath(for: self.item)
-                        )
+                    switch availability.action {
+                    case .openJournal:
+                        self.openJournalButton(enabled: availability.enabled)
+                    case .review(let path):
+                        self.reviewButton(path: path, enabled: availability.enabled)
+                    case .none:
+                        EmptyView()
                     }
                 }
             }
         }
+    }
+
+    func openJournalButton(enabled: Bool) -> some View {
+        Button(SourceVocabulary.openJournalLink) {
+            self.showingJournal = true
+        }
+        .buttonStyle(BrandQuietButtonStyle())
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .disabled(!enabled)
+        .accessibilityLabel(SourceVocabulary.openJournalLink)
+        .accessibilityHint(AppStrings.ios_home_opensyourjournalinsidethesolstoneapp())
+        .sheet(isPresented: self.$showingJournal) {
+            InAppJournalView(
+                mark: RootShellView.storedJournalMark(),
+                path: OnThisPhoneItemDetailPresentation.journalPath(for: self.item)
+            )
+        }
+    }
+
+    /// Opens the journal through the shell, which checks the review again once the journal closes.
+    func reviewButton(path: String, enabled: Bool) -> some View {
+        Button {
+            self.pendingJournalOpen?.open(path: path)
+        } label: {
+            Text(AppStrings.ios_app_importreviewaction())
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(BrandProminentButtonStyle())
+        .disabled(!enabled)
+        .accessibilityHint(AppStrings.ios_home_opensyourjournalinsidethesolstoneapp())
+        .accessibilityIdentifier("onThisPhone.review.open")
     }
 
     var detailsBlock: some View {
@@ -216,13 +266,17 @@ private extension OnThisPhoneItemDetailView {
                 }
             }
         } label: {
-            Text(self.isRetrying ? AppStrings.ios_app_stalltryinglabel() : SourceVocabulary.tryNow)
+            Text(self.isRetrying ? AppStrings.ios_app_stalltryinglabel() : self.retryTitle)
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(BrandProminentButtonStyle())
         .disabled(self.isRetrying)
         .accessibilityIdentifier("onThisPhone.retry.button")
-        .accessibilityLabel(SourceVocabulary.tryNow)
+        .accessibilityLabel(self.retryTitle)
+    }
+
+    var retryTitle: String {
+        self.item.sendState == .reviewExpired ? AppStrings.ios_app_importsendagainaction() : SourceVocabulary.tryNow
     }
 
     var dropButton: some View {

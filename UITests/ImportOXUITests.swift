@@ -197,6 +197,89 @@ final class ImportOXUITests: XCTestCase {
         app.terminate()
     }
 
+    /// A shared file's own page under `on this device` while the journal holds it for review, and
+    /// after that waiting copy expired. Captures both pages and the review's drop dialog.
+    @MainActor
+    func testSharedFilePageWhileItWaitsForReview() {
+        let readyRow = "onThisPhone.row.00000000-0000-0000-0000-000000090001"
+        let expiredRow = "onThisPhone.row.00000000-0000-0000-0000-000000090002"
+
+        let app = self.launchOnThisDeviceWithImportOX()
+        let device = self.platformTag(app)
+        self.openItemPage(expiredRow, in: app)
+        XCTAssertFalse(app.buttons["onThisPhone.review.open"].exists)
+        self.attach(app, "shared-file-page-expired-\(device)")
+        let sendAgain = app.buttons["onThisPhone.retry.button"]
+        XCTAssertTrue(sendAgain.waitForExistence(timeout: 5))
+        self.scrollUntilVisible(sendAgain, in: app.scrollViews.firstMatch)
+        sendAgain.tap()
+        // The page follows the item: once it is on its way again there is nothing to resend.
+        XCTAssertTrue(sendAgain.waitForNonExistence(timeout: 10))
+        self.attach(app, "shared-file-page-sent-again-\(device)")
+        app.terminate()
+
+        let review = self.launchOnThisDeviceWithImportOX()
+        self.openItemPage(readyRow, in: review)
+        let open = review.buttons["onThisPhone.review.open"]
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        XCTAssertTrue(open.isEnabled)
+        XCTAssertFalse(review.buttons["onThisPhone.retry.button"].exists)
+        self.attach(review, "shared-file-page-ready-\(device)")
+
+        let drop = review.buttons["onThisPhone.drop.button"]
+        self.scrollUntilVisible(drop, in: review.scrollViews.firstMatch)
+        drop.tap()
+        XCTAssertTrue(review.buttons["onThisPhone.drop.confirm"].firstMatch.waitForExistence(timeout: 5))
+        self.attach(review, "shared-file-page-ready-drop-\(device)")
+        review.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
+        XCTAssertTrue(review.buttons["onThisPhone.drop.confirm"].firstMatch.waitForNonExistence(timeout: 5))
+
+        self.scrollUntilVisible(open, in: review.scrollViews.firstMatch, swipeUp: false)
+        open.tap()
+        XCTAssertTrue(review.descendants(matching: .any)["shell.pane.journal"].waitForExistence(timeout: 10))
+        review.terminate()
+
+        // Dropped, it stays gone once the five seconds to undo are over.
+        let dropped = self.launchOnThisDeviceWithImportOX()
+        self.openItemPage(readyRow, in: dropped)
+        self.scrollUntilVisible(dropped.buttons["onThisPhone.drop.button"], in: dropped.scrollViews.firstMatch)
+        dropped.buttons["onThisPhone.drop.button"].tap()
+        dropped.buttons["onThisPhone.drop.confirm"].firstMatch.tap()
+        let row = dropped.descendants(matching: .any)[readyRow]
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+        // The row can show for a moment while the list catches up. It must not stay.
+        _ = row.waitForExistence(timeout: 8)
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+        self.attach(dropped, "shared-file-list-after-drop-\(device)")
+        dropped.terminate()
+    }
+
+    @MainActor
+    private func launchOnThisDeviceWithImportOX() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments += [
+            "--ui-test",
+            "--ui-test-journal-mark",
+            "--ui-test-seed-import-ox",
+        ]
+        app.launchEnvironment["UIPreferredContentSizeCategoryName"] = "UICTContentSizeCategoryL"
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+        self.openStandaloneOnThisPhoneBrowse(in: app)
+        return app
+    }
+
+    @MainActor
+    private func openItemPage(_ rowID: String, in app: XCUIApplication) {
+        let surface = app.descendants(matching: .any)["onThisPhone.surface"]
+        let row = app.descendants(matching: .any)[rowID].firstMatch
+        self.scrollUntilVisible(row, in: surface)
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "row missing: \(rowID)")
+        self.attach(app, "shared-file-list-\(rowID.suffix(5))-\(self.platformTag(app))")
+        row.tap()
+        XCTAssertTrue(app.buttons["onThisPhone.drop.button"].waitForExistence(timeout: 10), "item page missing")
+    }
+
     /// Verifies a paused resumable large-file import renders live confirmed bytes on the Home
     /// `import` tile and Import pane, and supports cancel via confirmation dialog.
     @MainActor

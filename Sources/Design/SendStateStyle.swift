@@ -40,6 +40,25 @@ struct SendStateStyle {
                 summaryLabel: SourceVocabulary.sendStateCompactInJournal,
                 symbol: "checkmark.circle"
             )
+        // The owner's turn, not a fault: orange, never the red of `needsAttention`.
+        case .readyToReview:
+            SendStateStyle(
+                foreground: Color("SendState/Sending/Foreground"),
+                dot: Color("SendState/Sending/Dot"),
+                chipBackground: Color("SendState/Sending/ChipBackground"),
+                compactLabel: state.label,
+                summaryLabel: state.label,
+                symbol: "doc.text.magnifyingglass"
+            )
+        case .reviewExpired:
+            SendStateStyle(
+                foreground: Color("SendState/SavedOnThisPhone/Foreground"),
+                dot: Color("SendState/SavedOnThisPhone/Dot"),
+                chipBackground: Color("SendState/SavedOnThisPhone/ChipBackground"),
+                compactLabel: state.label,
+                summaryLabel: state.label,
+                symbol: "clock"
+            )
         case .needsAttention:
             SendStateStyle(
                 foreground: Color("SendState/NeedsAttention/Foreground"),

@@ -202,6 +202,15 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
             SourceVocabulary.onThisPhoneDropConfirmMessage(sendState: .inYourJournal),
             "this is in your journal. dropping just clears it from this device."
         )
+        // The journal holds a copy of one of these and not of the other.
+        XCTAssertEqual(
+            SourceVocabulary.onThisPhoneDropConfirmMessage(sendState: .readyToReview),
+            AppStrings.ios_app_importremovebodyreview()
+        )
+        XCTAssertEqual(
+            SourceVocabulary.onThisPhoneDropConfirmMessage(sendState: .reviewExpired),
+            SourceVocabulary.onThisPhoneDropConfirmMessage(sendState: .needsAttention)
+        )
         XCTAssertEqual(SourceVocabulary.onThisPhoneDropSnackbar(descriptor: "1m 15s of audio"), "dropped \"1m 15s of audio\".")
         XCTAssertEqual(SourceVocabulary.onThisPhoneDropAudioDescriptor(duration: "1m 15s"), "1m 15s of audio")
         XCTAssertEqual(SourceVocabulary.onThisPhoneDropLocationDescriptor(count: 2), "2 memories")

@@ -197,6 +197,23 @@ nonisolated final class OnThisPhoneMigrationTests: XCTestCase {
     }
 
     @MainActor
+    func testAWaitingReviewIsNeverAllCaughtUp() {
+        for state in [OnThisPhoneSendState.readyToReview, .reviewExpired] {
+            let headline = onThisPhoneHeadline(
+                migration: onThisPhoneMigration(snapshot: Self.snapshot(states: [state])),
+                isPaired: true,
+                isConnected: true,
+                awaitingMarkConfirmation: false,
+                isStalled: false,
+                connectionStatus: .connectedIdle
+            )
+
+            XCTAssertEqual(headline.role, .needsAttentionOnly)
+            XCTAssertEqual(headline.onThisPhone, 0)
+        }
+    }
+
+    @MainActor
     func testL4GoldenInvarianceForFixedSnapshot() {
         let migration = onThisPhoneMigration(
             snapshot: Self.snapshot(states: [
