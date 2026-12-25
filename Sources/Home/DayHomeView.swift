@@ -268,6 +268,24 @@ func refreshNowPeriodically(
     }
 }
 
+/// Caps its content's width even when the container asks for the ideal size, as a toolbar does.
+private struct WidthCap: Layout {
+    let width: CGFloat?
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        subviews.first?.sizeThatFits(self.capped(proposal)) ?? .zero
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
+
+    private func capped(_ proposal: ProposedViewSize) -> ProposedViewSize {
+        guard let width else { return proposal }
+        return ProposedViewSize(width: min(proposal.width ?? width, width), height: proposal.height)
+    }
+}
+
 struct DayHomeView: View {
     let journalState: DayHomeJournalState
     let journalMark: JournalMark?
@@ -1200,10 +1218,19 @@ private extension DayHomeView {
         )
     }
 
+    /// The room the bar leaves for the pill's words, after its margins, the shelf button and, in the
+    /// split, the sidebar button. A wider item is moved into the system's overflow menu, status and all.
+    private var statusPillMaxWidth: CGFloat? {
+        guard !self.dynamicTypeSize.isAccessibilitySize, self.deckColumnWidth > 0 else { return nil }
+        return max(120, self.deckColumnWidth - (self.inSplitSidebar ? 178 : 128))
+    }
+
     @ViewBuilder
     private var statusPillButton: some View {
         let button = Button(action: self.onOpenStatus) {
-            HomeStatusPillLabel(state: self.statusPillState, backlog: self.backlogCount, countIsKnown: self.safariSource?.waitingIsKnown != false)
+            WidthCap(width: self.statusPillMaxWidth) {
+                HomeStatusPillLabel(state: self.statusPillState, backlog: self.backlogCount, countIsKnown: self.safariSource?.waitingIsKnown != false)
+            }
         }
         .tint(.primary)
         .matchedTransitionSource(id: HomeChromeID.status, in: self.homeChrome)
