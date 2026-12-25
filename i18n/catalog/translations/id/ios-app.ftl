@@ -1012,7 +1012,7 @@ ios.app.watchsetupinstalldisclosurebody = jam tangan Anda mungkin memerlukan wat
 
 ios.app.watchsetupinstalldisclosuresummary = tidak melihat aplikasi solstone di daftar?
 
-ios.app.watchsetupinstallsubline = di Jam Tangan Saya, gulir ke App yang Tersedia lalu ketuk instal di samping aplikasi solstone.
+ios.app.watchsetupinstallsubline = di Apple Watch Saya, gulir ke App yang Tersedia lalu ketuk instal di samping aplikasi solstone.
 
 ios.app.watchsetupinstalltitle = instal aplikasi solstone dari app Watch
 
