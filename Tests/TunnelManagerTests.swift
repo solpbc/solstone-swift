@@ -4504,6 +4504,48 @@ nonisolated final class TunnelManagerTests: XCTestCase {
     }
 
     @MainActor
+    func testBusyCheckDoesNotRetryAnHTTPFailureOrAfterUploadEndsDuringPortCheck() async {
+        TunnelProbeURLProtocol.reset()
+        let session = Self.probeSession()
+        defer {
+            session.invalidateAndCancel()
+            TunnelProbeURLProtocol.reset()
+        }
+        let transport = MockCFTunnelTransport()
+        var transfers = 1
+        let manager = makeManager(
+            transport: transport, probeSession: session, activeLocalTransferCountProvider: { transfers }
+        )
+        manager.forceConnected(port: 8080, via: .lan)
+        manager.lastHeardAt = nil
+        TunnelProbeURLProtocol.handler = { request in
+            (HTTPURLResponse(url: request.url!, statusCode: 503, httpVersion: nil, headerFields: nil)!, Data())
+        }
+        let refused = await manager.probeConnection(automatic: true)
+        XCTAssertEqual(refused?.alive, false)
+        XCTAssertNil(manager.lastHeardAt)
+        XCTAssertEqual(TunnelProbeURLProtocol.capturedRequests.count, 1)
+
+        manager.receiveScenePhase(.background)
+        var held: CheckedContinuation<Bool, Never>?
+        transport.servesPort = { _ in
+            if TunnelProbeURLProtocol.capturedRequests.count == 1 { return true }
+            return await withCheckedContinuation { held = $0 }
+        }
+        TunnelProbeURLProtocol.handler = { _ in throw URLError(.timedOut) }
+        let check = Task { await manager.probeConnection(automatic: true) }
+        let waiting = await Self.waitUntil({ held != nil }, timeout: .seconds(3))
+        XCTAssertTrue(waiting)
+        transfers = 0
+        held?.resume(returning: true)
+        let result = await check.value
+        XCTAssertEqual(result?.alive, false)
+        XCTAssertNil(manager.lastHeardAt)
+        XCTAssertEqual(TunnelProbeURLProtocol.capturedRequests.count, 2)
+        await manager.disconnect(reason: .backgroundDrain)
+    }
+
+    @MainActor
     func testBusyProbeRechecksPortBeforeRetryingInBackground() async {
         TunnelProbeURLProtocol.reset()
         let session = Self.probeSession()

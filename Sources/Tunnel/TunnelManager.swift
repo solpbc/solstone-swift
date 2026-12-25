@@ -2357,6 +2357,7 @@ final class TunnelManager {
                     guard stillCurrent() else { return nil }
                     guard held else { throw URLError(.cannotConnectToHost) }
                     guard self.lastSuccessfulProbe == successAtStart,
+                          self.activeLocalTransferCountProvider() > 0,
                           let deadline = self.uploadProbeDeadline else { throw error }
                     let remaining = self.clock.monotonicNow().duration(to: deadline)
                     guard remaining > .zero else { throw error }
