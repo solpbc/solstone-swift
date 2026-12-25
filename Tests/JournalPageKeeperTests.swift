@@ -1865,6 +1865,17 @@ final class JournalPageKeeperTests: XCTestCase {
     /// That one had been told that nobody is looking. The new one has to hear that somebody is, or
     /// it waits for ever before it asks for anything.
     func testAPageThatComesWhileTheOldOneIsCheckedIsToldItIsSeen() async throws {
+        // The check and the new page write their cookies at the same time, and either can be first.
+        // Both orders have to end well, and the one named here has to have been tried.
+        for _ in 0..<5 {
+            if try await self.newPageComesWhileOneIsHeld() { return }
+        }
+        XCTFail("the old page's check was never the one held")
+    }
+
+    /// Returns true if the write that was held was the old page's check, and false if it was the
+    /// new page's own.
+    private func newPageComesWhileOneIsHeld() async throws -> Bool {
         let fence = JournalPageFence.shared
         let stage = try await self.stage()
         defer { stage.end() }
@@ -1880,20 +1891,29 @@ final class JournalPageKeeperTests: XCTestCase {
         stage.keeper.reloadToken += 1
         try await Task.sleep(for: .milliseconds(200))
         let seen = stage.server.count(of: "/seen")
-        // The first is for opening the page, the second for the check of the old one.
+        // The first is for opening the page. The second is one of the two.
         gate.holdOnly(2)
         await fence.open(port: stage.server.port)
-        try await self.waitUntil { stage.server.loads(of: "/") == 2 && stage.keeper.loadState == .loaded && !stage.keeper.isCovered }
+        let isThere = { stage.server.loads(of: "/") == 2 && stage.keeper.loadState == .loaded && !stage.keeper.isCovered }
+        try await self.waitUntil { gate.waiting == 1 }
+        XCTAssertEqual(gate.waiting, 1, "nothing was held")
+        for _ in 0..<150 where !isThere() { try await Task.sleep(for: .milliseconds(20)) }
+        let heldTheCheck = isThere()
+        if heldTheCheck {
+            try await self.waitForReady(webView)
+            XCTAssertEqual(gate.waiting, 1, "the old page's check was over too soon")
+        }
+        gate.open()
+        try await self.waitUntil(isThere)
         try await self.waitForReady(webView)
-        XCTAssertEqual(gate.waiting, 1, "the old page's check was over too soon")
         let next = try await webView.evaluateJavaScript("marker") as? Double
         XCTAssertNotEqual(next, marker)
-        gate.open()
         try await Task.sleep(for: .milliseconds(300))
         XCTAssertFalse(stage.keeper.isCovered)
         let visibility = try await webView.evaluateJavaScript("lastSaid.visibility") as? String
         XCTAssertEqual(visibility, "visible", "it is seen and doesn't know it")
         XCTAssertGreaterThan(stage.server.count(of: "/seen"), seen)
+        return heldTheCheck
     }
 
     /// Loaded once more by the owner, a page can come back asking for its PIN after it is already
