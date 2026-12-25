@@ -66,7 +66,9 @@ private struct ObserverStatusSmallView: View {
 
             Text(self.presentation.label)
                 .font(.caption.weight(.semibold))
-                .lineLimit(2)
+                .lineLimit(self.presentation.count == nil ? 2 : 1)
+                .minimumScaleFactor(0.8)
+                .fixedSize(horizontal: false, vertical: true)
 
             if let count = self.presentation.count {
                 Text("\(count)")
