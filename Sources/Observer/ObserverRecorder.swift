@@ -235,6 +235,7 @@ final class LiveObserverRecorder: NSObject, ObserverRecording {
         self.installInterruptionObserver()
         self.installEngineFaultObservers()
         do {
+            self.microphone.starts()
             if !self.engine.isRunning {
                 self.engine.prepare()
                 try self.engine.start()
@@ -374,6 +375,7 @@ final class LiveObserverRecorder: NSObject, ObserverRecording {
     }
 
     func resume() async throws {
+        self.microphone.starts()
         if !self.engine.isRunning {
             self.engine.prepare()
             try self.engine.start()
@@ -393,6 +395,7 @@ final class LiveObserverRecorder: NSObject, ObserverRecording {
             throw ObserverError.unavailable(reason: AppStrings.ios_observer_audioinputunavailable())
         }
         inputNode.installTap(onBus: 0, bufferSize: 1024, format: format, block: self.tapState.makeTapBlock())
+        self.microphone.starts()
         self.engine.prepare()
         try self.engine.start()
         self.microphone.runs()
@@ -512,26 +515,34 @@ extension LiveObserverRecorder {
 /// from the next start.
 nonisolated final class MicrophoneReason: Sendable {
     private let loopback: LoopbackGuard
-    private let current = OSAllocatedUnfairLock<LoopbackGuard.Reason?>(initialState: nil)
+    /// The last is the newest. It hasn't begun before `runs`.
+    private let reasons = OSAllocatedUnfairLock<[LoopbackGuard.Reason]>(initialState: [])
 
     init(loopback: LoopbackGuard) { self.loopback = loopback }
 
-    func runs() {
+    /// Before the engine starts. If the system reports an end from here on, this start never counts.
+    func starts() {
         let next = self.loopback.reason(.recording)
-        let last = self.take(next)
-        // An interruption may have ended it already. It then never counts.
-        next.begin()
-        last?.end()
+        self.reasons.withLock { $0.append(next) }
+    }
+
+    /// The engine has started.
+    func runs() {
+        let all = self.reasons.withLock { reasons in
+            defer { reasons = Array(reasons.suffix(1)) }
+            return reasons
+        }
+        all.last?.begin()
+        for reason in all.dropLast() { reason.end() }
     }
 
     /// Before the engine stops, or as soon as the system says that it has.
-    func stops() { self.take(nil)?.end() }
-
-    private func take(_ next: LoopbackGuard.Reason?) -> LoopbackGuard.Reason? {
-        self.current.withLock { current in
-            defer { current = next }
-            return current
+    func stops() {
+        let all = self.reasons.withLock { reasons in
+            defer { reasons = [] }
+            return reasons
         }
+        for reason in all { reason.end() }
     }
 }
 

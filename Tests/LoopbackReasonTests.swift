@@ -144,6 +144,24 @@ final class LoopbackReasonTests: XCTestCase {
         XCTAssertNil(self.start("/hang/again", with: again), "it started with neither time nor a reason")
     }
 
+    /// iOS ends the work just as it ends by itself. Neither goes on while a request is still ending.
+    @MainActor
+    func test05bTwoEndsAtOnceBothWaitForWhatTheFirstHasCut() async throws {
+        try await self.callTime()
+        let reason = self.sut.reason(.export)
+        reason.begin()
+        let pass = try await self.sut.pass(for: self.request("/hang/slow").url)
+        let started = self.sut.start(self.request("/hang/slow"), with: pass) { _ in StuckTask() }
+        let slow = try XCTUnwrap(started)
+        let first = Task.detached { reason.end() }
+        try await self.waitUntil { slow.isCancelled }
+        XCTAssertEqual(slow.state, .running)
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.1) { slow.isStuck = false }
+        reason.end()
+        XCTAssertEqual(slow.state, .completed, "the second end went on while it was still ending")
+        await first.value
+    }
+
     @MainActor
     func test06WithoutACallOnlyThatWithoutTimeIsCut() async throws {
         let reason = self.sut.reason(.finishSyncing)
@@ -219,8 +237,10 @@ final class LoopbackReasonTests: XCTestCase {
             let (recorder, _, _, _) = self.recorder()
             try await self.start(recorder)
             let upload = try await self.upload(next)
+            self.notes.withLock { $0 = [] }
             self.time.call()
             XCTAssertEqual(upload.state, .completed, next)
+            XCTAssertEqual(self.notes.withLock { $0 }, [.timeCalled(hasReason: true)], "the log doesn't tell of the recording")
             await self.assertRefused("\(next): still recording")
             _ = try await recorder.rotate(to: self.audioURL(), segmentID: UUID(), sessionID: UUID())
             await self.assertRefused("\(next): after a new segment")
@@ -239,6 +259,34 @@ final class LoopbackReasonTests: XCTestCase {
             XCTAssertEqual(after.state, .running, "\(next): a new segment cut it")
             _ = try await recorder.stop()
             XCTAssertEqual(after.state, .completed, next)
+        }
+    }
+
+    /// The engine takes a moment to start, and the system can report an end meanwhile.
+    @MainActor
+    func test09cAnInterruptionWhileTheEngineStartsCountsForThatStart() async throws {
+        for next in ["start", "resume", "restart"] {
+            let (recorder, engine, center, sound) = self.recorder()
+            if next != "start" { try await self.start(recorder) }
+            if next == "resume" { await recorder.pause() }
+            engine.onStart = {
+                center.post(
+                    name: AVAudioSession.interruptionNotification,
+                    object: sound,
+                    userInfo: [AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.began.rawValue]
+                )
+            }
+            switch next {
+            case "start": try await self.start(recorder)
+            case "resume": try await recorder.resume()
+            default: try await recorder.restart()
+            }
+            XCTAssertEqual(self.sut.reasons, [], "\(next): it counts although the microphone was taken")
+            engine.onStart = nil
+            try await recorder.restart()
+            XCTAssertEqual(self.sut.reasons, [.recording], next)
+            _ = try await recorder.stop()
+            XCTAssertEqual(self.sut.reasons, [], next)
         }
     }
 
@@ -512,6 +560,7 @@ final class LoopbackReasonTests: XCTestCase {
     @MainActor
     func test24RecordingIsWiredIn() throws {
         let microphone = try XCTUnwrap(SolstoneSwiftApp.reasonHandle?.microphone)
+        microphone.starts()
         microphone.runs()
         XCTAssertEqual(LoopbackGuard.shared.reasons, [.recording])
         microphone.stops()
@@ -798,9 +847,14 @@ private final class SpyContinuedTask: FinishSyncingTaskHandle {
     nonisolated func expire() { self.handler.withLock { $0 }?() }
 }
 
-/// Says so just before it stops. Only the main thread stops it here.
+/// Says so just before it starts or stops. Only the main thread does either here.
 private nonisolated final class WatchedEngine: AVAudioEngine, @unchecked Sendable {
     nonisolated(unsafe) var onStop: (() -> Void)?
+    nonisolated(unsafe) var onStart: (() -> Void)?
+    override func start() throws {
+        self.onStart?()
+        try super.start()
+    }
     override func stop() {
         self.onStop?()
         super.stop()
@@ -821,11 +875,13 @@ private final class SilentSession: ObserverAudioSession {
 /// Goes on however often it is cancelled.
 private nonisolated final class StuckTask: URLSessionDataTask, @unchecked Sendable {
     private let stuck = OSAllocatedUnfairLock(initialState: true)
+    private let cancelled = OSAllocatedUnfairLock(initialState: false)
+    var isCancelled: Bool { self.cancelled.withLock { $0 } }
     var isStuck: Bool {
         get { self.stuck.withLock { $0 } }
         set { self.stuck.withLock { $0 = newValue } }
     }
     override var state: URLSessionTask.State { self.isStuck ? .running : .completed }
     override func resume() {}
-    override func cancel() {}
+    override func cancel() { self.cancelled.withLock { $0 = true } }
 }

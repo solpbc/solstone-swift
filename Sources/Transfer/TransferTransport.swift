@@ -289,6 +289,9 @@ nonisolated final class TransferTransport: @unchecked Sendable {
     /// Returns when what was refused as `timeCalled` may be offered again.
     func untilAllowedAgain() async { await self.loopback.untilAllowedAgain() }
 
+    /// Throws if nobody could be asked because iOS has called time.
+    func checkTimeCalled() throws { try self.loopback.checkTimeCalled() }
+
     fileprivate static func result(data: Data?, response: URLResponse?, error: Error?) -> TransferHTTPResult {
         if let error {
             if let urlError = error as? URLError {

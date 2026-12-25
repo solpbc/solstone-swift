@@ -55,6 +55,7 @@ nonisolated final class LoopbackGuard: @unchecked Sendable {
 
     /// What is written down, as numbers only.
     enum Note: Equatable, Sendable {
+        /// A recording is told too, though it doesn't count any more after this.
         case timeCalled(hasReason: Bool)
         /// Requests that were still open without time or reason when the app came to the front.
         case openOnReturn(Int)
@@ -176,9 +177,10 @@ nonisolated final class LoopbackGuard: @unchecked Sendable {
         let (cut, hasReason, isInFront) = self.state.withLockUnchecked { state in
             state.seen = nil
             state.trips &+= 1
+            let hasReason = !state.reasons.isEmpty
             state.reasons = state.reasons.filter { $0.value != .recording }
             let cut = state.isInBackground ? Self.cutWithoutLeave(in: &state) : Self.cut(in: &state) { _ in true }
-            return (cut, !state.reasons.isEmpty, !state.isInBackground)
+            return (cut, hasReason, !state.isInBackground)
         }
         self.note(.timeCalled(hasReason: hasReason))
         Self.cancelAndSettle(cut, because: "time-called")
@@ -208,8 +210,10 @@ nonisolated final class LoopbackGuard: @unchecked Sendable {
     private func end(_ reason: Reason) {
         let cut = self.state.withLockUnchecked { state -> [URLSessionTask] in
             reason.isEnded.withLock { $0 = true }
-            guard state.reasons.removeValue(forKey: reason.id) != nil, state.isInBackground else { return [] }
-            return Self.cutWithoutLeave(in: &state)
+            state.reasons.removeValue(forKey: reason.id)
+            // Also if it had ended already: iOS and the work itself can end it at the same time, and
+            // the later one waits as well for what the first has cut.
+            return state.isInBackground ? Self.cutWithoutLeave(in: &state) : []
         }
         Self.cancelAndSettle(cut, because: "reason-ended")
     }
@@ -355,6 +359,13 @@ nonisolated final class LoopbackGuard: @unchecked Sendable {
     /// Refused because iOS had called time and nothing else kept the app running.
     static func isBecauseTimeWasCalled(_ error: any Error) -> Bool {
         (error as? URLError)?.userInfo["LoopbackTimeCalled"] as? Bool == true
+    }
+
+    /// For a caller who only learns that nobody has answered. Throws if a request would be refused
+    /// now because iOS has called time.
+    func checkTimeCalled() throws {
+        let refusal = self.refusalNow
+        if Self.isBecauseTimeWasCalled(refusal) { throw refusal }
     }
 
     private var refusalNow: URLError {

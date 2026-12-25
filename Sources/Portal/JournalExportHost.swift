@@ -270,6 +270,8 @@ nonisolated final class IOSExportStreamDelegate: NSObject, URLSessionDataDelegat
     private var isCompleted = false
     private var completionError: Error?
     private var isCancelled = false
+    /// A piece was left out. What comes after it would leave a gap in the file.
+    private var hasLeftOut = false
 
     init(
         highWaterBytes: Int = IOSExportStreamDelegate.defaultHighWaterBytes,
@@ -466,12 +468,13 @@ nonisolated final class IOSExportStreamDelegate: NSObject, URLSessionDataDelegat
             }
             // The guard waits for this task to end, and it can't while this waits for a reader.
             if dataTask.state == .canceling || dataTask.error != nil {
+                self.hasLeftOut = true
                 self.lock.unlock()
                 return
             }
             self.lock.wait(until: Date(timeIntervalSinceNow: 0.05))
         }
-        if self.isCancelled || self.isCompleted {
+        if self.isCancelled || self.isCompleted || self.hasLeftOut {
             self.lock.unlock()
             return
         }
@@ -1045,8 +1048,16 @@ final class JournalExportTransferManager {
         }
     }
 
+    /// iOS has ended the time an export had. What it was receiving on was ended just before, and may
+    /// have been taken for a lost connection by now. It isn't one, and nothing resumes it by itself.
     func pauseForBackgroundExpiry() {
-        guard let current = self.active, self.snapshot.phase == "transferring" else { return }
+        guard let current = self.active else { return }
+        var paused = self.snapshot
+        if paused.phase == "paused", paused.pauseReason == "disconnected", paused.exportID == current.request.exportID {
+            paused.pauseReason = "paused"
+            return self.publish(paused)
+        }
+        guard paused.phase == "transferring" else { return }
         _ = self.pause(exportID: current.request.exportID, reason: "paused")
     }
 

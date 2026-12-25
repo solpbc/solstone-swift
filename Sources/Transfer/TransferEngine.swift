@@ -3183,14 +3183,18 @@ extension TransferEngine {
                 if !isWatchGlow {
                     try GlowDraft.retire(id, session: session)
                 }
-                guard let listed = await glowCapability(port), !self.paused, self.inFlight.contains(id),
+                let answer = await glowCapability(port)
+                if answer == nil { try self.transport.checkTimeCalled() }
+                guard let listed = answer, !self.paused, self.inFlight.contains(id),
                       await self.endpointResolver.isCurrent(endpoint) else { throw CancellationError() }
                 guard listed else {
                     await self.glowWithdrawn(owner)
                     throw CancellationError()
                 }
                 if isWatchGlow, let watchGlowCapability {
-                    guard let watchListed = await watchGlowCapability(port), !self.paused, self.inFlight.contains(id),
+                    let watchAnswer = await watchGlowCapability(port)
+                    if watchAnswer == nil { try self.transport.checkTimeCalled() }
+                    guard let watchListed = watchAnswer, !self.paused, self.inFlight.contains(id),
                           await self.endpointResolver.isCurrent(endpoint) else { throw CancellationError() }
                     if !watchListed {
                         // A pre-upgrade journal without `"glow_watch"` backs off cleanly without
@@ -3243,7 +3247,7 @@ extension TransferEngine {
                 if reset || reason == .string("glow_ahead") { result.statusCode = 503 }
             }
         } catch {
-            result = TransferHTTPResult(statusCode: nil, issue: .cancelled)
+            result = TransferHTTPResult(statusCode: nil, issue: LoopbackGuard.isBecauseTimeWasCalled(error) ? .timeCalled : .cancelled)
         }
         await self.handleCompletion(itemID: id, result: result, phase: .observerIngest, endpoint: endpoint, pairing: pairing)
     }

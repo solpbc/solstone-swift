@@ -8,7 +8,8 @@ import os
 nonisolated private let calendarRefreshLog = Logger(subsystem: "app.solstone.swift", category: "calendar")
 
 /// Tells the loopback guard which grants keep the app running. A grant is used once, and iOS can end
-/// it on any thread, also while it is still waiting for its connection. It never counts after that.
+/// it on any thread, also while it is still waiting for its connection. It never counts after that,
+/// which is why each grant's small entry is kept for as long as the app runs.
 nonisolated final class GrantReasons: Sendable {
     private let loopback: LoopbackGuard
     private let reasons = OSAllocatedUnfairLock<[UUID: LoopbackGuard.Reason]>(initialState: [:])
