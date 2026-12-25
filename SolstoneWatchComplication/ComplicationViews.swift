@@ -71,12 +71,30 @@ private extension SolstoneWatchComplicationView {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 if let snapshot = self.snapshot {
-                    Text(snapshot.stateWord)
-                        .font(.headline)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                    if snapshot.role == .alert, snapshot.handoffLine == nil {
+                        // A problem that doesn't fit on one line takes the trust line's room instead of being cut off.
+                        ViewThatFits(in: .horizontal) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(snapshot.stateWord)
+                                    .font(.headline)
+                                    .lineLimit(1)
+                                // Only the problem's own width decides; this line can wrap.
+                                self.rectangularDetail(for: snapshot)
+                                    .frame(idealWidth: 0)
+                            }
+                            Text(snapshot.stateWord)
+                                .font(.headline)
+                                .lineLimit(3)
+                                .minimumScaleFactor(0.7)
+                        }
+                    } else {
+                        Text(snapshot.stateWord)
+                            .font(.headline)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
 
-                    self.rectangularDetail(for: snapshot)
+                        self.rectangularDetail(for: snapshot)
+                    }
                 } else {
                     Text(SourceVocabulary.watchComplicationUnknownHeadline)
                         .font(.headline)
