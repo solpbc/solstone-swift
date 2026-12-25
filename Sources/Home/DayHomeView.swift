@@ -947,6 +947,11 @@ private extension DayHomeView {
         case .paused, .checking, .off, .readyToSetUp: .secondary
         case .needsAttention: .red
         }
+        let status = Text(statusText)
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+        let statusSitsBelow = self.dynamicTypeSize.isAccessibilitySize
         return Button {
             self.nav?.selectFromDeck(.source(item.route))
         } label: {
@@ -957,15 +962,17 @@ private extension DayHomeView {
                     .symbolRenderingMode(.hierarchical)
                     .frame(width: 24, alignment: .center)
                     .accessibilityHidden(true)
-                Text(item.source.displayName)
-                    .font(ShellFont.tileName)
-                    .foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 8)
-                Text(statusText)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                // The name fills the row itself, so a single long word keeps the room a
+                // spacer would take and doesn't break in the middle at large text.
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.source.displayName)
+                        .font(ShellFont.tileName)
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if statusSitsBelow { status }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if !statusSitsBelow { status }
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.tertiary)

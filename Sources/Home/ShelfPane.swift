@@ -16,6 +16,7 @@ struct ShelfPane: View {
     var onDismiss: (() -> Void)? = nil
 
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(AppConfig.self) private var appConfig
     @AccessibilityFocusState private var headingFocused: Bool
     @State private var path: [ShellDestination] = []
@@ -240,24 +241,31 @@ struct ShelfPane: View {
     /// row was a bare word, which is what made the settings root read as an
     /// unfinished list rather than the shell's second surface.
     private func shelfRow(_ destination: ShellDestination) -> some View {
-        NavigationLink(value: destination) {
+        let value = self.shelfRowValue(destination).map {
+            Text($0)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+        }
+        let valueSitsBelow = self.dynamicTypeSize.isAccessibilitySize
+        return NavigationLink(value: destination) {
             HStack(spacing: 16) {
                 Image(systemName: destination.shelfGlyph)
                     .font(.system(size: 19, weight: .medium))
                     .foregroundStyle(Color.solOrangeAdaptive)
                     .frame(width: 24, alignment: .center)
                     .accessibilityHidden(true)
-                Text(destination.shelfTitle)
-                    .font(ShellFont.tileName)
-                    .foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 8)
-                if let value = self.shelfRowValue(destination) {
-                    Text(value)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
+                // The name fills the row itself. A spacer after it costs a second gap, and at
+                // large text a single word needs that room, or it breaks in the middle.
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(destination.shelfTitle)
+                        .font(ShellFont.tileName)
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if valueSitsBelow { value }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if !valueSitsBelow { value }
                 if self.presentation.isPhoneModal {
                     Image(systemName: "chevron.right")
                         .font(.footnote.weight(.semibold))
@@ -266,6 +274,9 @@ struct ShelfPane: View {
                 }
             }
             .padding(.horizontal, self.presentation.isPhoneModal ? ShelfMetrics.panelPadding : 0)
+            // Keeps names that wrap from touching the next row. One line stays inside the
+            // minimum height, so the default list doesn't move.
+            .padding(.vertical, 6)
             .frame(
                 maxWidth: .infinity,
                 minHeight: self.presentation.isPhoneModal ? ShelfMetrics.rowHeight : 48,
