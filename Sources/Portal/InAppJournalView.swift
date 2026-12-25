@@ -1230,7 +1230,8 @@ nonisolated enum InAppJournalPresentation {
         connected: Bool,
         loadState: JournalWebPresentation.LoadState,
         connectionStatus: ConnectionSyncStatus,
-        asksToPairAgain: Bool
+        asksToPairAgain: Bool,
+        isMomentary: Bool = false
     ) -> MountedOverlay {
         if asksToPairAgain {
             return .waiting
@@ -1248,13 +1249,14 @@ nonisolated enum InAppJournalPresentation {
         // Keep an already-loaded document visible and interactive across brief reconnects
         // (for example switching to Safari and back while the tunnel wakes up). Cold loads,
         // failed or terminated pages, and sustained offline/unreachable states still wait.
-        if loadState == .loaded,
-           connectionStatus != .offline,
-           connectionStatus != .unreachable
-        {
+        if loadState == .loaded, isMomentary || !self.isOutOfReach(connectionStatus) {
             return .none
         }
         return .waiting
+    }
+
+    static func isOutOfReach(_ status: ConnectionSyncStatus) -> Bool {
+        status == .offline || status == .unreachable
     }
 
     static func waitingForDashboardHandshake(
@@ -1344,6 +1346,10 @@ struct InAppJournalView: View {
     @Environment(\.isBehindCover) private var isBehindCover
     @Environment(ShellNavModel.self) private var nav: ShellNavModel?
     @AccessibilityFocusState private var headingFocused: Bool
+    /// A lost connection counts as out of reach for a moment before its first retry. Beside Home
+    /// the page is always in view, so it waits that long before it is covered.
+    private static let outOfReachDelay: Duration = .seconds(1)
+    @State private var staysOutOfReach = false
     @State private var ownPageKeeper = JournalPageKeeper()
     @State private var presenterID = UUID()
     @State private var reconnectLocation = JournalWebReconnectLocation()
@@ -1505,12 +1511,17 @@ struct InAppJournalView: View {
             && self.webMount != nil
     }
 
+    private var isOutOfReach: Bool {
+        InAppJournalPresentation.isOutOfReach(self.connectionSyncModel.status)
+    }
+
     private var mountedOverlay: InAppJournalPresentation.MountedOverlay {
         InAppJournalPresentation.mountedOverlay(
             connected: self.activeWebMount != nil,
             loadState: self.keeper.loadState,
             connectionStatus: self.connectionSyncModel.status,
-            asksToPairAgain: self.tunnelManager.state.asksToPairAgain
+            asksToPairAgain: self.tunnelManager.state.asksToPairAgain,
+            isMomentary: self.isOnRightSide && !self.staysOutOfReach
         )
     }
 
@@ -1523,6 +1534,12 @@ struct InAppJournalView: View {
 
     private var paneContent: some View {
         self.content
+            .task(id: self.isOutOfReach) {
+                self.staysOutOfReach = false
+                guard self.isOutOfReach else { return }
+                try? await Task.sleep(for: Self.outOfReachDelay)
+                if !Task.isCancelled { self.staysOutOfReach = true }
+            }
             .modifier(DashboardCover(admission: self.dashboard, waitingForWeb: self.waitingForDashboardHandshake, retryLoad: self.retry))
             // Explicit and independent of `ShellSurface`: the journal is the one native
             // pane that must stay opaque under the shared SunArc background, because the

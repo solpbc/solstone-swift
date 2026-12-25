@@ -305,6 +305,29 @@ nonisolated final class JournalSendJournalTests: XCTestCase {
         )
     }
 
+    func testAMomentOutOfReachDoesNotCoverALoadedPage() {
+        func overlay(
+            _ status: ConnectionSyncStatus,
+            _ loadState: JournalWebPresentation.LoadState = .loaded,
+            asksToPairAgain: Bool = false
+        ) -> InAppJournalPresentation.MountedOverlay {
+            InAppJournalPresentation.mountedOverlay(
+                connected: false,
+                loadState: loadState,
+                connectionStatus: status,
+                asksToPairAgain: asksToPairAgain,
+                isMomentary: true
+            )
+        }
+        for status in [ConnectionSyncStatus.offline, .unreachable] {
+            XCTAssertEqual(overlay(status), .none)
+            // Nothing else gets the moment: not a page that hasn't loaded, nor a refused device.
+            XCTAssertEqual(overlay(status, .loading), .waiting)
+            XCTAssertEqual(overlay(status, .error(message: "failed")), .waiting)
+            XCTAssertEqual(overlay(status, asksToPairAgain: true), .waiting)
+        }
+    }
+
     func testWaitingForDashboardHandshakeTracksUncoveredMountedWebView() {
         XCTAssertTrue(
             InAppJournalPresentation.waitingForDashboardHandshake(hasWebMount: true, overlay: .none)
