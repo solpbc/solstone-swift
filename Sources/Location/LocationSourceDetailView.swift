@@ -358,6 +358,7 @@ private extension LocationSourceDetailView {
 }
 
 private struct LocationEnrollmentContent: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var coordinator: LocationEnrollmentCoordinator
 
     private let presentation: LocationEnrollmentPresentation
@@ -415,6 +416,10 @@ private extension LocationEnrollmentContent {
 
     func tierOption(_ tier: LocationTier) -> some View {
         let isSelected = self.coordinator.selectedTier == tier
+        // Side by side, the name and its badge each break in the middle of a word at these sizes.
+        let nameAndBadge = self.dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(spacing: 8))
         return Button {
             self.coordinator.selectTier(tier)
         } label: {
@@ -425,7 +430,7 @@ private extension LocationEnrollmentContent {
                     .frame(width: 28)
 
                 VStack(alignment: .leading, spacing: 5) {
-                    HStack(spacing: 8) {
+                    nameAndBadge {
                         Text(tier.label)
                             .font(.headline)
 
