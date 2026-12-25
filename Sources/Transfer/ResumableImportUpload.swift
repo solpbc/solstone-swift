@@ -241,6 +241,10 @@ actor JournalResumableImportCapabilityProbe: ResumableImportCapabilityProbing {
                 return .unavailable(.timeout)
             case .cancelled:
                 return .unavailable(.cancelled)
+            case .notSent:
+                return .unavailable(.notSent)
+            case .timeCalled:
+                return .unavailable(.timeCalled)
             case .connectionLost(let detail), .transport(let detail):
                 return .unavailable(.transport(detail))
             }

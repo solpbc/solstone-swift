@@ -394,7 +394,7 @@ public actor KeyedTunnelSession: TunnelSessioning, LoopbackBridging {
 
     public func startLoopbackBridge(
         preferredPort: UInt16?,
-        capability: LoopbackCapability = .process,
+        capability: LoopbackCapability,
         onPeerStreamReset: (@Sendable (ResetReason) -> Void)? = nil
     ) async throws -> LoopbackBinding {
         guard let sid = handleBox.currentSessionID else {

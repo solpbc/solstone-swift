@@ -1486,7 +1486,7 @@ private final class SpyFinishSyncingTaskHandle: FinishSyncingTaskHandle {
     private(set) var completedHistory: [Int] = []
     private(set) var titleUpdates: [(title: String, subtitle: String)] = []
     private(set) var completedSuccess: Bool?
-    private var expirationHandler: (@MainActor () -> Void)?
+    private var expirationHandler: (@Sendable () -> Void)?
     var onComplete: (@MainActor (Bool) -> Void)?
 
     func setProgressTotal(_ total: Int) {
@@ -1501,7 +1501,7 @@ private final class SpyFinishSyncingTaskHandle: FinishSyncingTaskHandle {
         self.titleUpdates.append((title: title, subtitle: subtitle))
     }
 
-    func setExpirationHandler(_ handler: @escaping @MainActor () -> Void) {
+    func setExpirationHandler(_ handler: @escaping @Sendable () -> Void) {
         self.expirationHandler = handler
     }
 

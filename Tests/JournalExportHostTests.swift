@@ -244,6 +244,223 @@ final class JournalExportHostTests: XCTestCase {
         XCTAssertEqual(requests[1].ifRange, etag)
     }
 
+    /// iOS ends the time an export had, and the app has already ended what it was receiving on. The
+    /// page says "paused", not that the connection was lost and it goes on by itself.
+    func testAnExportThatIOSEndedReadsAsPaused() async throws {
+        let payload = Data((0..<(320 * 1024)).map { UInt8(($0 * 5) & 0xff) })
+        let expectedSHA = Self.sha256Hex(payload)
+        let etag = "\"sha256-\(expectedSHA)\""
+        let exportID = "exp_ios_ended_1"
+        let server = try IOSLoopbackExportServer(payload: payload, etag: etag, truncateFirstAttemptAt: 131_072)
+        defer { server.stop() }
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ios-export-ended-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let manager = JournalExportTransferManager(
+            platformName: "ios",
+            prepareRequest: { _ in },
+            volumeSpaceProbe: { _ in 100_000_000 }
+        )
+        let host = try XCTUnwrap(JournalImportHost(
+            entryURL: server.baseURL,
+            intake: ExportTestFakeIntake(),
+            exportTransferManager: manager,
+            exportLiveBaseURL: { server.baseURL },
+            exportTransportKind: { "local" },
+            exportFolderPicker: { folder }
+        ))
+        _ = try await self.send([
+            "type": "export.start",
+            "id": "end-start",
+            "export_id": exportID,
+            "download_path": "/app/export/api/ready/\(exportID)/download",
+            "filename": "solstone-journal-ended.zip",
+            "size_bytes": payload.count,
+            "sha256": expectedSHA,
+            "etag": etag,
+        ], to: host)
+        var expected = try await self.waitForPhase(manager, in: ["paused", "error"])
+        XCTAssertEqual(expected.pauseReason, "disconnected")
+
+        manager.pauseForBackgroundExpiry()
+        expected.pauseReason = "paused"
+        XCTAssertEqual(manager.snapshot, expected)
+
+        // What was written is kept, and the owner can go on from there. Under load that can be nothing.
+        let kept = expected.bytesWritten
+        _ = try await self.send(["type": "export.resume", "id": "end-go", "export_id": exportID], to: host)
+        let saved = try await self.waitForPhase(manager, in: ["saved", "error"])
+        XCTAssertEqual(saved.phase, "saved")
+        XCTAssertEqual(server.recordedRequests().map(\.range), [nil, kept > 0 ? "bytes=\(kept)-" : nil])
+        manager.pauseForBackgroundExpiry()
+        XCTAssertEqual(manager.snapshot, saved)
+    }
+
+    func testTheAppsOwnRefusalPausesAnExportAndSaysNothingOfThePairing() async throws {
+        let payload = Data("irrelevant".utf8)
+        let expectedSHA = Self.sha256Hex(payload)
+        let exportID = "exp_ios_refused_1"
+        let server = try IOSLoopbackExportServer(
+            payload: payload,
+            etag: "\"sha256-\(expectedSHA)\"",
+            fixedStatus: 403,
+            fixedHeader: "X-SPL-Loopback-Refused: 1\r\n"
+        )
+        defer { server.stop() }
+
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ios-export-refused-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        let manager = JournalExportTransferManager(
+            platformName: "ios",
+            prepareRequest: { _ in },
+            volumeSpaceProbe: { _ in 100_000_000 }
+        )
+        let host = try XCTUnwrap(JournalImportHost(
+            entryURL: server.baseURL,
+            intake: ExportTestFakeIntake(),
+            exportTransferManager: manager,
+            exportLiveBaseURL: { server.baseURL },
+            exportTransportKind: { "local" },
+            exportFolderPicker: { folder }
+        ))
+
+        _ = try await self.send([
+            "type": "export.start",
+            "id": "refused-start",
+            "export_id": exportID,
+            "download_path": "/app/export/api/ready/\(exportID)/download",
+            "filename": "solstone-journal-refused.zip",
+            "size_bytes": 1024,
+            "sha256": expectedSHA,
+            "etag": "\"sha256-\(expectedSHA)\"",
+        ], to: host)
+
+        let paused = try await self.waitForPhase(manager, in: ["error", "saved", "paused"])
+        XCTAssertEqual(paused.phase, "paused")
+        XCTAssertNil(paused.errorCode)
+    }
+
+    func testAnExportWaitsWhileThePortIsNotOurs() async throws {
+        let payload = Data("made up".utf8)
+        let sha = Self.sha256Hex(payload)
+        let server = try IOSLoopbackExportServer(payload: payload, etag: "\"sha256-\(sha)\"")
+        defer { server.stop() }
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ios-export-not-ours-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let loopback = LoopbackGuard(isOurs: { _ in false }, allowsAnyPort: false)
+        _ = loopback.bound(port: try XCTUnwrap(server.baseURL.port))
+        let manager = JournalExportTransferManager(
+            platformName: "ios", volumeSpaceProbe: { _ in 100_000_000 }, loopback: loopback
+        )
+        let host = try XCTUnwrap(JournalImportHost(
+            entryURL: server.baseURL, intake: ExportTestFakeIntake(), exportTransferManager: manager,
+            exportLiveBaseURL: { server.baseURL }, exportTransportKind: { "local" }, exportFolderPicker: { folder }
+        ))
+        _ = try await self.send([
+            "type": "export.start",
+            "id": "not-ours-start",
+            "export_id": "exp_ios_not_ours_1",
+            "download_path": "/app/export/api/ready/exp_ios_not_ours_1/download",
+            "filename": "solstone-journal-not-ours.zip",
+            "size_bytes": payload.count,
+            "sha256": sha,
+            "etag": "\"sha256-\(sha)\"",
+        ], to: host)
+        let paused = try await self.waitForPhase(manager, in: ["error", "saved", "paused"])
+        XCTAssertEqual(paused.phase, "paused")
+        XCTAssertNil(paused.errorCode)
+        XCTAssertEqual(server.recordedRequests().count, 0, "it went to a port that isn't ours")
+    }
+
+    /// The owner's folder can stall while the export has all it may hold. The bridge must still be
+    /// able to stop, and the export then reads as a lost connection.
+    func testAnExportWithAStuckReaderDoesNotHoldUpTheBridge() async throws {
+        let server = try IOSLoopbackExportServer(payload: Self.makeSyntheticData(count: 8 * 1024 * 1024, mul: 59, add: 17), etag: "\"made-up\"")
+        defer { server.stop() }
+        let loopback = LoopbackGuard(isOurs: { _ in true }, allowsAnyPort: false)
+        let link = loopback.bound(port: try XCTUnwrap(server.baseURL.port))
+        let delegate = IOSExportStreamDelegate(highWaterBytes: 64 * 1024)
+        let session = URLSession(configuration: .ephemeral, delegate: delegate, delegateQueue: nil)
+        defer { session.invalidateAndCancel() }
+        let request = URLRequest(url: server.baseURL.appendingPathComponent("made-up"))
+        let pass = try await loopback.pass(for: request.url)
+        let (_, stream) = try await delegate.startAndAwaitResponse(request, in: session, with: pass)
+        let deadline = ContinuousClock.now + .seconds(5)
+        while delegate.maxBufferedBytes < 64 * 1024, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(5)) }
+        // One more piece than it may hold, as happens when some were on their way already.
+        // The session itself can't be asked for its task: it answers where the delegate may be stuck.
+        let task = try XCTUnwrap(delegate.attachedTask)
+        let letGo = self.expectation(description: "the delegate was let go")
+        DispatchQueue.global().async {
+            delegate.urlSession(session, dataTask: task, didReceive: Data(count: 10))
+            letGo.fulfill()
+        }
+        try await Task.sleep(for: .milliseconds(200))
+        let closed = self.expectation(description: "the bridge may stop")
+        Task {
+            await loopback.close(link)
+            closed.fulfill()
+        }
+        await self.fulfillment(of: [letGo, closed], timeout: 5)
+        XCTAssertEqual(loopback.running, 0)
+        do {
+            for try await _ in stream {}
+            XCTFail("a cut export read as whole")
+        } catch {
+            XCTAssertEqual((error as? URLError)?.code, .networkConnectionLost)
+        }
+    }
+
+    /// Pieces that were on their way still arrive after the request was cut. Once one had no room,
+    /// the next must not be kept either, or the file has a gap and goes on at the wrong place.
+    func testACutExportKeepsNothingAfterAPieceItLeftOut() async throws {
+        let delegate = IOSExportStreamDelegate(highWaterBytes: 64 * 1024)
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.invalidateAndCancel() }
+        let task = CutDataTask()
+        let kept = Data(repeating: 1, count: 64 * 1024)
+        delegate.urlSession(session, dataTask: task, didReceive: kept)
+        task.isCut = true
+        delegate.urlSession(session, dataTask: task, didReceive: Data(repeating: 2, count: 10))
+        let read = try await delegate.nextChunk()
+        XCTAssertEqual(read, kept)
+        // There is room again.
+        delegate.urlSession(session, dataTask: task, didReceive: Data(repeating: 3, count: 10))
+        delegate.urlSession(session, task: task, didCompleteWithError: URLError(.networkConnectionLost))
+        var rest: [Data] = []
+        do {
+            while let piece = try await delegate.nextChunk() { rest.append(piece) }
+            XCTFail("a cut export read as whole")
+        } catch {
+            XCTAssertEqual((error as? URLError)?.code, .networkConnectionLost)
+        }
+        XCTAssertEqual(rest, [], "there is a gap before it")
+    }
+
+    func testAnExportFollowsNoRedirect() async throws {
+        let server = try IOSLoopbackExportServer(
+            payload: Data("made up".utf8), etag: "\"made-up\"", fixedStatus: 302, fixedHeader: "Location: /elsewhere\r\n"
+        )
+        defer { server.stop() }
+        let loopback = LoopbackGuard(isOurs: { _ in true }, allowsAnyPort: false)
+        _ = loopback.bound(port: try XCTUnwrap(server.baseURL.port))
+        let delegate = IOSExportStreamDelegate()
+        let session = URLSession(configuration: .ephemeral, delegate: delegate, delegateQueue: nil)
+        defer { session.invalidateAndCancel() }
+        let request = URLRequest(url: server.baseURL.appendingPathComponent("made-up"))
+        let pass = try await loopback.pass(for: request.url)
+        let (response, _) = try await delegate.startAndAwaitResponse(request, in: session, with: pass)
+        XCTAssertEqual(response.statusCode, 302)
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(server.recordedRequests().count, 1, "a redirect was followed")
+    }
+
     func testErasure410RemovesPartAndReportsInvalidatedByErasure() async throws {
         let payload = Data("irrelevant".utf8)
         let expectedSHA = Self.sha256Hex(payload)
@@ -1156,7 +1373,9 @@ final class JournalExportHostTests: XCTestCase {
         let pickedURL = await pickTask.value
         XCTAssertEqual(pickedURL, chosenFolder)
         docPicker.dismiss(animated: false)
-        try await Task.sleep(for: .milliseconds(50))
+        // While this one is still there, it would be taken for the second below, whose task then never ends.
+        for _ in 0..<400 where rootVC.presentedViewController != nil { try await Task.sleep(for: .milliseconds(25)) }
+        XCTAssertNil(rootVC.presentedViewController)
 
         // 2. Cancel path: cancelling the real document picker returns nil cleanly.
         let picker2 = JournalExportFolderPicker()
@@ -1501,7 +1720,7 @@ private final class SpyExportBgTaskHandle: FinishSyncingTaskHandle {
     private(set) var lastTitle: String?
     private(set) var lastSubtitle: String?
     private(set) var titleUpdates: [(title: String, subtitle: String)] = []
-    private var expirationHandler: (@MainActor () -> Void)?
+    private var expirationHandler: (@Sendable () -> Void)?
 
     func setProgressTotal(_ total: Int) { self.progressTotal = total }
     func setProgressCompleted(_ completed: Int) { self.progressCompleted = completed }
@@ -1510,7 +1729,7 @@ private final class SpyExportBgTaskHandle: FinishSyncingTaskHandle {
         self.lastSubtitle = subtitle
         self.titleUpdates.append((title: title, subtitle: subtitle))
     }
-    func setExpirationHandler(_ handler: @escaping @MainActor () -> Void) { self.expirationHandler = handler }
+    func setExpirationHandler(_ handler: @escaping @Sendable () -> Void) { self.expirationHandler = handler }
     func fireExpiration() { self.expirationHandler?() }
     func complete(success: Bool) { self.completedSuccess = success }
 }
@@ -1520,6 +1739,18 @@ private struct ImmediateExportBgClock: ObserverClock {
     func sleep(for duration: Duration) async throws {
         try await Task.sleep(for: duration)
     }
+}
+
+private nonisolated final class CutDataTask: URLSessionDataTask, @unchecked Sendable {
+    private let cut = OSAllocatedUnfairLock(initialState: false)
+    var isCut: Bool {
+        get { self.cut.withLock { $0 } }
+        set { self.cut.withLock { $0 = newValue } }
+    }
+    override var state: URLSessionTask.State { self.isCut ? .canceling : .running }
+    override func resume() {}
+    override func suspend() {}
+    override func cancel() {}
 }
 
 /// Minimal IPv4 loopback HTTP/1.1 server supporting `Range`, `If-Range`, and deterministic drops.
@@ -1539,6 +1770,7 @@ private final class IOSLoopbackExportServer: @unchecked Sendable {
     private let truncateFirstAttemptAt: Int?
     private let fixedStatus: Int?
     private let fixedBody: Data
+    private let fixedHeader: String
     private let ignoreRangeWithETag: String??
     private let state = OSAllocatedUnfairLock(initialState: (stopped: false, attempts: 0, bodyBytesSent: 0, requests: [RequestRecord]()))
 
@@ -1549,6 +1781,7 @@ private final class IOSLoopbackExportServer: @unchecked Sendable {
         truncateFirstAttemptAt: Int? = nil,
         fixedStatus: Int? = nil,
         fixedBody: Data = Data(),
+        fixedHeader: String = "",
         ignoreRangeWithETag: String?? = nil
     ) throws {
         self.payload = payload
@@ -1556,6 +1789,7 @@ private final class IOSLoopbackExportServer: @unchecked Sendable {
         self.response206ETag = response206ETag ?? etag
         self.truncateFirstAttemptAt = truncateFirstAttemptAt
         self.fixedStatus = fixedStatus
+        self.fixedHeader = fixedHeader
         self.fixedBody = fixedBody
         self.ignoreRangeWithETag = ignoreRangeWithETag
 
@@ -1649,7 +1883,7 @@ private final class IOSLoopbackExportServer: @unchecked Sendable {
         }
 
         if let fixedStatus = self.fixedStatus {
-            let head = "HTTP/1.1 \(fixedStatus) Status\r\nContent-Type: application/json\r\nContent-Length: \(self.fixedBody.count)\r\nConnection: close\r\n\r\n"
+            let head = "HTTP/1.1 \(fixedStatus) Status\r\n\(self.fixedHeader)Content-Type: application/json\r\nContent-Length: \(self.fixedBody.count)\r\nConnection: close\r\n\r\n"
             Self.writeAll(fd: fd, data: Data(head.utf8))
             Self.writeAll(fd: fd, data: self.fixedBody)
             return

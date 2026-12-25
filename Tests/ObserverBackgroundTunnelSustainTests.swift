@@ -1109,7 +1109,7 @@ private final class ManualFinishSyncingTaskHandle: FinishSyncingTaskHandle {
     func setProgressCompleted(_ completed: Int) {}
     func updateTitle(_ title: String, subtitle: String) {}
 
-    func setExpirationHandler(_ handler: @escaping @MainActor () -> Void) {
+    func setExpirationHandler(_ handler: @escaping @Sendable () -> Void) {
         if self.expireOnSetExpiration {
             handler()
         }

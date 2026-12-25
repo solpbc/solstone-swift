@@ -88,6 +88,8 @@ final class FoldersEngine {
     private var scanRequestedAgain = false
     private var isDraining = false
     private var drainRequestedAgain = false
+    /// Waits, without a timer, for what an upload refused after iOS had called time needs.
+    private var allowedAgainTask: Task<Void, Never>?
     private var appIsActive = false
     private var activeLoopTask: Task<Void, Never>? = nil
     private var lastScanDuration: TimeInterval = 0
@@ -2444,6 +2446,10 @@ final class FoldersEngine {
         case .invalidPermanent:
             self.store.ledger.folders[idx].pending.removeAll { ids.contains($0.id) }
 
+        case .timeCalled:
+            // Nothing was offered to the journal. It stays as it is.
+            return self.drainOnceAllowedAgain()
+
         case .hold:
             for i in self.store.ledger.folders[idx].pending.indices {
                 if ids.contains(self.store.ledger.folders[idx].pending[i].id) {
@@ -2456,6 +2462,15 @@ final class FoldersEngine {
 
         self.store.save()
         self.bump()
+    }
+
+    private func drainOnceAllowedAgain() {
+        guard self.allowedAgainTask == nil else { return }
+        self.allowedAgainTask = Task { [weak self, transport] in
+            await transport.untilAllowedAgain()
+            self?.allowedAgainTask = nil
+            await self?.drainPending(allowCloudFetch: false)
+        }
     }
 
     /// Remove the local copies this app downloaded from iCloud once the journal has them and nothing
@@ -2584,7 +2599,7 @@ final class FoldersEngine {
                 guard self.pairingGeneration == generation else { break }
                 self.recordOutcome(delivery: delivery, outcome: outcome)
                 self.onProgressChanged?()
-                if case .hold = outcome {
+                if outcome == .hold || outcome == .timeCalled {
                     break
                 }
                 deliveredAny += 1

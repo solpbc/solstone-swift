@@ -148,6 +148,7 @@ final class LiveObserverRecorder: NSObject, ObserverRecording {
     /// pauses the engine, and only the end of that interruption may start it again.
     private var isPaused = false
     private var didActivateSession = false
+    let microphone: MicrophoneReason
     private var interruptionObserver: NSObjectProtocol?
     private var configurationChangeObserver: NSObjectProtocol?
     private var mediaServicesResetObserver: NSObjectProtocol?
@@ -159,10 +160,12 @@ final class LiveObserverRecorder: NSObject, ObserverRecording {
         fileManager: FileManager = .default,
         notificationCenter: NotificationCenter = .default,
         clock: any ObserverClock = SystemObserverClock(),
-        journalEventsDirectory: URL
+        journalEventsDirectory: URL,
+        loopback: LoopbackGuard = .shared
     ) {
         self.engine = engine
         self.captureNode = captureNode
+        self.microphone = MicrophoneReason(loopback: loopback)
         self.session = session
         self.fileManager = fileManager
         self.notificationCenter = notificationCenter
@@ -232,10 +235,12 @@ final class LiveObserverRecorder: NSObject, ObserverRecording {
         self.installInterruptionObserver()
         self.installEngineFaultObservers()
         do {
+            self.microphone.starts()
             if !self.engine.isRunning {
                 self.engine.prepare()
                 try self.engine.start()
             }
+            self.microphone.runs()
             try await writer.checkStartup()
         } catch {
             _ = try? await self.stop()
@@ -314,6 +319,7 @@ final class LiveObserverRecorder: NSObject, ObserverRecording {
     }
 
     func stop() async throws -> ObserverRecordedChunk? {
+        self.microphone.stops()
         self.recordingNode.removeTap(onBus: 0)
         self.engine.stop()
         self.removeInterruptionObserver()
@@ -364,18 +370,22 @@ final class LiveObserverRecorder: NSObject, ObserverRecording {
 
     func pause() async {
         self.isPaused = true
+        self.microphone.stops()
         self.engine.pause()
     }
 
     func resume() async throws {
+        self.microphone.starts()
         if !self.engine.isRunning {
             self.engine.prepare()
             try self.engine.start()
         }
+        self.microphone.runs()
         self.isPaused = false
     }
 
     func restart() async throws {
+        self.microphone.stops()
         self.recordingNode.removeTap(onBus: 0)
         self.engine.stop()
         let inputNode = self.recordingNode
@@ -385,8 +395,10 @@ final class LiveObserverRecorder: NSObject, ObserverRecording {
             throw ObserverError.unavailable(reason: AppStrings.ios_observer_audioinputunavailable())
         }
         inputNode.installTap(onBus: 0, bufferSize: 1024, format: format, block: self.tapState.makeTapBlock())
+        self.microphone.starts()
         self.engine.prepare()
         try self.engine.start()
+        self.microphone.runs()
         self.isPaused = false
     }
 
@@ -440,8 +452,10 @@ private extension LiveObserverRecorder {
             forName: AVAudioSession.interruptionNotification,
             object: self.session,
             queue: nil
-        ) { [weak self] notification in
+        ) { [weak self, microphone = self.microphone] notification in
             guard let event = parseObserverInterruption(userInfo: notification.userInfo) else { return }
+            // On this thread. By the time the main actor hears of it the app may be suspended.
+            if case .began = event { microphone.stops() }
             Task { @MainActor [weak self] in
                 guard let handler = self?.onInterruption else { return }
                 handler(event)
@@ -464,7 +478,8 @@ extension LiveObserverRecorder {
             forName: .AVAudioEngineConfigurationChange,
             object: self.engine,
             queue: nil
-        ) { [weak self] _ in
+        ) { [weak self, microphone = self.microphone] _ in
+            microphone.stops()
             Task { @MainActor [weak self] in
                 guard let handler = self?.onEngineFault else { return }
                 handler(.configurationChange)
@@ -474,7 +489,8 @@ extension LiveObserverRecorder {
             forName: AVAudioSession.mediaServicesWereResetNotification,
             object: nil,
             queue: nil
-        ) { [weak self] _ in
+        ) { [weak self, microphone = self.microphone] _ in
+            microphone.stops()
             Task { @MainActor [weak self] in
                 guard let handler = self?.onEngineFault else { return }
                 handler(.mediaServicesReset)
@@ -491,6 +507,43 @@ extension LiveObserverRecorder {
             self.notificationCenter.removeObserver(mediaServicesResetObserver)
             self.mediaServicesResetObserver = nil
         }
+    }
+}
+
+/// Tells the loopback guard while the microphone really runs, which is what keeps the app awake.
+/// The short pause between two segments isn't told. After iOS has called time it counts again only
+/// from the next start.
+nonisolated final class MicrophoneReason: Sendable {
+    private let loopback: LoopbackGuard
+    /// The last is the newest. It hasn't begun before `runs`, and may have ended.
+    private let reasons = OSAllocatedUnfairLock<[LoopbackGuard.Reason]>(initialState: [])
+
+    init(loopback: LoopbackGuard) { self.loopback = loopback }
+
+    /// Before the engine starts. If the system reports an end from here on, this start never counts.
+    func starts() {
+        let next = self.loopback.reason(.recording)
+        self.reasons.withLock { $0.append(next) }
+    }
+
+    /// The engine has started.
+    func runs() {
+        let all = self.reasons.withLock { reasons in
+            defer { reasons = Array(reasons.suffix(1)) }
+            return reasons
+        }
+        all.last?.begin()
+        for reason in all.dropLast() { reason.end() }
+    }
+
+    /// Before the engine stops, or as soon as the system says that it has.
+    func stops() {
+        let all = self.reasons.withLock { reasons in
+            // The last one stays, so that a second end which comes at the same time waits as well.
+            defer { reasons = Array(reasons.suffix(1)) }
+            return reasons
+        }
+        for reason in all { reason.end() }
     }
 }
 

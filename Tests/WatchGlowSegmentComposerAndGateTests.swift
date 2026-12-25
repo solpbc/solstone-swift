@@ -57,7 +57,9 @@ nonisolated final class WatchGlowSegmentComposerAndGateTests: XCTestCase {
         sourceGate: (any TransferSourceGate)? = nil,
         glowCapability: TransferEngine.GlowCapability? = { _ in true },
         watchGlowCapability: TransferEngine.GlowCapability? = { _ in true },
-        glowWithdrawn: @escaping @MainActor @Sendable (TransferDispatchOwner) async -> Void = { _ in }
+        glowWithdrawn: @escaping @MainActor @Sendable (TransferDispatchOwner) async -> Void = { _ in },
+        loopback: LoopbackGuard = .shared,
+        clock: any TransferClock = LiveTransferClock()
     ) -> (TransferEngine, TransferSpool) {
         let resolvedEndpoint = endpoint ?? TransferResolvedEndpoint(
             baseURL: URL(string: "http://127.0.0.1:7071")!,
@@ -67,8 +69,9 @@ nonisolated final class WatchGlowSegmentComposerAndGateTests: XCTestCase {
         let spool = TransferSpool(rootURL: root.appendingPathComponent("Transfers", isDirectory: true))
         let engine = TransferEngine(
             spool: spool,
-            transport: TransferTransport(sessionConfiguration: makeTransferTestURLSessionConfiguration()),
+            transport: TransferTransport(sessionConfiguration: makeTransferTestURLSessionConfiguration(), loopback: loopback),
             endpointResolver: TransferEndpointResolverStub(.available(resolvedEndpoint)),
+            clock: clock,
             statusMirror: mirror,
             maxConcurrent: 1,
             sourceGate: sourceGate,
@@ -77,6 +80,81 @@ nonisolated final class WatchGlowSegmentComposerAndGateTests: XCTestCase {
             glowWithdrawn: glowWithdrawn
         )
         return (engine, spool)
+    }
+
+    // MARK: - A glow refused after iOS has called time
+
+    /// Before each part the journal is asked whether it takes a glow, and nobody answers then. That
+    /// is no attempt, and no timer runs. It goes on when there is a reason.
+    @MainActor
+    func testAGlowRefusedAfterTheCallWaitsWithoutATimer() async throws {
+        for isWatch in [false, true] {
+            let what = isWatch ? "watch" : "phone"
+            let root = try self.scratch()
+            let time = LoopbackFakeTime()
+            let loopback = LoopbackGuard(isOurs: { _ in true }, time: time.time, allowsAnyPort: false)
+            _ = loopback.bound(port: 7071)
+            let url = URL(string: "http://127.0.0.1:7071/made-up")
+            let pass = try await loopback.pass(for: url)
+            time.call()
+            pass.end()
+
+            let asked = OSAllocatedUnfairLock(initialState: 0)
+            let ask: TransferEngine.GlowCapability = { _ in
+                asked.withLock { $0 += 1 }
+                guard let pass = try? await loopback.pass(for: url) else { return nil }
+                pass.end()
+                return true
+            }
+            let taken: TransferEngine.GlowCapability = { _ in true }
+            let id = UUID()
+            let parts = OSAllocatedUnfairLock(initialState: 0)
+            TransferURLProtocol.reset()
+            TransferURLProtocol.handler = { request, body in
+                var receipt: [String: Any] = ["id": id.uuidString.lowercased(), "sha256": GlowWire.digest(body)]
+                if request.url?.path == GlowWire.root + "/part" {
+                    let index: Int = parts.withLock { parts in
+                        defer { parts += 1 }
+                        return parts
+                    }
+                    receipt["index"] = index
+                }
+                return (transferTestResponse(for: request, statusCode: 201), (try? JSONSerialization.data(withJSONObject: receipt)) ?? Data())
+            }
+            defer { TransferURLProtocol.reset() }
+
+            let clock = FakeTransferClock(wall: Date())
+            let (engine, _) = self.makeEngine(
+                root: root,
+                glowCapability: isWatch ? taken : ask,
+                watchGlowCapability: ask,
+                loopback: loopback,
+                clock: clock
+            )
+            try await engine.start()
+            var builder = GlowWire.Builder(id: id, directory: root.appendingPathComponent("made-up", isDirectory: true))
+            try FileManager.default.createDirectory(at: builder.directory, withIntermediateDirectories: true)
+            try builder.append(GlowWire.Item(kind: .voice, at_ms: 0, data: GlowWAVCodec.encode(pcm: Data(repeating: 1, count: 64_000), sampleOffset: 0)))
+            let manifest = try builder.finish(
+                opened: Date(), timestamp: "2026-12-20T10:00:00.000-07:00", duration: 3_000, device: isWatch ? .watch : nil
+            )
+            XCTAssertEqual(manifest.isWatchGlow, isWatch)
+            _ = try await engine.enqueueIfAbsent(manifest: manifest, payloadFileURLs: builder.files)
+
+            try await transferTestWaitFor("held: \(what)") { await engine.snapshot().endpointHeld }
+            try await Task.sleep(for: .milliseconds(200))
+            XCTAssertEqual(asked.withLock { $0 }, 1, "\(what): it kept asking")
+            XCTAssertEqual(TransferURLProtocol.requests.count, 0, what)
+            let attempts = await engine.attemptCountByItemID[manifest.itemID]
+            XCTAssertNil(attempts, "\(what): it counted as an attempt")
+            XCTAssertEqual(clock.sleepDurations, [], "\(what): a timer ran")
+
+            let reason = loopback.reason(.backgroundGrant)
+            reason.begin()
+            try await transferTestWaitFor("delivered: \(what)") { await engine.snapshot().counters.deliveredCount == 1 }
+            await engine.pause()
+            reason.end()
+        }
     }
 
     // MARK: - 1. GlowWire strict device/modality & ordering guards

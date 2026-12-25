@@ -37,6 +37,8 @@ nonisolated protocol FoldersTransport: Sendable {
         canSend: @escaping @Sendable () async -> Bool,
         readContent: @escaping @Sendable (FolderStagedContentFile) -> Data?
     ) async -> FolderDeliveryOutcome
+    /// Returns when an upload refused as `timeCalled` may be offered again.
+    func untilAllowedAgain() async
 
     // MARK: - Shared Folder-Photo Routes (`/app/devices/ingest/folder/photos/*`)
 
@@ -58,6 +60,8 @@ nonisolated protocol FoldersTransport: Sendable {
 }
 
 nonisolated extension FoldersTransport {
+    func untilAllowedAgain() async {}
+
     func checkCapabilities() async -> (folder: Bool?, folderPhotos: Bool?) {
         (await self.checkCapability(), nil)
     }
@@ -549,6 +553,7 @@ nonisolated final class AuthenticatedFoldersClient: FoldersTransport, @unchecked
     private let admitSend: @Sendable () async -> Bool
     private let pairingGeneration: @Sendable () async -> UInt64
     private let sessionFactory: @Sendable (Duration) -> URLSession
+    private let loopback: LoopbackGuard
 
     init(
         homeClient: AuthenticatedHomeClient = AuthenticatedHomeClient(),
@@ -556,7 +561,8 @@ nonisolated final class AuthenticatedFoldersClient: FoldersTransport, @unchecked
         isPairedProvider: @escaping @Sendable () async -> Bool,
         admitSend: @escaping @Sendable () async -> Bool,
         pairingGeneration: @escaping @Sendable () async -> UInt64,
-        sessionFactory: @escaping @Sendable (Duration) -> URLSession = AuthenticatedHomeClient.defaultSessionFactory
+        sessionFactory: @escaping @Sendable (Duration) -> URLSession = AuthenticatedHomeClient.defaultSessionFactory,
+        loopback: LoopbackGuard = .shared
     ) {
         self.homeClient = homeClient
         self.localPortProvider = localPortProvider
@@ -564,7 +570,10 @@ nonisolated final class AuthenticatedFoldersClient: FoldersTransport, @unchecked
         self.admitSend = admitSend
         self.pairingGeneration = pairingGeneration
         self.sessionFactory = sessionFactory
+        self.loopback = loopback
     }
+
+    func untilAllowedAgain() async { await self.loopback.untilAllowedAgain() }
 
     func checkCapability() async -> Bool? {
         await self.checkCapabilities().folder
@@ -664,15 +673,19 @@ nonisolated final class AuthenticatedFoldersClient: FoldersTransport, @unchecked
               await self.pairingGeneration() == capturedGen
         else { return .hold }
 
-        guard let (data, code) = await self.postV3(
-            localPort: port,
-            path: "/app/devices/ingest",
-            contentType: "multipart/form-data; boundary=\(boundary)",
-            body: builtBody,
-            timeout: .seconds(120)
-        ) else {
-            return .hold
+        let reply: (Data, Int, String?)?
+        do {
+            reply = try await self.sendV3(
+                localPort: port,
+                path: "/app/devices/ingest",
+                contentType: "multipart/form-data; boundary=\(boundary)",
+                body: builtBody,
+                timeout: .seconds(120)
+            )
+        } catch {
+            return LoopbackGuard.isBecauseTimeWasCalled(error) ? .timeCalled : .hold
         }
+        guard let (data, code, _) = reply else { return .hold }
 
         guard await self.pairingGeneration() == capturedGen else {
             return .hold
@@ -927,14 +940,13 @@ nonisolated final class AuthenticatedFoldersClient: FoldersTransport, @unchecked
         for (header, value) in additionalHeaders {
             request.setValue(value, forHTTPHeaderField: header)
         }
-        request.attachLoopbackCapability()
 
         let session = self.sessionFactory(timeout)
         defer { session.invalidateAndCancel() }
         do {
-            let (data, response) = try await session.data(for: request)
-            guard let http = response as? HTTPURLResponse else { return nil }
-            return (data, http.statusCode, http.value(forHTTPHeaderField: "Retry-After"))
+            let reply = try await self.loopback.send(request, in: session)
+            guard let http = reply.response as? HTTPURLResponse else { return nil }
+            return (reply.data, http.statusCode, http.value(forHTTPHeaderField: "Retry-After"))
         } catch {
             return nil
         }
@@ -964,6 +976,25 @@ nonisolated final class AuthenticatedFoldersClient: FoldersTransport, @unchecked
         timeout: Duration,
         additionalHeaders: [String: String] = [:]
     ) async -> (Data, Int, String?)? {
+        try? await self.sendV3(
+            localPort: localPort,
+            path: path,
+            contentType: contentType,
+            body: body,
+            timeout: timeout,
+            additionalHeaders: additionalHeaders
+        )
+    }
+
+    /// Throws why nothing came back.
+    private func sendV3(
+        localPort: Int,
+        path: String,
+        contentType: String,
+        body: Data,
+        timeout: Duration,
+        additionalHeaders: [String: String] = [:]
+    ) async throws -> (Data, Int, String?)? {
         guard (1...65535).contains(localPort),
               let url = URL(string: "http://127.0.0.1:\(localPort)\(path)")
         else { return nil }
@@ -976,16 +1007,11 @@ nonisolated final class AuthenticatedFoldersClient: FoldersTransport, @unchecked
             request.setValue(value, forHTTPHeaderField: header)
         }
         request.httpBody = body
-        request.attachLoopbackCapability()
 
         let session = self.sessionFactory(timeout)
         defer { session.invalidateAndCancel() }
-        do {
-            let (data, response) = try await session.data(for: request)
-            guard let http = response as? HTTPURLResponse else { return nil }
-            return (data, http.statusCode, http.value(forHTTPHeaderField: "Retry-After"))
-        } catch {
-            return nil
-        }
+        let reply = try await self.loopback.send(request, in: session)
+        guard let http = reply.response as? HTTPURLResponse else { return nil }
+        return (reply.data, http.statusCode, http.value(forHTTPHeaderField: "Retry-After"))
     }
 }

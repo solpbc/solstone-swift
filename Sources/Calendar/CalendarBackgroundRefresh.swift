@@ -7,6 +7,28 @@ import os
 
 nonisolated private let calendarRefreshLog = Logger(subsystem: "app.solstone.swift", category: "calendar")
 
+/// Tells the loopback guard which grants keep the app running. A grant is used once, and iOS can end
+/// it on any thread, also while it is still waiting for its connection. It never counts after that,
+/// which is why each grant's small entry is kept for as long as the app runs.
+nonisolated final class GrantReasons: Sendable {
+    private let loopback: LoopbackGuard
+    private let reasons = OSAllocatedUnfairLock<[UUID: LoopbackGuard.Reason]>(initialState: [:])
+
+    init(loopback: LoopbackGuard) { self.loopback = loopback }
+
+    func begin(_ grant: UUID) { self.reason(for: grant).begin() }
+    func end(_ grant: UUID) { self.reason(for: grant).end() }
+
+    private func reason(for grant: UUID) -> LoopbackGuard.Reason {
+        self.reasons.withLock { reasons in
+            if let reason = reasons[grant] { return reason }
+            let reason = self.loopback.reason(.backgroundGrant)
+            reasons[grant] = reason
+            return reason
+        }
+    }
+}
+
 /// Shared refcounted tunnel lease across background refresh (`calendar-refresh`), Photos
 /// processing (`photos-processing`), and general sync processing (`sync-processing`).
 ///
@@ -23,6 +45,7 @@ final class BackgroundTunnelGrantLedger {
     private let disconnectOwnedTunnel: () async -> Void
     private let isInBackground: () -> Bool
     private let isOtherSustainerActive: () -> Bool
+    nonisolated let reasons: GrantReasons
 
     private var activeGrants: Set<UUID> = []
     private var ownsConnection = false
@@ -40,7 +63,8 @@ final class BackgroundTunnelGrantLedger {
         isInBackground: @escaping () -> Bool = {
             ObserverBackgroundTunnelCoordinator.applicationScenePhase() == .background
         },
-        isOtherSustainerActive: @escaping () -> Bool = { false }
+        isOtherSustainerActive: @escaping () -> Bool = { false },
+        loopback: LoopbackGuard = .shared
     ) {
         self.connectForRefresh = connectForRefresh
         self.currentVerifiedEpoch = currentVerifiedEpoch
@@ -49,6 +73,7 @@ final class BackgroundTunnelGrantLedger {
         self.disconnectOwnedTunnel = disconnectOwnedTunnel
         self.isInBackground = isInBackground
         self.isOtherSustainerActive = isOtherSustainerActive
+        self.reasons = GrantReasons(loopback: loopback)
     }
 
     static func make(
@@ -97,9 +122,11 @@ final class BackgroundTunnelGrantLedger {
            epoch == self.lastVerifiedEpoch
         {
             self.activeGrants.insert(grant)
+            self.reasons.begin(grant)
             return true
         }
         self.activeGrants.insert(grant)
+        self.reasons.begin(grant)
         let ok = await self.connectForRefresh {
             self.ownsConnection = true
         }
@@ -115,6 +142,7 @@ final class BackgroundTunnelGrantLedger {
     }
 
     func release(grant: UUID) async {
+        self.reasons.end(grant)
         guard self.activeGrants.remove(grant) != nil else {
             if let existing = self.disconnectTask {
                 await existing.value
@@ -456,7 +484,10 @@ final class CalendarBackgroundRefresh {
                 onComplete(drained && !Task.isCancelled)
             }
         }
+        let reasons = sync.ledger.reasons
         setExpiration {
+            // On this thread, before iOS gets it back.
+            reasons.end(grant)
             guard expirationState.markExpired() else { return }
             work.cancel()
             Task { @MainActor in
@@ -570,7 +601,12 @@ final class CalendarBackgroundRefresh {
                 onComplete(checked && !Task.isCancelled)
             }
         }
+        let photoReasons = photos?.reasons
+        let refreshReasons = sync?.ledger.reasons
         setExpiration {
+            // On this thread, before iOS gets it back.
+            photoReasons?.end(photoGrant)
+            refreshReasons?.end(refreshGrant)
             guard expirationState.markExpired() else { return }
             work.cancel()
             Task { @MainActor in
@@ -598,6 +634,8 @@ final class PhotosRefreshOpportunity {
     private let connectWithGrant: (UUID) async -> Bool
     let deliver: (Bool) async -> Bool
     private let releaseWithGrant: (UUID) async -> Void
+    /// Those of the ledger its grants come from. Nil without one.
+    nonisolated let reasons: GrantReasons?
     private var activeGrant: UUID?
     private var inFlightRelease: (grant: UUID, task: Task<Void, Never>)?
     var isUsingTunnel: Bool { self.activeGrant != nil }
@@ -616,6 +654,7 @@ final class PhotosRefreshOpportunity {
         self.connectWithGrant = { _ in await connect() }
         self.deliver = { _ in await deliver() }
         self.releaseWithGrant = { _ in await release() }
+        self.reasons = nil
     }
 
     init(
@@ -632,6 +671,7 @@ final class PhotosRefreshOpportunity {
         self.connectWithGrant = { _ in await connect() }
         self.deliver = deliverWithMode
         self.releaseWithGrant = { _ in await release() }
+        self.reasons = nil
     }
 
     private init(
@@ -640,7 +680,8 @@ final class PhotosRefreshOpportunity {
         nextProcessingEarliestDate: @escaping () -> Date?,
         connectWithGrant: @escaping (UUID) async -> Bool,
         deliverWithMode: @escaping (Bool) async -> Bool,
-        releaseWithGrant: @escaping (UUID) async -> Void
+        releaseWithGrant: @escaping (UUID) async -> Void,
+        reasons: GrantReasons
     ) {
         self.wantsRefresh = wantsRefresh
         self.hasBacklog = hasBacklog
@@ -648,6 +689,7 @@ final class PhotosRefreshOpportunity {
         self.connectWithGrant = connectWithGrant
         self.deliver = deliverWithMode
         self.releaseWithGrant = releaseWithGrant
+        self.reasons = reasons
     }
 
     func run(grant: UUID, allowLargeRescan: Bool = true) async -> Bool {
@@ -708,7 +750,8 @@ final class PhotosRefreshOpportunity {
             deliverWithMode: deliverWithMode,
             releaseWithGrant: { grant in
                 await effectiveLedger.release(grant: grant)
-            }
+            },
+            reasons: effectiveLedger.reasons
         )
     }
 }

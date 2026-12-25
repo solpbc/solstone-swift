@@ -299,6 +299,9 @@ actor TransferEngine {
     private var connectedPairingIdentity: String?
     private var sourceCursorByBand: [TransferPriorityBand: Int] = [:]
     private var retrySleepTask: Task<Void, Never>?
+    /// Set while the port was looked at and isn't the app's.
+    private var portHoldTask: Task<Void, Never>?
+    private var portRefusals = 0
     var paused = false
     private var pacingMode: TransferPacingMode = .normal
     var policyPaused = false
@@ -910,7 +913,46 @@ actor TransferEngine {
     }
 
     func endpointAvailabilityChanged() {
+        self.portHoldTask?.cancel()
+        self.portHoldTask = nil
+        self.portRefusals = 0
         self.scheduleWork()
+    }
+
+    /// Nothing more is offered until the port has been looked at again. Nothing else would ask for
+    /// that: the connection hasn't changed. After iOS has called time there is nothing to look at
+    /// before the app is in front or something else keeps it running, so no timer runs until then.
+    func holdForPort(untilAllowedAgain waits: Bool) {
+        self.markEndpointHeld(detail: waits ? "time-called" : "port-not-held")
+        guard self.portHoldTask == nil else { return }
+        guard !waits else {
+            self.portHoldTask = Task { [transport] in
+                await transport.untilAllowedAgain()
+                guard !Task.isCancelled else { return }
+                self.portHoldTask = nil
+                self.scheduleWork()
+            }
+            return
+        }
+        let delay: Duration = self.portRefusals == 0 ? .seconds(2) : .seconds(15)
+        self.portRefusals += 1
+        self.portHoldTask = Task { [clock] in
+            await clock.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            self.portHoldTask = nil
+            self.scheduleWork()
+        }
+    }
+
+    /// The item was never offered to the journal, so it wasn't an attempt.
+    func takeBackAttempt(_ itemID: UUID) {
+        let attempts = self.attemptCountByItemID[itemID, default: 0] - 1
+        if attempts > 0 {
+            self.attemptCountByItemID[itemID] = attempts
+        } else {
+            self.attemptCountByItemID.removeValue(forKey: itemID)
+            self.firstAttemptAtByItemID.removeValue(forKey: itemID)
+        }
     }
 
     /// `pairingIdentity` names the pairing this connection was dialed for; nil
@@ -1712,6 +1754,7 @@ actor TransferEngine {
     }
 
     private func nextEligibleItem() async -> TransferStoredItem? {
+        guard self.portHoldTask == nil else { return nil }
         let wallNow = self.clock.wallNow()
         let candidates = self.orderedCandidates(wallNow: wallNow)
         for band in TransferPriorityBand.allCases {
@@ -1878,13 +1921,7 @@ actor TransferEngine {
         if let sourceGate = self.sourceGate,
            !(await sourceGate.admits(manifest: item.manifest, endpoint: endpoint))
         {
-            // Not an attempt: the item was never offered to the journal.
-            if attempt > 1 {
-                self.attemptCountByItemID[itemID] = attempt - 1
-            } else {
-                self.attemptCountByItemID.removeValue(forKey: itemID)
-                self.firstAttemptAtByItemID.removeValue(forKey: itemID)
-            }
+            self.takeBackAttempt(itemID)
             self.clearInFlight(itemID: itemID, sourceKey: item.manifest.sourceKey)
             self.scheduleStatusUpdate(summary: "held")
             return
@@ -1999,6 +2036,14 @@ actor TransferEngine {
             self.scheduleWork()
             return
         }
+
+        if result.issue == .notSent || result.issue == .timeCalled {
+            self.takeBackAttempt(itemID)
+            self.clearInFlight(itemID: itemID, sourceKey: item.manifest.sourceKey)
+            self.holdForPort(untilAllowedAgain: result.issue == .timeCalled)
+            return
+        }
+        self.portRefusals = 0
 
         var outcome = TransferHTTPClassifier.classify(result: result, endpointPhase: phase, itemID: itemID)
         if item.manifest.endpoint.destinationKind == .glow {
@@ -3138,14 +3183,18 @@ extension TransferEngine {
                 if !isWatchGlow {
                     try GlowDraft.retire(id, session: session)
                 }
-                guard let listed = await glowCapability(port), !self.paused, self.inFlight.contains(id),
+                let answer = await glowCapability(port)
+                if answer == nil { try self.transport.checkTimeCalled() }
+                guard let listed = answer, !self.paused, self.inFlight.contains(id),
                       await self.endpointResolver.isCurrent(endpoint) else { throw CancellationError() }
                 guard listed else {
                     await self.glowWithdrawn(owner)
                     throw CancellationError()
                 }
                 if isWatchGlow, let watchGlowCapability {
-                    guard let watchListed = await watchGlowCapability(port), !self.paused, self.inFlight.contains(id),
+                    let watchAnswer = await watchGlowCapability(port)
+                    if watchAnswer == nil { try self.transport.checkTimeCalled() }
+                    guard let watchListed = watchAnswer, !self.paused, self.inFlight.contains(id),
                           await self.endpointResolver.isCurrent(endpoint) else { throw CancellationError() }
                     if !watchListed {
                         // A pre-upgrade journal without `"glow_watch"` backs off cleanly without
@@ -3198,7 +3247,7 @@ extension TransferEngine {
                 if reset || reason == .string("glow_ahead") { result.statusCode = 503 }
             }
         } catch {
-            result = TransferHTTPResult(statusCode: nil, issue: .cancelled)
+            result = TransferHTTPResult(statusCode: nil, issue: LoopbackGuard.isBecauseTimeWasCalled(error) ? .timeCalled : .cancelled)
         }
         await self.handleCompletion(itemID: id, result: result, phase: .observerIngest, endpoint: endpoint, pairing: pairing)
     }
