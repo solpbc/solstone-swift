@@ -229,14 +229,16 @@ struct HomeStatusPillLabel: View {
                 Text(self.state.composedText(backlog: self.countIsKnown ? self.backlog : .known(0)))
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.primary)
-                    .lineLimit(self.dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                    .lineLimit(self.dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                    .minimumScaleFactor(0.8)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             } else if self.state == .notPaired {
                 Text(Self.notPairedText(backlog: self.backlog, countIsKnown: self.countIsKnown))
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.primary)
-                    .lineLimit(1)
+                    .lineLimit(self.dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                    .minimumScaleFactor(0.8)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 if let count = self.countText {
@@ -250,7 +252,8 @@ struct HomeStatusPillLabel: View {
                 Text(self.state.label(hasBacklog: self.backlog.knownCount > 0))
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(self.countText == nil || self.dynamicTypeSize.isAccessibilitySize ? .primary : .secondary)
-                    .lineLimit(1)
+                    .lineLimit(self.dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                    .minimumScaleFactor(0.8)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
