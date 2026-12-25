@@ -99,17 +99,17 @@ final class TouchDownWatcher: UIGestureRecognizer, UIGestureRecognizerDelegate {
 @MainActor
 final class ShellReturnFocus {
     private weak var element: NSObject?
-    private var visit = 0
+    private var origin: ShellNavModel.FocusOrigin?
 
     func remember(in nav: ShellNavModel) {
         self.element = UIAccessibility.focusedElement(using: nil) as? NSObject
-        self.visit = nav.journalVisits
+        self.origin = nav.focusOrigin
     }
 
     func restore(in nav: ShellNavModel) {
         guard let element = self.element else { return }
         self.element = nil
-        guard nav.returnsFocus(openedAtVisit: self.visit) else { return }
+        guard self.origin == nav.focusOrigin else { return }
         UIAccessibility.post(notification: .layoutChanged, argument: element)
     }
 }

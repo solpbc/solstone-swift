@@ -359,7 +359,8 @@ final class JournalPageKeeper {
         // One that still didn't know its lock after the owner tried again isn't kept, so opening the
         // journal again gives a new one. One that was only out of reach is, with what is typed there.
         var isGivenUp: Bool { if case .stalled = self.reveal { self.unprovedTries > 0 } else { false } }
-        guard self.keepsPages, self.mayKeep, canReturn, !isGivenUp, self.loadState == .loaded, !page.coordinator.isTornDown,
+        // On its way to another pane it always returns. An invite that it was opened with has led there.
+        guard self.keepsPages, self.mayKeep, canReturn || self.admission.isMoving, !isGivenUp, self.loadState == .loaded, !page.coordinator.isTornDown,
               let continuity = page.coordinator.importHost?.continuity, continuity.isTakingPart
         else {
             self.reset()

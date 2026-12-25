@@ -71,6 +71,8 @@ struct RootShellView: View {
     @State private var journalInitialPath: String = "/"
     @State private var journalSocialJoinRequest: PendingSocialJoinState.OpenRequest?
     @State private var journalOpenID = UUID()
+    /// Where the journal is open after the invite it was opened with.
+    @State private var settledInvite: (request: UUID, path: String)?
     @State private var deferredJournalOpenTask: Task<Void, Never>?
     /// Owned by the shell so moving the journal between the phone sheet and the split
     /// detail pane (on fold, unfold, or rotation) resumes on the same journal page.
@@ -220,7 +222,7 @@ struct RootShellView: View {
                 openID: self.journalOpenID,
                 sharedReconnectLocation: self.journalReconnectLocation,
                 sharedPageKeeper: self.journalPageKeeper,
-                onJoined: self.journalJoined
+                onInviteSettled: self.inviteSettled
             )
                 // Full height — the largest system detent, so the pane's top reaches
                 // the top of the screen instead of leaving the deck readable above it.
@@ -297,6 +299,7 @@ struct RootShellView: View {
         // the status sheet's audio screen could not find it and the app stopped.
         .modifier(SharedSourceLifecycle())
         .modifier(WebTileShellHooks(
+            nav: self.nav,
             install: { self.installWebTileHooks() },
             shown: { self.showWebTile() }
         ))
@@ -334,7 +337,7 @@ struct RootShellView: View {
             NoticeSceneAnchor(active: self.scenePhase == .active) { id, present, isKey in
                 self.isKeyScene = present && isKey
                 if present {
-                    self.nav.sceneID = id
+                    WebTileOpener.shared.place(self.nav, inScene: id)
                     self.noticeSceneID = id
                     self.pendingRoute.reportShell(id: id, active: self.scenePhase == .active, key: isKey)
                 } else {
@@ -379,6 +382,7 @@ struct RootShellView: View {
                 return
             }
             WebTileOpener.shared.use(self.nav)
+            self.applyPendingJournalOpenIfNeeded()
             self.noticeOpenAttempts = [:]
             self.refreshNoticePairing()
             self.pendingRoute.recheckHeldOpen()
@@ -625,6 +629,7 @@ struct RootShellView: View {
         )
         guard next != self.sides else { return }
         if (self.sides == nil) != (next == nil) {
+            self.endSettledInvite()
             self.journalPageKeeper.beginMove()
             if self.hasWebTile { WebTileOpener.shared.beginMove() }
             if next == nil { self.keepOneSide() } else { self.returnToTwoSides() }
@@ -767,8 +772,10 @@ struct RootShellView: View {
                 .allowsHitTesting(!isHidden)
                 .accessibilityHidden(isHidden)
                 .accessibilitySortPriority(1)
+            // Home's own ground. The window's lies under it, and is drawn a little differently.
             Color.clear
                 .frame(width: isHidden ? 0 : sides.gap)
+                .background(SunArcContentBackground().ignoresSafeArea())
                 .accessibilityHidden(true)
             self.rightSide
                 .environment(\.isOnRightSide, true)
@@ -914,7 +921,7 @@ struct RootShellView: View {
             journalReconnectLocation: self.journalReconnectLocation,
             journalPageKeeper: self.journalPageKeeper,
             journalRests: isResting,
-            onJournalJoined: self.journalJoined
+            onJournalInviteSettled: self.inviteSettled
         )
     }
 
@@ -1130,7 +1137,7 @@ struct RootShellView: View {
         self.journalInitialPath = path
         self.journalSocialJoinRequest = nil
         self.journalOpenID = UUID()
-        self.pendingJournalOpen.noteNavigation()
+        self.nav.noteJournalNavigation()
         if self.isPhoneShell, self.pendingJournalHandoff != nil {
             self.pendingJournalHandoff = .path(path)
             return
@@ -1156,9 +1163,16 @@ struct RootShellView: View {
         }
     }
 
-    /// An accepted invite is done with, and the journal stays open where it led.
-    private func journalJoined(at path: String) {
-        self.journalInitialPath = path
+    private func inviteSettled(_ request: PendingSocialJoinState.OpenRequest, at path: String) {
+        self.settledInvite = (request.id, path)
+        if self.nav.journalRests { self.endSettledInvite() }
+    }
+
+    /// An invite is done with once the journal is open at the page it led to. Every new pane would
+    /// ask for it again. With one side the journal is still closed as a whole, and it stays with it.
+    private func endSettledInvite() {
+        guard let settled = self.settledInvite, settled.request == self.journalSocialJoinRequest?.id else { return }
+        self.journalInitialPath = settled.path
         self.journalSocialJoinRequest = nil
     }
 
@@ -1169,7 +1183,7 @@ struct RootShellView: View {
         self.journalInitialPath = "/"
         self.journalSocialJoinRequest = request
         self.journalOpenID = request.id
-        self.pendingJournalOpen.noteNavigation()
+        self.nav.noteJournalNavigation()
         if self.isPhoneShell, self.pendingJournalHandoff != nil {
             self.pendingJournalHandoff = .socialJoin(request)
             return
@@ -1267,6 +1281,7 @@ struct RootShellView: View {
     }
 
     private func applyPendingJournalOpenIfNeeded() {
+        guard WebTileOpener.shared.isLastUsed(self.nav) else { return }
         if let socialRequest = self.pendingSocialJoin.consume(
             pairingPresented: self.journalOpenBlockedByPairing,
             isPaired: self.appConfig.isPaired,
@@ -2054,6 +2069,7 @@ final class AccessibilityCrossFadePreference {
 /// Wires the shell to the tile opener. Split out of `body`, whose chain is already as long as
 /// the type-checker takes.
 private struct WebTileShellHooks: ViewModifier {
+    let nav: ShellNavModel
     let install: () -> Void
     let shown: () -> Void
 
@@ -2064,6 +2080,8 @@ private struct WebTileShellHooks: ViewModifier {
                 // A link that opened a tile before the shell was up.
                 shown()
             }
+            // The link itself is taken above the windows. Only the one it came to gets it.
+            .onOpenURL { _ in WebTileOpener.shared.use(nav) }
             .onChange(of: WebTileOpener.shared.shown) { _, _ in shown() }
     }
 }

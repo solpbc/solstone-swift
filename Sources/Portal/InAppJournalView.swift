@@ -273,6 +273,8 @@ struct JournalWebView: UIViewRepresentable {
 
     func updateUIView(_ container: JournalWebContainer, context: Context) {
         container.isBehindCover = context.environment.isBehindCover
+        // What the journal was asking can't be answered under a page, or covered with its lock.
+        if context.environment.isUnderPage, !container.isUnderPage { context.coordinator.panels.dismiss() }
         container.isUnderPage = context.environment.isUnderPage
         container.isBehindLock = context.environment.isBehindLock
         if self.keeper?.isClosing == true { return }
@@ -1324,8 +1326,9 @@ struct InAppJournalView: View {
     var sharedPageKeeper: JournalPageKeeper? = nil
     /// It rests on the right for as long as there is room, and isn't being opened now.
     var rests = false
-    /// The invite this was opened with has been accepted, and the journal is at this path now.
-    var onJoined: ((String) -> Void)? = nil
+    /// The invite this was opened with has been accepted, put off or discarded, and the journal is
+    /// open at this path.
+    var onInviteSettled: ((PendingSocialJoinState.OpenRequest, String) -> Void)? = nil
     /// Set on the one that shows nothing and only opens the page ahead of time.
     var preparation: JournalPreparation? = nil
     @Environment(AppConfig.self) private var appConfig
@@ -1405,7 +1408,7 @@ struct InAppJournalView: View {
     }
 
     private var displayedSocialJoinPhase: SocialJoinGatePhase {
-        if self.socialJoinGate.activeOpenKey != self.socialJoinOpenKey {
+        if !self.socialJoinGate.isOpen(for: self.socialJoinOpenKey) {
             if SocialJoinGateModel.needsInitialProbe(
                 path: self.path,
                 socialJoinRequest: self.socialJoinRequest,
@@ -1602,6 +1605,7 @@ struct InAppJournalView: View {
             self.socialJoinGate.teardown()
         }
         .onChange(of: self.socialJoinOpenKey, initial: true) { _, key in
+            guard !self.socialJoinGate.isOpen(for: key) else { return }
             self.socialJoinGate.beginOpen(
                 key: key,
                 path: self.path,
@@ -1611,7 +1615,7 @@ struct InAppJournalView: View {
                 journalSendConfirmed: self.appConfig.journalSendConfirmed,
                 localPort: self.tunnelManager.activeConnection?.port,
                 onResolvedWebNavigation: {
-                    self.pendingJournalOpen?.noteNavigation()
+                    self.nav?.noteJournalNavigation()
                 }
             )
         }
@@ -1623,14 +1627,14 @@ struct InAppJournalView: View {
                 localPort: current.localPort,
                 state: self.pendingSocialJoin,
                 onResolvedWebNavigation: {
-                    self.pendingJournalOpen?.noteNavigation()
+                    self.nav?.noteJournalNavigation()
                 }
             )
         }
         .onChange(of: self.socialJoinGate.phase) { _, phase in
-            guard self.socialJoinGate.activeOpenKey == self.socialJoinOpenKey,
-                  let path = phase.joinedPath(for: self.socialJoinRequest) else { return }
-            self.onJoined?(path)
+            guard let request = self.socialJoinRequest, let path = phase.webPath,
+                  self.socialJoinGate.activeOpenKey == self.socialJoinOpenKey else { return }
+            self.onInviteSettled?(request, path)
         }
         .onChange(of: self.effectiveWebPath == nil) { _, gatingWeb in
             if gatingWeb {
@@ -1821,7 +1825,7 @@ struct InAppJournalView: View {
         JournalWebView(
             url: mount.url,
             reloadToken: self.keeper.reloadToken,
-            navigationToken: self.pendingJournalOpen?.navigationToken ?? 0,
+            navigationToken: self.nav?.journalNavigations ?? 0,
             journalInstanceID: self.appConfig.deviceID,
             pairingOwnerID: mount.ownerID,
             reconnectLocation: self.effectiveReconnectLocation,
@@ -2086,19 +2090,19 @@ struct InAppJournalView: View {
             localPort: self.tunnelManager.activeConnection?.port,
             state: self.pendingSocialJoin,
             onRetryTunnel: { Task { await self.tunnelManager.retryNow() } },
-            onResolvedWebNavigation: { self.pendingJournalOpen?.noteNavigation() }
+            onResolvedWebNavigation: { self.nav?.noteJournalNavigation() }
         )
     }
 
     private func openJournalKeepingHeldSocialJoin() {
         self.socialJoinGate.openJournalFromCard {
-            self.pendingJournalOpen?.noteNavigation()
+            self.nav?.noteJournalNavigation()
         }
     }
 
     private func discardHeldSocialJoin() {
         self.socialJoinGate.discardInviteFromCard(state: self.pendingSocialJoin) {
-            self.pendingJournalOpen?.noteNavigation()
+            self.nav?.noteJournalNavigation()
         }
     }
 
@@ -2246,7 +2250,7 @@ struct InAppJournalView: View {
                 localPort: self.tunnelManager.activeConnection?.port,
                 state: self.pendingSocialJoin,
                 onRetryTunnel: { Task { await self.tunnelManager.retryNow() } },
-                onResolvedWebNavigation: { self.pendingJournalOpen?.noteNavigation() }
+                onResolvedWebNavigation: { self.nav?.noteJournalNavigation() }
             )
             return
         case .waitingForConnection:
@@ -2257,7 +2261,7 @@ struct InAppJournalView: View {
                     journalSendConfirmed: self.appConfig.journalSendConfirmed,
                     localPort: port,
                     state: self.pendingSocialJoin,
-                    onResolvedWebNavigation: { self.pendingJournalOpen?.noteNavigation() }
+                    onResolvedWebNavigation: { self.nav?.noteJournalNavigation() }
                 )
             } else {
                 Task { await self.tunnelManager.retryNow() }

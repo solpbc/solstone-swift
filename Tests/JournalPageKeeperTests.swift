@@ -64,17 +64,25 @@ final class JournalPageKeeperTests: XCTestCase {
         let keeper: JournalPageKeeper
         let location = JournalWebReconnectLocation()
         @ObservationIgnored let pending = PendingJournalOpenState()
+        @ObservationIgnored let nav = ShellNavModel()
         @ObservationIgnored let invites = PendingSocialJoinState(
             store: MemoryHeldSocialJoinStore(), probeStatus: { _ in .supported }
         )
 
+        @ObservationIgnored var letsGoOfInvites = true
+
         init(keeper: JournalPageKeeper) { self.keeper = keeper }
+
+        func letGoOfInvite(at path: String) {
+            self.path = path
+            self.joinRequest = nil
+        }
 
         func open(_ path: String = "/") {
             self.path = path
             self.openID = UUID()
             self.keeper.journalOpened()
-            self.pending.noteNavigation()
+            self.nav.noteJournalNavigation()
             self.isOpen = true
         }
 
@@ -116,9 +124,8 @@ final class JournalPageKeeperTests: XCTestCase {
                 openID: self.shell.openID,
                 sharedReconnectLocation: self.shell.location,
                 sharedPageKeeper: self.shell.keeper,
-                onJoined: { path in
-                    self.shell.path = path
-                    self.shell.joinRequest = nil
+                onInviteSettled: { _, path in
+                    if self.shell.letsGoOfInvites { self.shell.letGoOfInvite(at: path) }
                 }
             )
         }
@@ -160,6 +167,7 @@ final class JournalPageKeeperTests: XCTestCase {
                 .environment(DiagnosticLog())
                 .environment(shell.pending)
                 .environment(shell.invites)
+                .environment(shell.nav)
                 .environment(ConnectionSyncModel(clock: SystemObserverClock()) {
                     ConnectionSyncInputs(
                         tunnelState: tunnel.state, reconnectCountdown: nil, isNetworkSatisfied: true,
@@ -1089,30 +1097,36 @@ final class JournalPageKeeperTests: XCTestCase {
     }
 
     /// The request for it goes once the journal is there, or every new pane would ask for it again.
+    /// At rest that is at once. A journal that was opened over Home lets go of it when the window
+    /// changes shape.
     func testAnAcceptedInviteIsNotOpenedAgainInTheNextPane() async throws {
-        let stage = try await self.stage()
-        defer { stage.end() }
-        _ = try await self.readyPage(on: stage)
         let invite = "at:space/did:plc:ewvi7nxzyoun6zhxrhs64oiz/app.solstone.memory.shared/3lbkxqpbsmt2c"
         let path = try XCTUnwrap(SocialJoinLink.joinPath(for: invite))
-        stage.shell.joinRequest = .init(spaceRef: invite)
-        stage.shell.open()
-        try await self.waitUntil { stage.shell.path == path && stage.webViews.first?.url?.query?.hasPrefix("join=") == true }
-        XCTAssertNil(stage.shell.joinRequest)
-        let (webView, marker) = try await self.readyPage(on: stage)
-        try await self.waitUntil { !stage.keeper.isCovered }
-        _ = try await webView.evaluateJavaScript("document.getElementById('draft').value = 'not sent'; 0")
+        for rests in [true, false] {
+            let stage = try await self.stage()
+            defer { stage.end() }
+            stage.shell.letsGoOfInvites = rests
+            _ = try await self.readyPage(on: stage)
+            stage.shell.joinRequest = .init(spaceRef: invite)
+            stage.shell.open()
+            try await self.waitUntil { stage.webViews.first?.url?.query?.hasPrefix("join=") == true }
+            XCTAssertEqual(stage.shell.joinRequest == nil, rests)
+            let (webView, marker) = try await self.readyPage(on: stage)
+            try await self.waitUntil { !stage.keeper.isCovered }
+            _ = try await webView.evaluateJavaScript("document.getElementById('draft').value = 'not sent'; 0")
 
-        let asked = stage.server.total
-        stage.keeper.beginMove()
-        stage.shell.isOpen = false
-        try await self.waitUntil { stage.keeper.hasHiddenPage }
-        stage.shell.isOpen = true
-        try await self.waitUntil { stage.webViews.count == 1 && !stage.keeper.isCovered }
-        XCTAssertTrue(stage.webViews.first === webView)
-        let kept = try await webView.evaluateJavaScript("[marker, document.getElementById('draft').value].join()") as? String
-        XCTAssertEqual(kept, "\(marker),not sent")
-        XCTAssertFalse(Self.asked(of: stage.server, since: asked).contains(SocialJoinLink.journalPath), "the invite was opened again")
+            let asked = stage.server.total
+            stage.shell.letGoOfInvite(at: path)
+            stage.keeper.beginMove()
+            stage.shell.isOpen = false
+            try await self.waitUntil { stage.keeper.hasHiddenPage }
+            stage.shell.isOpen = true
+            try await self.waitUntil { stage.webViews.count == 1 && !stage.keeper.isCovered }
+            XCTAssertTrue(stage.webViews.first === webView)
+            let kept = try await webView.evaluateJavaScript("[marker, document.getElementById('draft').value].join()") as? String
+            XCTAssertEqual(kept, "\(marker),not sent")
+            XCTAssertFalse(Self.asked(of: stage.server, since: asked).contains(SocialJoinLink.journalPath), "the invite was opened again")
+        }
     }
 
     /// The old pane went as part of the move, so it left the unlock alone, and there is no new one.

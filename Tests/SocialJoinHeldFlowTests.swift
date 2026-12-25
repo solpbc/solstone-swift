@@ -433,14 +433,28 @@ nonisolated final class SocialJoinHeldFlowTests: XCTestCase {
 
     // MARK: - State transitions
 
+    /// The shell lets go of the invite once the journal is open, and that must not start anything.
     @MainActor
-    func testAnAcceptedInviteLeavesTheJournalAtItsPage() throws {
+    func testLettingGoOfASettledInviteAsksForNothing() async throws {
+        let store = MemoryHeldSocialJoinStore()
+        let queue = ProbeQueue([.needsUpdate, .supported])
+        let state = PendingSocialJoinState(store: store, probeStatus: { port in queue.next(port: port) })
+        XCTAssertTrue(state.enqueueJoin(spaceRef: Self.refA))
         let request = PendingSocialJoinState.OpenRequest(spaceRef: Self.refA)
-        let path = try XCTUnwrap(SocialJoinLink.joinPath(for: Self.refA))
-        XCTAssertEqual(SocialJoinGatePhase.loadWeb(path: path).joinedPath(for: request), path)
-        XCTAssertNil(SocialJoinGatePhase.loadWeb(path: path).joinedPath(for: nil))
-        XCTAssertNil(SocialJoinGatePhase.loadWeb(path: "/").joinedPath(for: request), "put off, not accepted")
-        XCTAssertNil(SocialJoinGatePhase.probingInitial(mode: .explicitJoin, spaceRef: Self.refA).joinedPath(for: request))
+        let model = SocialJoinGateModel(announce: { _ in })
+        let openID = UUID()
+        model.beginOpen(
+            key: .init(openID: openID, path: "/", socialJoinRequestID: request.id), path: "/", socialJoinRequest: request,
+            state: state, isPaired: true, journalSendConfirmed: true, localPort: 1, onResolvedWebNavigation: {}
+        )
+        await model.waitForInFlightProbeForTesting()
+        let settled = SocialJoinGateModel.OpenKey(openID: openID, path: "/", socialJoinRequestID: nil)
+        XCTAssertFalse(model.isOpen(for: settled), "the owner hasn't answered yet")
+
+        model.openJournalFromCard {}
+        XCTAssertTrue(model.isOpen(for: settled))
+        XCTAssertFalse(model.isOpen(for: .init(openID: UUID(), path: "/", socialJoinRequestID: nil)), "another open is new")
+        XCTAssertFalse(model.isOpen(for: .init(openID: openID, path: "/app/one", socialJoinRequestID: nil)))
     }
 
     @MainActor

@@ -190,6 +190,50 @@ struct WebTileIOSTests {
         #expect(!opener.isShowing, "a tile outlasted its window, with nothing to close it")
     }
 
+    /// Closed after the tap and before there is anything to show.
+    @Test func aWindowThatClosesTakesAnOpenUnderWayWithIt() async {
+        let opener = WebTileOpener.shared
+        let config = opener.config
+        opener.config = nil
+        let one = TileWindow(in: opener), two = TileWindow(in: opener)
+        defer {
+            opener.windowClosed(two.nav.sceneID)
+            opener.config = config
+        }
+        let ticket = opener.flow.ticket
+        let open = Task { await opener.open(tileId: tileA, title: "", entry: .card, in: one.nav) }
+        while opener.flow.ticket == ticket { await Task.yield() }
+        opener.windowClosed(one.nav.sceneID)
+        _ = await open.value
+        #expect(!opener.isShowing, "a tile came up for a window that is gone")
+    }
+
+    @Test func whatNobodyAskedForInAWindowGoesToTheLastOneUsed() async {
+        let opener = WebTileOpener.shared
+        let config = opener.config
+        opener.config = nil
+        let one = TileWindow(in: opener), two = TileWindow(in: opener)
+        defer {
+            [one, two].forEach { opener.windowClosed($0.nav.sceneID) }
+            opener.config = config
+        }
+        #expect(opener.isLastUsed(two.nav))
+        opener.use(one.nav)
+        #expect(opener.isLastUsed(one.nav))
+        #expect(!opener.isLastUsed(two.nav))
+        await opener.open(tileId: tileA, title: "", entry: .card)
+        #expect(opener.isShowing(in: one.nav))
+
+        // Its shell is built anew in the same scene.
+        let again = TileWindow(in: opener)
+        let shown = opener.shown
+        opener.place(again.nav, inScene: one.nav.sceneID)
+        #expect(opener.isShowing(in: again.nav))
+        #expect(opener.shown == shown + 1)
+        opener.windowClosed(again.nav.sceneID)
+        #expect(!opener.isShowing)
+    }
+
     @Test func aTileInNoPaneAfterAMoveIsAway() async {
         let opener = WebTileOpener.shared
         let saved = (opener.admission.preference, opener.admission.interval)

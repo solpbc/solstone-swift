@@ -157,20 +157,32 @@ final class ShellNavModelTests: XCTestCase {
         nav.arrange(twoSides: true, isPaired: true)
         let open = {
             nav.selectFromDeck(.status)
-            return nav.journalVisits
+            return nav.focusOrigin
         }
 
-        var visit = open()
+        var origin = open()
         nav.closeTop()
-        XCTAssertTrue(nav.returnsFocus(openedAtVisit: visit))
+        XCTAssertEqual(nav.focusOrigin, origin)
 
-        visit = open()
+        origin = open()
         nav.goToJournal()
-        XCTAssertFalse(nav.returnsFocus(openedAtVisit: visit), "the journal's heading takes it")
+        XCTAssertNotEqual(nav.focusOrigin, origin, "the journal's heading takes it")
 
-        visit = open()
+        origin = open()
         nav.hideHome()
-        XCTAssertFalse(nav.returnsFocus(openedAtVisit: visit), "what opened it is on the side that went")
+        XCTAssertNotEqual(nav.focusOrigin, origin, "what opened it is on the side that went")
+
+        origin = open()
+        nav.closeTop()
+        XCTAssertEqual(nav.focusOrigin, origin, "Home was away before, so the journal opened it")
+    }
+
+    /// Opening the journal in one window must not load the one that rests in another.
+    func testEachWindowCountsItsOwnOpens() {
+        let one = ShellNavModel(), two = ShellNavModel()
+        one.noteJournalNavigation()
+        XCTAssertEqual(one.journalNavigations, 1)
+        XCTAssertEqual(two.journalNavigations, 0)
     }
 
     func testAReplacedJournalLeavesNothingOfTheOldOne() {

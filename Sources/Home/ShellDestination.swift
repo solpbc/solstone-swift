@@ -164,7 +164,7 @@ struct ShellDestinationView: View {
     var journalPageKeeper: JournalPageKeeper? = nil
     /// The journal resting on the right, rather than one the owner has just opened.
     var journalRests = false
-    var onJournalJoined: ((String) -> Void)? = nil
+    var onJournalInviteSettled: ((PendingSocialJoinState.OpenRequest, String) -> Void)? = nil
     var onOpenJournal: (() -> Void)? = nil
 
     @Environment(ShellNavModel.self) private var nav
@@ -216,7 +216,7 @@ struct ShellDestinationView: View {
                 sharedReconnectLocation: self.journalReconnectLocation,
                 sharedPageKeeper: self.journalPageKeeper,
                 rests: self.journalRests,
-                onJoined: self.onJournalJoined
+                onInviteSettled: self.onJournalInviteSettled
             )
         case .journalRecord(let path):
             InAppJournalView(mark: self.journalMark, presentation: .detail, path: path)

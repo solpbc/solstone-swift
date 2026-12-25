@@ -52,6 +52,11 @@ final class ShellNavModel {
     /// here, out of sight, for the window to have room again.
     private(set) var isTopParked = false
 
+    /// Rises with every explicit open of this window's journal, so a web view that is already there
+    /// navigates in place even when the same address is opened again after browsing. Another
+    /// window's journal stays where it is.
+    private(set) var journalNavigations = 0
+
     /// Rises each time the owner goes to the resting journal, so its pane can take the focus.
     private(set) var journalVisits = 0
     @ObservationIgnored private var focusedVisits = 0
@@ -154,12 +159,16 @@ final class ShellNavModel {
         self.lastTouched = .right
     }
 
-    /// What was on top of the journal has closed. The assistive focus goes back to what opened it,
-    /// unless the owner went to the journal or tucked Home away, which have a place of their own
-    /// for it.
-    func returnsFocus(openedAtVisit visit: Int) -> Bool {
-        !self.homeHidden && self.journalVisits == visit
+    func noteJournalNavigation() { self.journalNavigations &+= 1 }
+
+    /// The assistive focus goes from a page on top back to what opened it, as long as this is
+    /// still the same. Going to the journal and tucking Home away have a place of their own for it.
+    struct FocusOrigin: Equatable {
+        let visit: Int
+        let isHomeHidden: Bool
     }
+
+    var focusOrigin: FocusOrigin { FocusOrigin(visit: self.journalVisits, isHomeHidden: self.homeHidden) }
 
     /// Another journal is paired in place of this one. What waits out of sight was opened over the
     /// old one, and a record of it is nothing the new one has.
