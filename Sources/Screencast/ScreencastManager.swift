@@ -660,7 +660,7 @@ final class ScreencastManager {
             // The stop prompt hides the scene from capture just before it
             // becomes inactive. Let the transition settle, even on a watchdog read.
             guard scenePhase == .active, attempt.captureOn != nil else { return }
-            do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+            do { try await clock.sleep(for: .milliseconds(250)) } catch { return }
             guard scenePhase == .active, systemCapture() == false,
                   attempts.last?.opened == attempt.opened, attempts.last?.captureOff == nil else { return }
             updateAttempt { $0.captureOff = now }
@@ -1349,7 +1349,15 @@ extension ScreencastManager {
         guard let segment else { return }
         guard self.hasVideo(runtime, segment: segment, root: root) else {
             if case .starting = self.state { return }
-            if self.state != .needsAttention(.noVideo) { self.beginStarting() }
+            if state == .needsAttention(.unconfirmed), let start = runtime.launchedAt, attempts.last?.broadcast == start {
+                // This writer arrived after its grace. Keep watching for its
+                // first frame without giving the same attempt another deadline.
+                updateAttempt { $0.outcome = "no_video" }
+                persistAttention(.noVideo)
+                state = .needsAttention(.noVideo)
+            } else if state != .needsAttention(.noVideo) {
+                beginStarting()
+            }
             return
         }
         self.clearStarting()
