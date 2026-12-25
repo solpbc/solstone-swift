@@ -7,7 +7,8 @@ nonisolated struct WatchHomeHero: Equatable, Sendable {
     var title: String
     var titleHex: String
     var titleIsLarge: Bool
-    var titleLineLimit: Int
+    /// Nil for a problem: the panel is the only place the whole message can be read.
+    var titleLineLimit: Int?
     var elapsedDisplay: String?
     var elapsedHex: String
     var spokenElapsed: String?
@@ -95,7 +96,7 @@ nonisolated func watchHomeHero(
             title: title,
             titleHex: WatchHomePalette.alert,
             titleIsLarge: true,
-            titleLineLimit: 2,
+            titleLineLimit: nil,
             elapsedDisplay: nil,
             elapsedHex: elapsedHex,
             spokenElapsed: nil,

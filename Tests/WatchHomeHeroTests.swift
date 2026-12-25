@@ -118,7 +118,7 @@ nonisolated final class WatchHomeHeroTests: XCTestCase {
         )
         XCTAssertEqual(hero.title, SourceVocabulary.watchMicrophoneUnavailable)
         XCTAssertTrue(hero.titleIsLarge)
-        XCTAssertEqual(hero.titleLineLimit, 2)
+        XCTAssertNil(hero.titleLineLimit)
         XCTAssertEqual(hero.titleHex, WatchHomePalette.alert)
         XCTAssertNil(hero.elapsedDisplay)
     }
