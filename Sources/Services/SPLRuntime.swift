@@ -32,7 +32,6 @@ nonisolated enum SPLRuntime {
 
     static let deviceMigrationStore = DeviceMigrationStore()
 
-#if SOLSTONE_SPL2
     static let keyedSlot: KeyedPairingSlot? = {
         do {
             return KeyedPairingSlot(items: try PrivateKeyedItems())
@@ -48,11 +47,4 @@ nonisolated enum SPLRuntime {
         migrationStore: deviceMigrationStore,
         keyedSlot: keyedSlot
     )
-#else
-    static let pairingStore = PairingCredentialStore(
-        store: keychainStore,
-        confirmationStore: confirmationStore,
-        migrationStore: deviceMigrationStore
-    )
-#endif
 }

@@ -404,7 +404,7 @@ final class TunnelPassiveRetryTests: TunnelRetryTestCase {
         XCTAssertEqual(slow.rig.manager.state, .disconnected)
     }
 
-#if DEBUG && SOLSTONE_SPL2
+#if DEBUG
     private func makeKeyedStore(_ slot: KeyedPairingSlot, _ confirmation: JournalSendConfirmationStore) -> PairingCredentialStore {
         PairingCredentialStore(
             confirmationStore: confirmation, migrationStore: .memory(),

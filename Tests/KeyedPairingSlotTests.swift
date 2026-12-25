@@ -169,7 +169,7 @@ final class KeyedPairingSlotTests: XCTestCase {
         let first = items.state.withLock { $0.rows }
         let actual = try await Task.detached { try slot.comparison(original) }.value
         XCTAssertEqual(actual, try markFromJournalID(binding.jid))
-        #if DEBUG && SOLSTONE_SPL2
+        #if DEBUG
         let view = try await KeyedComparison(slot: slot, expected: original)
         let later = try await KeyedComparison(slot: slot, expected: original)
         XCTAssertEqual(view.mark, JournalMark(actual))
@@ -190,7 +190,7 @@ final class KeyedPairingSlotTests: XCTestCase {
         _ = try slot.change(original, .mismatch)
         #endif
         let next = try slot.stage(candidate, moveKey: moveKey, replacing: slot.current())
-        #if DEBUG && SOLSTONE_SPL2
+        #if DEBUG
         do {
             _ = try await view.answer(true, presentation: view.id, slot: slot)
             XCTFail("A replacement needs its own answer")
@@ -672,7 +672,7 @@ extension KeyedPairingSlotTests {
         XCTAssertEqual(try slot.current().phase, .restored)
     }
 
-    #if DEBUG && SOLSTONE_SPL2
+    #if DEBUG
     func testPairRetryKeepsSuccessorAndRejectsOldRestore() async throws {
         let items = SlotItems()
         try self.restoreForMove(items)
@@ -1258,7 +1258,7 @@ extension KeyedPairingSlotTests {
         }
     }
 
-    #if DEBUG && SOLSTONE_SPL2
+    #if DEBUG
     @MainActor
     func testKeyedComparisonAndAnswerRunOffMainThreadWithoutRederiving() async throws {
         let items = SlotItems()

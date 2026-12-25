@@ -351,11 +351,7 @@ struct SolstoneSwiftApp: App {
         }
         let observerClock = SystemObserverClock()
         let onboardingFlow = OnboardingFlow()
-#if SOLSTONE_SPL2
         let transport = CFTunnelTransport.makeTransport(appConfig: appConfig, store: appConfig.store, diagnosticLog: log)
-#else
-        let transport = CFTunnelTransport(appConfig: appConfig, diagnosticLog: log)
-#endif
 #if DEBUG
         OnThisPhoneUITestSeeder.runIfRequested()
         ProblemReportsUITestSeeder.runIfRequested()

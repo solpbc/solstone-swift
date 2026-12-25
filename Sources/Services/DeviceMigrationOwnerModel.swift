@@ -749,17 +749,13 @@ final class DeviceMigrationOwnerModel {
 
     private func currentStoredPairing() -> (pairing: StoredPairing, identity: DevicePairingIdentity)? {
         guard let pairing = self.credentials.snapshot().pairing else { return nil }
-#if SOLSTONE_SPL2
         guard !pairing.isKeyed else { return nil }
-#endif
         guard let identity = try? DevicePairingIdentity.make(for: pairing) else { return nil }
         return (pairing, identity)
     }
 
     private func hasCurrentOwner(_ pairing: StoredPairing) -> Bool {
-#if SOLSTONE_SPL2
         guard !pairing.isKeyed else { return false }
-#endif
         guard let ownerID = self.credentials.snapshot().deviceOwnerID else { return false }
         return (try? self.migrationStore.owns(ownerID: ownerID, pairing: pairing)) == true
     }
@@ -788,9 +784,7 @@ final class DeviceMigrationOwnerModel {
     private func makeConnection(port: Int, connectionEpoch: UInt64?) -> Connection? {
         let snapshot = self.credentials.snapshot()
         guard let pairing = snapshot.pairing else { return nil }
-#if SOLSTONE_SPL2
         guard !pairing.isKeyed else { return nil }
-#endif
         guard let identity = try? DevicePairingIdentity.make(for: pairing),
               let ownerID = snapshot.deviceOwnerID,
               self.connectionIsActive(port: port, epoch: connectionEpoch),

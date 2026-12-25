@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
-#if DEBUG && SOLSTONE_SPL2
+#if DEBUG
 import CryptoKit
 import Foundation
 import Security

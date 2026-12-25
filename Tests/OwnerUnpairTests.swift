@@ -136,7 +136,7 @@ nonisolated final class OwnerUnpairTests: XCTestCase {
         let generation = credentials.snapshot().pairingGeneration
         persistence.failMutation(after: 0)
 
-        let didUnpair = await unpairForNewPair(
+        let didUnpair = await ownerUnpair(
             appConfig: appConfig,
             tunnelManager: tunnel,
             transport: { request in try await transport.send(request: request) }
@@ -488,47 +488,7 @@ nonisolated final class OwnerUnpairTests: XCTestCase {
             XCTAssertEqual(transport.callCount, 1)
         }
 
-        // 2. unpairForNewPair (does not reset onboarding)
-        do {
-            let store = MemoryPairingStore(pairing: Self.makeFixturePairing())
-            let confirmationStore = JournalSendConfirmationStore.memory()
-            let credentials = PairingCredentialStore(
-                confirmationStore: confirmationStore,
-                migrationStore: .memory(),
-                loadPairing: { store.load() },
-                savePairing: { store.save($0) },
-                deletePairing: { store.delete() }
-            )
-            let appConfig = AppConfig(
-                confirmationStore: confirmationStore,
-                store: credentials,
-                endpointCache: EndpointCache(fileURL: Self.tempFileURL()),
-                appGroupMirror: AppGroupMirror(rootURLProvider: { Self.tempDir() })
-            )
-            try appConfig.applyPairing(Self.makeFixturePairing())
-            let tunnel = TunnelManager(
-                transport: MockCFTunnelTransport(),
-                endpointCache: EndpointCache(fileURL: Self.tempFileURL()),
-                loadPairing: { store.load() },
-                savePairing: { store.save($0) },
-                deletePairing: { store.delete() },
-                store: appConfig.store
-            )
-            tunnel.forceConnected(port: 9090, via: .lan)
-            let transport = MockUnpairTransport()
-            transport.responseStatus = 200
-
-            await unpairForNewPair(
-                appConfig: appConfig,
-                tunnelManager: tunnel,
-                transport: { try await transport.send(request: $0) }
-            )
-            XCTAssertFalse(appConfig.isPaired)
-            XCTAssertEqual(tunnel.state, .disconnected)
-            XCTAssertEqual(transport.callCount, 1)
-        }
-
-        // 3. unpairThisDevice
+        // 2. unpairThisDevice
         do {
             let store = MemoryPairingStore(pairing: Self.makeFixturePairing())
             let confirmationStore = JournalSendConfirmationStore.memory()
@@ -571,7 +531,7 @@ nonisolated final class OwnerUnpairTests: XCTestCase {
             XCTAssertEqual(transport.callCount, 1)
         }
 
-        // 4. tearDownMismatchedPairing
+        // 3. tearDownMismatchedPairing
         do {
             let store = MemoryPairingStore(pairing: Self.makeFixturePairing())
             let confirmationStore = JournalSendConfirmationStore.memory()

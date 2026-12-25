@@ -308,10 +308,7 @@ struct JournalSettingsPane: View {
     @Environment(TunnelManager.self) private var tunnelManager
 
     @State private var showingForgetConfirm = false
-    @State private var showingPairNewConfirm = false
-#if SOLSTONE_SPL2
     @State private var showingForgetFirst = false
-#endif
     @State private var showingPairFlow = false
     @State private var showingJournalLives = false
     @AccessibilityFocusState private var headingFocused: Bool
@@ -351,16 +348,6 @@ struct JournalSettingsPane: View {
             }
         } message: {
             Text(SourceVocabulary.waitingGoesToNextJournal)
-        }
-        .alert(AppStrings.ios_home_body53(), isPresented: self.$showingPairNewConfirm) {
-            Button(AppStrings.ios_migration_picker_cancel(), role: .cancel) {}
-            Button(AppStrings.ios_home_alwaysprimercontinue(), role: .destructive) {
-                Task {
-                    await self.clearPairingForNewPair()
-                }
-            }
-        } message: {
-            Text(AppStrings.ios_home_body60())
         }
         .sheet(isPresented: self.$showingJournalLives) {
             JournalLivesSheet(isPresented: self.$showingJournalLives)
@@ -444,18 +431,12 @@ struct JournalSettingsPane: View {
             }
             .disabled(!self.appConfig.isPaired)
 
-#if SOLSTONE_SPL2
             if self.showingForgetFirst && self.appConfig.isPaired {
                 Text(AppStrings.ios_pairing_forgetfirst())
             }
-#endif
             Button(AppStrings.ios_home_body52()) {
                 if self.appConfig.isPaired {
-#if SOLSTONE_SPL2
                     self.showingForgetFirst = true
-#else
-                    self.showingPairNewConfirm = true
-#endif
                 } else {
                     self.showingJournalLives = true
                 }
@@ -483,14 +464,6 @@ struct JournalSettingsPane: View {
             onboardingFlow: self.onboardingFlow,
             tunnelManager: self.tunnelManager
         )
-    }
-
-    private func clearPairingForNewPair() async {
-        guard await unpairForNewPair(
-            appConfig: self.appConfig,
-            tunnelManager: self.tunnelManager
-        ) else { return }
-        self.showingPairFlow = true
     }
 }
 

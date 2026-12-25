@@ -66,9 +66,7 @@ struct PairFlowView: View {
     nonisolated enum PairFlowStart: Equatable, Sendable {
         case ceremony
         case confirmHeldJournal
-        #if SOLSTONE_SPL2
         case resumeKeyed
-        #endif
     }
 
     enum EntryMode: String, CaseIterable, Identifiable {
@@ -172,11 +170,9 @@ struct PairFlowView: View {
     @State private var linkAttemptInFlight = false
     @State private var teardown = PairFlowTeardownState.idle
     @State private var answerNotSaved = false
-    #if SOLSTONE_SPL2
     @State private var keyedInvitation: Data?
     @State private var resumeKeyed = false
     @State private var showingForgetFirst = false
-    #endif
 
     init(
         startMode: PairFlowStart = .ceremony,
@@ -187,9 +183,7 @@ struct PairFlowView: View {
         onComplete: @escaping @MainActor () -> Void = {}
     ) {
         self.startMode = startMode
-        #if SOLSTONE_SPL2
         self._resumeKeyed = State(initialValue: startMode == .resumeKeyed)
-        #endif
         self.onBack = onBack
         self.onComplete = onComplete
         self.onRenderPhase = onRenderPhase
@@ -199,7 +193,6 @@ struct PairFlowView: View {
     }
 
     var body: some View {
-        #if SOLSTONE_SPL2
         if self.resumeKeyed || self.keyedInvitation != nil {
             KeyedPairFlow(invitation: self.keyedInvitation, onBack: self.onBack, onComplete: self.onComplete) {
                 self.keyedInvitation = nil
@@ -209,9 +202,6 @@ struct PairFlowView: View {
         } else {
             self.entryFlow
         }
-        #else
-        self.entryFlow
-        #endif
     }
 
     @ViewBuilder
@@ -222,15 +212,11 @@ struct PairFlowView: View {
             subtitle: self.scaffoldSubtitle,
             titleAccessibilityIdentifier: Self.titleAccessibilityIdentifier
         ) {
-            #if SOLSTONE_SPL2
             if self.showingForgetFirst {
                 Text(AppStrings.ios_pairing_forgetfirst())
             } else {
                 self.phaseContent
             }
-            #else
-            self.phaseContent
-            #endif
         }
         .toolbar(.visible, for: .navigationBar)
         .onAppear {
@@ -248,13 +234,11 @@ struct PairFlowView: View {
                 self.startConfirmHeldJournal()
                 return
             }
-            #if SOLSTONE_SPL2
             if self.startMode == .ceremony, self.appConfig.pendingKeyedMark,
                self.handoff.stagedDraft == nil, self.handoff.pairURL == nil, self.handoff.pairURLError == nil {
                 self.resumeKeyed = true
                 return
             }
-            #endif
             guard !self.coordinator.hasAutoPaired else { return }
             if let pairURLError = self.handoff.pairURLError {
                 self.errorMessage = PairFlowCoordinator.message(for: pairURLError, targetAddress: nil, interfaces: [])
@@ -675,12 +659,10 @@ struct PairFlowView: View {
               self.flowTask == nil,
               let draft = self.handoff.stagedDraft
         else { return }
-        #if SOLSTONE_SPL2
         if self.blockReplacementIfNeeded(incomingKeyed: KeyedPairFlow.invitation(from: draft) != nil) {
             self.handoff.stagedDraft = nil
             return
         }
-        #endif
         self.pastedURL = draft
         self.mode = .paste
         self.errorMessage = nil
@@ -787,9 +769,7 @@ struct PairFlowView: View {
 
     private func handlePastedURL() async {
         self.errorMessage = nil
-        #if SOLSTONE_SPL2
         if self.routeKeyedInvitation(self.pastedURL) { return }
-        #endif
         switch Self.classifyPastedLink(self.pastedURL) {
         case .loopback:
             self.errorMessage = PairFailureReason.loopbackAddress.message
@@ -804,9 +784,7 @@ struct PairFlowView: View {
 
     private func handle(_ url: URL) async {
         self.errorMessage = nil
-        #if SOLSTONE_SPL2
         if self.routeKeyedInvitation(url.absoluteString) { return }
-        #endif
         switch Self.classifyScannedURL(url) {
         case .notRecognized:
             self.errorMessage = Self.scannedLinkNotRecognizedMessage
@@ -817,7 +795,6 @@ struct PairFlowView: View {
         }
     }
 
-    #if SOLSTONE_SPL2
     nonisolated static func requiresForgetFirst(existing: StoredPairing?, incomingKeyed: Bool) -> Bool {
         guard let existing else { return false }
         return existing.isKeyed || incomingKeyed
@@ -840,10 +817,8 @@ struct PairFlowView: View {
         self.keyedInvitation = link
         return true
     }
-    #endif
 
     private func handle(_ pairURL: PairURL) async {
-        #if SOLSTONE_SPL2
         if self.blockReplacementIfNeeded(incomingKeyed: false) { return }
         if let slot = self.appConfig.store.keyedSlot {
             // Never start a legacy ceremony while a keyed mark or a move is outstanding.
@@ -858,7 +833,6 @@ struct PairFlowView: View {
                 return
             }
         }
-        #endif
         let arrivedByLink = self.linkAttemptInFlight
         self.errorMessage = nil
         if pairURL.candidates.first.map({ isLoopbackHost($0.address) }) ?? false {

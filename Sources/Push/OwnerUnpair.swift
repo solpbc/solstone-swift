@@ -52,7 +52,6 @@ func ownerUnpair(
 ) async -> Bool {
     guard (expectedOwnerID == nil) == (expectedPairingGeneration == nil) else { return false }
     let state = tunnelManager.state
-#if SOLSTONE_SPL2
     if expectedOwnerID == nil,
        appConfig.store.snapshot().pairing == nil,
        appConfig.store.isKeyedRevoked {
@@ -62,7 +61,6 @@ func ownerUnpair(
         await tunnelManager.disconnectIfPairingInvalidated(generation: generation)
         return cleared
     }
-#endif
     let lease: DeviceMigrationInvalidationLease
     do {
         lease = try appConfig.beginPairingInvalidation(
@@ -70,9 +68,7 @@ func ownerUnpair(
             expectedPairingGeneration: expectedPairingGeneration
         )
     } catch {
-#if SOLSTONE_SPL2
         if expectedOwnerID == nil { appConfig.reportKeyedRemovalFailure() }
-#endif
         unpairLog.error("pairing invalidation could not be persisted")
         return false
     }
@@ -162,23 +158,6 @@ func unpairAndReturnToOnboarding(
         timeout: timeout
     ), appConfig.store.snapshot().pairing == nil else { return }
     onboardingFlow.reset()
-}
-
-@MainActor
-@discardableResult
-func unpairForNewPair(
-    appConfig: AppConfig,
-    tunnelManager: TunnelManager,
-    transport: @escaping @Sendable (URLRequest) async throws -> (Data, URLResponse) = OwnerUnpairTransport.live,
-    timeout: Duration = .seconds(10)
-) async -> Bool {
-    guard await ownerUnpair(
-        appConfig: appConfig,
-        tunnelManager: tunnelManager,
-        transport: transport,
-        timeout: timeout
-    ), appConfig.store.snapshot().pairing == nil else { return false }
-    return true
 }
 
 @MainActor

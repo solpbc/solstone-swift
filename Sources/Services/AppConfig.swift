@@ -17,7 +17,6 @@ final class AppConfig {
     var port: Int
     var journalRoot: String
     var deviceID: String
-#if SOLSTONE_SPL2
     var pairingStorageUnavailable = false
     private(set) var failedRemovalHandle: Data?
     private(set) var pendingKeyedMark = false
@@ -33,7 +32,6 @@ final class AppConfig {
         self.pendingKeyedMark = pending
         self.appGroupMirror.writeUnpaired(pendingKeyedMark: pending)
     }
-#endif
     var isPaired: Bool
     var homeLabel: String
     var clientCertFingerprintHex: String
@@ -163,7 +161,6 @@ final class AppConfig {
             self?.journalSendConfirmed = false
         }
 
-#if SOLSTONE_SPL2
         self.store.registerOnCredentialInvalidation { [weak self] in
             guard let self, self.store.isKeyedRevoked else { return }
             self.appGroupMirror.writeUnpaired(pendingKeyedMark: false)
@@ -172,7 +169,6 @@ final class AppConfig {
             self.appGroupMirror.clearPairing()
             return
         }
-#endif
         do {
             if let pairing = try self.store.load() {
                 self.applyDerivedState(from: pairing)
@@ -186,7 +182,6 @@ final class AppConfig {
         }
 
         do {
-#if SOLSTONE_SPL2
             let settleOutcome = try self.confirmationStore.settle(
                 loadPairing: { try self.store.reloadPairingFromKeychain() },
                 keyedFallback: { self.store.snapshot().pairing.flatMap { $0.isKeyed ? $0 : nil } },
@@ -194,14 +189,6 @@ final class AppConfig {
                     self?.applyDerivedState(from: restored)
                 }
             )
-#else
-            let settleOutcome = try self.confirmationStore.settle(
-                loadPairing: { try self.store.reloadPairingFromKeychain() },
-                onRestoreSnapshot: { [weak self] restored in
-                    self?.applyDerivedState(from: restored)
-                }
-            )
-#endif
             self.journalSendConfirmed = settleOutcome.isConfirmed
         } catch {
             appConfigLog.error("confirmation settle failed on init: \(String(describing: error), privacy: .public)")
@@ -209,7 +196,6 @@ final class AppConfig {
         }
     }
 
-#if SOLSTONE_SPL2
     @discardableResult
     func recoverKeyedRemoval() -> Bool {
         do {
@@ -227,13 +213,11 @@ final class AppConfig {
         self.failedRemovalHandle = handle
         self.pairingStorageUnavailable = true
     }
-#endif
 
     @discardableResult
     func retrySettleIfNeeded() -> Bool {
         guard !self.journalSendConfirmed else { return false }
         do {
-#if SOLSTONE_SPL2
             let settleOutcome = try self.confirmationStore.settle(
                 loadPairing: { try self.store.reloadPairingFromKeychain() },
                 keyedFallback: { self.store.snapshot().pairing.flatMap { $0.isKeyed ? $0 : nil } },
@@ -241,14 +225,6 @@ final class AppConfig {
                     self?.applyDerivedState(from: restored)
                 }
             )
-#else
-            let settleOutcome = try self.confirmationStore.settle(
-                loadPairing: { try self.store.reloadPairingFromKeychain() },
-                onRestoreSnapshot: { [weak self] restored in
-                    self?.applyDerivedState(from: restored)
-                }
-            )
-#endif
             if settleOutcome.isConfirmed {
                 self.journalSendConfirmed = true
                 return true
@@ -286,9 +262,7 @@ final class AppConfig {
     func attachJournalEvents(_ store: JournalEventStore) {
         self.journalEvents = store
         let identity: String
-#if SOLSTONE_SPL2
         guard !self.pairingStorageUnavailable else { return }
-#endif
         do {
             if let pairing = try self.store.load() {
                 guard let computed = journalGapIdentity(for: pairing) else { return }
@@ -330,16 +304,11 @@ final class AppConfig {
         self.journalSendConfirmed = false
         self.applyDerivedState(from: pairing)
         self.noteJournalIdentity(pairing)
-#if SOLSTONE_SPL2
         if !pairing.isKeyed {
             Task { await self.endpointCache.bootstrap(from: pairing) }
         }
-#else
-        Task { await self.endpointCache.bootstrap(from: pairing) }
-#endif
     }
 
-#if SOLSTONE_SPL2
     func saveJournalMark(_ mark: JournalMark, journalID: String) {
         self.journalMarkStore.save(mark, journalID: journalID)
     }
@@ -365,7 +334,6 @@ final class AppConfig {
         appConfigLog.info("keyed pairing adopted")
         return pairing
     }
-#endif
 
     func applyMigratedPairing(_ pairing: StoredPairing) {
         self.applyDerivedState(from: pairing)
@@ -404,13 +372,11 @@ final class AppConfig {
     func clearPairing() -> Bool {
         do {
             self.publishSafariAuthority(false)
-#if SOLSTONE_SPL2
             if self.store.snapshot().pairing == nil && self.store.isKeyedRevoked {
                 self.store.clearKeyedRevokedFlag()
                 self.finishPairingClear()
                 return true
             }
-#endif
             if self.store.snapshot().pairing == nil {
                 try self.store.clearPairing()
             } else {
@@ -445,9 +411,7 @@ final class AppConfig {
             self.publishSafariAuthority(false)
             guard try self.store.clearPairing(invalidation: lease) else { return false }
         } catch {
-#if SOLSTONE_SPL2
             self.reportKeyedRemovalFailure()
-#endif
             appConfigLog.error("clear pairing cleanup failed: \(String(describing: error), privacy: .public)")
             return false
         }
@@ -456,11 +420,9 @@ final class AppConfig {
     }
 
     private func finishPairingClear() {
-#if SOLSTONE_SPL2
         self.pendingKeyedMark = false
         self.failedRemovalHandle = nil
         self.pairingStorageUnavailable = false
-#endif
         self.journalSendConfirmed = false
         self.sourcesCatalog.forget()
         self.tilePins.forget()
@@ -562,9 +524,7 @@ final class AppConfig {
 #endif
 
     private func applyDerivedState(from pairing: StoredPairing) {
-#if SOLSTONE_SPL2
         self.pendingKeyedMark = false
-#endif
         self.journalVersion.setIdentity(journalVersionMetadataIdentity(for: pairing))
         let firstEndpoint = pairing.localEndpoints.first
         self.host = firstEndpoint?.host ?? URL(string: pairing.relayEndpoint)?.host ?? ""

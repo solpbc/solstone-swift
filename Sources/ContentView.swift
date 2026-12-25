@@ -2,9 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import os
-#if SOLSTONE_SPL2
 import SolstoneSPL
-#endif
 import SwiftUI
 import UIKit
 
@@ -111,9 +109,7 @@ struct ContentView: View {
     @State private var shellStatusContext = ShellStatusContext()
     @State private var pairFlowRouter = PairFlowRouter()
     @State private var showingReinstallNotice = false
-#if SOLSTONE_SPL2
     @State private var showingKeyedRevocation = false
-#endif
     @State private var lastPort: Int = 0
 #if DEBUG
     @State private var showGenericJournalMarkPreview = false
@@ -196,7 +192,6 @@ struct ContentView: View {
             }
         }
         .onChange(of: self.tunnelManager.state) { _, newState in
-#if SOLSTONE_SPL2
             if case .error(.revoked) = newState,
                self.appConfig.store.isKeyedRevoked, self.appConfig.store.snapshot().pairing == nil {
                 if self.appConfig.clearPairing() {
@@ -204,7 +199,6 @@ struct ContentView: View {
                     self.showingKeyedRevocation = true
                 }
             }
-#endif
             if case .connected(let port, let via) = newState {
                 self.lastPort = port
                 self.shellStatusContext.via = via
@@ -414,9 +408,7 @@ struct ContentView: View {
             self.completeOnboardingIfPaired()
             self.startTunnelIfPaired()
             self.presentHeldJournalReAskIfNeeded()
-#if SOLSTONE_SPL2
             self.presentPendingKeyedSlotIfNeeded()
-#endif
         }
         .alert(AppStrings.ios_contentview_thisjournallinkisntvalid(), isPresented: Bindable(self.pendingJournalOpen).showsInvalidLinkNotice) {
             Button(AppStrings.ios_contentview_close(), role: .cancel) {}
@@ -431,7 +423,6 @@ struct ContentView: View {
         } message: {
             Text(AppStrings.ios_source_garmin_twowatches_body())
         }
-#if SOLSTONE_SPL2
         .alert(AppStrings.ios_pairing_approval_ended(), isPresented: self.$showingKeyedRevocation) {
             Button(AppStrings.ios_contentview_close(), role: .cancel) {}
         }
@@ -452,7 +443,6 @@ struct ContentView: View {
         } message: {
             Text(AppStrings.ios_lookup_migration_storage_unavailable_body())
         }
-#endif
         .alert(SourceVocabulary.reinstallNoticeTitle, isPresented: self.$showingReinstallNotice) {
             Button(SourceVocabulary.reinstallNoticeKeep, role: .cancel) {}
             Button(SourceVocabulary.reinstallNoticeForget, role: .destructive) {
@@ -560,7 +550,6 @@ private extension ContentView {
             || arguments.contains("--integration-test-live")
     }
 
-#if SOLSTONE_SPL2
     private func presentPendingKeyedSlotIfNeeded() {
         guard !Self.isTestSeededLaunch,
               !SolstoneSwiftApp.isUnitTest,
@@ -586,7 +575,6 @@ private extension ContentView {
             }
         }
     }
-#endif
 
     func checkForReinstall() {
         guard !Self.isTestSeededLaunch else { return }

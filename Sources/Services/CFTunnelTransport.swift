@@ -697,7 +697,6 @@ final class CFTunnelTransport: Transporting {
         return session
     }
 
-#if SOLSTONE_SPL2
     static func makeTransport(
         appConfig: AppConfig? = nil,
         store: PairingCredentialStore,
@@ -742,5 +741,4 @@ final class CFTunnelTransport: Transporting {
             }
         )
     }
-#endif
 }

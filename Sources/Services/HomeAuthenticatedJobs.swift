@@ -574,9 +574,7 @@ final class HomeAuthenticatedJobs {
 
         let snap = self.store.snapshot()
         guard let pairing = snap.pairing else { return }
-#if SOLSTONE_SPL2
         if pairing.isKeyed { return }
-#endif
         let preFetchPairingGen = snap.pairingGeneration
         let preFetchMutationGen = snap.accessMutationGeneration
 

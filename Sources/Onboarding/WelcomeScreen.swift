@@ -14,9 +14,7 @@ struct WelcomeScreen: View {
     @State private var didAutoAdvance = false
 
     private var pairStart: PairFlowView.PairFlowStart {
-        #if SOLSTONE_SPL2
         if self.appConfig.pendingKeyedMark { return .resumeKeyed }
-        #endif
         return .ceremony
     }
 
@@ -36,13 +34,11 @@ struct WelcomeScreen: View {
                 CreateJournalButton()
                     .buttonStyle(WelcomeButtonStyle(primary: false, compactHeight: compactHeight))
 
-                #if SOLSTONE_SPL2
                 if self.appConfig.pendingKeyedMark {
                     Text(AppStrings.ios_pairing_approval_pending())
                         .multilineTextAlignment(.center)
                         .accessibilityAddTraits(.isHeader)
                 }
-                #endif
                 Button {
                     self.isShowingPairFlow = true
                 } label: {

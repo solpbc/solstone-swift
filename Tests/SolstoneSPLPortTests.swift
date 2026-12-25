@@ -1653,6 +1653,63 @@ nonisolated final class SolstoneSPLPortTests: XCTestCase {
         HandshakeRefusalLedgerRegistry.resetForTesting(store: exhaustStore)
     }
 
+    /// A pairing saved in the older format, read from the keychain by the store the app
+    /// composes (keyed slot present, nothing in it), connects through the app's own routing.
+    @MainActor
+    func testAnOlderStoredPairingLoadsAndConnectsThroughTheAppTransport() async throws {
+        let (_, primaryP12, _, _) = try Self.makeLiveTestPairing(port: 1)
+        let peer = try LocalSPL1MuxPeer(p12Data: primaryP12)
+        defer { peer.stop() }
+        let (pairing, _, _, _) = try Self.makeLiveTestPairing(port: peer.port)
+
+        // The older bytes, written out by hand so a change to the encoder cannot hide one here.
+        let stored = try JSONSerialization.data(withJSONObject: [
+            "instanceID": pairing.instanceID,
+            "homeLabel": pairing.homeLabel,
+            "relayEndpoint": pairing.relayEndpoint,
+            "fingerprint": pairing.fingerprint,
+            "clientCertPEM": pairing.clientCertPEM,
+            "clientKeyPEM": pairing.clientKeyPEM,
+            "caChainPEM": pairing.caChainPEM,
+            "relayEnrollment": ["unavailable": [String: String]()],
+            "localEndpoints": [["ip": "127.0.0.1", "port": Int(peer.port), "scope": "lan"]],
+            "pairedAt": "2026-01-01T00:00:00Z",
+        ] as [String: Any])
+        let policy = KeychainPolicy(
+            service: "app.solstone.swift.test.\(UUID().uuidString)",
+            account: "pairing",
+            accessGroup: nil,
+            useDataProtectionKeychain: false,
+            accessibility: .afterFirstUnlock
+        )
+        let keychain = SPLKeychainStore(policy: policy)
+        defer { try? keychain.delete() }
+        XCTAssertEqual(SecItemAdd(policy.addAttributes(data: stored) as CFDictionary, nil), errSecSuccess)
+
+        let store = PairingCredentialStore(
+            store: keychain,
+            confirmationStore: .memory(),
+            migrationStore: .memory(),
+            keyedSlot: KeyedPairingSlot(items: Phase2SlotItems())
+        )
+        let loaded = try XCTUnwrap(try store.load())
+        XCTAssertFalse(loaded.isKeyed)
+        XCTAssertEqual(loaded.instanceID, pairing.instanceID)
+
+        let transport = CFTunnelTransport.makeTransport(store: store)
+        let port = try await transport.connect(
+            candidates: TransportEndpoint.candidates(for: loaded),
+            onDisconnect: { _ in },
+            onStageChange: { _ in }
+        )
+        // `connect` returns only once the peer has taken the client certificate and answered a ping.
+        XCTAssertEqual(peer.acceptedCarriers, 1)
+        XCTAssertEqual(transport.connectionMode, .plDirect)
+        let isServed = await LoopbackPort.isServedByThisApp(port)
+        XCTAssertTrue(isServed)
+        await transport.disconnect()
+    }
+
     func testLiveRustPostPongCarrierDropNeverStrandsSessionInConnected() async throws {
         let (_, primaryP12, _, _) = try Self.makeLiveTestPairing(port: 1)
         let peer = try LocalSPL1MuxPeer(
