@@ -1773,7 +1773,14 @@ actor TransferEngine {
                           item.manifest.endpoint.destinationKind == .glow else { continue }
                 }
                 if let missing = self.spool.validatePayloads(for: item) {
-                    self.moveToAttention(item: item, reason: .missingPayload(missing), detail: missing)
+                    self.moveToAttention(
+                        item: item,
+                        reason: .missingPayload(missing),
+                        detail: missing,
+                        wasDispatched: false
+                    )
+                    // This look took only the oldest item of its source. The next one may go now.
+                    self.scheduleWork()
                     continue
                 }
                 let resolution = await self.endpointResolver.resolve(item.manifest.endpoint)
@@ -2495,38 +2502,58 @@ actor TransferEngine {
             self.firstAttemptAtByItemID.removeValue(forKey: moved.manifest.itemID)
             transferLog.notice("transfer item needs attention \(itemID.uuidString, privacy: .public)")
         } catch {
-            let attempt = self.attemptCountByItemID[itemID, default: 1]
-            let decision = self.pacer.delay(for: TransferPacerInput(
-                itemID: itemID,
-                source: item.manifest.sourceKey,
-                attemptCount: attempt,
-                lastOutcome: transientOutcome
-            ))
-            let nextAttemptAt = self.clock.wallNow().addingTimeInterval(decision.delay)
-            let currentManifest = self.queuedItems[itemID]?.manifest ?? item.manifest
-            let updatedManifest = currentManifest.replacingNextAttemptAt(nextAttemptAt)
-            var retryItem = self.queuedItems[itemID] ?? item
-            var retryDetail = AppStrings.ios_transfer_retrydetail()
-            do {
-                let updated = try self.spool.updateQueuedManifest(updatedManifest, directoryURL: item.directoryURL)
-                self.setQueuedItem(updated)
-                retryItem = updated
-                retryDetail = transientOutcome.retryDetail
-            } catch {
-                retryItem = TransferStoredItem(manifest: updatedManifest, directoryURL: item.directoryURL)
-                self.setQueuedItem(retryItem)
-                transferLog.notice("transfer retry persistence failed \(itemID.uuidString, privacy: .public) \(String(describing: error), privacy: .public)")
-            }
-            self.emit(
-                item: retryItem,
+            self.retryAfterFailedAttentionMove(
+                item: item,
+                error: error,
                 previousState: .dispatching,
-                nextState: .queued,
-                outcome: .retrying,
-                attempt: attempt,
-                detail: retryDetail
+                lastOutcome: transientOutcome,
+                savedDetail: transientOutcome.retryDetail
             )
-            transferLog.notice("transfer item retrying after attention write failure \(itemID.uuidString, privacy: .public)")
         }
+    }
+
+    /// An item that couldn't be set aside stays queued and waits like any other retry, so it is
+    /// never taken up again at once. The wait holds in memory when it can't be saved either, as
+    /// when storage is full.
+    private func retryAfterFailedAttentionMove(
+        item: TransferStoredItem,
+        error: Error,
+        previousState: TransferRuntimeState,
+        lastOutcome: TransferTransientReason,
+        savedDetail: String
+    ) {
+        let itemID = item.manifest.itemID
+        let attempt = self.attemptCountByItemID[itemID, default: 1]
+        let decision = self.pacer.delay(for: TransferPacerInput(
+            itemID: itemID,
+            source: item.manifest.sourceKey,
+            attemptCount: attempt,
+            lastOutcome: lastOutcome
+        ))
+        let nextAttemptAt = self.clock.wallNow().addingTimeInterval(decision.delay)
+        let currentManifest = self.queuedItems[itemID]?.manifest ?? item.manifest
+        let updatedManifest = currentManifest.replacingNextAttemptAt(nextAttemptAt)
+        var retryItem = self.queuedItems[itemID] ?? item
+        var retryDetail = AppStrings.ios_transfer_retrydetail()
+        do {
+            let updated = try self.spool.updateQueuedManifest(updatedManifest, directoryURL: item.directoryURL)
+            self.setQueuedItem(updated)
+            retryItem = updated
+            retryDetail = savedDetail
+        } catch {
+            retryItem = TransferStoredItem(manifest: updatedManifest, directoryURL: item.directoryURL)
+            self.setQueuedItem(retryItem)
+            transferLog.notice("transfer retry persistence failed \(itemID.uuidString, privacy: .public) \(String(describing: error), privacy: .public)")
+        }
+        self.emit(
+            item: retryItem,
+            previousState: previousState,
+            nextState: .queued,
+            outcome: .retrying,
+            attempt: attempt,
+            detail: retryDetail
+        )
+        transferLog.notice("transfer item retrying after attention write failure \(itemID.uuidString, privacy: .public) \(String(describing: error), privacy: .public)")
     }
 
     private func receiptShortDetail(for token: String) -> String {
@@ -2552,27 +2579,32 @@ actor TransferEngine {
         }
     }
 
+    /// An item that can't be set aside stays queued and waits to retry. One that was never
+    /// dispatched has had no attempt counted and no error noted, so both happen here.
     func moveToAttention(
         item: TransferStoredItem,
         reason: TransferAttentionReason,
         detail: String,
         refusedUnder: TransferRefusalConditions? = nil,
-        savedInstanceID: String? = nil
+        savedInstanceID: String? = nil,
+        wasDispatched: Bool = true
     ) {
-        guard self.queuedItems[item.manifest.itemID] != nil else { return }
-        if let moved = try? self.spool.moveQueuedItemToAttention(
-            item,
-            reason: self.reasonCode(for: reason),
-            detail: detail,
-            journalReasonCode: reason.journalReasonCode,
-            refusedUnder: refusedUnder,
-            importReviewState: reason.importReviewState,
-            importPreviewKind: reason.importPreviewKind,
-            importID: reason.importID,
-            savedInstanceID: savedInstanceID,
-            retryable: reason.retryable,
-            now: self.clock.wallNow()
-        ) {
+        let itemID = item.manifest.itemID
+        guard self.queuedItems[itemID] != nil else { return }
+        do {
+            let moved = try self.spool.moveQueuedItemToAttention(
+                item,
+                reason: self.reasonCode(for: reason),
+                detail: detail,
+                journalReasonCode: reason.journalReasonCode,
+                refusedUnder: refusedUnder,
+                importReviewState: reason.importReviewState,
+                importPreviewKind: reason.importPreviewKind,
+                importID: reason.importID,
+                savedInstanceID: savedInstanceID,
+                retryable: reason.retryable,
+                now: self.clock.wallNow()
+            )
             _ = self.removeQueuedItem(id: item.manifest.itemID)
             self.attentionItems[moved.manifest.itemID] = moved
             self.counters.queuedCount -= 1
@@ -2591,6 +2623,19 @@ actor TransferEngine {
             )
             self.firstAttemptAtByItemID.removeValue(forKey: moved.manifest.itemID)
             self.scheduleStatusUpdate(summary: AppStrings.ios_transfer_needsattention())
+        } catch {
+            if !wasDispatched {
+                self.attemptCountByItemID[itemID, default: 0] += 1
+                self.noteError(sourceKey: item.manifest.sourceKey, detail: detail)
+            }
+            self.retryAfterFailedAttentionMove(
+                item: item,
+                error: error,
+                previousState: wasDispatched ? .dispatching : .queued,
+                lastOutcome: .transport(detail),
+                savedDetail: detail
+            )
+            self.scheduleStatusUpdate(summary: self.lastEventSummary)
         }
     }
 

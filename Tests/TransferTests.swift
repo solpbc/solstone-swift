@@ -3993,6 +3993,227 @@ nonisolated final class TransferTests: XCTestCase {
         }
     }
 
+    func testAnItemThatCannotBePreparedOrSetAsideWaitsThenGoesOnce() async throws {
+        let root = self.tempDirectory.appendingPathComponent("full-storage", isDirectory: true)
+        let files = FullStorageFileSystem()
+        let spool = TransferSpool(rootURL: root, fileSystem: files)
+        let clock = FakeTransferClock(wall: Self.baseDate)
+        let stuck = Self.uuid(871)
+        let newer = Self.uuid(872)
+        let other = Self.uuid(873)
+        TransferURLProtocol.handler = { request, body in
+            (Self.response(for: request, statusCode: 200), transferTestMatchingReceipt(body: body, contentType: request.value(forHTTPHeaderField: "Content-Type")))
+        }
+        let engine = self.makeEngine(
+            spool: spool,
+            clock: clock,
+            pacer: TransferPacer(defaults: TransferPacerDefaults(ladderSeconds: [60], maxDelay: 300, jitterSalt: 1)),
+            maxConcurrent: 1
+        )
+        try await engine.start()
+        await engine.pause()
+        _ = try await engine.enqueue(
+            manifest: self.makeManifest(itemID: stuck, createdAt: Self.baseDate.addingTimeInterval(-60)),
+            payloads: self.audioPayloads()
+        )
+        _ = try await engine.enqueue(
+            manifest: self.makeManifest(itemID: newer, createdAt: Self.baseDate.addingTimeInterval(-30)),
+            payloads: self.audioPayloads()
+        )
+        // An hour old, so it is only offered once nothing fresh is ready.
+        _ = try await engine.enqueue(
+            manifest: self.makeManifest(itemID: other, source: "beta", createdAt: Self.baseDate.addingTimeInterval(-3_600)),
+            payloads: self.audioPayloads()
+        )
+        files.fullFor = [stuck]
+        await engine.resume()
+
+        @Sendable func sends(of itemID: UUID) -> Int {
+            TransferURLProtocol.requests.compactMap(Self.boundaryItemID).filter { $0 == itemID }.count
+        }
+        try await self.waitFor("the other source's item goes while one item is stuck") { sends(of: other) == 1 }
+        for attempt in 1...TransferEngine.orderedRetryLimit {
+            // Only the engine's own timer brings it back. Nothing here asks for another look.
+            try await self.waitFor("attempt \(attempt)") {
+                clock.resumeSleeps()
+                return files.refusedBodyWrites >= attempt
+            }
+            try await self.waitFor("wait after attempt \(attempt)") {
+                (await engine.itemSnapshot(itemID: stuck)?.nextAttemptAt).map { $0 > clock.wallNow() } ?? false
+            }
+            await engine.kick()
+            try await Task.sleep(for: .milliseconds(50))
+            XCTAssertEqual(files.refusedBodyWrites, attempt, "it is not taken up again before its wait is over")
+            if attempt < TransferEngine.orderedRetryLimit {
+                XCTAssertEqual(sends(of: newer), 0, "a retrying item holds its source")
+                clock.advanceWall(by: 300)
+            }
+        }
+        try await self.waitFor("newer item delivered once the stuck one reached the limit") {
+            await engine.snapshot().counters.deliveredCount == 2
+        }
+        XCTAssertEqual(sends(of: newer), 1)
+
+        let held = await engine.snapshot()
+        XCTAssertEqual(held.counters.queuedCount, 1)
+        XCTAssertEqual(held.counters.attentionCount, 0)
+        let directory = spool.queuedDirectoryURL.appendingPathComponent(stuck.uuidString, isDirectory: true)
+        let stored = try spool.readManifest(in: directory)
+        XCTAssertEqual(stored.diskState, .queued)
+        XCTAssertNil(stored.nextAttemptAt, "the wait was held in memory only")
+        XCTAssertEqual(try Data(contentsOf: directory.appendingPathComponent("audio.m4a")), Data("audio".utf8))
+        XCTAssertEqual(sends(of: stuck), 0)
+
+        files.fullFor = []
+        clock.advanceWall(by: 300)
+        try await self.waitFor("the stuck item is delivered once there is space") {
+            clock.resumeSleeps()
+            return await engine.snapshot().counters.deliveredCount == 3
+        }
+        await engine.kick()
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(sends(of: stuck), 1)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: directory.path))
+        await engine.pause()
+    }
+
+    func testARefusedItemThatCannotBeSetAsideIsNotSentAgainAtOnce() async throws {
+        let files = FullStorageFileSystem()
+        let clock = FakeTransferClock(wall: Self.baseDate)
+        let itemID = Self.uuid(874)
+        TransferURLProtocol.handler = { request, _ in
+            // The body was written and sent. Storage fills before the refusal can be recorded.
+            if TransferURLProtocol.requests.count == 1 { files.fullFor = [itemID] }
+            return (Self.response(for: request, statusCode: 400), Data())
+        }
+        let engine = self.makeEngine(
+            spool: TransferSpool(rootURL: self.tempDirectory, fileSystem: files),
+            clock: clock,
+            pacer: TransferPacer(defaults: TransferPacerDefaults(ladderSeconds: [60], maxDelay: 300, jitterSalt: 1))
+        )
+        try await engine.start()
+        _ = try await engine.enqueue(manifest: self.makeManifest(itemID: itemID), payloads: self.audioPayloads())
+
+        try await self.waitFor("retry wait") {
+            (await engine.itemSnapshot(itemID: itemID)?.nextAttemptAt).map { $0 > clock.wallNow() } ?? false
+        }
+        await engine.kick()
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(TransferURLProtocol.requests.count, 1)
+        let held = await engine.itemSnapshot(itemID: itemID)
+        XCTAssertEqual(held?.state, .queued)
+
+        files.fullFor = []
+        clock.advanceWall(by: 300)
+        try await self.waitFor("the refusal is recorded once there is space") {
+            clock.resumeSleeps()
+            return await engine.itemSnapshot(itemID: itemID)?.state == .attention
+        }
+        XCTAssertEqual(TransferURLProtocol.requests.count, 2)
+        await engine.pause()
+    }
+
+    @MainActor
+    func testAnItemMissingItsFileThatCannotBeSetAsideWaitsLongerAndStopsHoldingItsSource() async throws {
+        let mirror = TransferStatusMirror()
+        let files = FullStorageFileSystem()
+        let spool = TransferSpool(rootURL: self.tempDirectory, fileSystem: files)
+        let clock = FakeTransferClock(wall: Self.baseDate)
+        let missing = Self.uuid(875)
+        let newer = Self.uuid(876)
+        TransferURLProtocol.handler = { request, body in
+            (Self.response(for: request, statusCode: 200), transferTestMatchingReceipt(body: body, contentType: request.value(forHTTPHeaderField: "Content-Type")))
+        }
+        let engine = self.makeEngine(
+            spool: spool,
+            clock: clock,
+            pacer: TransferPacer(defaults: TransferPacerDefaults(ladderSeconds: [10, 100], maxDelay: 300, jitterSalt: 1)),
+            statusMirror: mirror
+        )
+        try await self.startWithOneItemMissingItsFile(missing, before: newer, engine: engine, spool: spool)
+        files.fullFor = [missing]
+        await engine.resume()
+
+        @Sendable func wait() async -> TimeInterval {
+            let next = await engine.itemSnapshot(itemID: missing)?.nextAttemptAt
+            return next?.timeIntervalSince(clock.wallNow()) ?? 0
+        }
+        // Only the engine's own timer brings it back. Nothing here asks for another look.
+        var waits: [TimeInterval] = []
+        for attempt in 1...TransferEngine.orderedRetryLimit {
+            try await self.waitFor("wait \(attempt)") {
+                // Checked first, so a wait that has just begun isn't cut short.
+                if await wait() > 0 { return true }
+                clock.resumeSleeps()
+                return false
+            }
+            waits.append(await wait())
+            if attempt == 1 {
+                try await self.waitFor("its source shows the error") {
+                    await MainActor.run { mirror.sources["alpha"]?.lastErrorDetail != nil }
+                }
+            }
+            if attempt < TransferEngine.orderedRetryLimit {
+                XCTAssertTrue(TransferURLProtocol.requests.isEmpty, "a retrying item holds its source")
+                clock.advanceWall(by: 200)
+            }
+        }
+        XCTAssertLessThan(waits[0], 20)
+        XCTAssertGreaterThan(waits[1], 60)
+        try await self.waitFor("newer item sent once the stuck one reached the limit") {
+            TransferURLProtocol.requests.compactMap(Self.boundaryItemID) == [newer]
+        }
+
+        files.fullFor = []
+        clock.advanceWall(by: 200)
+        try await self.waitFor("it is set aside once there is space") {
+            clock.resumeSleeps()
+            return await engine.itemSnapshot(itemID: missing)?.state == .attention
+        }
+        await engine.pause()
+    }
+
+    func testSettingAsideAnItemMissingItsFileLetsTheNextOneOfItsSourceGo() async throws {
+        let spool = TransferSpool(rootURL: self.tempDirectory)
+        let missing = Self.uuid(877)
+        let newer = Self.uuid(878)
+        TransferURLProtocol.handler = { request, body in
+            (Self.response(for: request, statusCode: 200), transferTestMatchingReceipt(body: body, contentType: request.value(forHTTPHeaderField: "Content-Type")))
+        }
+        let engine = self.makeEngine(spool: spool)
+        try await self.startWithOneItemMissingItsFile(missing, before: newer, engine: engine, spool: spool)
+        await engine.resume()
+
+        try await self.waitFor("the next item goes with nothing else asking") {
+            TransferURLProtocol.requests.compactMap(Self.boundaryItemID) == [newer]
+        }
+        let setAside = await engine.itemSnapshot(itemID: missing)
+        XCTAssertEqual(setAside?.state, .attention)
+        await engine.pause()
+    }
+
+    /// Leaves the engine paused with two items of one source, the older one without its file.
+    private func startWithOneItemMissingItsFile(
+        _ missing: UUID,
+        before newer: UUID,
+        engine: TransferEngine,
+        spool: TransferSpool
+    ) async throws {
+        try await engine.start()
+        await engine.pause()
+        _ = try await engine.enqueue(
+            manifest: self.makeManifest(itemID: missing, createdAt: Self.baseDate.addingTimeInterval(-60)),
+            payloads: self.audioPayloads()
+        )
+        _ = try await engine.enqueue(
+            manifest: self.makeManifest(itemID: newer, createdAt: Self.baseDate.addingTimeInterval(-30)),
+            payloads: self.audioPayloads()
+        )
+        try FileManager.default.removeItem(
+            at: spool.queuedDirectoryURL.appendingPathComponent("\(missing.uuidString)/audio.m4a")
+        )
+    }
+
     func testObserverIngest500SegmentRemovedConfirmsAndDeletesTheCopy() async throws {
         let root = self.tempDirectory.appendingPathComponent("segment-removed", isDirectory: true)
         let spool = TransferSpool(rootURL: root)
@@ -5165,6 +5386,68 @@ final class FailingManifestWriteFileSystem: TransferFileSystem, @unchecked Senda
 
     func writeStream(to url: URL, _ body: (any TransferByteSink) throws -> Void) throws -> Int {
         try FoundationTransferFileSystem().writeStream(to: url, body)
+    }
+}
+
+/// Refuses every write into the chosen items' folders, as storage does for an item it has no room for.
+private final class FullStorageFileSystem: TransferFileSystem, @unchecked Sendable {
+    /// Far more than any test needs. An engine that retries without a wait runs into it and stops,
+    /// so its test fails instead of filling memory.
+    private static let refusalLimit = 300
+
+    private struct State {
+        var fullFor: Set<UUID> = []
+        var refusals = 0
+        var refusedBodyWrites = 0
+    }
+
+    private let base = FoundationTransferFileSystem()
+    private let state = OSAllocatedUnfairLock(initialState: State())
+
+    var fullFor: Set<UUID> {
+        get { self.state.withLock { $0.fullFor } }
+        set { self.state.withLock { $0.fullFor = newValue } }
+    }
+
+    var refusedBodyWrites: Int { self.state.withLock { $0.refusedBodyWrites } }
+
+    private func refuseIfFull(_ url: URL) throws {
+        let folder = UUID(uuidString: url.deletingLastPathComponent().lastPathComponent)
+        let refused = self.state.withLock { state in
+            guard let folder, state.fullFor.contains(folder), state.refusals < Self.refusalLimit else { return false }
+            state.refusals += 1
+            if url.lastPathComponent == TransferSpool.bodyUploadFilename { state.refusedBodyWrites += 1 }
+            return true
+        }
+        if refused { throw CocoaError(.fileWriteOutOfSpace) }
+    }
+
+    func write(_ data: Data, to url: URL, options: Data.WritingOptions) throws {
+        try self.refuseIfFull(url)
+        try self.base.write(data, to: url, options: options)
+    }
+
+    func writeStream(to url: URL, _ body: (any TransferByteSink) throws -> Void) throws -> Int {
+        try self.refuseIfFull(url)
+        return try self.base.writeStream(to: url, body)
+    }
+
+    func fileExists(atPath path: String) -> Bool { self.base.fileExists(atPath: path) }
+    func createDirectory(at url: URL, withIntermediateDirectories: Bool) throws {
+        try self.base.createDirectory(at: url, withIntermediateDirectories: withIntermediateDirectories)
+    }
+    func contentsOfDirectory(at url: URL) throws -> [URL] { try self.base.contentsOfDirectory(at: url) }
+    func removeItem(at url: URL) throws { try self.base.removeItem(at: url) }
+    func moveItem(at sourceURL: URL, to destinationURL: URL) throws {
+        try self.base.moveItem(at: sourceURL, to: destinationURL)
+    }
+    func replaceItem(at originalURL: URL, withItemAt newURL: URL) throws {
+        try self.base.replaceItem(at: originalURL, withItemAt: newURL)
+    }
+    func data(contentsOf url: URL) throws -> Data { try self.base.data(contentsOf: url) }
+    func byteCount(at url: URL) throws -> Int { try self.base.byteCount(at: url) }
+    func readChunks(at url: URL, chunkSize: Int, _ consume: (Data) throws -> Void) throws {
+        try self.base.readChunks(at: url, chunkSize: chunkSize, consume)
     }
 }
 
