@@ -14,6 +14,8 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 - on iphone and ipad, when storage was full, the app could try the same upload over and over without a pause, and your other uploads could get stuck behind it. it now waits between tries, so the others get their turn. the one that couldn't go stays on your device, and the app tries it again by itself.
 - on iphone and ipad, something still on its way to your journal, such as a recording or a file you shared, could say on its page that it couldn't go and that you could remove it from your device. it now says it's still on your device and that syncing continues by itself.
 - on iphone and ipad, a file you shared could be in your journal, waiting for you to review it, while its page in the app said it couldn't go to your journal and that you could remove it from your device. the page now says it's ready to review, with a button to review it in your journal. if the waiting copy in your journal has expired, the page says so, and you can send the file again.
+- on iphone, home now shows the message "there's a gap in your journal". before, in some languages, a "..." button took its place.
+- on your watch, a problem message now shows in full. before, a long one could be cut off.
 
 ## [2.0.46 (202)] - 2026-12-25
 
