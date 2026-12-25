@@ -4248,6 +4248,285 @@ nonisolated final class TunnelManagerTests: XCTestCase {
     }
 
     @MainActor
+    func testBusyProbeWaitsForReplyBeforeDrainingOrClaimingRefresh() async throws {
+        TunnelProbeURLProtocol.reset()
+        let session = Self.probeSession()
+        defer {
+            session.invalidateAndCancel()
+            TunnelProbeURLProtocol.reset()
+        }
+        let transport = MockCFTunnelTransport()
+        let clock = FakeTunnelClock()
+        let manager = makeManager(
+            transport: transport, clock: clock, probeSession: session, activeLocalTransferCountProvider: { 1 }
+        )
+        manager.forceConnected(port: 8080, via: .lan)
+        manager.lastHeardAt = nil
+        let gate = OSAllocatedUnfairLock<CheckedContinuation<Void, Never>?>(initialState: nil)
+        TunnelProbeURLProtocol.asyncHandler = { request in
+            if request.timeoutInterval == 6 {
+                clock.elapse(by: .seconds(6))
+                throw URLError(.timedOut)
+            }
+            XCTAssertEqual(request.timeoutInterval, 24, accuracy: 0.01)
+            if TunnelProbeURLProtocol.capturedRequests.count == 2 {
+                await withCheckedContinuation { continuation in gate.withLock { $0 = continuation } }
+            }
+            return (HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!, Data())
+        }
+        var drains = 0
+        let foreground = Task { @MainActor in
+            await SolstoneSwiftApp.revalidateThenRequestDrain(tunnelManager: manager) { drains += 1 }
+        }
+        let waiting = await Self.waitUntil({ gate.withLock { $0 != nil } }, timeout: .seconds(3))
+        XCTAssertTrue(waiting)
+        XCTAssertEqual(drains, 0)
+        XCTAssertNil(manager.lastHeardAt)
+        gate.withLock { $0 }?.resume()
+        await foreground.value
+        XCTAssertEqual(drains, 1)
+        XCTAssertNotNil(manager.lastHeardAt)
+        var claimed = false
+        let refreshed = await manager.connectForSourceRefresh { claimed = true }
+        XCTAssertTrue(refreshed)
+        XCTAssertFalse(claimed)
+        XCTAssertEqual(TunnelProbeURLProtocol.capturedRequests.count, 4)
+        XCTAssertEqual(transport.disconnectCallCount, 0)
+        await manager.disconnect(reason: .backgroundDrain)
+    }
+
+    @MainActor
+    func testBusyProbeStopsRetryingAfterTheSharedDeadline() async {
+        TunnelProbeURLProtocol.reset()
+        let session = Self.probeSession()
+        defer {
+            session.invalidateAndCancel()
+            TunnelProbeURLProtocol.reset()
+        }
+        let clock = FakeTunnelClock()
+        let transport = MockCFTunnelTransport()
+        let manager = makeManager(
+            transport: transport, clock: clock, probeSession: session, activeLocalTransferCountProvider: { 1 }
+        )
+        manager.forceConnected(port: 8080, via: .lan)
+        manager.lastHeardAt = nil
+        TunnelProbeURLProtocol.handler = { request in
+            clock.elapse(by: .seconds(request.timeoutInterval))
+            throw URLError(.timedOut)
+        }
+        let verified = await manager.revalidateConnectedTunnelForForeground()
+        XCTAssertFalse(verified)
+        XCTAssertNil(manager.lastHeardAt)
+        XCTAssertEqual(TunnelProbeURLProtocol.capturedRequests.map(\.timeoutInterval), [6, 24])
+        XCTAssertEqual(transport.disconnectCallCount, 1)
+        manager.cancelReconnect()
+    }
+
+    @MainActor
+    func testBusyProbeTimeoutAfterANewerAnswerDoesNotDisconnect() async {
+        TunnelProbeURLProtocol.reset()
+        let session = Self.probeSession()
+        defer {
+            session.invalidateAndCancel()
+            TunnelProbeURLProtocol.reset()
+        }
+        let transport = MockCFTunnelTransport()
+        let manager = makeManager(
+            transport: transport, probeSession: session, activeLocalTransferCountProvider: { 1 }
+        )
+        manager.forceConnected(port: 8080, via: .lan)
+        let gate = OSAllocatedUnfairLock<CheckedContinuation<Void, Never>?>(initialState: nil)
+        TunnelProbeURLProtocol.asyncHandler = { request in
+            if TunnelProbeURLProtocol.capturedRequests.count == 1 {
+                await withCheckedContinuation { continuation in gate.withLock { $0 = continuation } }
+                throw URLError(.timedOut)
+            }
+            return (HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!, Data())
+        }
+        let foreground = Task { await manager.revalidateConnectedTunnelForForeground() }
+        let waiting = await Self.waitUntil({ gate.withLock { $0 != nil } }, timeout: .seconds(3))
+        XCTAssertTrue(waiting)
+        let newer = await manager.probeConnection()
+        XCTAssertEqual(newer?.alive, true)
+        let heard = manager.lastHeardAt
+        gate.withLock { $0 }?.resume()
+        let verified = await foreground.value
+        XCTAssertTrue(verified)
+        XCTAssertEqual(manager.lastHeardAt, heard)
+        XCTAssertEqual(TunnelProbeURLProtocol.capturedRequests.count, 2)
+        XCTAssertEqual(transport.disconnectCallCount, 0)
+        await manager.disconnect(reason: .backgroundDrain)
+    }
+
+    @MainActor
+    func testBusyProbeEarlierCheckOwnsDeadlineEvenWhenItTimesOutLast() async {
+        TunnelProbeURLProtocol.reset()
+        let session = Self.probeSession()
+        defer {
+            session.invalidateAndCancel()
+            TunnelProbeURLProtocol.reset()
+        }
+        let clock = FakeTunnelClock()
+        let manager = makeManager(
+            transport: MockCFTunnelTransport(), clock: clock, probeSession: session,
+            activeLocalTransferCountProvider: { 1 }
+        )
+        manager.forceConnected(port: 8080, via: .lan)
+        let gate = OSAllocatedUnfairLock<CheckedContinuation<Void, Never>?>(initialState: nil)
+        TunnelProbeURLProtocol.asyncHandler = { request in
+            if TunnelProbeURLProtocol.capturedRequests.count == 1 {
+                await withCheckedContinuation { continuation in gate.withLock { $0 = continuation } }
+            } else {
+                clock.elapse(by: .seconds(request.timeoutInterval))
+            }
+            throw URLError(.timedOut)
+        }
+        let earlier = Task { await manager.probeConnection(automatic: true) }
+        let waiting = await Self.waitUntil({ gate.withLock { $0 != nil } }, timeout: .seconds(3))
+        XCTAssertTrue(waiting)
+        clock.elapse(by: .seconds(2))
+        let later = await manager.probeConnection(automatic: true)
+        gate.withLock { $0 }?.resume()
+        let first = await earlier.value
+        XCTAssertEqual(first?.alive, false)
+        XCTAssertEqual(later?.alive, false)
+        XCTAssertEqual(TunnelProbeURLProtocol.capturedRequests.map(\.timeoutInterval), [6, 6, 22])
+        await manager.disconnect(reason: .backgroundDrain)
+    }
+
+    @MainActor
+    func testHeldInboundSnapshotCannotRenewOldOrReplacedConnection() async {
+        enum Change { case suspended, cancelled, replaced }
+        for change in [Change.suspended, .cancelled, .replaced] {
+            TunnelProbeURLProtocol.reset()
+            let session = Self.probeSession()
+            defer {
+                session.invalidateAndCancel()
+                TunnelProbeURLProtocol.reset()
+            }
+            let transport = MockCFTunnelTransport()
+            transport.inboundActivitySnapshots = [1, 2]
+            let clock = FakeTunnelClock()
+            var evaluations = 0
+            let manager = makeManager(
+                transport: transport, clock: clock, probeSession: session,
+                probeInterval: .milliseconds(30), degradedInterval: .seconds(30),
+                activeLocalTransferCountProvider: {
+                    evaluations += 1
+                    return 0
+                }
+            )
+            TunnelProbeURLProtocol.handler = { _ in throw URLError(.cannotConnectToHost) }
+            var held: CheckedContinuation<Void, Never>?
+            transport.beforeInboundSnapshot = { [weak transport] in
+                if transport?.inboundActivitySnapshots.count == 1 {
+                    await withCheckedContinuation { held = $0 }
+                }
+            }
+            await manager.connect()
+            let waiting = await Self.waitUntil({ held != nil }, timeout: .seconds(3))
+            XCTAssertTrue(waiting)
+            transport.beforeInboundSnapshot = nil
+            switch change {
+            case .suspended: clock.elapse(by: .seconds(12))
+            case .cancelled:
+                manager.receiveScenePhase(.background)
+                manager.receiveScenePhase(.active)
+            case .replaced: manager.forceConnected(port: 8080, via: .lan)
+            }
+            manager.lastHeardAt = nil
+            let before = evaluations
+            held?.resume()
+            let returned = await Self.waitUntil({ transport.inboundActivitySnapshots.isEmpty }, timeout: .seconds(3))
+            XCTAssertTrue(returned)
+            XCTAssertNil(manager.lastHeardAt)
+            if change == .suspended {
+                XCTAssertEqual(evaluations, before + 1)
+            } else if change == .replaced {
+                XCTAssertEqual(evaluations, before)
+            }
+            await manager.disconnect(reason: .backgroundDrain)
+        }
+    }
+
+    @MainActor
+    func testBusyPeriodicProbeRetriesThenStillDetectsSilence() async {
+        TunnelProbeURLProtocol.reset()
+        let session = Self.probeSession()
+        defer {
+            session.invalidateAndCancel()
+            TunnelProbeURLProtocol.reset()
+        }
+        let transport = MockCFTunnelTransport()
+        let manager = makeManager(
+            transport: transport, probeSession: session, probeInterval: .milliseconds(30),
+            probeFailureThreshold: 1, activeLocalTransferCountProvider: { 1 }
+        )
+        TunnelProbeURLProtocol.handler = { request in
+            if TunnelProbeURLProtocol.capturedRequests.count == 2, request.timeoutInterval > 6 {
+                return (HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!, Data())
+            }
+            throw URLError(.timedOut)
+        }
+        await manager.connect()
+        let disconnected = await Self.waitUntil({ transport.disconnectCallCount > 0 }, timeout: .seconds(3))
+        XCTAssertTrue(disconnected)
+        XCTAssertEqual(TunnelProbeURLProtocol.capturedRequests.count, 4)
+        manager.cancelReconnect()
+    }
+
+    @MainActor
+    func testBusyChecksShareOneAllowanceAndManualMeasurementDoesNotRetry() async {
+        TunnelProbeURLProtocol.reset()
+        let session = Self.probeSession()
+        defer {
+            session.invalidateAndCancel()
+            TunnelProbeURLProtocol.reset()
+        }
+        let clock = FakeTunnelClock()
+        let manager = makeManager(
+            transport: MockCFTunnelTransport(), clock: clock, probeSession: session,
+            activeLocalTransferCountProvider: { 1 }
+        )
+        manager.forceConnected(port: 8080, via: .lan)
+        manager.lastHeardAt = nil
+        TunnelProbeURLProtocol.handler = { request in
+            clock.elapse(by: .seconds(6))
+            throw URLError(.timedOut)
+        }
+        for automatic in [false, true, true, true] {
+            let result = await manager.probeConnection(automatic: automatic)
+            XCTAssertEqual(result?.alive, false)
+        }
+        XCTAssertEqual(TunnelProbeURLProtocol.capturedRequests.map(\.timeoutInterval), [6, 6, 24, 6, 12, 6])
+        XCTAssertNil(manager.lastHeardAt)
+        await manager.disconnect(reason: .backgroundDrain)
+    }
+
+    @MainActor
+    func testBusyProbeRechecksPortBeforeRetryingInBackground() async {
+        TunnelProbeURLProtocol.reset()
+        let session = Self.probeSession()
+        defer {
+            session.invalidateAndCancel()
+            TunnelProbeURLProtocol.reset()
+        }
+        let transport = MockCFTunnelTransport()
+        let manager = makeManager(
+            transport: transport, probeSession: session, activeLocalTransferCountProvider: { 1 }
+        )
+        manager.forceConnected(port: 8080, via: .lan)
+        manager.receiveScenePhase(.background)
+        transport.servesPort = { _ in TunnelProbeURLProtocol.capturedRequests.isEmpty }
+        TunnelProbeURLProtocol.handler = { _ in throw URLError(.timedOut) }
+        let result = await manager.probeConnection(automatic: true)
+        XCTAssertEqual(result?.alive, false)
+        XCTAssertEqual(TunnelProbeURLProtocol.capturedRequests.count, 1)
+        XCTAssertEqual(transport.portChecks, [8080, 8080, 8080])
+        await manager.disconnect(reason: .backgroundDrain)
+    }
+
+    @MainActor
     func testStandingLineStaysConnectedAfterSingleFailedProbe() async throws {
         TunnelProbeURLProtocol.reset()
         TunnelProbeURLProtocol.handler = { request in
@@ -4589,7 +4868,9 @@ nonisolated final class TunnelManagerTests: XCTestCase {
     @MainActor
     func testLivenessProbeActiveTransfersStillYieldToInboundAdvance() async throws {
         TunnelProbeURLProtocol.reset()
-        TunnelProbeURLProtocol.handler = { _ in
+        let clock = FakeTunnelClock()
+        TunnelProbeURLProtocol.handler = { request in
+            clock.elapse(by: .seconds(request.timeoutInterval))
             throw URLError(.timedOut)
         }
         let session = Self.probeSession()
@@ -4600,7 +4881,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         let transport = MockCFTunnelTransport()
         transport.inboundActivitySnapshots = Array(0...100)
         let manager = makeManager(
-            transport: transport,
+            transport: transport, clock: clock,
             probeSession: session,
             probeInterval: .milliseconds(20),
             probeFailureThreshold: 1,
@@ -4619,7 +4900,10 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertEqual(manager.state, .connected(localPort: 54321, via: .remote))
         XCTAssertNil(manager.reconnectCountdown)
         XCTAssertEqual(transport.disconnectCallCount, 0)
-        await manager.disconnect(reason: .backgroundDrain)
+        let disconnected = await Self.waitUntil({ transport.disconnectCallCount > 0 }, timeout: .seconds(3))
+        XCTAssertTrue(disconnected)
+        XCTAssertEqual(TunnelProbeURLProtocol.capturedRequests.map(\.timeoutInterval), [6, 24, 6, 6, 6])
+        manager.cancelReconnect()
     }
 
     @MainActor

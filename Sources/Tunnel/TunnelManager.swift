@@ -392,6 +392,8 @@ final class TunnelManager {
     @ObservationIgnored private var livenessProbeEpoch: UInt64?
     /// The last probe's answer, so an unchanged healthy answer is not logged every few seconds.
     @ObservationIgnored private var lastProbeAlive: Bool?
+    @ObservationIgnored private var lastSuccessfulProbe: UInt64 = 0
+    @ObservationIgnored private var uploadProbeDeadline: ContinuousClock.Instant?
     @ObservationIgnored private var consecutiveNotEntitled = 0
     @ObservationIgnored private(set) var lastScheduledReconnectDelay: Duration?
     var reconnectCountdown: Int?
@@ -470,9 +472,8 @@ final class TunnelManager {
             URL(string: "http://127.0.0.1:\(localPort)/app/network/api/status")
         },
         probeWatchdogPolicy: ProbeWatchdogPolicy = ProbeWatchdogPolicy(
-            // Keep the owner-visible reachability lease under ten seconds. The request
-            // itself may consume the full 6-second timeout, so starting every 3 seconds
-            // bounds a silent-loss over-claim to 9 seconds.
+            // On an idle line a check takes at most six seconds. An upload can
+            // delay a check, but waiting for the answer never renews reachability.
             healthyInterval: .seconds(3),
             // why: inbound bytes prove tunnel liveness; a failed probe more likely indicts the probe path than the tunnel.
             // iOS runs silent=2 / activeInbound=6 deliberately because stronger liveness evidence warrants the higher bar.
@@ -592,6 +593,7 @@ final class TunnelManager {
         self.activeAttemptPermit = PairingMutationPermit()
         self.nextAttemptEpoch &+= 1
         self.activeAttemptEpoch = self.nextAttemptEpoch
+        self.uploadProbeDeadline = nil
         self.currentTelemetryEpoch = self.nextAttemptEpoch
         self.candidateTelemetry = [:]
         self.candidateTelemetryTotal = 0
@@ -759,7 +761,7 @@ final class TunnelManager {
     func revalidateConnectedTunnelForForeground() async -> Bool {
         guard let entry = self.activeConnection else { return false }
         guard let attemptEpoch = self.activeAttemptEpoch else { return false }
-        guard let result = await self.probeConnection() else { return false }
+        guard let result = await self.probeConnection(automatic: true) else { return false }
         guard self.activeConnection?.epoch == entry.epoch, self.isCurrentAttempt(attemptEpoch) else { return false }
         guard result.alive else {
             await self.forceReconnect(reason: .probeFailed, epoch: attemptEpoch)
@@ -1122,7 +1124,7 @@ final class TunnelManager {
             }
         case .connected:
             guard let attemptEpoch = self.activeAttemptEpoch else { return false }
-            let probe = await self.probeConnection()
+            let probe = await self.probeConnection(automatic: true)
             guard !Task.isCancelled else { return false }
             if probe?.alive == true && self.activeConnection != nil {
                 return true
@@ -1996,22 +1998,33 @@ final class TunnelManager {
                 guard case .connected = self.state else {
                     return
                 }
+                guard let connection = self.activeConnection else { return }
+                let observationStart = self.clock.monotonicNow()
                 let inboundBeforeProbe = await self.transport.inboundActivitySnapshot()
-                let result = await self.probeConnection()
+                guard !Task.isCancelled, self.isCurrentAttempt(epoch),
+                      self.activeConnection?.epoch == connection.epoch else { return }
+                let result = await self.probeConnection(automatic: true)
                 guard let result else {
                     return
                 }
                 guard self.isCurrentAttempt(epoch) else {
                     return
                 }
+                let successBeforeSnapshot = self.lastSuccessfulProbe
                 let inboundAfterProbe = await self.transport.inboundActivitySnapshot()
+                guard !Task.isCancelled, self.isCurrentAttempt(epoch),
+                      self.activeConnection?.epoch == connection.epoch else { return }
+                let verified = result.alive || self.lastSuccessfulProbe != successBeforeSnapshot
                 let inboundAdvanced = inboundAfterProbe > inboundBeforeProbe
-                if inboundAdvanced {
+                // The counter has no timestamp and an unavailable snapshot reads as zero.
+                // Don't date an early read at the end of a long wait.
+                if !verified, inboundAdvanced, inboundBeforeProbe != 0,
+                   observationStart.duration(to: self.clock.monotonicNow()) <= .seconds(6) {
                     self.noteJournalHeard()
                 }
                 let activeLocalTransfers = self.activeLocalTransferCountProvider()
                 let verdict = self.probeWatchdog.evaluate(
-                    probeSucceeded: result.alive,
+                    probeSucceeded: verified,
                     inboundAdvanced: inboundAdvanced,
                     activeLocalTransfers: activeLocalTransfers
                 )
@@ -2020,7 +2033,7 @@ final class TunnelManager {
                     : verdict.nextInterval
 
                 if verdict.action == .reconnect {
-                    if !result.alive, !inboundAdvanced, activeLocalTransfers > 0 {
+                    if !verified, !inboundAdvanced, activeLocalTransfers > 0 {
                         let active = self.activeConnection
                         self.diagnosticLog?.append(
                             category: .tunnel,
@@ -2275,16 +2288,25 @@ final class TunnelManager {
         return false
     }
 
-    func probeConnection() async -> (alive: Bool, latency: Duration)? {
-        guard case .connected(let localPort, _) = self.state else { return nil }
-        let active = self.activeConnection
+    func probeConnection(automatic: Bool = false) async -> (alive: Bool, latency: Duration)? {
+        guard let active = self.activeConnection else { return nil }
+        let localPort = active.port
         guard let attemptEpoch = self.activeAttemptEpoch else { return nil }
         let fingerprint = self.journalFingerprint
         self.latestProbeSequence &+= 1
+        let successAtStart = self.lastSuccessfulProbe
         let probeSequence = self.latestProbeSequence
         self.latestStartedProbeSequenceByEpoch[attemptEpoch] = probeSequence
-        let clock = ContinuousClock()
-        let start = clock.now
+        let start = self.clock.monotonicNow()
+        // Overlapping checks can finish in either order. Count from the first
+        // unanswered check, including time spent verifying the listener.
+        if automatic, self.uploadProbeDeadline == nil {
+            self.uploadProbeDeadline = start + KeepalivePolicy().deferralLimit
+        }
+        func stillCurrent() -> Bool {
+            !Task.isCancelled && self.isCurrentAttempt(attemptEpoch)
+                && self.activeConnection?.epoch == active.epoch && self.journalFingerprint == fingerprint
+        }
         enum ProbeDetail {
             case httpStatus(Int)
             case nonHTTP
@@ -2312,21 +2334,36 @@ final class TunnelManager {
         var listenerGeneration: Int?
         // The probe carries the capability, so it may only go to a listener of ours.
         let holdsPort = await self.stillHoldsPort(localPort)
-        guard self.isCurrentAttempt(attemptEpoch), self.journalFingerprint == fingerprint else { return nil }
+        guard stillCurrent() else { return nil }
         if !holdsPort {
             alive = false
             probeDetail = .portLost
         } else if let url = self.probeURLBuilder(localPort) {
             var request = URLRequest(url: url)
             request.httpMethod = "GET"
-            // 6s, not 3s: this lightweight status probe shares the mux connection with
-            // real transfer traffic, so it can legitimately queue behind an in-flight
-            // upload. ProbeWatchdog's multi-strike floor is the primary defense against a
-            // false-positive "dead" read; this budget just keeps a single busy tick from
-            // needlessly retrying sooner than the watchdog would even act on it.
             request.timeoutInterval = 6
             do {
-                let reply = try await self.loopback.send(request, in: self.probeSession)
+                let reply: LoopbackGuard.Reply
+                do {
+                    reply = try await self.loopback.send(request, in: self.probeSession)
+                } catch let error as URLError where error.code == .timedOut && automatic {
+                    // The status request can sit behind a full upload window. Ask once
+                    // more within the same allowance across all callers. Only an actual
+                    // answer or a new connection can start a fresh allowance.
+                    guard stillCurrent(), self.lastSuccessfulProbe == successAtStart,
+                          self.activeLocalTransferCountProvider() > 0 else { throw error }
+                    guard let limit = self.uploadProbeDeadline, self.clock.monotonicNow() < limit else { throw error }
+                    let held = await self.stillHoldsPort(localPort)
+                    guard stillCurrent() else { return nil }
+                    guard held else { throw URLError(.cannotConnectToHost) }
+                    guard self.lastSuccessfulProbe == successAtStart,
+                          let deadline = self.uploadProbeDeadline else { throw error }
+                    let remaining = self.clock.monotonicNow().duration(to: deadline)
+                    guard remaining > .zero else { throw error }
+                    request.timeoutInterval = remaining / .seconds(1)
+                    log.notice("[solstone-swift] retrying timed-out status check during upload")
+                    reply = try await self.loopback.send(request, in: self.probeSession)
+                }
                 let (data, response) = (reply.data, reply.response)
                 if let http = response as? HTTPURLResponse {
                     alive = 200..<300 ~= http.statusCode
@@ -2349,19 +2386,28 @@ final class TunnelManager {
             alive = false
             probeDetail = .unavailable
         }
-        let elapsed = clock.now - start
-        guard self.isCurrentAttempt(attemptEpoch), self.journalFingerprint == fingerprint else { return nil }
+        let elapsed = start.duration(to: self.clock.monotonicNow())
+        guard stillCurrent() else { return nil }
+        // An overlapping check verified this same connection while we waited.
+        // Reuse its answer for supervision without reporting a new success.
+        if automatic, self.lastSuccessfulProbe != successAtStart,
+           case .error(let error) = probeDetail, (error as? URLError)?.code == .timedOut {
+            return (true, elapsed)
+        }
+        if self.lastSuccessfulProbe > probeSequence { return (alive, elapsed) }
         if alive {
+            self.lastSuccessfulProbe = probeSequence
+            self.uploadProbeDeadline = nil
             self.noteJournalHeard()
             self.connectionHeardSink?(ConnectionHeardEvent(pairingIdentity: self.dialedPairingIdentity))
         }
         if let listenerGeneration,
            let fingerprint,
            self.latestStartedProbeSequenceByEpoch[attemptEpoch] == probeSequence,
-           self.connectionEpoch == active?.epoch {
+           self.connectionEpoch == active.epoch {
             self.latestListenerObservation = HomeListenerObservation(
                 journalFingerprint: fingerprint,
-                connectionEpoch: active?.epoch ?? self.connectionEpoch,
+                connectionEpoch: active.epoch,
                 probeSequence: probeSequence,
                 generation: listenerGeneration,
                 observedAt: self.clock.monotonicNow()
@@ -2377,7 +2423,7 @@ final class TunnelManager {
                 detail: AppStrings.ios_tunnel_probeconnection(
                     "\(elapsed)",
                     "\(probeDetail.render())",
-                    "\(self.connectionIdentityDetail(port: active?.port ?? localPort, epoch: active?.epoch))"
+                    "\(self.connectionIdentityDetail(port: localPort, epoch: active.epoch))"
                 )
             )
         }

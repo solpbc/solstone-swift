@@ -37,6 +37,7 @@ final class MockCFTunnelTransport: Transporting {
     var onDisconnectAwaited: (@Sendable () async -> Void)?
     var onConnectInvoked: (@Sendable () async -> Void)?
     var inboundActivitySnapshotValue: UInt64 = 0
+    var beforeInboundSnapshot: (() async -> Void)?
     var inboundActivitySnapshots: [UInt64] = []
     var inBackgroundCalls: [Bool] = []
     var servesPort: @MainActor (Int) async -> Bool = { _ in true }
@@ -142,6 +143,7 @@ final class MockCFTunnelTransport: Transporting {
     }
 
     func inboundActivitySnapshot() async -> UInt64 {
+        await beforeInboundSnapshot?()
         guard !inboundActivitySnapshots.isEmpty else {
             return inboundActivitySnapshotValue
         }
