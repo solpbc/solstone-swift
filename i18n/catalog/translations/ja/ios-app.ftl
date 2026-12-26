@@ -104,7 +104,7 @@ ios.app.audioplaybackpauselabel = 音声を一時停止
 
 ios.app.audioplaybackplaylabel = 音声を再生
 
-ios.app.audiostoppeditself = 音声が自動で停止しました
+ios.app.audiostoppeditself = 音声が予期せず停止しました
 
 ios.app.awaitingmarkconfirmationline = ジャーナルのしるしの確認を待っています
 
@@ -262,7 +262,7 @@ ios.app.importfaultexpired = この未完了のインポートは、待機が長
 
 ios.app.importfaultintegrity = ファイルが完全な状態で届きませんでした。もう一度送信してください。
 
-ios.app.importfaultspace = ジャーナルの保存先に、この{ $total }のファイルのための空き容量が足りません。そこの空き容量を増やすか、ほかのインポートが終わるのを待ってから、もう一度お試しください。
+ios.app.importfaultspace = ジャーナルの保存先に、このファイル（{ $total }）のための空き容量が足りません。保存先の空き容量を増やすか、ほかのインポートが終わるのを待ってから、もう一度お試しください。
 
 ios.app.importfaultunreadable = このファイルは、このデバイスで読み取れなくなりました。外してから、もう一度ファイルを選んでください。
 
@@ -373,7 +373,7 @@ ios.app.importtilepaused = 一時停止中
 ios.app.importtileprogress = { $total }中{ $sent }
 
 ios.app.importtileprogressmore = { $count ->
-       *[other] { $total }中{ $sent } · ほか{ $count }個が待機中
+       *[other] { $total }中{ $sent } · ほか{ $count }件が待機中
     }
 
 ios.app.importtilereadycount = { $count ->
@@ -508,7 +508,7 @@ ios.app.onthisphoneagedbacklog.native = 1件の記憶がこのデバイスにあ
 
 ios.app.onthisphoneallquietbody = 共有したものはすべてジャーナルにあります。新しい場面は、ジャーナルに入るまでの間、ここに置かれます。
 
-ios.app.onthisphoneallquietheadline = 動きはありません
+ios.app.onthisphoneallquietheadline = 待機中のものはありません
 
 ios.app.onthisphoneconnectjournalbutton = ジャーナルを接続
 
@@ -562,7 +562,7 @@ ios.app.onthisphoneobservedsummary = このデバイス上 · { $datePhrase }
 
 ios.app.onthisphoneopenaction = ここにあるものを見る
 
-ios.app.onthisphonerefusalpacedmessage = ジャーナルがこれを受け付けませんでした。このデバイスに残り、およそ1日に1回と、アプリまたはジャーナルのアップデート後、または"{ $tryNow }"をタップしたときに、もう一度試します。
+ios.app.onthisphonerefusalpacedmessage = ジャーナルがこれを受け付けませんでした。このデバイスに残り、およそ1日に1回、アプリまたはジャーナルのアップデート後、または"{ $tryNow }"をタップしたときに、もう一度試します。
 
 ios.app.onthisphonescope = 共有したものはすべて、ジャーナルを接続するまでこのデバイスにあります。
 
@@ -672,7 +672,7 @@ ios.app.problemreportstogglehint = アプリの問題の報告をこのデバイ
 
 ios.app.raworiginalunavailable = 元のファイルはもうこのデバイスにありません。
 
-ios.app.reachable = 接続できます
+ios.app.reachable = 接続可能
 
 ios.app.recent = 最近
 
@@ -720,7 +720,7 @@ ios.app.screencastprimerbodyactive = 画面の共有を停止するには、表�
 
 ios.app.screencastprimerbodyoff = 画面に表示されているものがジャーナルに入ります。表示されるシートで開始ボタンをタップしてください。このデバイスがロックされると、システムが画面の共有を終了します。
 
-ios.app.screencastreadytext = 画面の準備ができました
+ios.app.screencastreadytext = 画面共有の準備ができました
 
 ios.app.screencaststartbutton = 画面の共有を開始
 
@@ -1062,7 +1062,7 @@ ios.app.watchsteadydetailssummary = 同期待ち: スマートウォッチに{ $
 
 ios.app.watchsteadyobservingheadline = 現在オン
 
-ios.app.watchsteadyquietheadline = 現在、動きはありません
+ios.app.watchsteadyquietheadline = 現在待機中
 
 ios.app.watchsteadyreceivingheadline = 現在受け取り中
 
