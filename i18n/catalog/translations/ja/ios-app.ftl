@@ -2030,6 +2030,8 @@ ios.pairing.localnetworkoff = solstoneアプリのローカルネットワーク
 
 ios.pairing.mark = しるし
 
+ios.pairing.markunavailablesecond = 利用できません
+
 ios.pairing.message.native.bytes = このデバイスとジャーナルは、別々のネットワークにあります。{ $slot0 }このデバイス:{ $slot1 }{ $value0 }{ $slot2 }ジャーナル:{ $slot3 }{ $value1 }{ $slot4 }両方を同じWi-Fiに接続してから、もう一度お試しください。{ $slot5 }ジャーナルでプライベートネットワークをオンにすると、どこにいてもデバイスからジャーナルに接続できます。
 
 ios.pairing.message10 = ペアリングの受付時間が終わりました。ジャーナルに新しいペアリングコードを表示して、もう一度お試しください。
