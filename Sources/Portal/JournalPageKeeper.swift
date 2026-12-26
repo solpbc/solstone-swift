@@ -188,6 +188,8 @@ final class JournalPageKeeper {
     /// The page is still covered until it has checked its own lock.
     func beginMove(limit: Duration = DashboardAdmission.moveLimit) {
         guard self.presenter != nil, !self.isAway else { return }
+        // Closed a moment ago, and its pane is still going. The next one may take the page first.
+        guard !self.isClosing else { self.isCarried = false; self.admission.revoke(); return }
         self.isCarried = self.page != nil && (!self.isPageHidden || (self.isCarried && self.admission.isMoving))
         self.admission.beginMove(limit: limit, in: self.container?.window?.windowScene) { [weak self] in self?.moveEnded() }
     }
@@ -195,7 +197,8 @@ final class JournalPageKeeper {
     /// The journal is no longer the one that was unlocked, or was closed on the way.
     func breakMove() {
         self.isCarried = false
-        guard self.admission.isMoving else { return }
+        // A page that an invite's card hides is out of its pane, so its going can't end the unlock.
+        guard self.admission.isMoving || self.isPageHidden else { return }
         self.admission.endMove()
         self.admission.revoke()
         // What was noted behind the unlock goes with it, as when the journal closes.

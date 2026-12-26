@@ -115,11 +115,21 @@ final class WindowUseView: UIView {
     @objc private func becameKey() { self.onUse?() }
 
     @objc private func focusMoved(_ notification: Notification) {
-        var element = notification.userInfo?[UIAccessibility.focusedElementUserInfoKey] as? NSObject
+        guard let window = self.window,
+              let focused = notification.userInfo?[UIAccessibility.focusedElementUserInfoKey] as? NSObject
+        else { return }
+        var element: NSObject? = focused
         while let next = element, !(next is UIView) {
             element = (next as? UIAccessibilityElement)?.accessibilityContainer as? NSObject
         }
-        if let view = element as? UIView, let window = self.window, view.window === window { self.onUse?() }
+        if let view = element as? UIView {
+            if view.window === window { self.onUse?() }
+            return
+        }
+        // Not every element says what holds it, but each says where it is.
+        let frame = focused.accessibilityFrame
+        let here = UIAccessibility.convertToScreenCoordinates(window.bounds, in: window)
+        if !frame.isEmpty, here.contains(CGPoint(x: frame.midX, y: frame.midY)) { self.onUse?() }
     }
 }
 

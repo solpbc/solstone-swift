@@ -1162,12 +1162,14 @@ final class JournalPageKeeperTests: XCTestCase {
         XCTAssertEqual(kept, "\(marker),not sent")
 
         // Put away behind something else, and opened there without the shell's own open.
+        try await self.waitUntil { !stage.keeper.admission.isMoving }
         XCTAssertTrue(stage.keeper.hasCarriedPage)
         stage.keeper.breakMove()
         stage.shell.isOpen = false
         try await self.waitUntil { stage.keeper.hasHiddenPage }
         stage.shell.isOpen = true
         try await self.waitUntil { stage.shell.checks.count == 1 }
+        XCTAssertEqual(stage.shell.checks.count, 1, "the journal was opened again, and the invite wasn't looked for")
     }
 
     /// The old pane went as part of the move, so it left the unlock alone, and there is no new one.
@@ -1187,6 +1189,32 @@ final class JournalPageKeeperTests: XCTestCase {
         stage.shell.isOpen = true
         try await self.waitUntil { !stage.keeper.hasHiddenPage }
         XCTAssertTrue(stage.keeper.admission.covered)
+    }
+
+    /// An invite's own card is up where the page was, so the page is out of sight already.
+    func testPuttingTheJournalAwayWithItsPageHiddenEndsTheUnlock() async throws {
+        for closes in [true, false] {
+            let (stage, _, _) = try await self.unlockedStage()
+            defer { stage.end() }
+            stage.shell.close()
+            try await self.waitUntil { stage.keeper.hasHiddenPage }
+            await stage.keeper.admission.unlock()
+            XCTAssertTrue(stage.keeper.admission.admitted)
+            if closes { stage.keeper.journalClosed() } else { stage.keeper.breakMove() }
+            XCTAssertFalse(stage.keeper.admission.admitted, closes ? "closed" : "put away behind Home")
+        }
+    }
+
+    /// The window changes shape while a journal that was just closed is still on its way out.
+    func testAJournalThatIsClosingTakesNoUnlockToTheNextPane() async throws {
+        let (stage, _, _) = try await self.unlockedStage()
+        defer { stage.end() }
+        stage.keeper.journalClosed()
+        XCTAssertTrue(stage.keeper.isClosing)
+        stage.keeper.beginMove()
+        XCTAssertFalse(stage.keeper.admission.admitted)
+        XCTAssertFalse(stage.keeper.admission.isMoving)
+        XCTAssertFalse(stage.keeper.hasCarriedPage)
     }
 
     /// The owner gives this window the room of the one beside it, and that one goes.
