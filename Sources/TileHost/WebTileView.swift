@@ -22,7 +22,7 @@ final class WebTileMount {
 /// code is then still running underneath, and nothing is when the owner did it.
 @MainActor
 final class WebTileInputWatch: NSObject, WKScriptMessageHandler {
-    static let shared = WebTileInputWatch { WebTileOpener.shared.noteActivity() }
+    static let shared = WebTileInputWatch { WebTileOpener.shared.noteActivity(inScene: $0) }
     static let world = WKContentWorld.world(name: "solstone-tile-input")
     static let handlerName = "tileInput"
     static let script = """
@@ -40,9 +40,10 @@ final class WebTileInputWatch: NSObject, WKScriptMessageHandler {
       }
     })();
     """
-    private let onInput: () -> Void
+    /// With the scene the page is in.
+    private let onInput: (String?) -> Void
 
-    init(onInput: @escaping () -> Void) { self.onInput = onInput }
+    init(onInput: @escaping (String?) -> Void) { self.onInput = onInput }
 
     func install(in controller: WKUserContentController) {
         controller.add(self, contentWorld: Self.world, name: Self.handlerName)
@@ -51,7 +52,13 @@ final class WebTileInputWatch: NSObject, WKScriptMessageHandler {
         ))
     }
 
-    func userContentController(_: WKUserContentController, didReceive _: WKScriptMessage) { self.onInput() }
+    /// Everything done in this page counts as input, touches too.
+    func watch(_ webView: WKWebView) {
+        install(in: webView.configuration.userContentController)
+        webView.addGestureRecognizer(TouchDownWatcher { [weak self, weak webView] _ in self?.onInput(webView?.sceneID) })
+    }
+
+    func userContentController(_: WKUserContentController, didReceive message: WKScriptMessage) { self.onInput(message.webView?.sceneID) }
 }
 
 /// The tile's locked web view. It is made once for each opening, and goes along when the window
@@ -219,7 +226,7 @@ struct WebTilePhoneView: View {
                 }
         }
         .sheet(item: $opener.record) { record in
-            InAppJournalView(mark: RootShellView.storedJournalMark(), presentation: .phoneModal, path: record.journalPath, openID: UUID())
+            InAppJournalView(mark: RootShellView.storedJournalMark(), presentation: .phoneModal, path: record.journalPath, openID: UUID(), isOverTile: true)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }

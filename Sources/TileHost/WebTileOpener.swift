@@ -281,6 +281,13 @@ final class WebTileOpener: WebTileOpenEnvironment {
         window.journal.admission.activeHost?.tileUsed()
     }
 
+    /// Input in the tile's page, or in a record it opened. That record can be left behind when another
+    /// tile opens in another window, and then counts for nothing.
+    func noteActivity(inScene sceneID: String?) {
+        if let window = window(inScene: sceneID), window.id != holder { return }
+        noteActivity()
+    }
+
     /// The tile whose idle time is being counted. Showing it in another place isn't input.
     @ObservationIgnored private weak var watched: WebTileSession?
 

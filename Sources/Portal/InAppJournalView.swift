@@ -21,6 +21,8 @@ struct JournalWebView: UIViewRepresentable {
     @Binding var loadState: JournalWebPresentation.LoadState
     let diagnosticLog: DiagnosticLog
     var admission: DashboardAdmission? = nil
+    /// A record that a tile opened, on top of that tile. Using it counts as using the tile.
+    var isOverTile = false
     /// The app's import queue, offered to the journal's own pages; `nil` offers nothing.
     var importIntake: (any JournalImportIntake)? = nil
     /// The app's native export download manager; `nil` leaves `/app/export/` without native save.
@@ -200,6 +202,7 @@ struct JournalWebView: UIViewRepresentable {
         placeReader.install(in: configuration.userContentController)
         let webView = WKWebView(frame: .zero, configuration: configuration)
         NoticeJournalSurface.attach(webView, admission: self.admission)
+        if self.isOverTile { WebTileInputWatch.shared.watch(webView) }
         importHost?.attach(to: webView)
         placeReader.attach(to: webView)
         placeReader.isAllowed = { [weak keeper = self.keeper, weak webView] in
@@ -1326,6 +1329,8 @@ struct InAppJournalView: View {
     var sharedPageKeeper: JournalPageKeeper? = nil
     /// It rests on the right for as long as there is room, and isn't being opened now.
     var rests = false
+    /// A record that a tile opened, on top of that tile.
+    var isOverTile = false
     /// The invite this was opened with has been accepted, put off or discarded, and the journal is
     /// open at this path.
     var onInviteSettled: ((PendingSocialJoinState.OpenRequest, String) -> Void)? = nil
@@ -1839,6 +1844,7 @@ struct InAppJournalView: View {
             loadState: Bindable(self.keeper).loadState,
             diagnosticLog: self.diagnosticLog,
             admission: self.dashboard,
+            isOverTile: self.isOverTile,
             importIntake: self.importIntake,
             exportTransferManager: self.journalExportTransferManager,
             exportLiveBaseURL: { [weak tunnelManager = self.tunnelManager] in

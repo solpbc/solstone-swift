@@ -64,16 +64,17 @@ struct WebTileIOSTests {
     /// What the owner writes counts, and what the page makes look the same doesn't.
     @Test func aTilesPageCantPassForItsOwner() async throws {
         var inputs = 0
-        let watch = WebTileInputWatch { inputs += 1 }
+        let watch = WebTileInputWatch { _ in inputs += 1 }
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
-        watch.install(in: configuration.userContentController)
         let web = WKWebView(frame: CGRect(x: 0, y: 0, width: 320, height: 480), configuration: configuration)
         // Undo and redo go through the window.
         let window = UIWindow(windowScene: try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first))
         window.isHidden = false
         window.addSubview(web)
         defer { window.isHidden = true }
+        watch.watch(web)
+        #expect(web.gestureRecognizers?.contains { $0 is TouchDownWatcher } == true)
         web.loadHTMLString("""
         <textarea id='t'></textarea><label id='l'><input type='checkbox' id='c'></label>
         <script>const real = []; addEventListener('beforeinput', event => { if (event.isTrusted) real.push(event.inputType); }, true);</script>
@@ -234,6 +235,11 @@ struct WebTileIOSTests {
         #expect(locks(sheet, in: two.nav.sceneID))
         opener.noteActivity()
         #expect(!locks(two.keeper.admission), "using the tile makes its window the last one used")
+        opener.use(two.nav)
+        opener.noteActivity(inScene: two.nav.sceneID)
+        #expect(locks(two.keeper.admission), "a record left in another window counted for the tile")
+        opener.noteActivity(inScene: one.nav.sceneID)
+        #expect(!locks(two.keeper.admission))
     }
 
     @Test func aTileIsInTheWindowItWasAskedForIn() async throws {
