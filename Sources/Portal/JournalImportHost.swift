@@ -966,7 +966,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
             dashboard.settingsPresented = true
         case "dashboardLock.lock":
             dashboard.revoke()
-            WebTileOpener.shared.dashboardLocked()
+            WebTileOpener.shared.dashboardLocked(by: dashboard, inScene: self.webView?.sceneID)
         default:
             return .failure(Refusal(message: "unsupported"))
         }
@@ -1068,7 +1068,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
         case "tile.covered":
             // The dashboard covered itself (its PIN lock, on its own timer): an open tile goes
             // too. Anything that sends it can only close a tile.
-            if self.tileContract != nil { WebTileOpener.shared.dashboardLocked() }
+            if self.tileContract != nil { WebTileOpener.shared.dashboardLocked(by: self.dashboard, inScene: self.webView?.sceneID) }
             return .success("{}")
         case "host.ready":
             self.pageReady = true

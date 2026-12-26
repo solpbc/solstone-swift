@@ -219,7 +219,7 @@ struct ShellDestinationView: View {
                 onInviteSettled: self.onJournalInviteSettled
             )
         case .journalRecord(let path):
-            InAppJournalView(mark: self.journalMark, presentation: .detail, path: path)
+            InAppJournalView(mark: self.journalMark, presentation: .detail, path: path, isOverTile: true)
         case .journalSetup:
             JournalLivesPane()
         case .addMore:

@@ -64,16 +64,17 @@ struct WebTileIOSTests {
     /// What the owner writes counts, and what the page makes look the same doesn't.
     @Test func aTilesPageCantPassForItsOwner() async throws {
         var inputs = 0
-        let watch = WebTileInputWatch { inputs += 1 }
+        let watch = WebTileInputWatch { _ in inputs += 1 }
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
-        watch.install(in: configuration.userContentController)
         let web = WKWebView(frame: CGRect(x: 0, y: 0, width: 320, height: 480), configuration: configuration)
         // Undo and redo go through the window.
         let window = UIWindow(windowScene: try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first))
         window.isHidden = false
         window.addSubview(web)
         defer { window.isHidden = true }
+        watch.watch(web)
+        #expect(web.gestureRecognizers?.contains { $0 is TouchDownWatcher } == true)
         web.loadHTMLString("""
         <textarea id='t'></textarea><label id='l'><input type='checkbox' id='c'></label>
         <script>const real = []; addEventListener('beforeinput', event => { if (event.isTrusted) real.push(event.inputType); }, true);</script>
@@ -196,6 +197,49 @@ struct WebTileIOSTests {
             guard opener.isShowing(in: self.nav), let tileID = opener.tileId else { return }
             _ = self.nav.presentTileInPane(tileID, collapsed: false, overJournal: false) {}
         }
+    }
+
+    /// The page that locks doesn't say whether its button was pressed or its time ran out.
+    @Test func aJournalThatRunsOutElsewhereLeavesTheTileInUse() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let pref = DashboardLockPreference(directory: directory, capability: { (true, nil) }) { _ in true }
+        await pref.setEnabled(true)
+        let opener = WebTileOpener.shared
+        let config = opener.config, preference = opener.admission.preference
+        opener.config = nil
+        opener.admission.preference = pref
+        let one = TileWindow(in: opener), two = TileWindow(in: opener)
+        defer {
+            opener.windowClosed(one.nav.sceneID)
+            opener.windowClosed(two.nav.sceneID)
+            opener.config = config
+            opener.admission.revoke()
+            opener.admission.preference = preference
+        }
+        await opener.open(tileId: tileA, title: "", entry: .card, in: one.nav)
+        func locks(_ page: DashboardAdmission?, in sceneID: String? = nil) -> Bool {
+            opener.admission.admitAfterEnable()
+            opener.dashboardLocked(by: page, inScene: sceneID)
+            return !opener.admission.admitted
+        }
+        let sheet = DashboardAdmission(preference: pref)
+        opener.use(one.nav)
+        #expect(!locks(two.keeper.admission), "another window's journal took the tile along")
+        #expect(locks(one.keeper.admission))
+        #expect(!locks(sheet, in: two.nav.sceneID), "a sheet in another window took the tile along")
+        #expect(locks(sheet, in: one.nav.sceneID))
+        #expect(locks(sheet), "nobody knows where this page is")
+        opener.use(two.nav)
+        #expect(locks(two.keeper.admission), "the owner locked the journal there")
+        #expect(locks(sheet, in: two.nav.sceneID))
+        opener.noteActivity()
+        #expect(!locks(two.keeper.admission), "using the tile makes its window the last one used")
+        opener.use(two.nav)
+        opener.noteActivity(inScene: two.nav.sceneID)
+        #expect(locks(two.keeper.admission), "a record left in another window counted for the tile")
+        opener.noteActivity(inScene: one.nav.sceneID)
+        #expect(!locks(two.keeper.admission))
     }
 
     @Test func aTileIsInTheWindowItWasAskedForIn() async throws {

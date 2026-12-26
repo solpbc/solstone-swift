@@ -175,6 +175,13 @@ nonisolated final class ShellPresentationGrepTests: XCTestCase {
         XCTAssertEqual(input.components(separatedBy: "postMessage(").count - 1, 1)
         XCTAssertTrue(input.contains("port.postMessage(null)"))
         XCTAssertFalse(input.contains("message.body"))
+        // A record a tile opened is a page of the journal, and the only one that has it too.
+        XCTAssertTrue(input.contains("openID: UUID(), isOverTile: true)"))
+        let page = try Self.sourceText("Sources/Portal/InAppJournalView.swift")
+        XCTAssertEqual(page.components(separatedBy: "WebTileInputWatch").count - 1, 1)
+        XCTAssertTrue(page.contains("if self.isOverTile { WebTileInputWatch.shared.watch(webView) }"))
+        XCTAssertTrue(page.contains("isOverTile: self.isOverTile,"))
+        XCTAssertEqual(page.components(separatedBy: "var isOverTile = false").count - 1, 2)
         let exempt: Set<String> = ["Sources/Portal/JournalImportHost.swift", tileHostPath, placePath, inputPath]
         // Only Web Tiles and the ephemeral Glow stage construct a host. Neither installs handlers.
         let tileSessionPath = "Sources/TileHost/WebTileSession.swift"

@@ -14,6 +14,8 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 - on iphone and ipad, with dashboard lock on, a tile you'd opened could close while you were typing in it, and words you hadn't saved were lost. typing in a tile now counts as using it.
 - on ipad and an open iphone duo, with dashboard lock on and a tile open beside home, your journal underneath could lock and close the tile while you were using it. with your journal on 2.0.104 or later, touching or typing in the tile now counts as using your journal too.
+- on ipad with two windows open and dashboard lock on, your journal could lock by itself in one window and close a tile you were using in the other. that no longer closes the tile.
+- on iphone and ipad, with dashboard lock on, a tile could close while you were using a page of your journal that you'd opened from it. touching or typing on that page now counts as using the tile.
 - on iphone and ipad, links, notes and group titles on the settings pages are now easier to read. on ipad, the icon next to "this device" is now an ipad instead of an iphone.
 
 ## [2.0.47 (203)] - 2026-12-26

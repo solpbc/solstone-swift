@@ -160,6 +160,11 @@ final class WebTileOpener: WebTileOpenEnvironment {
 
     private func window(_ id: ObjectIdentifier?) -> Window? { windows.first { $0.id == id } }
 
+    private func window(inScene sceneID: String?) -> Window? {
+        guard let sceneID, !sceneID.isEmpty else { return nil }
+        return windows.first { $0.navigation.sceneID == sceneID }
+    }
+
     private func scene(of id: ObjectIdentifier?) -> UIScene? {
         guard let sceneID = window(id)?.navigation.sceneID else { return nil }
         return UIApplication.shared.connectedScenes.first { $0.session.persistentIdentifier == sceneID }
@@ -231,8 +236,15 @@ final class WebTileOpener: WebTileOpenEnvironment {
         flow.lockFired()
     }
 
-    /// The journal's lock button, or the dashboard covering itself (its PIN timer).
-    func dashboardLocked() {
+    /// A journal page locked: by its button, or because its time ran out, and it doesn't say which.
+    /// In another window than the tile's, the time can run out while the owner works in the tile. A
+    /// button pressed there makes that window the last one used.
+    ///
+    /// The page is known by its window's journal, or as a page of its own, like a sheet's, by the scene
+    /// it is in. The journal under something else is in no scene.
+    func dashboardLocked(by page: DashboardAdmission?, inScene sceneID: String?) {
+        if let window = windows.first(where: { $0.journal.admission === page }) ?? window(inScene: sceneID),
+           window.id != holder, !isLastUsed(window.navigation) { return }
         admission.revoke()
         flow.lockFired()
     }
@@ -263,7 +275,17 @@ final class WebTileOpener: WebTileOpenEnvironment {
     /// The owner used the tile, and with it the journal it lies on.
     func noteActivity() {
         idle.input()
-        window(holder)?.journal.admission.activeHost?.tileUsed()
+        guard let window = window(holder) else { return }
+        // Scrolling with a trackpad is no touch in the window.
+        use(window.navigation)
+        window.journal.admission.activeHost?.tileUsed()
+    }
+
+    /// Input in the tile's page, or in a record it opened. That record can be left behind when another
+    /// tile opens in another window, and then counts for nothing.
+    func noteActivity(inScene sceneID: String?) {
+        if let window = window(inScene: sceneID), window.id != holder { return }
+        noteActivity()
     }
 
     /// The tile whose idle time is being counted. Showing it in another place isn't input.
