@@ -148,7 +148,9 @@ private extension WatchSourceDetailView {
             ) {
                 self.versionSection
             }
+            // Not in a card here, so not in orange: that gets lost on the sun.
             self.shareDiagnosticsLink(summary: self.summary)
+                .tint(Color(uiColor: .label))
         case .celebrate:
             self.celebrationBanner
             self.steadyContent
@@ -160,7 +162,9 @@ private extension WatchSourceDetailView {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
+            // Not in a card here, so not in orange: that gets lost on the sun.
             self.shareDiagnosticsLink(summary: self.summary)
+                .tint(Color(uiColor: .label))
         }
     }
 

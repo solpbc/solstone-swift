@@ -37,7 +37,7 @@ struct ProblemReportsView: View {
     }
 
     var body: some View {
-        List {
+        PaneList {
             if self.showsSupportHeader {
                 // Rows, not buttons. `.bordered` inside a grouped list draws a filled
                 // capsule centred in its row, so the two ways to reach support read as
@@ -92,7 +92,7 @@ struct ProblemReportsView: View {
             } else {
                 ForEach(self.manager.reports) { report in
                     NavigationLink {
-                        ProblemReportDetailView(reportID: report.id)
+                        ProblemReportDetailView(reportID: report.id).shellSurface(tint: .cardLink)
                     } label: {
                         ProblemReportRow(report: report)
                     }
@@ -109,7 +109,6 @@ struct ProblemReportsView: View {
                 }
             }
         }
-        .paneListColumn()
         // Presented as the shelf's `help` pane, the surface already has a title in the
         // bar; setting a second one rendered `help` inline above a large `problem
         // reports`, naming one screen twice.
@@ -118,7 +117,7 @@ struct ProblemReportsView: View {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if let shareAllURL {
                     ShareLink(item: shareAllURL) {
-                        Image(systemName: "square.and.arrow.up")
+                        PaneBarIcon(systemName: "square.and.arrow.up")
                             .frame(width: 44, height: 44)
                     }
                     .accessibilityLabel(SourceVocabulary.problemReportsShareAll)
@@ -129,7 +128,7 @@ struct ProblemReportsView: View {
                 Button(role: .destructive) {
                     self.showingDeleteAllConfirm = true
                 } label: {
-                    Image(systemName: "trash")
+                    PaneBarIcon(systemName: "trash")
                         .frame(width: 44, height: 44)
                 }
                 .disabled(self.manager.reports.isEmpty)

@@ -23,6 +23,11 @@ struct ProblemReportDetailView: View {
                         .font(.system(.footnote, design: .monospaced))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding()
+                        // A card, not the sky: text this small doesn't stay readable on all of it.
+                        .background(Color.deckSurface, in: ShellMetrics.cardShape)
+                        .paneColumn()
+                        .padding()
+                        .frame(maxWidth: .infinity)
                         .textSelection(.enabled)
                 }
                 .navigationTitle(report.kind.ownerLabel)
@@ -30,7 +35,7 @@ struct ProblemReportDetailView: View {
                     ToolbarItemGroup(placement: .topBarTrailing) {
                         if let shareURL {
                             ShareLink(item: shareURL) {
-                                Image(systemName: "square.and.arrow.up")
+                                PaneBarIcon(systemName: "square.and.arrow.up")
                                     .frame(width: 44, height: 44)
                             }
                             .accessibilityLabel(SourceVocabulary.problemReportsShare)
@@ -42,7 +47,7 @@ struct ProblemReportDetailView: View {
                             self.manager.delete(id: report.id)
                             self.dismiss()
                         } label: {
-                            Image(systemName: "trash")
+                            PaneBarIcon(systemName: "trash")
                                 .frame(width: 44, height: 44)
                         }
                         .accessibilityLabel(SourceVocabulary.problemReportsDelete)

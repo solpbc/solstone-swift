@@ -85,7 +85,7 @@ struct LicensesPane: View {
     var body: some View {
         // A list row's card, not the shell's ground: the ground moves through the day, and small
         // text doesn't stay readable on all of it.
-        List {
+        PaneList {
             Section {
                 ForEach(Array(self.blocks.enumerated()), id: \.offset) { _, block in
                     self.row(block)
@@ -94,7 +94,6 @@ struct LicensesPane: View {
                 }
             }
         }
-        .paneListColumn()
         .accessibilityIdentifier("shell.pane.licenses.text")
         .navigationTitle(Text(AppStrings.ios_lookup_about_licenses()))
         .navigationBarTitleDisplayMode(.inline)

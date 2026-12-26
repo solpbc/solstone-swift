@@ -103,7 +103,7 @@ private extension OnThisPhoneItemDetailView {
             if self.item.sourceKind == .audio, !self.item.hasLocalRaw {
                 Text(SourceVocabulary.rawOriginalUnavailable)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color(uiColor: .label))
             }
         }
     }
@@ -139,7 +139,7 @@ private extension OnThisPhoneItemDetailView {
                 if let lastTried = failure.lastTried {
                     Text(lastTried)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color(uiColor: .label))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -226,7 +226,7 @@ private extension OnThisPhoneItemDetailView {
         if self.item.audioSource == .watch,
            row.label == SourceVocabulary.onThisPhoneSourceLabel {
             NavigationLink {
-                WatchSourceDetailView()
+                WatchSourceDetailView().shellSurface(tint: .cardLink)
             } label: {
                 LabeledContent(row.label, value: row.value)
             }
@@ -243,7 +243,7 @@ private extension OnThisPhoneItemDetailView {
                 if self.retryFailed {
                     Text(SourceVocabulary.onThisPhoneTryNowFailed)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color(uiColor: .label))
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("onThisPhone.retry.failed")
                 }

@@ -564,7 +564,6 @@ struct StatusPane: View {
                 .accessibilityIdentifier("shell.pane.status.journalGap")
             }
         }
-        .listRowBackground(Color.deckSurface)
     }
 
     private var connectionLead: some View {
@@ -676,7 +675,6 @@ struct StatusPane: View {
                 Text(SourceVocabulary.whatIsWaitingSection)
                     .foregroundStyle(Color(uiColor: .label))
             }
-            .listRowBackground(Color.deckSurface)
         }
     }
 
@@ -782,7 +780,6 @@ struct StatusPane: View {
                         .textCase(nil)
                     }
                 }
-                .listRowBackground(Color.deckSurface)
             }
         }
     }
@@ -1127,11 +1124,10 @@ struct StatusPane: View {
                 }
                 .accessibilityHint(AppStrings.ios_home_panecontent2())
         }
-        .listRowBackground(Color.deckSurface)
     }
 
     private var paneContent: some View {
-        List {
+        PaneList {
             self.leadSection
             // When only the owner can move things on, the action comes before everything it holds up.
             if self.appConfig.isPaired && self.leadModel.region.isOwnerAction {
@@ -1246,9 +1242,7 @@ struct StatusPane: View {
                 Text(AppStrings.ios_home_watchdiagnosticsblocktitle())
                     .foregroundStyle(Color(uiColor: .label))
             }
-            .listRowBackground(Color.deckSurface)
         }
-        .paneListColumn()
         .scrollContentBackground(.hidden)
         .background(Color.deckGround.ignoresSafeArea())
         .navigationTitle(self.headingString)
