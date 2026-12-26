@@ -46,6 +46,18 @@
             "value": "solstone"
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone"
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",

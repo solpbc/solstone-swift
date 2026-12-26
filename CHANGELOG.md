@@ -8,6 +8,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Added
 
+- the solstone app on iphone, ipad and apple watch, and the solstone extension in Safari, now come in Japanese and Korean.
 - the solstone app on iphone, ipad and apple watch, and the solstone extension in Safari, now come in Indonesian.
 
 ### Fixed

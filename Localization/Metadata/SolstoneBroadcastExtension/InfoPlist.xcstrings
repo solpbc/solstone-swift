@@ -46,6 +46,18 @@
             "value": "screen"
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면"
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",

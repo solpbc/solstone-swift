@@ -46,6 +46,18 @@
             "value": "solstone"
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone"
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",
@@ -117,6 +129,18 @@
           }
         },
         "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone"
+          }
+        },
+        "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "solstone"
@@ -198,6 +222,18 @@
             "value": "l'app di solstone prende l'audio quando lo attivi e durante i glow in modalità voce. quello che condividi va nel tuo diario o rimane su questo dispositivo finché non connetti un diario."
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstoneアプリは、音声をオンにしたときと、音声モードのglowの間に、音声を受け取ります。共有したものはジャーナルに入ります。ジャーナルを接続していない場合は、接続するまでこのデバイスに残ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone 앱은 오디오를 켰을 때와 glow가 음성 모드인 동안 오디오를 받습니다. 공유한 것은 내 저널로 들어가거나, 저널을 연결할 때까지 이 기기에 남습니다."
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",
@@ -272,6 +308,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "connetti questo iphone o ipad direttamente al tuo diario quando sono sulla stessa rete."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同じネットワークにあるときに、このiphoneまたはipadをジャーナルに直接接続します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 iphone 또는 ipad가 내 저널과 같은 네트워크에 있을 때 내 저널에 직접 연결합니다."
           }
         },
         "my": {
@@ -350,6 +398,18 @@
             "value": "l'app di solstone prende la tua posizione, come parte di ciò che condividi con lei. ciò che condividi resta su questo dispositivo finché non connetti un diario in cui farlo arrivare. scegli tu quanto, e puoi cambiarlo quando vuoi."
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstoneアプリは、アプリに共有するものの一部として、今いる場所を受け取ります。共有したものは、それが入るジャーナルを接続するまで、このデバイスに残ります。どこまで共有するかは自分で選べ、いつでも変更できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone 앱은 이 앱에 공유하는 것의 일부로 지금 있는 곳을 받습니다. 공유한 것은 들어갈 저널을 연결할 때까지 이 기기에 남습니다. 얼마나 공유할지는 직접 선택하며, 언제든지 바꿀 수 있습니다."
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",
@@ -424,6 +484,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "l'app di solstone prende la tua posizione, come parte di ciò che condividi con lei, anche in secondo piano. ciò che condividi resta su questo dispositivo finché non connetti un diario in cui farlo arrivare. scegli tu quanto, e puoi cambiarlo quando vuoi."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstoneアプリは、アプリに共有するものの一部として、今いる場所を受け取ります。バックグラウンドでも受け取ります。共有したものは、それが入るジャーナルを接続するまで、このデバイスに残ります。どこまで共有するかは自分で選べ、いつでも変更できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone 앱은 이 앱에 공유하는 것의 일부로 지금 있는 곳을 받으며, 백그라운드에서도 받습니다. 공유한 것은 들어갈 저널을 연결할 때까지 이 기기에 남습니다. 얼마나 공유할지는 직접 선택하며, 언제든지 바꿀 수 있습니다."
           }
         },
         "my": {
@@ -502,6 +574,18 @@
             "value": "l'app di solstone usa la fotocamera per scansionare il codice di abbinamento del tuo diario e mentre tieni aperto un glow. quello che condividi va nel tuo diario o rimane su questo dispositivo finché non connetti un diario."
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstoneアプリは、ジャーナルのペアリングコードを読み取るときと、自分で開いたglowの間に、カメラを使います。共有したものはジャーナルに入ります。ジャーナルを接続していない場合は、接続するまでこのデバイスに残ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone 앱은 내 저널의 페어링 코드를 스캔할 때와 직접 연 glow가 진행되는 동안 카메라를 사용합니다. 공유한 것은 내 저널로 들어가거나, 저널을 연결할 때까지 이 기기에 남습니다."
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",
@@ -576,6 +660,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "l'app di solstone legge i dettagli delle fonti di foto che attivi. prende solo gli screenshot o piccole copie delle foto che il tuo diario sceglie e li aggiunge al tuo diario. nella tua libreria foto non cambia nulla e le foto nascoste non vengono mai lette."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstoneアプリは、オンにした写真のソースの詳細を読み取り、スクリーンショットか、ジャーナルが選んだ写真の小さなコピーだけを受け取って、ジャーナルに追加します。ライブラリの内容は何も変更されません。非表示の写真が読み取られることは決してありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone 앱은 켜 둔 사진 소스의 세부 정보를 읽고, 스크린샷 또는 내 저널이 고른 사진의 작은 사본만 받아 내 저널에 추가합니다. 보관함에 있는 것은 아무것도 변경되지 않으며, 가려진 사진은 절대 읽지 않습니다."
           }
         },
         "my": {
@@ -654,6 +750,18 @@
             "value": "l'app di solstone aggiunge gli eventi dei tuoi calendari al tuo diario. niente va da nessun'altra parte."
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstoneアプリは、カレンダーにある予定をジャーナルに追加します。ほかの場所には何も送られません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone 앱은 캘린더에 있는 일정을 내 저널에 추가합니다. 다른 곳으로는 아무것도 가지 않습니다."
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",
@@ -730,6 +838,18 @@
             "value": "sblocca il pannello del tuo diario su questo dispositivo."
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスで、ジャーナルのダッシュボードのロックを解除します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기에서 내 저널의 대시보드 잠금을 해제합니다."
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",
@@ -804,6 +924,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "l'app di solstone usa Bluetooth per prendere l'audio vocale da un orologio Garmin che colleghi, anche in secondo piano, e tutto va nel tuo diario."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstoneアプリはBluetoothを使って、リンクしたGarminのスマートウォッチから音声を受け取ります。これはバックグラウンドでも行われ、そのすべてがジャーナルに入ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone 앱은 직접 연결한 Garmin 워치에서 Bluetooth를 사용해 음성 오디오를 받으며, 백그라운드에서도 받습니다. 받은 것은 모두 내 저널로 들어갑니다."
           }
         },
         "my": {

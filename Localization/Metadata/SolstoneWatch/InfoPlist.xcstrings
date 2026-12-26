@@ -46,6 +46,18 @@
             "value": "solstone"
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone"
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",
@@ -122,6 +134,18 @@
             "value": "l'app di solstone prende l'audio sia durante un momento che avvii sul tuo orologio sia durante i glow in modalità voce. ciò che condividi resta sull'orologio finché non può passare al tuo iphone e da lì arrivare nel tuo diario."
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstoneアプリは、スマートウォッチで開始した場面と、音声モードのglowの間に、音声を受け取ります。共有したものは、iphoneに移せるようになるまでスマートウォッチに残り、iphoneからジャーナルに入ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone 앱은 워치에서 시작한 순간에 오디오를 받으며, glow가 음성 모드인 동안에도 받습니다. 공유한 것은 iphone으로 갈 수 있을 때까지 워치에 남고, 거기에서 내 저널로 들어갑니다."
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",
@@ -196,6 +220,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "l'app di solstone prende la tua posizione, come parte di ciò che condividi con lei durante un momento che avvii sul tuo orologio. ciò che condividi resta sull'orologio finché non può andare al tuo iphone, e da lì nel tuo diario."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstoneアプリは、スマートウォッチで開始した場面の間、アプリに共有するものの一部として、今いる場所を受け取ります。共有したものは、iphoneに移せるようになるまでスマートウォッチに残り、iphoneからジャーナルに入ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone 앱은 워치에서 시작한 순간 동안 이 앱에 공유하는 것의 일부로 지금 있는 곳을 받습니다. 공유한 것은 iphone으로 갈 수 있을 때까지 워치에 남고, 거기에서 내 저널로 들어갑니다."
           }
         },
         "my": {

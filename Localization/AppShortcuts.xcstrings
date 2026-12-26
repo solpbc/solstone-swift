@@ -46,6 +46,18 @@
             "value": "avvia o ferma l'audio in ${applicationName}"
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}で音声を開始または停止"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}에서 오디오 시작 또는 중지"
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",
@@ -120,6 +132,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "attiva o disattiva l'audio in ${applicationName}"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}で音声を切り替える"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}에서 오디오 전환"
           }
         },
         "my": {
@@ -198,6 +222,18 @@
             "value": "avvia l'audio in ${applicationName}"
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}で音声を開始"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}에서 오디오 시작"
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",
@@ -272,6 +308,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "attiva l'audio in ${applicationName}"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}で音声をオンにする"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}에서 오디오 켜기"
           }
         },
         "my": {
@@ -350,6 +398,18 @@
             "value": "${applicationName} audio attivo"
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}の音声をオン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} 오디오 켜기"
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",
@@ -424,6 +484,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "ferma l'audio in ${applicationName}"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}で音声を停止"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}에서 오디오 중지"
           }
         },
         "my": {
@@ -502,6 +574,18 @@
             "value": "disattiva l'audio in ${applicationName}"
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}で音声をオフにする"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}에서 오디오 끄기"
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",
@@ -576,6 +660,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "${applicationName} audio disattivato"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}の音声をオフ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} 오디오 끄기"
           }
         },
         "my": {
@@ -654,6 +750,18 @@
             "value": "apri il tuo diario in ${applicationName}"
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}でジャーナルを開く"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}에서 내 저널 열기"
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",
@@ -728,6 +836,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "apri il diario ${applicationName}"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}のジャーナルを開く"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} 저널 열기"
           }
         },
         "my": {
@@ -806,6 +926,18 @@
             "value": "apri un glow in ${applicationName}"
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}でglowを開く"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}에서 glow 열기"
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",
@@ -880,6 +1012,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "avvia un glow in ${applicationName}"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}で新しいglowを開く"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}에서 glow 시작"
           }
         },
         "my": {
@@ -958,6 +1102,18 @@
             "value": "scrivi un glow in ${applicationName}"
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}でglowに文字を入力"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}에서 glow에 입력하기"
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",
@@ -1032,6 +1188,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "apri un glow con tastiera in ${applicationName}"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}でキーボードを使ってglowを開く"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName}에서 키보드로 glow 열기"
           }
         },
         "my": {

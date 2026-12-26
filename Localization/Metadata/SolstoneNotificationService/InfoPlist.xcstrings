@@ -46,6 +46,18 @@
             "value": "SolstoneNotificationService"
           }
         },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SolstoneNotificationService"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SolstoneNotificationService"
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",

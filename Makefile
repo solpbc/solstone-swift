@@ -1113,12 +1113,12 @@ push-catalog:
 		exit 1; \
 	fi; \
 	commit=$$(git -C "$$PUSH_CATALOG_COMPILER" rev-parse HEAD 2>/dev/null || true); \
-	if [ "$$commit" != "7fd5878c36beeb1d6463e10eeae4ae36e065fdb2" ]; then \
-		echo "error: PUSH_CATALOG_COMPILER HEAD must be 7fd5878c36beeb1d6463e10eeae4ae36e065fdb2, got $$commit" >&2; \
+	if [ "$$commit" != "d58ccafe3f7d7ea868c4cebb5078786a3dd7b163" ]; then \
+		echo "error: PUSH_CATALOG_COMPILER HEAD must be d58ccafe3f7d7ea868c4cebb5078786a3dd7b163, got $$commit" >&2; \
 		exit 1; \
 	fi; \
 	locales_sha=$$(shasum -a 256 "$$PUSH_CATALOG_COMPILER/tools/i18n/locales.json" | awk '{print $$1}'); \
-	if [ "$$locales_sha" != "bfc3ffbfa3009d9486f3dc9b7890c0656311b23dbf0be0aa55052d6717df5dd2" ]; then \
+	if [ "$$locales_sha" != "330c6b4ceecaa7f93bb9a4496c6f14f9d7477e24ddf79ea11784f3cd3fe0d0de" ]; then \
 		echo "error: locales.json sha256 mismatch: $$locales_sha" >&2; \
 		exit 1; \
 	fi; \
@@ -1132,9 +1132,9 @@ push-catalog:
 	import_dir="$$work/import"; \
 	apple_dir="$$work/apple"; \
 	mkdir "$$apple_dir"; \
-	"$$binary" import "$$PUSH_CATALOG_COMPILER/contracts/push-i18n/r6" --dest "$$import_dir"; \
+	"$$binary" import "$$PUSH_CATALOG_COMPILER/contracts/push-i18n/r7" --dest "$$import_dir"; \
 	lock_manifest=$$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("manifest_sha256", ""))' "$$import_dir/import-lock.json"); \
-	if [ "$$lock_manifest" != "95e58a91d98144f27e1cce40cea0ffc31f4819cfebe022a3ea7eda3ac701e3e6" ]; then \
+	if [ "$$lock_manifest" != "8da42e123f03bdca50fd6f00cbddfb213ec6064ec9af0f468971b7cd8c03c990" ]; then \
 		echo "error: import-lock manifest_sha256 mismatch: $$lock_manifest" >&2; \
 		exit 1; \
 	fi; \
@@ -1178,8 +1178,8 @@ push-catalog-dev:
 	import_dir="$$work/import"; \
 	apple_dir="$$work/apple"; \
 	mkdir "$$apple_dir"; \
-	locale_flags="--locale en-US --locale es-419 --locale de --locale it --locale fr --locale th --locale hi --locale te --locale my --locale zh-Hans --locale pt-BR --locale id"; \
-	"$$binary" import "$$PUSH_CATALOG_COMPILER/contracts/push-i18n/r6" --dest "$$import_dir"; \
+	locale_flags="--locale en-US --locale es-419 --locale de --locale it --locale fr --locale th --locale hi --locale te --locale my --locale zh-Hans --locale pt-BR --locale id --locale ja --locale ko"; \
+	"$$binary" import "$$PUSH_CATALOG_COMPILER/contracts/push-i18n/r7" --dest "$$import_dir"; \
 	"$$binary" compile "$$import_dir" --channel development --fallback-stale $$locale_flags; \
 	"$$binary" emit "$$import_dir" --channel development --fallback-stale $$locale_flags --out "$$import_dir/ir.json"; \
 	"$$binary" targets "$$import_dir" --channel development --fallback-stale $$locale_flags --target apple --out "$$apple_dir"; \
