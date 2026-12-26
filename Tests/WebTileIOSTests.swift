@@ -221,6 +221,11 @@ struct WebTileIOSTests {
         opener.use(one.nav)
         #expect(opener.isLastUsed(one.nav))
         #expect(!opener.isLastUsed(two.nav))
+        // The other window learns when it is its turn, to take what is still waiting.
+        let three = TileWindow(in: opener)
+        #expect(!opener.isLastUsed(one.nav))
+        opener.windowClosed(three.nav.sceneID)
+        #expect(opener.isLastUsed(one.nav))
         await opener.open(tileId: tileA, title: "", entry: .card)
         #expect(opener.isShowing(in: one.nav))
 

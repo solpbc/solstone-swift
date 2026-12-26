@@ -301,7 +301,8 @@ struct RootShellView: View {
         .modifier(WebTileShellHooks(
             nav: self.nav,
             install: { self.installWebTileHooks() },
-            shown: { self.showWebTile() }
+            shown: { self.showWebTile() },
+            lastUsed: { self.applyPendingJournalOpenIfNeeded() }
         ))
         .modifier(UnpairedDefaultPaneObserver(
             isPaired: self.appConfig.isPaired,
@@ -381,8 +382,6 @@ struct RootShellView: View {
                 self.journalGapVisit.background()
                 return
             }
-            WebTileOpener.shared.use(self.nav)
-            self.applyPendingJournalOpenIfNeeded()
             self.noticeOpenAttempts = [:]
             self.refreshNoticePairing()
             self.pendingRoute.recheckHeldOpen()
@@ -630,9 +629,10 @@ struct RootShellView: View {
         guard next != self.sides else { return }
         if (self.sides == nil) != (next == nil) {
             self.endSettledInvite()
-            self.journalPageKeeper.beginMove()
             if self.hasWebTile { WebTileOpener.shared.beginMove() }
             if next == nil { self.keepOneSide() } else { self.returnToTwoSides() }
+            // Behind Home or another page it is put away, as when it closes on a phone.
+            if next != nil || self.presentedPane == .journal { self.journalPageKeeper.beginMove() }
         }
         self.sides = next
         if next != nil { self.takeTileFromCover() }
@@ -2072,9 +2072,11 @@ private struct WebTileShellHooks: ViewModifier {
     let nav: ShellNavModel
     let install: () -> Void
     let shown: () -> Void
+    let lastUsed: () -> Void
 
     func body(content: Content) -> some View {
         content
+            .background { WindowUseReader { WebTileOpener.shared.use(nav) } }
             .onAppear {
                 install()
                 // A link that opened a tile before the shell was up.
@@ -2082,6 +2084,7 @@ private struct WebTileShellHooks: ViewModifier {
             }
             // The link itself is taken above the windows. Only the one it came to gets it.
             .onOpenURL { _ in WebTileOpener.shared.use(nav) }
+            .onChange(of: WebTileOpener.shared.isLastUsed(nav)) { _, isLast in if isLast { lastUsed() } }
             .onChange(of: WebTileOpener.shared.shown) { _, _ in shown() }
     }
 }

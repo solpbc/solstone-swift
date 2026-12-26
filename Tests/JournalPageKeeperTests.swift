@@ -65,8 +65,9 @@ final class JournalPageKeeperTests: XCTestCase {
         let location = JournalWebReconnectLocation()
         @ObservationIgnored let pending = PendingJournalOpenState()
         @ObservationIgnored let nav = ShellNavModel()
-        @ObservationIgnored let invites = PendingSocialJoinState(
-            store: MemoryHeldSocialJoinStore(), probeStatus: { _ in .supported }
+        @ObservationIgnored let checks = InviteChecks()
+        @ObservationIgnored private(set) lazy var invites = PendingSocialJoinState(
+            store: MemoryHeldSocialJoinStore(), probeStatus: { [checks = self.checks] _ in await checks.answer() }
         )
 
         @ObservationIgnored var letsGoOfInvites = true
@@ -92,6 +93,16 @@ final class JournalPageKeeperTests: XCTestCase {
             self.keeper.journalClosed()
             self.path = "/"
             self.location.reset()
+        }
+    }
+
+    @MainActor
+    final class InviteChecks {
+        private(set) var count = 0
+
+        func answer() -> SocialJoinCapabilityStatus {
+            self.count += 1
+            return .supported
         }
     }
 
@@ -1127,6 +1138,33 @@ final class JournalPageKeeperTests: XCTestCase {
             XCTAssertEqual(kept, "\(marker),not sent")
             XCTAssertFalse(Self.asked(of: stage.server, since: asked).contains(SocialJoinLink.journalPath), "the invite was opened again")
         }
+    }
+
+    /// It is looked for when the journal is opened, and the window changing shape doesn't open it.
+    func testAnInvitePutOffIsNotCheckedAgainInTheNextPane() async throws {
+        let stage = try await self.stage()
+        defer { stage.end() }
+        let (webView, marker) = try await self.readyPage(on: stage)
+        try await self.waitUntil { !stage.keeper.isCovered }
+        _ = try await webView.evaluateJavaScript("document.getElementById('draft').value = 'not sent'; 0")
+        XCTAssertTrue(stage.shell.invites.enqueueJoin(
+            spaceRef: "at:space/did:plc:ewvi7nxzyoun6zhxrhs64oiz/app.solstone.memory.shared/3lbkxqpbsmt2c"
+        ))
+
+        stage.keeper.beginMove()
+        stage.shell.isOpen = false
+        try await self.waitUntil { stage.keeper.hasHiddenPage }
+        stage.shell.isOpen = true
+        try await self.waitUntil { stage.webViews.count == 1 && !stage.keeper.isCovered }
+        XCTAssertEqual(stage.shell.checks.count, 0)
+        XCTAssertTrue(stage.webViews.first === webView)
+        let kept = try await webView.evaluateJavaScript("[marker, document.getElementById('draft').value].join()") as? String
+        XCTAssertEqual(kept, "\(marker),not sent")
+
+        stage.shell.close()
+        try await self.waitUntil { stage.keeper.hasHiddenPage }
+        stage.shell.open()
+        try await self.waitUntil { stage.shell.checks.count == 1 }
     }
 
     /// The old pane went as part of the move, so it left the unlock alone, and there is no new one.

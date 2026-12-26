@@ -53,7 +53,7 @@ final class WebTileOpener: WebTileOpenEnvironment {
     }
 
     /// The app's windows, the one last used at the end.
-    @ObservationIgnored private var windows: [Window] = []
+    private var windows: [Window] = []
     /// The window that has the open tile. There is one tile and one web view, so no other shows it.
     private var holder: ObjectIdentifier?
     /// An open that is still under way, and the window it was asked for in.
@@ -105,10 +105,11 @@ final class WebTileOpener: WebTileOpenEnvironment {
         if isShowing, holder == nil { holder = window.id }
     }
 
-    /// The owner has come back to this window, or a link has. Neither the link nor what it asks for
-    /// says which one it is for.
+    /// The owner is in this window, or a link came to it. Neither the link nor a button that asks
+    /// for the journal says which window it is for.
     func use(_ navigation: ShellNavModel) {
-        guard let index = windows.firstIndex(where: { $0.navigation === navigation }) else { return }
+        guard windows.last?.navigation !== navigation,
+              let index = windows.firstIndex(where: { $0.navigation === navigation }) else { return }
         windows.append(windows.remove(at: index))
     }
 
@@ -158,6 +159,11 @@ final class WebTileOpener: WebTileOpenEnvironment {
     }
 
     private func window(_ id: ObjectIdentifier?) -> Window? { windows.first { $0.id == id } }
+
+    private func scene(of id: ObjectIdentifier?) -> UIScene? {
+        guard let sceneID = window(id)?.navigation.sceneID else { return nil }
+        return UIApplication.shared.connectedScenes.first { $0.session.persistentIdentifier == sceneID }
+    }
 
     /// What is about to be shown goes to the window that asked for it, and leaves any other. A
     /// reload or a line in the tile's place wasn't asked for, and stays where the tile is.
@@ -277,9 +283,7 @@ final class WebTileOpener: WebTileOpenEnvironment {
     func beginMove(limit: Duration = DashboardAdmission.moveLimit) { beginMove(limit: limit, in: holder) }
 
     private func beginMove(limit: Duration = DashboardAdmission.moveLimit, in window: ObjectIdentifier?) {
-        let sceneID = self.window(window)?.navigation.sceneID
-        let scene = UIApplication.shared.connectedScenes.first { $0.session.persistentIdentifier == sceneID }
-        admission.beginMove(limit: limit, in: scene) { [weak self] in
+        admission.beginMove(limit: limit, in: scene(of: window)) { [weak self] in
             // Another tile, or the same one loaded again, may have taken its place meanwhile.
             guard let self, self.mount.panes.window == nil else { return }
             self.admission.away()
@@ -433,6 +437,8 @@ final class WebTileOpener: WebTileOpenEnvironment {
         title = session.descriptor.title
         origin = session.origin
         shown += 1
+        // The app is still on screen with another window, and says nothing of this one.
+        if scene(of: holder)?.activationState == .background { admission.away() }
     }
 
     func present(notice: WebTileNotice, tileId: String, title: String) {

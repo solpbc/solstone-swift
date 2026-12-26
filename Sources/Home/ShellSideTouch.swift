@@ -71,6 +71,58 @@ final class SideTouchView: UIView {
     }
 }
 
+/// Tells when the owner is in this window: by touch, by an assistive technology's focus, or because
+/// the keyboard is on it. Two windows side by side are both active, so their scenes don't say it.
+struct WindowUseReader: UIViewRepresentable {
+    let onUse: () -> Void
+
+    func makeUIView(context _: Context) -> WindowUseView {
+        let view = WindowUseView()
+        view.isUserInteractionEnabled = false
+        view.accessibilityElementsHidden = true
+        return view
+    }
+
+    func updateUIView(_ view: WindowUseView, context _: Context) { view.onUse = self.onUse }
+
+    static func dismantleUIView(_ view: WindowUseView, coordinator _: ()) { view.stop() }
+}
+
+final class WindowUseView: UIView {
+    var onUse: (() -> Void)?
+    private var recognizer: TouchDownWatcher?
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        self.stop()
+        guard let window = self.window, UIApplication.shared.supportsMultipleScenes else { return }
+        let recognizer = TouchDownWatcher { [weak self] _ in self?.onUse?() }
+        window.addGestureRecognizer(recognizer)
+        self.recognizer = recognizer
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(self.becameKey), name: UIWindow.didBecomeKeyNotification, object: window)
+        center.addObserver(
+            self, selector: #selector(self.focusMoved(_:)), name: UIAccessibility.elementFocusedNotification, object: nil
+        )
+    }
+
+    func stop() {
+        if let recognizer { recognizer.view?.removeGestureRecognizer(recognizer) }
+        self.recognizer = nil
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    @objc private func becameKey() { self.onUse?() }
+
+    @objc private func focusMoved(_ notification: Notification) {
+        var element = notification.userInfo?[UIAccessibility.focusedElementUserInfoKey] as? NSObject
+        while let next = element, !(next is UIView) {
+            element = (next as? UIAccessibilityElement)?.accessibilityContainer as? NSObject
+        }
+        if let view = element as? UIView, let window = self.window, view.window === window { self.onUse?() }
+    }
+}
+
 /// Notes every touch that starts in a view without taking part in it: it never recognizes, so what
 /// the touch was meant for is untouched.
 final class TouchDownWatcher: UIGestureRecognizer, UIGestureRecognizerDelegate {

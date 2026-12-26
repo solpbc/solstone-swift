@@ -1412,7 +1412,7 @@ struct InAppJournalView: View {
             if SocialJoinGateModel.needsInitialProbe(
                 path: self.path,
                 socialJoinRequest: self.socialJoinRequest,
-                hasHeldInvite: self.pendingSocialJoin?.hasHeldInvite == true
+                hasHeldInvite: self.pendingSocialJoin?.hasHeldInvite == true && !self.keeper.hasCarriedPage
             ) {
                 let mode: SocialJoinProbeMode = self.socialJoinRequest != nil ? .explicitJoin : .normalOpen
                 let ref = self.socialJoinRequest?.spaceRef ?? ""
@@ -1610,7 +1610,7 @@ struct InAppJournalView: View {
                 key: key,
                 path: self.path,
                 socialJoinRequest: self.socialJoinRequest,
-                state: self.pendingSocialJoin,
+                state: self.socialJoinRequest == nil && self.keeper.hasCarriedPage ? nil : self.pendingSocialJoin,
                 isPaired: self.appConfig.isPaired,
                 journalSendConfirmed: self.appConfig.journalSendConfirmed,
                 localPort: self.tunnelManager.activeConnection?.port,

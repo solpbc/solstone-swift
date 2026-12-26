@@ -80,6 +80,7 @@ final class JournalPageKeeper {
     /// The view the page is in, which can cover it at once, without waiting for SwiftUI.
     @ObservationIgnored private weak var container: JournalWebContainer?
     @ObservationIgnored private var isPageHidden = false
+    @ObservationIgnored private var isCarried = false
     /// The journal has been closed and its pane is on its way out. What the shell resets for the
     /// next open must not send this page anywhere.
     @ObservationIgnored private(set) var isClosing = false
@@ -158,13 +159,21 @@ final class JournalPageKeeper {
     func present(as presenter: UUID) { self.presenter = presenter }
 
     func journalClosed() {
+        self.isCarried = false
         // Closing it is leaving, even right after the window changed shape. If its pane is gone
         // already, that went as part of the move, and nothing else would end the unlock.
         if self.presenter == nil || self.isPageHidden { self.breakMove() } else { self.admission.endMove() }
         self.isClosing = !self.isPageHidden
     }
 
-    func journalOpened() { self.isClosing = false }
+    func journalOpened() {
+        self.isClosing = false
+        self.isCarried = false
+    }
+
+    /// The page on screen was open before the window changed shape, and only came along. It isn't
+    /// opened again, so nothing an open looks for first is looked for.
+    var hasCarriedPage: Bool { self.isCarried && self.page != nil }
 
     /// The pane has gone. If it was the one showing the page, and the page isn't being kept, the
     /// next open starts from nothing.
@@ -179,12 +188,14 @@ final class JournalPageKeeper {
     /// The page is still covered until it has checked its own lock.
     func beginMove(limit: Duration = DashboardAdmission.moveLimit) {
         guard self.presenter != nil, !self.isAway else { return }
+        self.isCarried = self.page != nil && (!self.isPageHidden || (self.isCarried && self.admission.isMoving))
         self.admission.beginMove(limit: limit, in: self.container?.window?.windowScene) { [weak self] in self?.moveEnded() }
     }
 
     /// The journal is no longer the one that was unlocked, or was closed on the way.
     func breakMove() {
         guard self.admission.isMoving else { return }
+        self.isCarried = false
         self.admission.endMove()
         self.admission.revoke()
         // What was noted behind the unlock goes with it, as when the journal closes.
@@ -195,6 +206,7 @@ final class JournalPageKeeper {
     /// With no pane to show it by now, the journal has been closed after all.
     private func moveEnded() {
         guard self.presenter == nil else { return }
+        self.isCarried = false
         self.admission.revoke()
         if self.admission.covered { self.leftPlace = nil }
         if self.page == nil { self.reset() }
