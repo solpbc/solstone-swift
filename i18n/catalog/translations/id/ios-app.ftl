@@ -728,6 +728,10 @@ ios.app.screencaststopbutton = hentikan layar
 
 ios.app.screencastsystemendedsubtext = berbagi layar berakhir
 
+ios.app.screenretry = solstone tidak dapat mengonfirmasi bahwa berbagi layar sudah dimulai. buka lembar sistem untuk berhenti berbagi, lalu coba lagi.
+
+ios.app.screenunconfirmed = berbagi layar belum terkonfirmasi
+
 ios.app.sending = mengirim
 
 ios.app.sendstatecompactontheway = dalam perjalanan
@@ -2026,6 +2030,8 @@ ios.pairing.localnetworkoff = akses jaringan lokal nonaktif untuk aplikasi solst
 
 ios.pairing.mark = tanda
 
+ios.pairing.markunavailablesecond = tidak tersedia
+
 ios.pairing.message.native.bytes = perangkat ini dan jurnal Anda berada di jaringan yang berbeda.{ $slot0 }perangkat ini:{ $slot1 }{ $value0 }{ $slot2 }jurnal Anda:{ $slot3 }{ $value1 }{ $slot4 }hubungkan keduanya ke Wi-Fi yang sama, lalu coba lagi.{ $slot5 }mengaktifkan jaringan pribadi di jurnal Anda memungkinkan perangkat Anda menjangkaunya dari mana saja.
 
 ios.pairing.message10 = waktu pemasangan sudah habis. tampilkan kode pemasangan baru di jurnal Anda, lalu coba lagi.
@@ -2593,5 +2599,3 @@ ios.webtile.menu.manage = kelola di petak
 ios.webtile.menu.reload = muat ulang petak
 
 ios.webtile.offline = jurnal Anda tidak dapat dijangkau saat ini. hubungkan kembali untuk membuka petak ini.
-
-ios.pairing.markunavailablesecond = tidak tersedia
