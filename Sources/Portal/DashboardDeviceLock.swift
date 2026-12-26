@@ -368,18 +368,21 @@ struct DashboardLockSettings: View {
                     .disabled(preference.changing)
                     .accessibilityIdentifier("dashboardLock.switch")
                 } footer: {
-                    if let method = preference.method {
-                        Text(
-                            UIDevice.current.userInterfaceIdiom == .pad
-                                ? AppStrings.ios_dashboard_note_ipad(method)
-                                : AppStrings.ios_dashboard_note_iphone(method)
-                        )
-                    } else {
-                        Text(AppStrings.ios_dashboard_passcodenote())
+                    Group {
+                        if let method = preference.method {
+                            Text(
+                                UIDevice.current.userInterfaceIdiom == .pad
+                                    ? AppStrings.ios_dashboard_note_ipad(method)
+                                    : AppStrings.ios_dashboard_note_iphone(method)
+                            )
+                        } else {
+                            Text(AppStrings.ios_dashboard_passcodenote())
+                        }
                     }
+                    .foregroundStyle(Color(uiColor: .label))
                 }
             } else if preference.enabled {
-                Section(AppStrings.ios_dashboard_paused()) {
+                Section(paneTitle: AppStrings.ios_dashboard_paused()) {
                     Text(AppStrings.ios_dashboard_pausednote())
                     Button(AppStrings.ios_dashboard_turnoff()) {
                         preference.disableWithoutPasscode()
@@ -387,7 +390,7 @@ struct DashboardLockSettings: View {
                     .accessibilityIdentifier("dashboardLock.turnOff")
                 }
             } else {
-                Section(AppStrings.ios_dashboard_setup()) {
+                Section(paneTitle: AppStrings.ios_dashboard_setup()) {
                     Text(AppStrings.ios_dashboard_setupnote())
                 }
             }

@@ -108,7 +108,7 @@ struct DiagnosticsView: View {
                         }
                     }
                 } label: {
-                    Image(systemName: "line.3.horizontal.decrease.circle")
+                    PaneBarIcon(systemName: "line.3.horizontal.decrease.circle")
                 }
                 .accessibilityLabel(AppStrings.ios_diagnostics_body3())
             }
@@ -125,7 +125,7 @@ struct DiagnosticsView: View {
     private var journalLinkSection: some View {
         let events = self.log.recentJournalLinkEvents()
         if !events.isEmpty {
-            Section(AppStrings.ios_diagnostics_journallinksection()) {
+            Section(paneTitle: AppStrings.ios_diagnostics_journallinksection()) {
                 ForEach(events) { event in
                     VStack(alignment: .leading, spacing: 6) {
                         Text(event.kind.summary)
@@ -181,7 +181,7 @@ struct DiagnosticsView: View {
     }
 
     private func lifecycleSection(migration: OnThisPhoneMigration) -> some View {
-        return Section(SourceVocabulary.onThisPhone) {
+        return Section(paneTitle: SourceVocabulary.onThisPhone) {
             LabeledContent(SourceVocabulary.waitingToSync, value: "\(migration.backlog)")
                 .accessibilityIdentifier("diagnostics.lifecycle.waitingToSync")
             LabeledContent(

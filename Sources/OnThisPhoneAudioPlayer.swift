@@ -259,6 +259,7 @@ struct OnThisPhoneAudioPlayerView: View {
                         ),
                         in: 0...1
                     )
+                    .tint(.solOrangeAdaptive)
                     .disabled(model.duration <= 0)
                 }
 
@@ -268,17 +269,17 @@ struct OnThisPhoneAudioPlayerView: View {
                     Text(Self.timeText(model.duration))
                 }
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color(uiColor: .label))
 
                 if self.isObserverActive {
                     Text(self.gateHint)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color(uiColor: .label))
                 }
             } else if self.loadFailed {
                 Text(SourceVocabulary.rawOriginalUnavailable)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color(uiColor: .label))
             }
         }
         .task(id: self.url) {

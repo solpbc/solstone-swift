@@ -123,15 +123,16 @@ struct GlowSettings: View {
                     }
                 }
             }
-            Section(AppStrings.ios_glow_settings_scene_heading()) {
+            Section(paneTitle: AppStrings.ios_glow_settings_scene_heading()) {
                 HStack {
                     self.choice(.stars, AppStrings.ios_glow_settings_scene_stars())
                     self.choice(.garden, AppStrings.ios_glow_settings_scene_garden())
                 }
             }
-            Section(AppStrings.ios_glow_settings_sensitivity_heading()) {
+            Section(paneTitle: AppStrings.ios_glow_settings_sensitivity_heading()) {
                 HStack {
                     Slider(value: self.$settings.voiceSensitivity, in: 0.5...8, step: 0.1)
+                        .tint(.solOrangeAdaptive)
                         .accessibilityLabel(AppStrings.ios_glow_settings_sensitivity_heading())
                     Text(self.settings.voiceSensitivity, format: .number.precision(.fractionLength(1))).monospacedDigit()
                 }
@@ -140,7 +141,7 @@ struct GlowSettings: View {
                     Button(AppStrings.ios_glow_settings_sensitivity_reset()) { self.settings.voiceSensitivity = 3 }
                 }
             }
-            Section(AppStrings.ios_glow_settings_inputs_heading()) {
+            Section(paneTitle: AppStrings.ios_glow_settings_inputs_heading()) {
                 Picker(AppStrings.ios_glow_settings_mic_label(), selection: self.$settings.microphone) {
                     Text(AppStrings.ios_glow_settings_mic_auto()).tag(String?.none)
                     ForEach(AVAudioSession.sharedInstance().availableInputs ?? [], id: \.uid) { input in
@@ -172,6 +173,9 @@ struct GlowSettings: View {
             }
             Button(AppStrings.ios_glow_settings_guide_button()) { self.guide = true }
         }
+        // Three pages open this one directly, not through `ShellDestinationView`, so it brings the
+        // app's surface itself.
+        .shellSurface()
         .navigationTitle(AppStrings.ios_glow_settings_title())
         .onChange(of: self.settings) { _, value in
             let merged = GlowPreferences.mergingSettingsEdit(value, over: GlowPreferences.load())

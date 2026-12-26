@@ -186,7 +186,7 @@ struct OnThisPhoneMomentsView: View {
                    ) {
                     Text(scope)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color(uiColor: .label))
                 }
 
                 self.magicMomentSection
@@ -379,7 +379,7 @@ private extension OnThisPhoneMomentsView {
                 .font(.headline)
             Text(self.displayedJournalGap.dayLine ?? SourceVocabulary.journalGapUndated)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color(uiColor: .label))
         }
         .accessibilityElement(children: .combine)
     }
@@ -399,7 +399,7 @@ private extension OnThisPhoneMomentsView {
         )
 
         NavigationLink {
-            DiagnosticsView()
+            DiagnosticsView().shellSurface(tint: .cardLink)
         } label: {
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 12) {
@@ -419,19 +419,19 @@ private extension OnThisPhoneMomentsView {
                         self.statusHero(count: headline.onThisPhone)
                         Text(SourceVocabulary.awaitingMarkConfirmationLine)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color(uiColor: .label))
                     case .offline:
                         self.statusHero(count: headline.onThisPhone)
                         Text(SourceVocabulary.offlineSafeLine)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color(uiColor: .label))
                     case .upToDate:
                         VStack(alignment: .leading, spacing: 4) {
                             Text(SourceVocabulary.syncedHeadline)
                                 .font(.headline)
                             Text(SourceVocabulary.syncedBody)
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color(uiColor: .label))
                         }
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("onThisPhone.status.headline")
@@ -462,7 +462,7 @@ private extension OnThisPhoneMomentsView {
                 .accessibilityIdentifier("onThisPhone.status.headline")
             Text(SourceVocabulary.migrationStageOnThisPhone)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color(uiColor: .label))
         }
         .accessibilityElement(children: .combine)
     }
@@ -479,7 +479,7 @@ private extension OnThisPhoneMomentsView {
                         .font(.headline)
                     Text(SourceVocabulary.magicMomentShownBody(isJournalPaired: self.appConfig.isPaired))
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color(uiColor: .label))
                 }
 
                 Spacer(minLength: 0)
@@ -490,7 +490,7 @@ private extension OnThisPhoneMomentsView {
             if let duration = OnThisPhoneItem.formattedDuration(item.audioDurationS) {
                 Text(duration)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color(uiColor: .label))
                     .accessibilityIdentifier("magicMoment.duration")
             }
 
@@ -523,7 +523,7 @@ private extension OnThisPhoneMomentsView {
                         .font(.headline)
                     Text(SourceVocabulary.magicMomentPendingBody)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color(uiColor: .label))
                 }
 
                 Spacer(minLength: 0)
@@ -560,7 +560,7 @@ private extension OnThisPhoneMomentsView {
 
             Text(SourceVocabulary.onThisPhoneNotBackedUp)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color(uiColor: .label))
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("onThisPhone.notBackedUp")
 
@@ -622,7 +622,7 @@ private extension OnThisPhoneMomentsView {
 
             Text(SourceVocabulary.onThisPhoneAgedBacklog(count: count))
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color(uiColor: .label))
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("onThisPhone.agedBacklog")
 
@@ -721,7 +721,7 @@ private extension OnThisPhoneMomentsView {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
                 Text(source).font(ShellFont.tileName)
-                Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                Text(detail).font(.subheadline).foregroundStyle(Color(uiColor: .label))
             }
             Spacer()
             Image(systemName: "chevron.right")
@@ -754,7 +754,7 @@ private extension OnThisPhoneMomentsView {
 
                     Text(SourceVocabulary.onThisPhoneAllQuietBody)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color(uiColor: .label))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("onThisPhone.allQuiet")
@@ -788,7 +788,7 @@ private extension OnThisPhoneMomentsView {
         VStack(alignment: .leading, spacing: 12) {
             Text(SourceVocabulary.onThisPhoneEmpty)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color(uiColor: .label))
 
             Button {
                 self.onTurnOnSource()
@@ -814,7 +814,7 @@ private extension OnThisPhoneMomentsView {
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color(uiColor: .label))
                 .accessibilityIdentifier("onThisPhone.connectJournalButton")
             }
         }
@@ -967,6 +967,7 @@ private extension SwipeToDropRow {
             }) { item in
                 self.onRequestDrop(item)
             }
+            .shellSurface(tint: .cardLink)
         } label: {
             OnThisPhoneRow(item: self.item)
                 .simultaneousGesture(self.dragGesture)

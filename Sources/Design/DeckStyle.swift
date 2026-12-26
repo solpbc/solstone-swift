@@ -72,6 +72,12 @@ extension Color {
             : UIColor(red: 0.690, green: 0.416, blue: 0.102, alpha: 1)   // orange ink
     })
 
+    /// Orange text on a card, such as a row that is a link. In light the brand orange is 2.4:1
+    /// there and the orange ink 4.2:1, both too pale for text this size; this is 4.9:1.
+    static let cardLink = Color(uiColor: UIColor { traits in
+        UIColor(traits.userInterfaceStyle == .dark ? Color.solOrange : Color.textOrangeAA)
+    })
+
     /// Text on a sol-orange fill, in both appearances: ink, 7.08:1. White on that orange is 2.5:1.
     static let inkOnBrand = Color(red: 0.102, green: 0.102, blue: 0.102)   // #1A1A1A
 
@@ -206,6 +212,8 @@ nonisolated enum ShellMetrics {
 /// `scrollContentBackground(.hidden)` is what lets a `List` show the ground through;
 /// without it the List paints its own grouped grey over everything below.
 struct ShellSurface: ViewModifier {
+    var tint: Color = .solOrange
+
     @Environment(\.isOnRightSide) private var isOnRightSide
 
     func body(content: Content) -> some View {
@@ -218,7 +226,7 @@ struct ShellSurface: ViewModifier {
                     SunArcContentBackground().ignoresSafeArea()
                 }
             }
-            .tint(.solOrange)
+            .tint(self.tint)
     }
 }
 
@@ -255,13 +263,16 @@ private struct PaneBarTitle: ViewModifier {
 ///
 /// SwiftUI takes a card's color from each row and has no setting for a whole list, so a page
 /// that uses a plain `List` gets the system's grey, cooler in dark than every other card. A row
-/// or section that sets its own background keeps it.
+/// or section that sets its own background keeps it. Orange text gets the shade that can be read
+/// on a card; switches keep the brand orange.
 struct PaneList<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
         List { self.content.listRowBackground(Color.deckSurface) }
             .modifier(PaneListColumn())
+            .tint(.cardLink)
+            .toggleStyle(PaneSwitch())
     }
 }
 
@@ -272,6 +283,37 @@ struct PaneForm<Content: View>: View {
     var body: some View {
         Form { self.content.listRowBackground(Color.deckSurface) }
             .modifier(PaneListColumn())
+            .tint(.cardLink)
+            .toggleStyle(PaneSwitch())
+    }
+}
+
+private struct PaneSwitch: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Toggle(configuration).toggleStyle(.switch).tint(.solOrange)
+    }
+}
+
+/// An icon in the bar on top of a page. The sky shines through the bar's glass, and orange or red
+/// gets lost there, so it has the full label color like the arrow back; its shape says what it does.
+struct PaneBarIcon: View {
+    let systemName: String
+
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        Image(systemName: self.systemName)
+            .foregroundStyle(Color(uiColor: self.isEnabled ? .label : .tertiaryLabel))
+    }
+}
+
+/// A group with a title. The title stands straight on the sky, where the system's grey gets lost
+/// on the sun's ring and tips, so it has the full label color.
+extension Section where Parent == Text, Content: View, Footer == EmptyView {
+    init(paneTitle: String, @ViewBuilder content: () -> Content) {
+        self.init(content: content) {
+            Text(paneTitle).foregroundStyle(Color(uiColor: .label))
+        }
     }
 }
 
@@ -305,8 +347,9 @@ private struct PaneListColumn: ViewModifier {
 }
 
 extension View {
-    func shellSurface() -> some View {
-        self.modifier(ShellSurface())
+    /// A page with orange text of its own on cards passes `cardLink`.
+    func shellSurface(tint: Color = .solOrange) -> some View {
+        self.modifier(ShellSurface(tint: tint))
     }
 
     func paneColumn() -> some View { self.modifier(PaneColumn()) }

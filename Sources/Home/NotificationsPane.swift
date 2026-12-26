@@ -90,6 +90,7 @@ struct NotificationsPane: View {
                 Text(UIDevice.current.userInterfaceIdiom == .pad
                     ? AppStrings.ios_home_localsectionipad()
                     : AppStrings.ios_home_localsectioniphone())
+                    .foregroundStyle(Color(uiColor: .label))
             } footer: {
                 if NoticeCopy.showsLegacyPrivacyFooter(self.historyLead) {
                     VStack(alignment: .leading, spacing: 0) {
@@ -98,7 +99,7 @@ struct NotificationsPane: View {
                         Text(AppStrings.ios_home_body50())
                     }
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color(uiColor: .label))
                 }
             }
         }

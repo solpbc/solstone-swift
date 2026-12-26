@@ -207,10 +207,7 @@ struct ShelfPane: View {
             .hoverEffect(.highlight)
         if GlowFeature.enabled, self.appConfig.journalSendConfirmed, self.appConfig.glow.supported {
             NavigationLink {
-                // Opened directly, not through `ShellDestinationView`, so it asks for the surface itself.
                 GlowSettings()
-                    .tint(.solOrangeAdaptive)
-                    .shellSurface()
             } label: {
                 self.shelfRowLabel(glyph: "sparkles", title: AppStrings.ios_glow_settings_title())
             }
@@ -501,7 +498,7 @@ struct ThisDevicePane: View {
                 LabeledContent(AppStrings.ios_home_body10(), value: DeviceRegistrationDescriptor.currentDisplayName())
             }
 
-            Section(AppStrings.ios_home_body56()) {
+            Section(paneTitle: AppStrings.ios_home_body56()) {
                 Toggle(AppStrings.ios_home_body13(), isOn: Binding(
                     get: { UserSettings.haptics },
                     set: { UserSettings.haptics = $0 }
@@ -509,7 +506,7 @@ struct ThisDevicePane: View {
                 .accessibilityHint(AppStrings.ios_home_haptics())
             }
 
-            Section(AppStrings.ios_home_watchdiagnosticsblocktitle()) {
+            Section(paneTitle: AppStrings.ios_home_watchdiagnosticsblocktitle()) {
                 NavigationLink(value: ShellDestination.onThisDevice) {
                     Text(SourceVocabulary.onThisPhone)
                 }
@@ -884,7 +881,7 @@ struct AboutPane: View {
 
                         Text(AppStrings.ios_home_body59())
                             .font(.custom("Comfortaa-Bold", size: 16))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color(uiColor: .label))
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, max(proxy.size.height * 0.08, 32))
@@ -907,7 +904,7 @@ struct AboutPane: View {
                     .hoverEffect(.highlight)
                 }
 
-                Section(AppStrings.ios_home_body3()) {
+                Section(paneTitle: AppStrings.ios_home_body3()) {
                     Text(aboutBlock)
                         .textSelection(.enabled)
                     Button(AppStrings.ios_home_body7()) {

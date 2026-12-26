@@ -92,7 +92,7 @@ struct ProblemReportsView: View {
             } else {
                 ForEach(self.manager.reports) { report in
                     NavigationLink {
-                        ProblemReportDetailView(reportID: report.id)
+                        ProblemReportDetailView(reportID: report.id).shellSurface(tint: .cardLink)
                     } label: {
                         ProblemReportRow(report: report)
                     }
@@ -117,7 +117,7 @@ struct ProblemReportsView: View {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if let shareAllURL {
                     ShareLink(item: shareAllURL) {
-                        Image(systemName: "square.and.arrow.up")
+                        PaneBarIcon(systemName: "square.and.arrow.up")
                             .frame(width: 44, height: 44)
                     }
                     .accessibilityLabel(SourceVocabulary.problemReportsShareAll)
@@ -128,7 +128,7 @@ struct ProblemReportsView: View {
                 Button(role: .destructive) {
                     self.showingDeleteAllConfirm = true
                 } label: {
-                    Image(systemName: "trash")
+                    PaneBarIcon(systemName: "trash")
                         .frame(width: 44, height: 44)
                 }
                 .disabled(self.manager.reports.isEmpty)
