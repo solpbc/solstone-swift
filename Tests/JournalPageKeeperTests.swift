@@ -7,6 +7,16 @@ import WebKit
 import XCTest
 @testable import solstone_swift
 
+/// The scene of another window. The system asks any scene that goes to the background for things
+/// a plain object doesn't have, so this passes those on to a real one.
+private final class OtherScene: NSObject {
+    private let scene: UIScene
+
+    init(like scene: UIScene) { self.scene = scene }
+
+    override func forwardingTarget(for selector: Selector!) -> Any? { self.scene }
+}
+
 @MainActor
 final class JournalPageKeeperTests: XCTestCase {
     /// Speaks the handshake, asks for things all the time, and has a place to type.
@@ -1222,7 +1232,8 @@ final class JournalPageKeeperTests: XCTestCase {
         let (stage, _, _) = try await self.unlockedStage()
         defer { stage.end() }
         stage.keeper.beginMove()
-        NotificationCenter.default.post(name: UIScene.didEnterBackgroundNotification, object: NSObject())
+        let scene = try XCTUnwrap(stage.window.windowScene)
+        NotificationCenter.default.post(name: UIScene.didEnterBackgroundNotification, object: OtherScene(like: scene))
         XCTAssertTrue(stage.keeper.admission.admitted)
         XCTAssertTrue(stage.keeper.admission.isMoving)
     }
