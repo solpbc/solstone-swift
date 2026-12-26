@@ -34,6 +34,12 @@
             "value": "SolstoneNotificationService"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SolstoneNotificationService"
+          }
+        },
         "it": {
           "stringUnit": {
             "state": "translated",

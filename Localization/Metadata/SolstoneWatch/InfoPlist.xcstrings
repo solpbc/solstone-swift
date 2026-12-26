@@ -34,6 +34,12 @@
             "value": "solstone"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone"
+          }
+        },
         "it": {
           "stringUnit": {
             "state": "translated",
@@ -104,6 +110,12 @@
             "value": "solstone ऐप उस पल का ऑडियो लेता है जिसे आप अपनी घड़ी पर शुरू करते हैं। ग्लो के दौरान भी ऐप ऑडियो लेता है, जब ग्लो आवाज़ मोड में हो। आप जो साझा करते हैं, वह तब तक घड़ी पर रहता है जब तक वह आपके iphone पर न जा सके; वहाँ से वह आपके जर्नल में जाता है।"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aplikasi solstone menerima audio dari momen yang Anda mulai di jam tangan Anda dan selama glow dalam mode suara. apa yang Anda bagikan tetap di jam tangan sampai dapat dikirim ke iphone Anda, dan dari sana ke jurnal Anda."
+          }
+        },
         "it": {
           "stringUnit": {
             "state": "translated",
@@ -172,6 +184,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "आप अपनी घड़ी पर जो पल शुरू करें, उसमें आप solstone ऐप के साथ जो साझा करते हैं, उसके हिस्से के तौर पर ऐप आपके स्थान की जानकारी लेता है। आपने जो साझा किया, वह घड़ी पर रहता है, जब तक वह आपके iPhone पर और वहाँ से आपके जर्नल में न जा सके।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aplikasi solstone menerima lokasi Anda, sebagai bagian dari apa yang Anda bagikan dengannya selama momen yang Anda mulai di jam tangan Anda. apa yang Anda bagikan tetap di jam tangan sampai dapat dikirim ke iphone Anda, dan dari sana ke jurnal Anda."
           }
         },
         "it": {

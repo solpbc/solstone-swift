@@ -155,6 +155,28 @@
             }
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@quantity@"
+          },
+          "substitutions": {
+            "quantity": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "⁨%2$@⁩ item siap."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "it": {
           "stringUnit": {
             "state": "translated",
@@ -351,6 +373,12 @@
             "value": "एक नया परीक्षण संदेश तैयार है।"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pesan uji baru sudah siap."
+          }
+        },
         "it": {
           "stringUnit": {
             "state": "translated",
@@ -419,6 +447,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "परीक्षण के लिए तैयार है।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "siap untuk pengujian."
           }
         },
         "it": {
@@ -491,6 +525,12 @@
             "value": "परीक्षण की प्रतीक्षा है।"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "menunggu pengujian."
+          }
+        },
         "it": {
           "stringUnit": {
             "state": "translated",
@@ -561,6 +601,12 @@
             "value": "आपके जर्नल से परीक्षण की सूचना।"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "notifikasi uji dari jurnal Anda."
+          }
+        },
         "it": {
           "stringUnit": {
             "state": "translated",
@@ -626,6 +672,12 @@
           }
         },
         "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone"
+          }
+        },
+        "id": {
           "stringUnit": {
             "state": "translated",
             "value": "solstone"

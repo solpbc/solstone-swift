@@ -34,6 +34,12 @@
             "value": "स्क्रीन"
           }
         },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "layar"
+          }
+        },
         "it": {
           "stringUnit": {
             "state": "translated",

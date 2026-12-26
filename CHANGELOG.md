@@ -6,6 +6,10 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Added
+
+- the solstone app on iphone, ipad and apple watch, and the solstone extension in Safari, now come in Indonesian.
+
 ## [2.0.47 (203)] - 2026-12-26
 
 ### Changed
