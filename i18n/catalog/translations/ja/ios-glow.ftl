@@ -1344,7 +1344,7 @@ ios.lookup.migration.decision.unknown.title = 選択を確認しています
 
 ios.lookup.migration.key.refused.action = もう一度ペアリング
 
-ios.lookup.migration.key.refused.body = このデバイスは、保存済みのジャーナルへの接続を開けませんでした。送信待ちのものは、まだここにあります。再接続するには、もう一度ペアリングしてください。
+ios.lookup.migration.key.refused.body = このデバイスは、ジャーナルへの保存済みの接続を開けませんでした。送信待ちのものは、引き続きここにあります。再接続するには、もう一度ペアリングしてください。
 
 ios.lookup.migration.key.refused.title = もう一度ペアリング
 
@@ -1412,7 +1412,7 @@ ios.lookup.migration.unsupported.body = ジャーナルはまだこの移行に�
 
 ios.lookup.migration.unsupported.title = ジャーナルのアップデートが必要です
 
-ios.lookup.pair.flow.not.changed.body = ペアリングは元のままです。このデバイスで待機中のものが、このリンク経由でそのジャーナルに送られたことはありません。
+ios.lookup.pair.flow.not.changed.body = ペアリングは元のままです。このデバイスで待機中のものは、このリンク経由でそのジャーナルに送られていません。
 
 ios.lookup.pair.flow.not.changed.title = 変更されていません
 
@@ -1462,9 +1462,9 @@ ios.metadata.solstoneswift.nscamerausagedescription = solstoneアプリは、ジ
 
 ios.metadata.solstoneswift.nslocalnetworkusagedescription = 同じネットワークにあるときに、このiphoneまたはipadをジャーナルに直接接続します。
 
-ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = solstoneアプリは、アプリに共有するものの一部として、今いる場所を受け取ります。バックグラウンドでも受け取ります。共有したものは、入れ先のジャーナルを接続するまで、このデバイスに残ります。どこまで共有するかは自分で選べ、いつでも変更できます。
+ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = solstoneアプリは、アプリに共有するものの一部として、今いる場所を受け取ります。バックグラウンドでも受け取ります。共有したものは、それが入るジャーナルを接続するまで、このデバイスに残ります。どこまで共有するかは自分で選べ、いつでも変更できます。
 
-ios.metadata.solstoneswift.nslocationwheninuseusagedescription = solstoneアプリは、アプリに共有するものの一部として、今いる場所を受け取ります。共有したものは、入れ先のジャーナルを接続するまで、このデバイスに残ります。どこまで共有するかは自分で選べ、いつでも変更できます。
+ios.metadata.solstoneswift.nslocationwheninuseusagedescription = solstoneアプリは、アプリに共有するものの一部として、今いる場所を受け取ります。共有したものは、それが入るジャーナルを接続するまで、このデバイスに残ります。どこまで共有するかは自分で選べ、いつでも変更できます。
 
 ios.metadata.solstoneswift.nsmicrophoneusagedescription = solstoneアプリは、音声をオンにしたときと、音声モードのglowの間に、音声を受け取ります。共有したものはジャーナルに入ります。ジャーナルを接続していない場合は、接続するまでこのデバイスに残ります。
 
@@ -1732,7 +1732,7 @@ ios.presentation.watchpipelinereducer.n153 = { $value0 }秒
 
 ios.presentation.watchpipelinereducer.n157 = 一致
 
-ios.presentation.watchpipelinereducer.n158 = アプリではアクティブだが、Appleのキューにはない
+ios.presentation.watchpipelinereducer.n158 = アプリではアクティブですが、Appleのキューにはありません
 
 ios.presentation.watchpipelinereducer.n159 = 重複
 
@@ -1808,7 +1808,7 @@ ios.safarisource.insafariopenthepage = Safariでページメニューを開き�
 
 ios.safarisource.insafaritaptheextensions = Safariで、アドレスバーの機能拡張ボタンをタップし、solstoneをオンにしてください。
 
-ios.safarisource.insettingsgotoapps = 設定で"App"、"Safari"、"機能拡張"、"solstone"の順に開いてください。"機能拡張を許可"がオンの状態で、"すべてのWebサイト"（または"その他のWebサイト"）を"許可"にしてください。これは、あとでアクセスするサイトも含めた、すべてのウェブサイトのことです。サイトを除外することもできます。
+ios.safarisource.insettingsgotoapps = 設定で"アプリ"、"Safari"、"機能拡張"、"solstone"の順に開いてください。"機能拡張を許可"がオンの状態で、"すべてのWebサイト"（または"その他のWebサイト"）を"許可"にしてください。これは、あとでアクセスするサイトも含めた、すべてのウェブサイトのことです。サイトを除外することもできます。
 
 ios.safarisource.itsworking = 動作しています。
 
@@ -1818,7 +1818,7 @@ ios.safarisource.nopageyet = Safariからのページはまだありません。
 
 ios.safarisource.nothingwaiting = このデバイスで待機中のSafariのページはありません。
 
-ios.safarisource.notonyetifsettings = まだオンになっていません。設定で別の画面が開いた場合は、"App"、"Safari"、"機能拡張"、"solstone"の順に開いてください。スイッチは"機能拡張を許可"です。
+ios.safarisource.notonyetifsettings = まだオンになっていません。設定で別の画面が開いた場合は、"アプリ"、"Safari"、"機能拡張"、"solstone"の順に開いてください。スイッチは"機能拡張を許可"です。
 
 ios.safarisource.notpaired = ペアリングするまで、何も受け取りません。
 
@@ -2024,7 +2024,7 @@ ios.social.join.status.stillneedsupdate = たった今確認しました。ジ�
 
 ios.social.join.status.stillnotready = たった今確認しました。ジャーナルはまだセットアップ中か復元中です。
 
-ios.social.join.status.unreachable = 現在、ジャーナルを確認できません。招待はまだこのデバイスに保存されています。しばらくしてから、もう一度お試しください。
+ios.social.join.status.unreachable = 現在、ジャーナルを確認できません。招待は引き続きこのデバイスに保存されています。しばらくしてから、もう一度お試しください。
 
 ios.sourcevocabularyconnectionprobe.checked = 確認:{ $slot0 }{ $value0 }{ $slot1 }·{ $slot2 }{ $value1 }
 
@@ -2032,7 +2032,7 @@ ios.sourcevocabularyswift.addspdfsaudioandtext = ここで選んだファイル�
 
 ios.sourcevocabularyswift.beforeiosasks = iosが確認する前に
 
-ios.sourcevocabularyswift.couldntdisconnectthisdeviceyet = まだこのデバイスの接続を解除できていません。このデバイスに残していたものが、このリンク経由でそのジャーナルに送られたことはありません。もう一度お試しください。
+ios.sourcevocabularyswift.couldntdisconnectthisdeviceyet = まだこのデバイスの接続を解除できていません。このデバイスに残していたものは、このリンク経由でそのジャーナルに送られていません。もう一度お試しください。
 
 ios.sourcevocabularyswift.couldntsaveyouranswertry = 回答を保存できませんでした。もう一度お試しください。
 
@@ -2040,7 +2040,7 @@ ios.sourcevocabularyswift.ialreadyhaveone = すでに持っています
 
 ios.sourcevocabularyswift.memoriesareonthisdevice.native = このデバイスにある記憶:{ $slot0 }{ $value0 }件。準備ができたら、いつでもジャーナルを接続してください。
 
-ios.sourcevocabularyswift.nothingthisdevicehaskept = このデバイスに残していたものが、このリンク経由でそのジャーナルに送られたことはありません。間違ったコードを読み取ったか、何か問題がある可能性があります。もう一度試すか、お問い合わせください。お手伝いします。
+ios.sourcevocabularyswift.nothingthisdevicehaskept = このデバイスに残していたものは、このリンク経由でそのジャーナルに送られていません。間違ったコードを読み取ったか、何か問題がある可能性があります。もう一度試すか、お問い合わせください。お手伝いします。
 
 ios.sourcevocabularyswift.openthesetuppage = セットアップページを開く
 
@@ -2068,7 +2068,7 @@ ios.transfer.applypolicypause = ポリシーによる再開
 
 ios.transfer.attentionreason = 保存リクエストに対応していません
 
-ios.transfer.attentionreason2 = 元ファイル
+ios.transfer.attentionreason2 = 元のファイル
 
 ios.transfer.bodylengthmismatch = ボディの長さが一致しません
 
@@ -2094,7 +2094,7 @@ ios.transfer.deletebackgroundbodies = source={ $path } reason=remove failed
 
 ios.transfer.description = コピーを検証できませんでした: { $lastPathComponent }
 
-ios.transfer.description2 = 転送エンジンを利用できません
+ios.transfer.description2 = 転送エンジンは利用できません
 
 ios.transfer.detail = reason_codeのない取り込み処理のステータス: { $status }
 
@@ -2152,9 +2152,9 @@ ios.transfer.initialize = reason=owner conflict
 
 ios.transfer.manifestunreadable = マニフェストを読み取れません
 
-ios.transfer.markendpointavailable = 再開: エンドポイントを利用できます
+ios.transfer.markendpointavailable = 再開: エンドポイントは利用できます
 
-ios.transfer.markendpointheld = 保留: エンドポイントを利用できません
+ios.transfer.markendpointheld = 保留: エンドポイントは利用できません
 
 ios.transfer.migrate = source={ $path } reason=remove-root failed
 
@@ -2188,23 +2188,23 @@ ios.transfer.quarantineobserverresidue3.native = 孤立したチャンク
 
 ios.transfer.rate = 約{ $bytes }/秒
 
-ios.transfer.receiptshortdetail = この録音のファイルの1つを読み取れませんでした。まだこのデバイスにあります。
+ios.transfer.receiptshortdetail = この録音のファイルの1つを読み取れませんでした。引き続きこのデバイスにあります。
 
-ios.transfer.receiptshortdetail2 = この録音のファイルの1つが、ジャーナルにあるものと一致しません。まだこのデバイスにあります。
+ios.transfer.receiptshortdetail2 = この録音のファイルの1つが、ジャーナルにあるものと一致しません。引き続きこのデバイスにあります。
 
-ios.transfer.receiptshortdetail3 = この録音のファイルの1つが、ジャーナルにあるものとサイズが異なります。まだこのデバイスにあります。
+ios.transfer.receiptshortdetail3 = この録音のファイルの1つが、ジャーナルにあるものとサイズが異なります。引き続きこのデバイスにあります。
 
-ios.transfer.receiptshortdetail4 = この録音は確認が必要です。まだこのデバイスにあります。
+ios.transfer.receiptshortdetail4 = この録音は確認が必要です。引き続きこのデバイスにあります。
 
-ios.transfer.receiptshortdetail5 = ジャーナルが、この録音のファイルを確認しませんでした。まだこのデバイスにあります。
+ios.transfer.receiptshortdetail5 = ジャーナルが、この録音のファイルを確認しませんでした。引き続きこのデバイスにあります。
 
-ios.transfer.receiptshortdetail6 = ジャーナルにこの録音はありますが、ファイルは残されていません。まだこのデバイスにあります。
+ios.transfer.receiptshortdetail6 = ジャーナルにこの録音はありますが、ファイルは残されていません。引き続きこのデバイスにあります。
 
-ios.transfer.receiptshortdetail7 = ジャーナルの控えに、この録音のファイルの1つがありません。まだこのデバイスにあります。
+ios.transfer.receiptshortdetail7 = ジャーナルの控えに、この録音のファイルの1つがありません。引き続きこのデバイスにあります。
 
-ios.transfer.receiptshortdetail8 = ジャーナルの控えに、この録音から送信していないファイルが含まれています。まだこのデバイスにあります。
+ios.transfer.receiptshortdetail8 = ジャーナルの控えに、この録音から送信していないファイルが含まれています。引き続きこのデバイスにあります。
 
-ios.transfer.receiptshortdetail9 = ジャーナルの控えに、同じファイルが複数回含まれています。まだこのデバイスにあります。
+ios.transfer.receiptshortdetail9 = ジャーナルの控えに、同じファイルが複数回含まれています。引き続きこのデバイスにあります。
 
 ios.transfer.reclassifyfailedsegments = source={ $path } reason=reclassify failed
 
@@ -2230,9 +2230,9 @@ ios.transfer.screencastfinalizetimeouttext = 画面の動画の保存がタイ�
 
 ios.transfer.screencastnovideotext = 画面の動画は保存されませんでした
 
-ios.transfer.screencaststoragelowtext = 画面が停止しました。このデバイスはストレージの空きが少なくなっています。
+ios.transfer.screencaststoragelowtext = 画面の共有が停止しました。このデバイスはストレージの空きが少なくなっています。
 
-ios.transfer.screencastunavailabletext = 画面は利用できません
+ios.transfer.screencastunavailabletext = 画面の共有は利用できません
 
 ios.transfer.sourcequarantinereason.native = source={ $value0 }{ $slot0 }quarantine={ $value1 }{ $slot1 }reason={ $value2 }
 
@@ -2310,9 +2310,9 @@ ios.watch.diagnosticsexporttext = スマートウォッチのセッション履�
 
 ios.watch.duration.join = { $hours }{ $minutes }
 
-ios.watch.failurereason = 再起動後、音声を利用できません
+ios.watch.failurereason = 再起動後、音声は利用できません
 
-ios.watch.initialerror = スマートウォッチの受け渡しの控えを利用できません: { $String_describing_error }
+ios.watch.initialerror = スマートウォッチの受け渡しの控えは利用できません: { $String_describing_error }
 
 ios.watch.iphonereceiptrows = 最も古い準備済みの項目の経過時間
 
@@ -2326,7 +2326,7 @@ ios.watch.labels = 保存期間
 
 ios.watch.labels2 = 保存期間より古いため破棄したセッション
 
-ios.watch.labels3 = このデバイスに残っているセッション
+ios.watch.labels3 = このデバイスに保存されているセッション
 
 ios.watch.lastfactrows = スマートウォッチでの最後のキュー追加
 
@@ -2380,7 +2380,7 @@ ios.watch.noappactivemanifest = アプリでアクティブなマニフェスト
 
 ios.watch.notavailableoffwatch = スマートウォッチ以外では利用できません
 
-ios.watch.notpresentinretainedphoneledger = スマートフォンに残っている受け渡しの控えにありません
+ios.watch.notpresentinretainedphoneledger = スマートフォンに保存されている受け渡しの控えにありません
 
 ios.watch.notprovided = 提供なし
 
@@ -2408,7 +2408,7 @@ ios.watch.observationtext7 = 最初のキュー追加からの経過時間: { $h
 
 ios.watch.observationtext8 = 対応: { $hole1 }
 
-ios.watch.omittedactivecount = アクティブなバックログの件数が、表示されているアクティブなIDの数より少なくなっています
+ios.watch.omittedactivecount = 進行中の未処理分の件数が、表示している進行中分のIDの数より少なくなっています
 
 ios.watch.originalfiletext = { $rawValue }のバイト数: { $byteText }
 
@@ -2420,7 +2420,7 @@ ios.watch.parts3 = 区間: { $uuidString }
 
 ios.watch.phoneoutcometext = ジャーナルに受け渡し済み / スマートウォッチの保存分の整理に遅れ; ACKのキュー追加: { $hole1 }
 
-ios.watch.phoneoutcometext2 = スマートフォンの受け渡しの控えを利用できません
+ios.watch.phoneoutcometext2 = スマートフォンの受け渡しの控えは利用できません
 
 ios.watch.phoneoutcometext3 = 受け取り済み/準備済み、ジャーナルへの受け渡しは証明されていません
 
@@ -2434,7 +2434,7 @@ ios.watch.pruneandpersist = スマートウォッチの受け渡しの控えを�
 
 ios.watch.queuereconciliationtext = { $hole1 }; { $hole2 }; Appleのキュー内: { $observedFileTransferCount }; アクティブ: { $activeManifestCount }
 
-ios.watch.reconciliationtext = 一致: { $matched }、アプリではアクティブだがAppleのキューにはない: { $appActiveNotObserved }、重複: { $duplicate }、対応先なし: { $orphaned }、解析できない項目: { $unparseable }
+ios.watch.reconciliationtext = 一致: { $matched }、アプリではアクティブでAppleのキューにはない項目: { $appActiveNotObserved }、重複: { $duplicate }、対応先なし: { $orphaned }、解析できない項目: { $unparseable }
 
 ios.watch.recordrelaybackgroundwake = バックグラウンド起動
 
@@ -2450,7 +2450,7 @@ ios.watch.relayassessmenttext10 = Appleのキューにある重複した項目
 
 ios.watch.relayassessmenttext11 = アプリで新しくキューに追加され、Appleのキューにはまだない項目
 
-ios.watch.relayassessmenttext12 = アクティブなバックログはありません
+ios.watch.relayassessmenttext12 = 進行中の未処理分はありません
 
 ios.watch.relayassessmenttext13 = Appleのキューにある対応先のない項目
 
@@ -2470,11 +2470,11 @@ ios.watch.relayassessmenttext5 = 診断データの形式が正しくありま�
 
 ios.watch.relayassessmenttext6 = 診断データが古くなっています
 
-ios.watch.relayassessmenttext7 = 診断データを利用できません: { $reason }
+ios.watch.relayassessmenttext7 = 診断データは利用できません: { $reason }
 
 ios.watch.relayassessmenttext8 = 診断データのバージョンに対応していません
 
-ios.watch.relayassessmenttext9 = 診断データを発行できませんでした
+ios.watch.relayassessmenttext9 = 診断データを反映できませんでした
 
 ios.watch.removedapp.action = 自分でスマートウォッチからsolstoneを削除しました
 
@@ -2534,7 +2534,7 @@ ios.watch.setupstepaccessibilitylabel.native = 手順{ $slot0 }{ $value0 }{ $slo
 
 ios.watch.staleprogresstext = 進捗は表示されていません。スナップショットが古くなっています（{ $hole1 }時点）
 
-ios.watch.start = 音声を利用できません
+ios.watch.start = 音声は利用できません
 
 ios.watch.store = スマートウォッチの受け渡しの控えを読み込めませんでした: { $String_describing_error }
 
@@ -2544,7 +2544,7 @@ ios.watch.transfer = 試行の保存中に不明なエラーが発生しまし�
 
 ios.watch.transfercompletiontext = { $hole1 }; 区間: { $uuidString }; 成功: { $hole3 }; 成功数: { $successCount }; 失敗数: { $failureCount }
 
-ios.watch.values = { $retentionDays }日
+ios.watch.values = { $retentionDays }日間
 
 ios.watch.watchcomplicationinlinetext2 = solstone · { $watchComplicationUnknownInline }
 
@@ -2558,7 +2558,7 @@ ios.watch.watchretentionrows11 = キュー項目{ $index_1 }
 
 ios.watch.watchretentionrows12 = 照合
 
-ios.watch.watchretentionrows13 = 残っている元ファイルのバイト数
+ios.watch.watchretentionrows13 = 保存されている元ファイルのバイト数
 
 ios.watch.watchretentionrows2 = Appleのキュー
 
