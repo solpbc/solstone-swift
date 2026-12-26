@@ -1200,9 +1200,9 @@ ios.home.taprecoverytitle = "{ $title }"を開けませんでした
 
 ios.home.taptotestconnectionhealth = タップすると、接続の状態をテストします
 
-ios.home.testrequested.ipad = このipadへのテスト通知をリクエストしました。
+ios.home.testrequested.ipad = このipad向けのテスト通知を依頼しました。
 
-ios.home.testrequested.iphone = このiphoneへのテスト通知をリクエストしました。
+ios.home.testrequested.iphone = このiphone向けのテスト通知を依頼しました。
 
 ios.home.throughtherelay = リレー経由
 
@@ -1250,7 +1250,7 @@ ios.import.remote.uploading.body = { $count ->
        *[other] ジャーナルへのアップロードが{ $count }件進行中です。
     }
 
-ios.import.remote.uploading.title = ジャーナルにアップロードしています
+ios.import.remote.uploading.title = ジャーナルへアップロード中
 
 ios.import.review.journal.detail = ジャーナルで確認を待っています。確認するまで、何も追加されません。
 
