@@ -2030,6 +2030,8 @@ ios.pairing.localnetworkoff = solstone 앱의 로컬 네트워크 접근이 꺼�
 
 ios.pairing.mark = 표식
 
+ios.pairing.markunavailablesecond = 없음
+
 ios.pairing.message.native.bytes = 이 기기와 내 저널이 서로 다른 네트워크에 있습니다.{ $slot0 }이 기기:{ $slot1 }{ $value0 }{ $slot2 }내 저널:{ $slot3 }{ $value1 }{ $slot4 }둘 다 같은 Wi-Fi에 연결한 다음 다시 시도하세요.{ $slot5 }내 저널에서 비공개 네트워크를 켜면 내 기기들이 어디서나 내 저널에 연결할 수 있습니다.
 
 ios.pairing.message10 = 페어링 시간이 끝났습니다. 내 저널에 새 페어링 코드를 표시한 다음 다시 시도하세요.
