@@ -508,7 +508,7 @@ ios.app.onthisphoneagedbacklog.native = 기억 1개가 이 기기에 있습니�
 
 ios.app.onthisphoneallquietbody = 공유한 것은 모두 내 저널에 있습니다. 새 순간은 저널로 가는 길에 여기에 머뭅니다.
 
-ios.app.onthisphoneallquietheadline = 조용합니다
+ios.app.onthisphoneallquietheadline = 대기 중인 항목이 없습니다
 
 ios.app.onthisphoneconnectjournalbutton = 저널 연결
 
@@ -532,7 +532,7 @@ ios.app.onthisphonefailurepermanentmessage = 이 항목은 내 저널로 갈 수
 
 ios.app.onthisphonefailurereasonlabel = 이유
 
-ios.app.onthisphonefailurereasonnetwork = 연결되어 있지 않았습니다
+ios.app.onthisphonefailurereasonnetwork = 연결을 사용할 수 없었습니다
 
 ios.app.onthisphonefailurereasonserver = 내 저널이 이 항목을 받지 못했습니다
 
@@ -548,7 +548,7 @@ ios.app.onthisphonejournalhintlocationsaved = 이 장소들은 내 저널에 자
 
 ios.app.onthisphonejournalhintlocationunreachable = 이 장소들은 내 저널에 추가되었습니다. 내 저널이 다시 연결되면 여기에서 열 수 있습니다.
 
-ios.app.onthisphonejournalhintpending = 아직 내 저널에 없습니다. 들어가려고 대기 중입니다.
+ios.app.onthisphonejournalhintpending = 아직 내 저널에 없습니다. 들어가기를 기다리는 중입니다.
 
 ios.app.onthisphonejournalhintsaved = 이 항목은 내 저널에 자동으로 추가되었습니다.
 
@@ -580,7 +580,7 @@ ios.app.onthisphonetrynowfailed = 다시 시도하지 못했습니다. 이 항�
 
 ios.app.onthisphoneturnonsourcebutton = 소스 켜기
 
-ios.app.onthisphonewaitingexplain = 아직 이 기기에 있습니다. 내 저널에 동기화하는 작업은 자동으로 계속됩니다. 아무것도 하지 않아도 됩니다.
+ios.app.onthisphonewaitingexplain = 여전히 이 기기에 있습니다. 내 저널에 동기화하는 작업은 자동으로 계속됩니다. 아무것도 하지 않아도 됩니다.
 
 ios.app.onthisphonewatchaudiosourcelabel = 워치 오디오
 
@@ -852,7 +852,7 @@ ios.app.watchdiagnosticsiphoneduplicateackextraslabel = iPhone → Watch 중복 
 
 ios.app.watchdiagnosticsiphonemalformedmissingacklabel = iPhone → Watch 형식이 잘못되었거나 없는 ACK
 
-ios.app.watchdiagnosticsiphonenonackuserinfolabel = iPhone → Watch ACK가 아닌 사용자 정보
+ios.app.watchdiagnosticsiphonenonackuserinfolabel = iPhone → Watch ACK가 아닌 userInfo
 
 ios.app.watchdiagnosticsiphoneparseableacklabel = iPhone → Watch 읽을 수 있는 ACK
 
@@ -900,7 +900,7 @@ ios.app.watchheadlineenrolling = 설정 중
 
 ios.app.watchheadlinestopping = 중지 중
 
-ios.app.watchidlenowsubtext = 함께하고 싶을 때 워치에서 solstone 앱을 시작하세요.
+ios.app.watchidlenowsubtext = solstone 앱을 함께 쓰고 싶을 때 워치에서 시작하세요.
 
 ios.app.watchinstalledlabel = 설치됨
 
@@ -964,7 +964,7 @@ ios.app.watchpipelineabandoned = iphone에 도착하지 못함
 
 ios.app.watchpipelineabandonedsubtext = 워치에서 오디오가 삭제되었습니다
 
-ios.app.watchpipelineconfirming = iphone과 확인하는 중
+ios.app.watchpipelineconfirming = iphone에서 수신 확인 중
 
 ios.app.watchpipelinehandedoff = iphone에 넘겨줌
 
@@ -1062,7 +1062,7 @@ ios.app.watchsteadydetailssummary = 동기화 대기 중: 워치 { $watchWaiting
 
 ios.app.watchsteadyobservingheadline = 지금 켜져 있음
 
-ios.app.watchsteadyquietheadline = 지금은 조용함
+ios.app.watchsteadyquietheadline = 지금은 대기 중
 
 ios.app.watchsteadyreceivingheadline = 지금 받는 중
 
@@ -1774,11 +1774,11 @@ ios.list.semicolon.n4 = { $value0 }; { $value1 }; { $value2 }; { $value3 }
 
 ios.list.semicolon.n5 = { $value0 }; { $value1 }; { $value2 }; { $value3 }; { $value4 }
 
-ios.liveactivity.body = 오디오, 위치, 화면, 워치, 그리고 동기화 대기 중인 양.
+ios.liveactivity.body = 오디오, 위치, 화면, 워치, 그리고 동기화 대기 중인 항목 수.
 
 ios.liveactivity.body2 = 내 저널로 바로 이동합니다.
 
-ios.liveactivity.body3 = 동기화 대기 중인 양.
+ios.liveactivity.body3 = 동기화 대기 중인 항목 수.
 
 ios.liveactivity.body4 = 소스 하나
 
@@ -1804,7 +1804,7 @@ ios.location.activesubtextpaired = 이 소스가 켜져 있는 동안 하루를 
 
 ios.location.activesubtextunpaired = 이 소스가 켜져 있는 동안 하루를 보내는 곳을 이 기기에 추가합니다.
 
-ios.location.balancedbody = 머문 곳과, 그 사이를 오간 대략의 모습.
+ios.location.balancedbody = 들른 곳과, 그 사이를 오간 대략의 모습.
 
 ios.location.balanceddefaultbadge = 권장
 
@@ -2250,7 +2250,7 @@ ios.shortcuts.glow.keyboard = { $applicationName }에서 키보드로 glow 열�
 
 ios.shortcuts.glow.open = { $applicationName }에서 glow 열기
 
-ios.shortcuts.glow.start = { $applicationName }에서 glow 시작하기
+ios.shortcuts.glow.start = { $applicationName }에서 glow 시작
 
 ios.shortcuts.glow.type = { $applicationName }에서 glow에 입력하기
 
@@ -2262,7 +2262,7 @@ ios.source.attention.spoken = 확인이 필요합니다.
 
 ios.source.garmin.appmissing = 워치에 solstone이 설치되어 있지 않습니다. Connect IQ Store에서 설치하세요.
 
-ios.source.garmin.awaitingfirstcheckin = 아직 워치에서 신호를 받지 못했습니다. 워치를 이 iphone 가까이에 두고, 워치에서 solstone 앱을 열어 연락하게 하세요.
+ios.source.garmin.awaitingfirstcheckin = 아직 워치에서 신호를 받지 못했습니다. 워치가 연락할 수 있도록 워치를 이 iphone 가까이에 두고, 워치에서 solstone 앱을 여세요.
 
 ios.source.garmin.bluetoothdenied = solstone의 블루투스 접근이 꺼져 있습니다. 오디오가 워치에서 이 iphone으로 옮겨질 수 있도록 설정에서 켜세요.
 
