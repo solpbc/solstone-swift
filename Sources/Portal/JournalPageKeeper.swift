@@ -194,8 +194,8 @@ final class JournalPageKeeper {
 
     /// The journal is no longer the one that was unlocked, or was closed on the way.
     func breakMove() {
-        guard self.admission.isMoving else { return }
         self.isCarried = false
+        guard self.admission.isMoving else { return }
         self.admission.endMove()
         self.admission.revoke()
         // What was noted behind the unlock goes with it, as when the journal closes.

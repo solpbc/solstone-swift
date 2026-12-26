@@ -1161,9 +1161,12 @@ final class JournalPageKeeperTests: XCTestCase {
         let kept = try await webView.evaluateJavaScript("[marker, document.getElementById('draft').value].join()") as? String
         XCTAssertEqual(kept, "\(marker),not sent")
 
-        stage.shell.close()
+        // Put away behind something else, and opened there without the shell's own open.
+        XCTAssertTrue(stage.keeper.hasCarriedPage)
+        stage.keeper.breakMove()
+        stage.shell.isOpen = false
         try await self.waitUntil { stage.keeper.hasHiddenPage }
-        stage.shell.open()
+        stage.shell.isOpen = true
         try await self.waitUntil { stage.shell.checks.count == 1 }
     }
 

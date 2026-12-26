@@ -632,7 +632,11 @@ struct RootShellView: View {
             if self.hasWebTile { WebTileOpener.shared.beginMove() }
             if next == nil { self.keepOneSide() } else { self.returnToTwoSides() }
             // Behind Home or another page it is put away, as when it closes on a phone.
-            if next != nil || self.presentedPane == .journal { self.journalPageKeeper.beginMove() }
+            if next != nil || self.presentedPane == .journal {
+                self.journalPageKeeper.beginMove()
+            } else {
+                self.journalPageKeeper.breakMove()
+            }
         }
         self.sides = next
         if next != nil { self.takeTileFromCover() }
