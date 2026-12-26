@@ -131,7 +131,7 @@ nonisolated enum StatusPaneStallTryAgain: Equatable, Sendable {
         switch state {
         case .connecting, .connected:
             .trying
-        case .waitingForHome, .disconnected:
+        case .disconnected:
             .ready
         case .error(let error):
             error.isRetryable ? .ready : .hidden
@@ -460,7 +460,7 @@ struct StatusPane: View {
     private var triedAddresses: TriedAddresses? {
         guard self.appConfig.isPaired, let tried = self.tunnelManager.lastFailedDial else { return nil }
         switch self.tunnelManager.state {
-        case .error, .waitingForHome:
+        case .error:
             return tried
         case .connected, .connecting, .disconnected:
             return nil

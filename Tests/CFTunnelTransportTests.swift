@@ -210,8 +210,8 @@ nonisolated final class CFTunnelTransportTests: XCTestCase {
     @MainActor
     func testRetiredAttemptUpdatesFromTransportDoNotAffectCurrentManagerEpoch() async throws {
         let retiredSession = FakeTunnelSession(
-            yieldAwaitingBrokerDuringConnect: true,
-            finishAttemptUpdatesAfterConnect: false
+            finishAttemptUpdatesAfterConnect: false,
+            suspendConnect: true
         )
         await retiredSession.pushAttemptOnDisconnect(
             TunnelAttemptEvent(route: .relay, ordinal: 77, phase: .started)
@@ -235,9 +235,15 @@ nonisolated final class CFTunnelTransportTests: XCTestCase {
             await manager.connect()
         }
 
-        let didEnterWait = await Self.waitUntil { manager.state == .waitingForHome }
-        XCTAssertTrue(didEnterWait)
-        await manager.redriveFromWaitingForHome(reason: .manual)
+        for _ in 0..<500 {
+            if await retiredSession.connectCallCount == 1 { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let started = await retiredSession.connectCallCount
+        XCTAssertEqual(started, 1)
+        await manager.disconnect(reason: .backgroundDrain)
+        await manager.retryNow()
+        await retiredSession.releaseConnect()
         await firstConnect.value
 
         let didConnectFreshEpoch = await Self.waitUntil { manager.state.isConnected }

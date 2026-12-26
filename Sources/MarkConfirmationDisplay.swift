@@ -13,7 +13,7 @@ nonisolated enum MarkConfirmationDisplay {
         switch status {
         case .connectedIdle, .connectedWaiting, .connectedTransferring:
             return true
-        case .offline, .connecting, .waitingForHome, .reconnecting, .unreachable:
+        case .offline, .connecting, .reconnecting, .unreachable:
             return false
         }
     }

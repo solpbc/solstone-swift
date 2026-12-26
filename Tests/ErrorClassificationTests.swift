@@ -100,7 +100,6 @@ nonisolated final class ErrorClassificationTests: XCTestCase {
         for state: solstone_swift.TunnelState in [
             .disconnected,
             .connecting,
-            .waitingForHome,
             .connected(localPort: 1, via: .lan),
             .error(.unreachable),
             .error(.tlsHandshakeFailed),

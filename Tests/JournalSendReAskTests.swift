@@ -64,17 +64,6 @@ nonisolated final class JournalSendReAskTests: XCTestCase {
             HeldJournalReAskDecision.shouldPresent(
                 arguments: emptyArgs,
                 scenePhase: .active,
-                tunnelState: .waitingForHome,
-                isPaired: true,
-                journalSendConfirmed: false,
-                presenceCount: 0,
-                isShowingPairingSheet: false
-            )
-        )
-        XCTAssertFalse(
-            HeldJournalReAskDecision.shouldPresent(
-                arguments: emptyArgs,
-                scenePhase: .active,
                 tunnelState: .disconnected,
                 isPaired: true,
                 journalSendConfirmed: false,

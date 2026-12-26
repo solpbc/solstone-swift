@@ -11,7 +11,6 @@ nonisolated enum ConnectionEndpoint: Sendable {
 enum TunnelState: Sendable, Equatable, CustomStringConvertible {
     case disconnected
     case connecting
-    case waitingForHome
     case connected(localPort: Int, via: ConnectionEndpoint)
     case error(TunnelError)
 
@@ -19,7 +18,6 @@ enum TunnelState: Sendable, Equatable, CustomStringConvertible {
         switch self {
         case .disconnected: AppStrings.ios_tunnel_disconnected()
         case .connecting: AppStrings.ios_tunnel_connecting()
-        case .waitingForHome: "waitingForHome"
         case .connected(let port, let ep): AppStrings.ios_tunnel_description("\(port)", "\(ep)")
         case .error(let err): "error(\(err))"
         }
@@ -35,7 +33,7 @@ enum TunnelState: Sendable, Equatable, CustomStringConvertible {
         switch self {
         case .error(.revoked), .error(.refusalsExhausted):
             true
-        case .disconnected, .connecting, .waitingForHome, .connected, .error:
+        case .disconnected, .connecting, .connected, .error:
             false
         }
     }
@@ -54,7 +52,6 @@ enum ConnectionStageStatus: Sendable, Equatable {
     case active
     case done
     case failed
-    case cancelled
 }
 
 struct ConnectionStage: Sendable {

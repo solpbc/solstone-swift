@@ -2196,8 +2196,6 @@ struct InAppJournalView: View {
         let (line, attemptInFlight): (String, Bool) = switch self.connectionSyncModel.status {
         case .connecting, .connectedIdle, .connectedWaiting, .connectedTransferring:
             (ConnectionSyncStatus.connecting.statusLine, true)
-        case .waitingForHome:
-            (ConnectionSyncStatus.waitingForHome.statusLine, true)
         case .reconnecting:
             (ConnectionSyncStatus.reconnecting.statusLine, true)
         case .offline, .unreachable:

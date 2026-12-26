@@ -11,7 +11,6 @@ nonisolated final class HomeStatusPillStateTests: XCTestCase {
         let statuses: [ConnectionSyncStatus] = [
             .offline,
             .connecting,
-            .waitingForHome,
             .reconnecting,
             .unreachable,
             .connectedIdle,
@@ -46,7 +45,6 @@ nonisolated final class HomeStatusPillStateTests: XCTestCase {
         let statuses: [ConnectionSyncStatus] = [
             .offline,
             .connecting,
-            .waitingForHome,
             .reconnecting,
             .unreachable,
             .connectedIdle,
@@ -128,7 +126,6 @@ nonisolated final class HomeStatusPillStateTests: XCTestCase {
         let statuses: [ConnectionSyncStatus] = [
             .offline,
             .connecting,
-            .waitingForHome,
             .reconnecting,
             .unreachable,
             .connectedIdle,
@@ -308,7 +305,7 @@ nonisolated final class HomeStatusPillStateTests: XCTestCase {
     }
 
     func testCollapsedLabelsDoNotLeakRawConnectingOrUnreachableStatusLines() {
-        for status in [ConnectionSyncStatus.waitingForHome, .reconnecting, .unreachable] {
+        for status in [ConnectionSyncStatus.reconnecting, .unreachable] {
             let state = HomeStatusPillState.resolve(
                 isPaired: true,
                 status: status,
@@ -423,7 +420,7 @@ nonisolated final class HomeStatusPillStateTests: XCTestCase {
             return hasBacklog ? .syncing : .caughtUp
         case .connectedIdle, .connectedWaiting:
             return hasBacklog ? .waiting : .caughtUp
-        case .connecting, .waitingForHome, .reconnecting, .unreachable:
+        case .connecting, .reconnecting, .unreachable:
             return .connecting
         case .offline:
             return .offline

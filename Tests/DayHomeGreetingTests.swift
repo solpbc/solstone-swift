@@ -27,7 +27,6 @@ nonisolated final class DayHomeGreetingTests: XCTestCase {
         XCTAssertEqual(dayHomeJournalState(isPaired: true, status: .connectedTransferring), .linkedOnline)
         XCTAssertEqual(dayHomeJournalState(isPaired: true, status: .offline), .linkedOffline)
         XCTAssertEqual(dayHomeJournalState(isPaired: true, status: .connecting), .linkedOffline)
-        XCTAssertEqual(dayHomeJournalState(isPaired: true, status: .waitingForHome), .linkedOffline)
         XCTAssertEqual(dayHomeJournalState(isPaired: true, status: .reconnecting), .linkedOffline)
         XCTAssertEqual(dayHomeJournalState(isPaired: true, status: .unreachable), .linkedOffline)
     }

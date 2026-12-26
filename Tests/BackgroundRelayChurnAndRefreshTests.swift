@@ -118,6 +118,10 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
             isBackgroundAutoReconnectAllowed: isAutoReconnectAllowed
         )
         manager.receiveScenePhase(.active)
+        // Establish the connection before publishing Wi-Fi. A path while disconnected
+        // would itself earn the first retry.
+        transport.connectionMode = .plViaSpl
+        await manager.connect()
         manager.startNetworkMonitoring()
         pathSource.trigger(Self.wifiPath)
         try await Self.waitUntil("initial wifi path applied") {
@@ -125,7 +129,6 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
         }
 
         // Seed genuine non-zero diagnostic counters via one foreground drop + reconnect.
-        await manager.connect()
         XCTAssertEqual(manager.state, .connected(localPort: 54321, via: .remote))
         transport.simulateDisconnect(error: SessionError.inboundClosed(fault: "seed_fault"))
         try await Self.waitUntil("foreground seed reconnect completed") {
@@ -380,25 +383,30 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
         await manager.disconnect(reason: .backgroundDrain)
     }
 
-    // MARK: - AC 2: pathMonitor all four arms in background (unsustained vs sustained positive twin)
+    // MARK: - AC 2: pathMonitor all arms in background (unsustained vs sustained positive twin)
 
-    func testBackgroundPathMonitorFourArmsUnsustainedAndSustainedTwin() async throws {
+    func testBackgroundPathMonitorUnsustainedAndSustainedTwin() async throws {
         // --- Unsustained: isBackgroundAutoReconnectAllowed == false ---
         let pathSource = ChurnMockPathSource()
         let transport = MockCFTunnelTransport()
+        let clock = FakeTunnelClock()
         let allowed = ChurnFlagBox(false)
         let manager = self.makeManager(
             transport: transport,
             pathSource: pathSource,
+            clock: clock,
             isBackgroundAutoReconnectAllowed: { allowed.value }
         )
         manager.receiveScenePhase(.active)
+        // Establish the connection before publishing Wi-Fi. A path while disconnected
+        // would itself earn the first retry.
+        transport.connectionMode = .plViaSpl
+        await manager.connect()
         manager.startNetworkMonitoring()
         pathSource.trigger(Self.wifiPath)
         try await Self.waitUntil("initial wifi applied") { manager.currentPathStatus?.isWiFi == true }
 
         // Arm 1: .connected -> interface change quiesces cleanly to .disconnected with 0 reconnects.
-        await manager.connect()
         XCTAssertTrue(manager.state.isConnected)
         manager.receiveScenePhase(.background)
         pathSource.trigger(Self.cellularPath)
@@ -425,57 +433,44 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
         XCTAssertNil(manager.reconnectCountdown)
         XCTAssertEqual(transport.connectCallCount, 2)
 
-        // Arm 4: .waitingForHome -> interface switch in background updates baseline without redriving.
-        manager.receiveScenePhase(.active)
-        transport.emitAwaitingBrokerBeforeResult = true
-        transport.suspendAfterAwaitingBroker = true
-        let waitingTask = Task { @MainActor in await manager.connect() }
-        try await Self.waitUntil("entered waitingForHome") {
-            manager.state == .waitingForHome && transport.connectCallCount == 3
+        func advanceRetry(milliseconds: Int) async throws {
+            try await Self.waitUntil("retry armed") { clock.pendingSleeperCount == 1 }
+            XCTAssertEqual(manager.lastScheduledReconnectDelay, .milliseconds(milliseconds))
+            await clock.advance(by: .milliseconds(milliseconds % 1_000))
+            for _ in 0..<(milliseconds / 1_000) {
+                try await Self.waitUntil("countdown resumed") { clock.pendingSleeperCount == 1 }
+                await clock.advance(by: .seconds(1))
+            }
         }
-        manager.receiveScenePhase(.background)
-        pathSource.trigger(Self.wifiPath)
-        try await Self.waitUntil("waitingForHome observed wifi without redriving") {
-            manager.currentPathStatus?.isWiFi == true
-        }
-        // The wifi event's redrive decision runs just after the path is applied. Join it before
-        // `allowed` flips, or it can redial here and swallow the cellular switch below.
-        await manager.redriveFromWaitingForHome(reason: .networkChanged)
-        XCTAssertEqual(transport.connectCallCount, 3)
-        XCTAssertEqual(manager.state, .waitingForHome)
 
-        // --- Positive twin: flip isBackgroundAutoReconnectAllowed = true ---
-        // Because baseline updated to wifi while unsustained, switching to cellular redrives now!
         allowed.value = true
-        transport.emitAwaitingBrokerBeforeResult = false
-        transport.suspendAfterAwaitingBroker = false
         transport.nextResult = .success(55200)
-        pathSource.trigger(Self.cellularPath)
-        try await Self.waitUntil("sustained waitingForHome redrove on cellular") {
-            transport.connectCallCount == 4 && manager.state == .connected(localPort: 55200, via: .remote)
-        }
-        await waitingTask.value
+        await manager.retryNow(automatic: true)
+        XCTAssertEqual(manager.state, .connected(localPort: 55200, via: .remote))
 
         // Positive twin Arm 1: .connected interface change forces reconnect and dials.
         transport.nextResult = .success(55201)
         pathSource.trigger(Self.wifiPath)
+        try await advanceRetry(milliseconds: 750)
         try await Self.waitUntil("sustained connected reconnected on wifi", timeout: .seconds(5)) {
-            transport.connectCallCount == 5 && manager.state == .connected(localPort: 55201, via: .remote)
+            transport.connectCallCount == 4 && manager.state == .connected(localPort: 55201, via: .remote)
         }
 
         // Positive twin Arm 3: .error(.unreachable) schedules reconnect on path change.
         transport.simulateDisconnect(error: SessionError.inboundClosed(fault: "sustained_drop"))
+        try await advanceRetry(milliseconds: 3_750)
         try await Self.waitUntil("sustained background drop reconnected", timeout: .seconds(5)) {
-            transport.connectCallCount == 6 && manager.state.isConnected
+            transport.connectCallCount == 5 && manager.state.isConnected
         }
 
-        // Positive twin Arm 2: .disconnected schedules reconnect on path change.
+        // The third delay at minimum jitter is 7.5 seconds. A background drain is not an owner stop.
         await manager.disconnect(reason: .backgroundDrain)
         manager.startNetworkMonitoring()
         transport.nextResult = .success(55202)
         pathSource.trigger(Self.cellularPath)
+        try await advanceRetry(milliseconds: 7_500)
         try await Self.waitUntil("sustained disconnected scheduled reconnect on path restore", timeout: .seconds(5)) {
-            transport.connectCallCount == 7 && manager.state == .connected(localPort: 55202, via: .remote)
+            transport.connectCallCount == 6 && manager.state == .connected(localPort: 55202, via: .remote)
         }
 
         manager.stopNetworkMonitoring()
@@ -712,35 +707,6 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
             XCTAssertEqual(transport.connectCallCount, 2)
             await manager.disconnect(reason: .backgroundDrain)
         }
-    }
-
-    func testConnectForSourceRefreshWaitingForHomeRedrivesInsteadOfHanging() async throws {
-        let transport = MockCFTunnelTransport()
-        transport.emitAwaitingBrokerBeforeResult = true
-        transport.suspendAfterAwaitingBroker = true
-        let manager = self.makeManager(
-            transport: transport,
-            isBackgroundAutoReconnectAllowed: { true }
-        )
-        manager.receiveScenePhase(.active)
-        let parkedConnect = Task { @MainActor in await manager.connect() }
-        try await Self.waitUntil("entered waitingForHome") {
-            manager.state == .waitingForHome && transport.connectCallCount == 1
-        }
-        manager.receiveScenePhase(.background)
-
-        transport.emitAwaitingBrokerBeforeResult = false
-        transport.suspendAfterAwaitingBroker = false
-        transport.nextResult = .success(55420)
-
-        var dialStarted = false
-        let ok = await manager.connectForSourceRefresh(onStartDial: { dialStarted = true })
-        await parkedConnect.value
-        XCTAssertTrue(ok)
-        XCTAssertTrue(dialStarted)
-        XCTAssertEqual(transport.connectCallCount, 2)
-        XCTAssertEqual(manager.activeConnection?.port, 55420)
-        await manager.disconnect(reason: .backgroundDrain)
     }
 
     func testConnectForSourceRefreshConnectingJoinsOnceOnSuccessAndFailure() async throws {
@@ -1091,6 +1057,7 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
     private func makeManager(
         transport: MockCFTunnelTransport,
         pathSource: ChurnMockPathSource = ChurnMockPathSource(),
+        clock: any TunnelClock = LiveTunnelClock(),
         connectDeadline: Duration = .seconds(5),
         probeSession: URLSession = AuthenticatedHomeClient.sharedEphemeralLoopbackSession,
         probePolicy: ProbeWatchdogPolicy = ProbeWatchdogPolicy(
@@ -1117,6 +1084,7 @@ final class BackgroundRelayChurnAndRefreshTests: XCTestCase {
             savePairing: { _ in },
             deletePairing: {},
             connectDeadline: connectDeadline,
+            clock: clock,
             probeSession: probeSession,
             probeWatchdogPolicy: probePolicy,
             backgroundProbeInterval: backgroundProbeInterval,

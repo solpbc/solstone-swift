@@ -25,9 +25,7 @@ enum IntegrationGateConstants {
     static let streamCeilingMilliseconds: UInt64 = 20_000
     static let progressCeilingMilliseconds: UInt64 = 30_000
     static let reconnectCeilingMilliseconds: UInt64 = 60_000
-    // Match the app's bounded foreground re-race window. The first live G4 run
-    // recovered at 21.8s, so a 20s observer could stop immediately before the
-    // recovery the product intentionally permits.
+    // The first live G4 run recovered at 21.8s, just beyond a 20s observation.
     static let observationWindowMilliseconds: UInt64 = 30_000
     // Bounded extension past `observationWindowMilliseconds`, entered only while the raw
     // status has recovered and the published one has not caught up yet. Publishing can lag

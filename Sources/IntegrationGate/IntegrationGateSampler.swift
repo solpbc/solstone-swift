@@ -160,8 +160,6 @@ extension ConnectionSyncStatus {
             return "offline"
         case .connecting:
             return "connecting"
-        case .waitingForHome:
-            return "waitingForHome"
         case .reconnecting:
             return "reconnecting"
         case .unreachable:
@@ -179,7 +177,7 @@ extension ConnectionSyncStatus {
         switch self {
         case .connectedIdle, .connectedWaiting, .connectedTransferring:
             return true
-        case .offline, .connecting, .waitingForHome, .reconnecting, .unreachable:
+        case .offline, .connecting, .reconnecting, .unreachable:
             return false
         }
     }
@@ -190,7 +188,7 @@ extension TunnelState {
         switch self {
         case .connected(_, let endpoint):
             return endpoint.integrationGateExportLabel
-        case .disconnected, .connecting, .waitingForHome, .error:
+        case .disconnected, .connecting, .error:
             return "none"
         }
     }

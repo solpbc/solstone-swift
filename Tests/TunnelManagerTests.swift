@@ -686,78 +686,6 @@ nonisolated final class TunnelManagerTests: XCTestCase {
     }
 
     @MainActor
-    func testAwaitingBrokerReracesAtThirtySecondsButNotBefore() async {
-        let clock = FakeTunnelClock()
-        let transport = MockCFTunnelTransport()
-        transport.emitAwaitingBrokerBeforeResult = true
-        transport.suspendAfterAwaitingBroker = true
-        let manager = makeManager(transport: transport, clock: clock)
-        manager.receiveScenePhase(.active)
-
-        let task = await Self.startAwaitingBrokerConnect(manager: manager, transport: transport)
-        await Self.settle()
-        await clock.advance(by: .milliseconds(29_999))
-        XCTAssertEqual(transport.connectCallCount, 1)
-        await clock.advance(by: .milliseconds(1))
-        let didRerace = await Self.waitUntil { transport.connectCallCount == 2 }
-        XCTAssertTrue(didRerace)
-        await manager.disconnect(reason: .backgroundDrain)
-        await task.value
-    }
-
-    @MainActor
-    func testAwaitingBrokerSnapshotReportsExactAgeAndNextCadenceDeadline() async {
-        let clock = FakeTunnelClock()
-        let transport = MockCFTunnelTransport()
-        transport.emitAwaitingBrokerBeforeResult = true
-        transport.suspendAfterAwaitingBroker = true
-        let manager = makeManager(transport: transport, clock: clock)
-
-        let task = await Self.startAwaitingBrokerConnect(manager: manager, transport: transport)
-        await clock.advance(by: .seconds(12))
-
-        XCTAssertTrue(manager.diagnosticSnapshotLines().contains {
-            $0 == "broker wait: active 12s, reraces 0, next in 18s"
-        })
-        await manager.disconnect(reason: .backgroundDrain)
-        await task.value
-    }
-
-    @MainActor
-    func testColdLaunchActiveSceneArmsWaitingCadenceWithoutTransition() async {
-        let clock = FakeTunnelClock()
-        let transport = MockCFTunnelTransport()
-        transport.emitAwaitingBrokerBeforeResult = true
-        transport.suspendAfterAwaitingBroker = true
-        let manager = makeManager(transport: transport, clock: clock)
-
-        manager.receiveScenePhase(.active)
-        let task = await Self.startAwaitingBrokerConnect(manager: manager, transport: transport)
-        await Self.settle()
-        await clock.advance(by: .seconds(30))
-        let didRerace = await Self.waitUntil { transport.connectCallCount == 2 }
-        XCTAssertTrue(didRerace)
-        await manager.disconnect(reason: .backgroundDrain)
-        await task.value
-    }
-
-    @MainActor
-    func testAwaitingBrokerLeavesRaceCandidatesStageActive() async {
-        let transport = MockCFTunnelTransport()
-        transport.emitAwaitingBrokerBeforeResult = true
-        transport.suspendAfterAwaitingBroker = true
-        let diagnostics = DiagnosticLog()
-        let manager = makeManager(transport: transport, diagnosticLog: diagnostics)
-
-        let task = await Self.startAwaitingBrokerConnect(manager: manager, transport: transport)
-        XCTAssertFalse(diagnostics.events.contains {
-            $0.message.hasPrefix("stage: raceCandidates done")
-        })
-        await manager.disconnect(reason: .backgroundDrain)
-        await task.value
-    }
-
-    @MainActor
     func testSceneIntakeCannotRedriveAnUnpairedManager() async {
         let transport = MockCFTunnelTransport()
         let manager = makeManager(transport: transport, pairing: nil)
@@ -772,15 +700,14 @@ nonisolated final class TunnelManagerTests: XCTestCase {
     @MainActor
     func testStaleAttemptDisconnectDoesNotAffectFreshConnectedAttempt() async {
         let transport = MockCFTunnelTransport()
-        transport.emitAwaitingBrokerBeforeResult = true
-        transport.suspendAfterAwaitingBroker = true
+        transport.suspendConnectUntilDisconnect = true
         let manager = makeManager(transport: transport)
-        let firstConnectTask = await Self.startAwaitingBrokerConnect(manager: manager, transport: transport)
+        let firstConnectTask = await Self.startSuspendedConnect(manager: manager, transport: transport)
 
-        transport.emitAwaitingBrokerBeforeResult = false
-        transport.suspendAfterAwaitingBroker = false
+        transport.suspendConnectUntilDisconnect = false
         transport.nextResult = .success(5656)
-        await manager.redriveFromWaitingForHome(reason: .manual)
+        await manager.disconnect(reason: .backgroundDrain)
+        await manager.retryNow()
         await firstConnectTask.value
         XCTAssertEqual(manager.state, .connected(localPort: 5656, via: .remote))
         let disconnectsBeforeStaleCallback = transport.disconnectCallCount
@@ -795,72 +722,12 @@ nonisolated final class TunnelManagerTests: XCTestCase {
     }
 
     @MainActor
-    func testWaitingRedriveDoesNotConstructReplacementAfterSceneBecomesInactive() async {
-        let transport = MockCFTunnelTransport()
-        transport.emitAwaitingBrokerBeforeResult = true
-        transport.suspendAfterAwaitingBroker = true
-        let manager = makeManager(transport: transport)
-        let connectTask = await Self.startAwaitingBrokerConnect(manager: manager, transport: transport)
-        transport.onDisconnectInvoked = {
-            manager.receiveScenePhase(.inactive)
-            transport.emitAwaitingBrokerBeforeResult = false
-            transport.suspendAfterAwaitingBroker = false
-            transport.nextResult = .success(5656)
-        }
-
-        await manager.redriveFromWaitingForHome(reason: .manual)
-
-        XCTAssertEqual(transport.connectCallCount, 1)
-        XCTAssertEqual(manager.state, .waitingForHome)
-        await manager.disconnect(reason: .backgroundDrain)
-        await connectTask.value
-    }
-
-    @MainActor
-    func testConcurrentWaitingRedrivesShareOneTeardownBeforeFreshRace() async {
-        let transport = MockCFTunnelTransport()
-        transport.emitAwaitingBrokerBeforeResult = true
-        transport.suspendAfterAwaitingBroker = true
-        let manager = makeManager(transport: transport)
-        let firstConnectTask = await Self.startAwaitingBrokerConnect(manager: manager, transport: transport)
-
-        let redrives = [
-            RedriveTrigger.cadence,
-            .networkChanged,
-            .foreground,
-            .manual,
-        ].map { reason in
-            Task { @MainActor in
-                await manager.redriveFromWaitingForHome(reason: reason)
-            }
-        }
-        let didStartFreshRace = await Self.waitUntil {
-            transport.connectCallCount == 2 && manager.state == .waitingForHome
-        }
-        XCTAssertTrue(didStartFreshRace)
-        XCTAssertEqual(transport.disconnectCallCount, 1)
-        XCTAssertEqual(transport.operations, [
-            .connect(1),
-            .disconnect(1),
-            .suspendedConnectFinished(1),
-            .connect(2),
-        ])
-
-        await manager.disconnect(reason: .backgroundDrain)
-        for redrive in redrives {
-            await redrive.value
-        }
-        await firstConnectTask.value
-    }
-
-    @MainActor
     func testCandidateTerminalEventWithoutStartDoesNotCreateCandidateLine() async {
         let transport = MockCFTunnelTransport()
-        transport.emitAwaitingBrokerBeforeResult = true
-        transport.suspendAfterAwaitingBroker = true
+        transport.suspendConnectUntilDisconnect = true
         let diagnosticLog = DiagnosticLog()
         let manager = makeManager(transport: transport, diagnosticLog: diagnosticLog)
-        let connectTask = await Self.startAwaitingBrokerConnect(manager: manager, transport: transport)
+        let connectTask = await Self.startSuspendedConnect(manager: manager, transport: transport)
 
         transport.emitStage(
             .attemptEvent(TunnelAttemptEvent(
@@ -880,11 +747,10 @@ nonisolated final class TunnelManagerTests: XCTestCase {
     @MainActor
     func testFinishedCandidateStreamWithNonterminalCandidateIsUnavailable() async {
         let transport = MockCFTunnelTransport()
-        transport.emitAwaitingBrokerBeforeResult = true
-        transport.suspendAfterAwaitingBroker = true
+        transport.suspendConnectUntilDisconnect = true
         let diagnostics = DiagnosticLog()
         let manager = makeManager(transport: transport, diagnosticLog: diagnostics)
-        let connectTask = await Self.startAwaitingBrokerConnect(manager: manager, transport: transport)
+        let connectTask = await Self.startSuspendedConnect(manager: manager, transport: transport)
 
         transport.emitStage(
             .attemptEvent(TunnelAttemptEvent(route: .relay, ordinal: 1, phase: .started)),
@@ -908,10 +774,9 @@ nonisolated final class TunnelManagerTests: XCTestCase {
     @MainActor
     func testFinishedCandidateStreamWithTerminalOutcomeIsComplete() async {
         let transport = MockCFTunnelTransport()
-        transport.emitAwaitingBrokerBeforeResult = true
-        transport.suspendAfterAwaitingBroker = true
+        transport.suspendConnectUntilDisconnect = true
         let manager = makeManager(transport: transport)
-        let connectTask = await Self.startAwaitingBrokerConnect(manager: manager, transport: transport)
+        let connectTask = await Self.startSuspendedConnect(manager: manager, transport: transport)
 
         transport.emitStage(
             .attemptEvent(TunnelAttemptEvent(route: .relay, ordinal: 1, phase: .started)),
@@ -934,10 +799,9 @@ nonisolated final class TunnelManagerTests: XCTestCase {
     @MainActor
     func testFinishedCandidateStreamWithOmittedCandidateIsUnavailable() async {
         let transport = MockCFTunnelTransport()
-        transport.emitAwaitingBrokerBeforeResult = true
-        transport.suspendAfterAwaitingBroker = true
+        transport.suspendConnectUntilDisconnect = true
         let manager = makeManager(transport: transport)
-        let connectTask = await Self.startAwaitingBrokerConnect(manager: manager, transport: transport)
+        let connectTask = await Self.startSuspendedConnect(manager: manager, transport: transport)
 
         for ordinal in 0...6 {
             transport.emitStage(
@@ -1208,15 +1072,14 @@ nonisolated final class TunnelManagerTests: XCTestCase {
     @MainActor
     func testPinnedEventOnUnpinnedCandidateAppendsNoAddress() async {
         let transport = MockCFTunnelTransport()
-        transport.emitAwaitingBrokerBeforeResult = true
-        transport.suspendAfterAwaitingBroker = true
+        transport.suspendConnectUntilDisconnect = true
         let diagnostics = DiagnosticLog()
         let manager = makeManager(
             transport: transport,
             pairing: Self.fixturePairing(localEndpoints: [LocalEndpoint(host: "192.168.1.20", port: 7657, scope: "lan")]),
             diagnosticLog: diagnostics
         )
-        let connectTask = await Self.startAwaitingBrokerConnect(manager: manager, transport: transport)
+        let connectTask = await Self.startSuspendedConnect(manager: manager, transport: transport)
 
         // Sorted map: 0 pinned, 1 unpinned, 2 relay.
         Self.emitFailedCandidate(transport, route: .directPinned, ordinal: 1, failure: .unreachable, milliseconds: 3)
@@ -1229,13 +1092,14 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         Self.emitFailedCandidate(transport, route: .directPinned, ordinal: 0, failure: .unreachable, milliseconds: 4)
         await Self.settle()
         XCTAssertTrue(diagnostics.events.contains { $0.message == "candidate 0: direct pinned failed unreachable 4ms → 192.168.1.20:7657" })
-        XCTAssertEqual(manager.state, .waitingForHome)
+        transport.failSuspendedConnect(error: TunnelError.unreachable)
+        await connectTask.value
+        XCTAssertEqual(manager.state, .error(.unreachable))
         XCTAssertEqual(manager.lastFailedDial, TriedAddresses(
             entries: [TriedAddresses.Entry(address: "192.168.1.20:7657", outcome: .noAnswer)],
             omittedCount: 0
         ))
         await manager.disconnect(reason: .backgroundDrain)
-        await connectTask.value
     }
 
     @MainActor
@@ -1343,28 +1207,28 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         XCTAssertEqual(JournalAddress.display(host: "192.168.1.20", port: 7657), "192.168.1.20:7657")
 
         let transport = MockCFTunnelTransport()
-        transport.emitAwaitingBrokerBeforeResult = true
-        transport.suspendAfterAwaitingBroker = true
+        transport.suspendConnectUntilDisconnect = true
         let diagnostics = DiagnosticLog()
         let manager = makeManager(
             transport: transport,
             pairing: Self.fixturePairing(localEndpoints: [LocalEndpoint(host: "fd00::1", port: 7657, scope: "ula")]),
             diagnosticLog: diagnostics
         )
-        let connectTask = await Self.startAwaitingBrokerConnect(manager: manager, transport: transport)
+        let connectTask = await Self.startSuspendedConnect(manager: manager, transport: transport)
 
         Self.emitFailedCandidate(transport, route: .directPinned, ordinal: 0, failure: .unreachable, milliseconds: 4)
         await Self.settle()
 
         XCTAssertTrue(diagnostics.events.contains { $0.message == "candidate 0: direct pinned failed unreachable 4ms → [fd00::1]:7657" })
         XCTAssertTrue(manager.diagnosticSnapshotLines().contains("  [fd00::1]:7657 (ula)"))
+        transport.failSuspendedConnect(error: TunnelError.unreachable)
+        await connectTask.value
         XCTAssertEqual(manager.lastFailedDial?.entries.map(\.address), ["[fd00::1]:7657"])
         await manager.disconnect(reason: .backgroundDrain)
-        await connectTask.value
     }
 
     @MainActor
-    func testPairingChangeRetiresWaitingAttemptBeforeRacingNewPairing() async throws {
+    func testPairingChangeRetiresPendingAttemptBeforeRacingNewPairing() async throws {
         let oldPairing = Self.fixturePairing(
             instanceID: "old-instance",
             localEndpoints: [LocalEndpoint(host: "10.0.0.1", port: 8676, scope: "")]
@@ -1380,17 +1244,15 @@ nonisolated final class TunnelManagerTests: XCTestCase {
             deletePairing: { pairingStore.withLock { $0 = nil } }
         )
         let transport = MockCFTunnelTransport()
-        transport.emitAwaitingBrokerBeforeResult = true
-        transport.suspendAfterAwaitingBroker = true
+        transport.suspendConnectUntilDisconnect = true
         let manager = makeManager(
             transport: transport,
             store: store
         )
-        let firstConnectTask = await Self.startAwaitingBrokerConnect(manager: manager, transport: transport)
+        let firstConnectTask = await Self.startSuspendedConnect(manager: manager, transport: transport)
         try store.applyPairing(newPairing)
         transport.onDisconnectInvoked = {
-            transport.emitAwaitingBrokerBeforeResult = false
-            transport.suspendAfterAwaitingBroker = false
+            transport.suspendConnectUntilDisconnect = false
             transport.nextResult = .success(5656)
         }
 
@@ -1417,7 +1279,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
     }
 
     @MainActor
-    func testWaitReraceDiagnosticsKeepFixtureSecretsOutOfEventsAndSnapshot() async {
+    func testRetryDiagnosticsKeepFixtureSecretsOutOfEventsAndSnapshot() async {
         let previousVerboseErrors = UserSettings.verboseErrors
         UserSettings.verboseErrors = true
         defer { UserSettings.verboseErrors = previousVerboseErrors }
@@ -1459,9 +1321,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         )
         let clock = FakeTunnelClock()
         let transport = MockCFTunnelTransport()
-        transport.emitAwaitingBrokerBeforeResult = true
-        transport.suspendAfterAwaitingBroker = true
-        transport.upstreamFailureBeforeAwaitingBroker = upstreamError
+        transport.suspendConnectUntilDisconnect = true
         let diagnosticLog = DiagnosticLog()
         let manager = makeManager(
             transport: transport,
@@ -1470,18 +1330,17 @@ nonisolated final class TunnelManagerTests: XCTestCase {
             probeSession: session,
             diagnosticLog: diagnosticLog
         )
-        let firstConnectTask = await Self.startAwaitingBrokerConnect(manager: manager, transport: transport)
+        let firstConnectTask = await Self.startSuspendedConnect(manager: manager, transport: transport)
 
-        transport.emitAwaitingBrokerBeforeResult = false
-        transport.suspendAfterAwaitingBroker = false
-        transport.upstreamFailureBeforeAwaitingBroker = nil
-        transport.nextResult = .success(48123)
-        await clock.advance(by: .seconds(30))
-        let didConnect = await Self.waitUntil {
-            manager.state == .connected(localPort: 48123, via: .remote)
-        }
-        XCTAssertTrue(didConnect)
+        transport.emitStage(.failed(upstreamError), attempt: 1)
+        transport.failSuspendedConnect(error: TunnelError.unreachable)
         await firstConnectTask.value
+        transport.suspendConnectUntilDisconnect = false
+        transport.nextResult = .success(48123)
+        await manager.retryNow()
+        XCTAssertEqual(manager.state, .connected(localPort: 48123, via: .remote))
+        await clock.advance(by: .seconds(30))
+        XCTAssertEqual(transport.connectCallCount, 2)
 
         let probeResult = await manager.probeConnection()
         XCTAssertEqual(probeResult?.alive, true)
@@ -3385,91 +3244,6 @@ nonisolated final class TunnelManagerTests: XCTestCase {
     }
 
     @MainActor
-    func testAwaitingBrokerDisarmsConnectWatchdogAndCanLaterConnect() async {
-        let transport = MockCFTunnelTransport()
-        transport.connectionMode = .plViaSpl
-        transport.emitAwaitingBrokerBeforeResult = true
-        transport.suspendAfterAwaitingBroker = true
-        let manager = makeManager(
-            transport: transport,
-            connectDeadline: .milliseconds(100)
-        )
-
-        let connectTask = Task { @MainActor in
-            await manager.connect()
-        }
-        let didEnterWait = await Self.waitUntil {
-            manager.state == .waitingForHome
-        }
-        XCTAssertTrue(didEnterWait)
-        try? await Task.sleep(for: .milliseconds(180))
-        await Self.settle()
-
-        XCTAssertEqual(manager.state, .waitingForHome)
-        XCTAssertEqual(transport.disconnectCallCount, 0)
-
-        transport.completeSuspendedConnect(port: 4242)
-        await connectTask.value
-
-        XCTAssertEqual(manager.state, .connected(localPort: 4242, via: .remote))
-        await manager.disconnect(reason: .backgroundDrain)
-    }
-
-    @MainActor
-    func testAwaitingBrokerCadenceReracesWithoutBackoff() async {
-        let clock = FakeTunnelClock()
-        let transport = MockCFTunnelTransport()
-        transport.emitAwaitingBrokerBeforeResult = true
-        transport.suspendAfterAwaitingBroker = true
-        let manager = makeManager(
-            transport: transport,
-            connectDeadline: .seconds(1),
-            clock: clock
-        )
-
-        let connectTask = await Self.startAwaitingBrokerConnect(manager: manager, transport: transport)
-        await Self.settle()
-        await clock.advance(by: .seconds(30))
-        let didRerace = await Self.waitUntil {
-            manager.state == .waitingForHome && transport.connectCallCount == 2
-        }
-        XCTAssertTrue(didRerace)
-
-        XCTAssertEqual(manager.state, .waitingForHome)
-        XCTAssertNil(manager.reconnectCountdown)
-        await manager.disconnect(reason: .backgroundDrain)
-        await connectTask.value
-    }
-
-    @MainActor
-    func testAwaitingBrokerDropRoutesToBackoffReconnect() async {
-        let transport = MockCFTunnelTransport()
-        transport.emitAwaitingBrokerBeforeResult = true
-        transport.suspendAfterAwaitingBroker = true
-        let manager = makeManager(
-            transport: transport,
-            connectDeadline: .seconds(1),
-            jitterRandom: { _ in 1.0 }
-        )
-
-        let connectTask = Task { @MainActor in
-            await manager.connect()
-        }
-        let didEnterWait = await Self.waitUntil {
-            manager.state == .waitingForHome
-        }
-        XCTAssertTrue(didEnterWait)
-
-        transport.failSuspendedConnect(error: SessionError.tlsFailed("relay closed"))
-        await connectTask.value
-
-        XCTAssertEqual(manager.state, .error(.tlsHandshakeFailed))
-        XCTAssertNotNil(manager.reconnectCountdown)
-        XCTAssertNotEqual(manager.reconnectCountdown, 60)
-        await manager.disconnect(reason: .backgroundDrain)
-    }
-
-    @MainActor
     func testReconnectBackoffUsesPackageTableAndDisplayRounding() async {
         let scaledTransport = MockCFTunnelTransport()
         scaledTransport.queuedResults = Array(repeating: .failure(TunnelError.unreachable), count: 5)
@@ -3520,356 +3294,6 @@ nonisolated final class TunnelManagerTests: XCTestCase {
             .seconds(30),
         ])
         XCTAssertEqual(unscaledCountdowns, [1, 5, 10, 30, 30])
-    }
-
-    @MainActor
-    func testWaitingForHomePathBucketChangeRedrivesAndConnects() async {
-        let source = MockPathSource()
-        let pathMonitor = PathMonitor(source: source)
-        let transport = MockCFTunnelTransport()
-        transport.connectionMode = .plViaSpl
-        transport.emitAwaitingBrokerBeforeResult = true
-        transport.suspendAfterAwaitingBroker = true
-        let manager = makeManager(transport: transport, pathMonitor: pathMonitor)
-        var connectCountsAtDisconnect: [Int] = []
-        transport.onDisconnectInvoked = {
-            connectCountsAtDisconnect.append(transport.connectCallCount)
-        }
-
-        manager.startNetworkMonitoring()
-        source.trigger(.satisfiedWiFi)
-        let didApplyBaseline = await Self.waitUntil {
-            manager.currentPathStatus == .satisfiedWiFi
-        }
-        XCTAssertTrue(didApplyBaseline)
-        let firstConnectTask = await Self.startAwaitingBrokerConnect(manager: manager, transport: transport)
-
-        source.trigger(.satisfiedCellular)
-        let didDisconnectFirst = await Self.waitUntil {
-            transport.disconnectCallCount >= 1 && connectCountsAtDisconnect.first == 1
-        }
-        XCTAssertTrue(didDisconnectFirst)
-        let didStartFreshConnect = await Self.waitUntil {
-            transport.connectCallCount == 2
-        }
-        XCTAssertTrue(didStartFreshConnect)
-
-        transport.completeSuspendedConnect(port: 5151)
-        await firstConnectTask.value
-        let didConnect = await Self.waitUntil {
-            manager.state == .connected(localPort: 5151, via: .remote)
-        }
-
-        XCTAssertTrue(didConnect)
-        XCTAssertEqual(manager.state, .connected(localPort: 5151, via: .remote))
-        manager.stopNetworkMonitoring()
-        await manager.disconnect(reason: .backgroundDrain)
-    }
-
-    @MainActor
-    func testWaitingForHomeReturnToSatisfiedPathRedrives() async {
-        let source = MockPathSource()
-        let pathMonitor = PathMonitor(source: source)
-        let transport = MockCFTunnelTransport()
-        transport.emitAwaitingBrokerBeforeResult = true
-        transport.suspendAfterAwaitingBroker = true
-        let manager = makeManager(transport: transport, pathMonitor: pathMonitor)
-        var connectCountsAtDisconnect: [Int] = []
-        transport.onDisconnectInvoked = {
-            connectCountsAtDisconnect.append(transport.connectCallCount)
-        }
-
-        manager.startNetworkMonitoring()
-        source.trigger(.unsatisfiedWiFi)
-        let didApplyUnsatisfiedBaseline = await Self.waitUntil {
-            manager.currentPathStatus == .unsatisfiedWiFi
-        }
-        XCTAssertTrue(didApplyUnsatisfiedBaseline)
-        let firstConnectTask = await Self.startAwaitingBrokerConnect(manager: manager, transport: transport)
-
-        source.trigger(.satisfiedWiFi)
-        let didDisconnectFirst = await Self.waitUntil {
-            transport.disconnectCallCount >= 1 && connectCountsAtDisconnect.first == 1
-        }
-        XCTAssertTrue(didDisconnectFirst)
-        let didStartFreshConnect = await Self.waitUntil {
-            transport.connectCallCount == 2
-        }
-        XCTAssertTrue(didStartFreshConnect)
-
-        transport.completeSuspendedConnect(port: 5252)
-        await firstConnectTask.value
-        let didConnect = await Self.waitUntil {
-            manager.state == .connected(localPort: 5252, via: .remote)
-        }
-
-        XCTAssertTrue(didConnect)
-        XCTAssertEqual(manager.state, .connected(localPort: 5252, via: .remote))
-        manager.stopNetworkMonitoring()
-        await manager.disconnect(reason: .backgroundDrain)
-    }
-
-    @MainActor
-    func testWaitingForHomeForegroundRedrivesAndConnects() async {
-        let transport = MockCFTunnelTransport()
-        transport.emitAwaitingBrokerBeforeResult = true
-        transport.suspendAfterAwaitingBroker = true
-        let manager = makeManager(transport: transport)
-        var connectCountsAtDisconnect: [Int] = []
-        transport.onDisconnectInvoked = {
-            connectCountsAtDisconnect.append(transport.connectCallCount)
-        }
-        let firstConnectTask = await Self.startAwaitingBrokerConnect(manager: manager, transport: transport)
-
-        let redriveTask = Task { @MainActor in
-            await manager.redriveFromWaitingForHome(reason: .foreground)
-        }
-        let didDisconnectFirst = await Self.waitUntil {
-            transport.disconnectCallCount >= 1 && connectCountsAtDisconnect.first == 1
-        }
-        XCTAssertTrue(didDisconnectFirst)
-        let didStartFreshConnect = await Self.waitUntil {
-            transport.connectCallCount == 2
-        }
-        XCTAssertTrue(didStartFreshConnect)
-
-        transport.completeSuspendedConnect(port: 5353)
-        await redriveTask.value
-        await firstConnectTask.value
-
-        XCTAssertEqual(manager.state, .connected(localPort: 5353, via: .remote))
-        await manager.disconnect(reason: .backgroundDrain)
-    }
-
-    @MainActor
-    func testWaitingForHomeSameSatisfiedBucketPathDoesNotRedrive() async {
-        let source = MockPathSource()
-        let pathMonitor = PathMonitor(source: source)
-        let transport = MockCFTunnelTransport()
-        transport.emitAwaitingBrokerBeforeResult = true
-        transport.suspendAfterAwaitingBroker = true
-        let manager = makeManager(transport: transport, pathMonitor: pathMonitor)
-
-        manager.startNetworkMonitoring()
-        source.trigger(.satisfiedWiFi)
-        let didApplyBaseline = await Self.waitUntil {
-            manager.currentPathStatus == .satisfiedWiFi
-        }
-        XCTAssertTrue(didApplyBaseline)
-        let firstConnectTask = await Self.startAwaitingBrokerConnect(manager: manager, transport: transport)
-
-        source.trigger(NetworkPathStatus(
-            isSatisfied: true,
-            isWiFi: true,
-            isCellular: false,
-            isExpensive: true,
-            isConstrained: true
-        ))
-        try? await Task.sleep(for: .milliseconds(260))
-        await Self.settle()
-
-        XCTAssertEqual(transport.connectCallCount, 1)
-        XCTAssertEqual(transport.disconnectCallCount, 0)
-        XCTAssertEqual(manager.state, .waitingForHome)
-        manager.stopNetworkMonitoring()
-        await manager.disconnect(reason: .backgroundDrain)
-        await firstConnectTask.value
-    }
-
-    @MainActor
-    func testConcurrentWaitingRedrivesStartAtMostOneFreshConnect() async {
-        let transport = MockCFTunnelTransport()
-        transport.emitAwaitingBrokerBeforeResult = true
-        transport.suspendAfterAwaitingBroker = true
-        let manager = makeManager(transport: transport)
-        let firstConnectTask = await Self.startAwaitingBrokerConnect(manager: manager, transport: transport)
-
-        transport.emitAwaitingBrokerBeforeResult = false
-        transport.suspendAfterAwaitingBroker = false
-        transport.connectDelay = .milliseconds(120)
-        transport.nextResult = .success(5454)
-
-        let firstRedriveTask = Task { @MainActor in
-            await manager.redriveFromWaitingForHome(reason: .foreground)
-        }
-        let secondRedriveTask = Task { @MainActor in
-            await manager.redriveFromWaitingForHome(reason: .foreground)
-        }
-
-        await firstRedriveTask.value
-        await secondRedriveTask.value
-        await firstConnectTask.value
-
-        XCTAssertLessThanOrEqual(transport.connectCallCount, 2)
-        XCTAssertEqual(manager.state, .connected(localPort: 5454, via: .remote))
-        await manager.disconnect(reason: .backgroundDrain)
-    }
-
-    @MainActor
-    func testWaitingRedriveContinuesCadenceWhenFreshAttemptAwaitsBroker() async {
-        let clock = FakeTunnelClock()
-        let transport = MockCFTunnelTransport()
-        transport.emitAwaitingBrokerBeforeResult = true
-        transport.suspendAfterAwaitingBroker = true
-        let manager = makeManager(
-            transport: transport,
-            clock: clock
-        )
-        let firstConnectTask = await Self.startAwaitingBrokerConnect(manager: manager, transport: transport)
-
-        let redriveTask = Task { @MainActor in
-            await manager.redriveFromWaitingForHome(reason: .foreground)
-        }
-        let didStartFreshConnect = await Self.waitUntil {
-            transport.connectCallCount == 2 && manager.state == .waitingForHome
-        }
-        XCTAssertTrue(didStartFreshConnect)
-        let didArmFreshCadence = await Self.waitUntil {
-            clock.pendingSleeperCount >= 2
-        }
-        XCTAssertTrue(didArmFreshCadence)
-        await clock.advance(by: .seconds(30))
-        let didReraceAgain = await Self.waitUntil {
-            transport.connectCallCount == 3 && manager.state == .waitingForHome
-        }
-        guard didReraceAgain else {
-            await manager.disconnect(reason: .backgroundDrain)
-            await redriveTask.value
-            await firstConnectTask.value
-            XCTFail("fresh broker wait did not re-arm cadence")
-            return
-        }
-
-        await redriveTask.value
-        await firstConnectTask.value
-        XCTAssertEqual(manager.reconnectCount, 0)
-        await manager.disconnect(reason: .backgroundDrain)
-    }
-
-    @MainActor
-    func testWaitingRedriveFastFailureSchedulesReconnect() async {
-        let transport = MockCFTunnelTransport()
-        transport.emitAwaitingBrokerBeforeResult = true
-        transport.suspendAfterAwaitingBroker = true
-        let manager = makeManager(
-            transport: transport,
-            jitterRandom: { _ in 1.0 }
-        )
-        var connectCountsAtDisconnect: [Int] = []
-        transport.onDisconnectInvoked = {
-            connectCountsAtDisconnect.append(transport.connectCallCount)
-        }
-        let firstConnectTask = await Self.startAwaitingBrokerConnect(manager: manager, transport: transport)
-
-        let redriveTask = Task { @MainActor in
-            await manager.redriveFromWaitingForHome(reason: .foreground)
-        }
-        let didStartFreshConnect = await Self.waitUntil {
-            transport.connectCallCount == 2
-        }
-        XCTAssertTrue(didStartFreshConnect)
-
-        transport.failSuspendedConnect(error: TunnelError.unreachable)
-        await redriveTask.value
-        await firstConnectTask.value
-
-        XCTAssertEqual(connectCountsAtDisconnect.first, 1)
-        XCTAssertEqual(manager.state, .error(.unreachable))
-        XCTAssertNotNil(manager.reconnectCountdown)
-        await manager.disconnect(reason: .backgroundDrain)
-    }
-
-    @MainActor
-    func testWaitingRedriveDoesNotIncrementReconnectBuckets() async {
-        let transport = MockCFTunnelTransport()
-        transport.emitAwaitingBrokerBeforeResult = true
-        transport.suspendAfterAwaitingBroker = true
-        let manager = makeManager(transport: transport)
-        let firstConnectTask = await Self.startAwaitingBrokerConnect(manager: manager, transport: transport)
-
-        let redriveTask = Task { @MainActor in
-            await manager.redriveFromWaitingForHome(reason: .foreground)
-        }
-        let didStartFreshConnect = await Self.waitUntil {
-            transport.connectCallCount == 2
-        }
-        XCTAssertTrue(didStartFreshConnect)
-
-        transport.completeSuspendedConnect(port: 5555)
-        await redriveTask.value
-        await firstConnectTask.value
-
-        XCTAssertEqual(manager.state, .connected(localPort: 5555, via: .remote))
-        Self.assertReconnectBuckets(manager, expected: [:])
-        await manager.disconnect(reason: .backgroundDrain)
-    }
-
-    @MainActor
-    func testWaitingRedriveLogsTriggerDiagnostic() async {
-        do {
-            let transport = MockCFTunnelTransport()
-            transport.emitAwaitingBrokerBeforeResult = true
-            transport.suspendAfterAwaitingBroker = true
-            let diagnosticLog = DiagnosticLog()
-            let manager = makeManager(transport: transport, diagnosticLog: diagnosticLog)
-            let firstConnectTask = await Self.startAwaitingBrokerConnect(manager: manager, transport: transport)
-
-            let redriveTask = Task { @MainActor in
-                await manager.redriveFromWaitingForHome(reason: .foreground)
-            }
-            let didStartFreshConnect = await Self.waitUntil {
-                transport.connectCallCount == 2
-            }
-            XCTAssertTrue(didStartFreshConnect)
-            transport.completeSuspendedConnect(port: 5656)
-            await redriveTask.value
-            await firstConnectTask.value
-
-            XCTAssertTrue(diagnosticLog.events.contains {
-                $0.category == .tunnel && $0.message == "re-dialing" && $0.detail == "foreground"
-            })
-            await manager.disconnect(reason: .backgroundDrain)
-        }
-
-        do {
-            let source = MockPathSource()
-            let pathMonitor = PathMonitor(source: source)
-            let transport = MockCFTunnelTransport()
-            transport.emitAwaitingBrokerBeforeResult = true
-            transport.suspendAfterAwaitingBroker = true
-            let diagnosticLog = DiagnosticLog()
-            let manager = makeManager(
-                transport: transport,
-                pathMonitor: pathMonitor,
-                diagnosticLog: diagnosticLog
-            )
-
-            manager.startNetworkMonitoring()
-            source.trigger(.satisfiedWiFi)
-            let didApplyBaseline = await Self.waitUntil {
-                manager.currentPathStatus == .satisfiedWiFi
-            }
-            XCTAssertTrue(didApplyBaseline)
-            let firstConnectTask = await Self.startAwaitingBrokerConnect(manager: manager, transport: transport)
-
-            source.trigger(.satisfiedCellular)
-            let didStartFreshConnect = await Self.waitUntil {
-                transport.connectCallCount == 2
-            }
-            XCTAssertTrue(didStartFreshConnect)
-            transport.completeSuspendedConnect(port: 5757)
-            await firstConnectTask.value
-            let didConnect = await Self.waitUntil {
-                manager.state == .connected(localPort: 5757, via: .remote)
-            }
-            XCTAssertTrue(didConnect)
-
-            XCTAssertTrue(diagnosticLog.events.contains {
-                $0.category == .tunnel && $0.message == "re-dialing" && $0.detail == "network changed"
-            })
-            manager.stopNetworkMonitoring()
-            await manager.disconnect(reason: .backgroundDrain)
-        }
     }
 
     @MainActor
@@ -5474,7 +4898,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
     }
 
     @MainActor
-    private static func startAwaitingBrokerConnect(
+    private static func startSuspendedConnect(
         manager: TunnelManager,
         transport: MockCFTunnelTransport,
         file: StaticString = #filePath,
@@ -5485,9 +4909,9 @@ nonisolated final class TunnelManagerTests: XCTestCase {
             await manager.connect()
         }
         let didEnterWait = await Self.waitUntil {
-            manager.state == .waitingForHome && transport.connectCallCount == 1
+            manager.state == .connecting && transport.connectCallCount == 1
         }
-        XCTAssertTrue(didEnterWait, "tunnel did not enter waitingForHome", file: file, line: line)
+        XCTAssertTrue(didEnterWait, "dial did not start", file: file, line: line)
         return connectTask
     }
 
@@ -5539,7 +4963,7 @@ nonisolated final class TunnelManagerTests: XCTestCase {
 
     private static let validFutureDeviceToken = makeDeviceToken()
 
-    private static func fixturePairing(
+    static func fixturePairing(
         instanceID: String = "instance-123",
         localEndpoints: [LocalEndpoint] = [LocalEndpoint(host: "127.0.0.1", port: 8676, scope: "")],
         deviceToken: String? = nil,

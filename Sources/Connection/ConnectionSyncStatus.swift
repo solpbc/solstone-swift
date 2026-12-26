@@ -10,7 +10,6 @@ import Foundation
 nonisolated enum ConnectionSyncStatus: Equatable, Sendable {
     case offline
     case connecting
-    case waitingForHome
     case reconnecting
     case unreachable
     case connectedIdle
@@ -23,8 +22,6 @@ nonisolated enum ConnectionSyncStatus: Equatable, Sendable {
             AppStrings.ios_connection_statusofflinelabel()
         case .connecting:
             AppStrings.ios_app_connecting()
-        case .waitingForHome:
-            AppStrings.ios_connection_statusline4()
         case .reconnecting:
             AppStrings.ios_connection_statusline3()
         case .unreachable:
@@ -56,8 +53,6 @@ nonisolated enum ConnectionSyncStatus: Equatable, Sendable {
             return transferActive ? .connectedTransferring : .connectedWaiting
         case .connecting:
             return inputs.isNetworkSatisfied == false ? .offline : .connecting
-        case .waitingForHome:
-            return inputs.isNetworkSatisfied == false ? .offline : .waitingForHome
         case .error(let error):
             if inputs.isNetworkSatisfied == false {
                 return .offline
@@ -108,7 +103,7 @@ nonisolated func isJournalReachable(_ status: ConnectionSyncStatus) -> Bool {
     switch status {
     case .connectedIdle, .connectedWaiting, .connectedTransferring:
         return true
-    case .offline, .connecting, .waitingForHome, .reconnecting, .unreachable:
+    case .offline, .connecting, .reconnecting, .unreachable:
         return false
     }
 }

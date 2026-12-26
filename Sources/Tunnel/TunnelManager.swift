@@ -8,7 +8,6 @@ import Crypto
 import os
 
 private let log = Logger(subsystem: "app.solstone.swift", category: "tunnel")
-private let brokerWaitCadence = Duration.seconds(30)
 private let maximumSnapshotCandidateLines = 6
 private let notEntitledAutoReconnectLimit = 3
 private let openWakeSpacing = Duration.milliseconds(1_500)
@@ -61,26 +60,6 @@ private struct IntegrationGateRelayOnlyCandidatePolicy: Sendable {
     }
 }
 #endif
-
-enum RedriveTrigger: Sendable, Equatable {
-    case networkChanged
-    case foreground
-    case cadence
-    case manual
-
-    var label: String {
-        switch self {
-        case .networkChanged:
-            return AppStrings.ios_tunnel_label4()
-        case .foreground:
-            return AppStrings.ios_tunnel_label2()
-        case .cadence:
-            return AppStrings.ios_tunnel_label()
-        case .manual:
-            return AppStrings.ios_tunnel_label3()
-        }
-    }
-}
 
 enum ReconnectReasonBucket: String, CaseIterable, Sendable {
     case transportClosed
@@ -170,22 +149,10 @@ private struct ArmedRetry: Sendable {
     var standsBehindDial = false
 }
 
-private struct BrokerWaitEpisode: Sendable {
-    let startedAt: ContinuousClock.Instant
-    var reraceCount: Int
-    var nextCadenceDeadline: ContinuousClock.Instant?
-    var pausedBecauseInactive: Bool
-}
-
 private enum AttemptTelemetryCompleteness: String, Sendable {
     case active
     case complete
     case unavailable
-}
-
-private enum UnfinishedAttemptReason: String, Sendable {
-    case rerace
-    case ended
 }
 
 private struct CandidateAttemptTelemetry: Sendable {
@@ -193,7 +160,7 @@ private struct CandidateAttemptTelemetry: Sendable {
     let route: TunnelAttemptRoute
     let startedAt: ContinuousClock.Instant
     var phase: TunnelAttemptPhase
-    var unfinishedReason: UnfinishedAttemptReason?
+    var unfinished: Bool
 }
 
 /// A connect attempt that has not ended yet. `archiveAttempt` turns it into an `AttemptReport`.
@@ -289,6 +256,14 @@ final class TunnelManager {
                     journalVersion?.connected(localPort: port)
                 }
             } else {
+                // Measure only this connection, before teardown can suspend. No reset timer
+                // can outlive the connection or count time spent disconnected.
+                if let started = self.legacyRelayConnectedAt {
+                    if started.duration(to: self.clock.monotonicNow()) >= .seconds(60) {
+                        self.reconnectBackoff.reset()
+                    }
+                    self.legacyRelayConnectedAt = nil
+                }
                 homeJobs?.disconnected()
                 journalVersion?.disconnected()
                 self.connectedAddress = nil
@@ -297,7 +272,7 @@ final class TunnelManager {
                 self.connectedMutationGen = nil
             }
             switch state {
-            case .error, .waitingForHome:
+            case .error:
                 self.publishTriedAddressesIfUnselected()
             case .connected, .connecting, .disconnected:
                 self.lastFailedDial = nil
@@ -371,15 +346,13 @@ final class TunnelManager {
     @ObservationIgnored private var armedRetry: ArmedRetry?
     @ObservationIgnored private var recentOpenWakes: [ContinuousClock.Instant] = []
     @ObservationIgnored private var connectWatchdogTask: Task<Void, Never>?
-    @ObservationIgnored private var brokerWaitCadenceTask: Task<Void, Never>?
-    @ObservationIgnored private var waitingRedriveTask: Task<Void, Never>?
-    @ObservationIgnored private var waitingRedriveID: UInt64?
-    @ObservationIgnored private var nextWaitingRedriveID: UInt64 = 0
     @ObservationIgnored private var livenessProbeTask: Task<Void, Never>?
     @ObservationIgnored private let connectDeadline: Duration
     @ObservationIgnored private let clock: any TunnelClock
     @ObservationIgnored private var probeWatchdog: ProbeWatchdog
     @ObservationIgnored private var reconnectBackoff: ReconnectBackoff
+    @ObservationIgnored private var legacyRelayPairing: UInt64?
+    @ObservationIgnored private var legacyRelayConnectedAt: ContinuousClock.Instant?
     @ObservationIgnored private let healthyProbeInterval: Duration
     @ObservationIgnored let backgroundProbeInterval: Duration
     @ObservationIgnored var isBackgroundAutoReconnectAllowed: @MainActor () -> Bool
@@ -405,7 +378,6 @@ final class TunnelManager {
     /// Outlives a monitoring stop, which clears the one above to re-arm the reconnect: a restart on
     /// the same network is not a path change worth a log line.
     @ObservationIgnored private var lastLoggedPathSignature: PathMeaningfulSignature?
-    @ObservationIgnored private var redriveBaselineSignature: PathMeaningfulSignature?
     var consecutiveKeepaliveFailures: Int = 0
     var reconnectCount: Int = 0
     var reconnectReasonCounts: [ReconnectReasonBucket: Int] = [:]
@@ -419,7 +391,6 @@ final class TunnelManager {
     @ObservationIgnored private var nextAttemptEpoch: UInt64 = 0
     @ObservationIgnored private var activeAttemptEpoch: UInt64?
     @ObservationIgnored private var activeAttemptPermit = PairingMutationPermit()
-    @ObservationIgnored private var brokerWaitEpisode: BrokerWaitEpisode?
     @ObservationIgnored private(set) var scenePhase: TunnelScenePhase = .inactive
     @ObservationIgnored private(set) var hasReceivedScenePhase = false
     @ObservationIgnored private var telemetryCompleteness: AttemptTelemetryCompleteness = .unavailable
@@ -677,7 +648,6 @@ final class TunnelManager {
 
     func receiveScenePhase(_ phase: TunnelScenePhase) {
         let priorSceneWasBackground = self.hasReceivedScenePhase && self.scenePhase == .background
-        let priorActive = self.hasReceivedScenePhase && self.scenePhase == .active
         let wasTransportInBackground = self.lastAppliedTransportInBackground
         self.hasReceivedScenePhase = true
         self.scenePhase = phase
@@ -702,36 +672,6 @@ final class TunnelManager {
                 await self.transport.setInBackground(desired)
             }
         }
-        guard self.brokerWaitEpisode != nil else { return }
-        switch phase {
-        case .active:
-            guard !priorActive || self.brokerWaitEpisode?.pausedBecauseInactive == true else { return }
-            self.brokerWaitEpisode?.pausedBecauseInactive = false
-            guard self.brokerWaitEpisode != nil else { return }
-            Task { @MainActor [weak self] in
-                await self?.redriveFromWaitingForHome(reason: .foreground)
-            }
-        case .inactive, .background:
-            self.brokerWaitEpisode?.pausedBecauseInactive = true
-            self.cancelBrokerWaitCadence()
-        }
-    }
-
-    private func startBrokerWaitEpisodeIfNeeded() {
-        if self.brokerWaitEpisode == nil {
-            self.brokerWaitEpisode = BrokerWaitEpisode(
-                startedAt: self.clock.monotonicNow(),
-                reraceCount: 0,
-                nextCadenceDeadline: nil,
-                pausedBecauseInactive: self.effectiveScenePhase != .active
-            )
-        }
-        self.armBrokerWaitCadence()
-    }
-
-    private func clearBrokerWaitEpisode() {
-        self.cancelBrokerWaitCadence()
-        self.brokerWaitEpisode = nil
     }
 
 #if DEBUG && targetEnvironment(simulator)
@@ -781,33 +721,20 @@ final class TunnelManager {
         )
     }
 
-    private func cancelStage(_ kind: ConnectionStageKind) {
-        guard let index = self.connectionStages.firstIndex(where: { $0.kind == kind && $0.status == .active }) else { return }
-        self.connectionStages[index].status = .cancelled
-        if let start = self.connectionStages[index].startTime {
-            self.connectionStages[index].duration = Double((ContinuousClock.now - start) / .seconds(1))
-        }
-        self.diagnosticLog?.append(category: .tunnel, message: AppStrings.ios_presentation_tunnelmanager_n16("\(kind.rawValue)"))
-    }
-
-    @discardableResult
-    private func markUnfinishedCandidates(_ reason: UnfinishedAttemptReason) -> Bool {
-        var markedAny = false
+    private func markUnfinishedCandidates() {
         for ordinal in self.candidateTelemetry.keys {
-            guard let candidate = self.candidateTelemetry[ordinal], candidate.unfinishedReason == nil else { continue }
+            guard let candidate = self.candidateTelemetry[ordinal], !candidate.unfinished else { continue }
             switch candidate.phase {
             case .selected, .failed, .cancelled:
                 continue
             case .started, .waitingForBroker, .transportReady:
-                markedAny = true
-                self.candidateTelemetry[ordinal]?.unfinishedReason = reason
+                self.candidateTelemetry[ordinal]?.unfinished = true
             }
             self.diagnosticLog?.append(
                 category: .tunnel,
                 message: self.candidateLine(for: ordinal, elapsed: self.elapsedCandidateMilliseconds(ordinal))
             )
         }
-        return markedAny
     }
 
     private func elapsedCandidateMilliseconds(_ ordinal: Int) -> Int {
@@ -818,8 +745,7 @@ final class TunnelManager {
     private func candidateLine(for ordinal: Int, elapsed: Int? = nil) -> String {
         guard let candidate = self.candidateTelemetry[ordinal] else { return AppStrings.ios_tunnel_candidateline2("\(ordinal)") }
         let route = candidate.route.diagnosticLabel
-        let phase = candidate.unfinishedReason.map { AppStrings.ios_tunnel_phase6("\($0.rawValue)") }
-            ?? candidate.phase.diagnosticLabel
+        let phase = candidate.unfinished ? AppStrings.ios_tunnel_phase6("ended") : candidate.phase.diagnosticLabel
         let milliseconds: Int
         if let elapsed { milliseconds = elapsed } else {
             switch candidate.phase {
@@ -994,7 +920,7 @@ final class TunnelManager {
                 route: event.route,
                 startedAt: now,
                 phase: event.phase,
-                unfinishedReason: nil
+                unfinished: false
             )
         } else if var existing = self.candidateTelemetry[event.ordinal] {
             existing.phase = event.phase
@@ -1044,7 +970,7 @@ final class TunnelManager {
             self.lastFailedDial = nil
         } else if case .failed = event.phase {
             switch self.state {
-            case .error, .waitingForHome:
+            case .error:
                 self.publishTriedAddressesIfUnselected()
             case .connected, .connecting, .disconnected:
                 break
@@ -1054,8 +980,8 @@ final class TunnelManager {
 
     private func handleAttemptUpdatesFinished(epoch: UInt64) {
         guard self.isCurrentAttempt(epoch), self.currentTelemetryEpoch == epoch else { return }
-        self.markUnfinishedCandidates(.ended)
-        let hadUnfinishedCandidate = self.candidateTelemetry.values.contains { $0.unfinishedReason != nil }
+        self.markUnfinishedCandidates()
+        let hadUnfinishedCandidate = self.candidateTelemetry.values.contains { $0.unfinished }
         let hadOmittedCandidate = self.candidateTelemetryTotal > self.candidateTelemetry.count
         self.telemetryCompleteness = hadUnfinishedCandidate || hadOmittedCandidate ? .unavailable : .complete
         self.diagnosticLog?.append(
@@ -1091,9 +1017,6 @@ final class TunnelManager {
     func connectForSourceRefresh(onStartDial: (() -> Void)? = nil) async -> Bool {
         guard !Task.isCancelled, self.store.hasActiveOwner, self.ageGate.allowsActivity() else { return false }
         switch self.state {
-        case .waitingForHome:
-            onStartDial?()
-            await self.retryNow()
         case .connecting:
             if let connectTask = self.connectTask {
                 await connectTask.value
@@ -1112,7 +1035,7 @@ final class TunnelManager {
             }
             if !self.state.isConnected {
                 onStartDial?()
-                await self.retryNow()
+                await self.retryNow(automatic: true)
             }
         case .connected:
             guard let attemptEpoch = self.activeAttemptEpoch else { return false }
@@ -1139,7 +1062,7 @@ final class TunnelManager {
                     await connectTask.value
                 } else if !self.state.isConnected {
                     onStartDial?()
-                    await self.retryNow()
+                    await self.retryNow(automatic: true)
                 }
             }
         }
@@ -1158,7 +1081,7 @@ final class TunnelManager {
         case .connecting, .connected:
             log.info("[solstone-swift] connect() skipped — already \(self.state)")
             return
-        case .disconnected, .waitingForHome, .error:
+        case .disconnected, .error:
             break
         }
         if self.store.hasActiveOwner {
@@ -1277,6 +1200,13 @@ final class TunnelManager {
                 self.ordinaryAdmissionClosed = false
                 self.connectedPairingGen = finalSnap.pairingGeneration
                 self.connectedMutationGen = finalSnap.accessMutationGeneration
+                if endpoint == .remote, finalSnap.pairing?.isKeyed == false {
+                    self.legacyRelayPairing = finalSnap.pairingGeneration
+                    self.legacyRelayConnectedAt = self.clock.monotonicNow()
+                } else {
+                    self.legacyRelayPairing = nil
+                    self.reconnectBackoff.reset()
+                }
                 self.onPortBound(localPort)
                 self.state = .connected(localPort: localPort, via: endpoint)
                 self.notePortBound(localPort, dialedDuring: edgesAtDial)
@@ -1287,7 +1217,6 @@ final class TunnelManager {
                     network: self.currentAttemptNetwork,
                     at: Date()
                 )
-                self.clearBrokerWaitEpisode()
                 self.completeStage(.loopback)
                 self.appendStage(.connected)
                 self.completeStage(.connected)
@@ -1310,7 +1239,6 @@ final class TunnelManager {
                     self.ownerConnectSuccessBannerArmed = false
                     self.diagnosticLog?.append(category: .tunnel, message: AppStrings.ios_presentation_tunnelmanager_n40())
                 }
-                self.reconnectBackoff.reset()
                 self.cancelReconnect()
                 let attemptEpoch = epoch
                 let connectedDirect = endpoint == .lan ? self.connectedDirectEndpoint : nil
@@ -1345,7 +1273,6 @@ final class TunnelManager {
                 if Task.isCancelled || !self.isCurrentAttempt(epoch) { return }
                 self.archiveAttempt(epoch: epoch, outcome: .failed(self.attemptFailure(for: error)))
                 self.cancelConnectWatchdog()
-                self.clearBrokerWaitEpisode()
                 log.error("[solstone-swift] connect() failed: \(String(describing: error), privacy: .public)")
                 await self.transport.disconnect()
                 await Task.yield()
@@ -1514,6 +1441,13 @@ final class TunnelManager {
         guard permit.isValid, !Task.isCancelled, self.isCurrentAttempt(epoch) else { throw CancellationError() }
         self.dropUnknownJournalRowsNotIn(candidates)
         onPrepared(prepared)
+        // A failed race has no winner. Keep its step on automatic wakes only when
+        // the older relay actually participated.
+        let offersRelay = candidates.contains { candidate in
+            if case .relay = candidate { return true }
+            return false
+        }
+        self.legacyRelayPairing = offersRelay && prepared.pairing?.isKeyed == false ? prepared.pairingGeneration : nil
         self.completeStage(.prepareCandidates, detail: Self.candidateCountDetail(candidates.count))
         self.candidateEndpointByOrdinal = Dictionary(
             uniqueKeysWithValues: CandidateOrdering.sorted(candidates, preferredEndpoint: nil).enumerated().map { ($0.offset, $0.element) }
@@ -1634,13 +1568,15 @@ final class TunnelManager {
     }
 
     private func disconnectCurrentTransport(reason: DisconnectReason) async {
+        if reason == .pairingChanged || reason == .pairingInvalidated {
+            self.resetLegacyRelayBackoff()
+        }
         self.archiveAttempt(epoch: self.activeAttemptEpoch, outcome: .cancelled(by: reason))
         self.recentConnections.close(reason: reason.rawValue, lastHeardAt: self.lastHeardAt, at: Date())
         let active = self.activeConnection
         self.closeOrdinaryAdmission()
         self.cancelReconnect()
         self.cancelConnectWatchdog()
-        self.clearBrokerWaitEpisode()
         self.stopLivenessProbe()
         self.state = .disconnected
         self.lastHeardAt = nil
@@ -1698,7 +1634,6 @@ final class TunnelManager {
     func cancelConnect(reason: DisconnectReason) {
         self.archiveAttempt(epoch: self.activeAttemptEpoch, outcome: .cancelled(by: reason))
         self.cancelConnectWatchdog()
-        self.clearBrokerWaitEpisode()
         self.stopLivenessProbe()
         self.connectTask?.cancel()
         self.connectTask = nil
@@ -1706,22 +1641,25 @@ final class TunnelManager {
         if case .connecting = self.state {
             self.state = .disconnected
         }
-        if case .waitingForHome = self.state {
-            self.state = .disconnected
-        }
     }
 
-    func retryNow() async {
-        self.cancelReconnect()
+    private func resetLegacyRelayBackoff() {
+        guard self.legacyRelayPairing != nil else { return }
+        self.legacyRelayPairing = nil
+        self.legacyRelayConnectedAt = nil
         self.reconnectBackoff.reset()
-        self.consecutiveNotEntitled = 0
-        if case .waitingForHome = self.state {
-            await self.redriveFromWaitingForHome(reason: .manual)
-            return
+    }
+
+    func retryNow(automatic: Bool = false) async {
+        let keepStep = automatic && self.legacyRelayPairing == self.store.pairingGeneration
+        if !keepStep {
+            self.cancelReconnect()
+            self.reconnectBackoff.reset()
         }
+        self.consecutiveNotEntitled = 0
         if let closing = self.connectTask, closing.isCancelled {
-            // why: connect() skips while a dial the watchdog ended is still closing, and the armed
-            // retry is already gone. A caller that is cancelled meanwhile still owes that dial.
+            // A cancelled dial still owns the transport until it finishes. A path update
+            // during this wait should rearm a pending relay retry on its existing step.
             let epoch = self.activeAttemptEpoch
             await closing.value
             guard self.activeAttemptEpoch == epoch else {
@@ -1735,10 +1673,10 @@ final class TunnelManager {
             // hasActiveOwner, which is also false when a dial ends while saving its first admission.
             guard self.store.snapshot().deviceOwnerID != nil,
                   self.effectiveScenePhase != .background || self.isBackgroundAutoReconnectAllowed() else { return }
-            // A path change can have armed a retry meanwhile. This dial replaces it.
-            self.cancelReconnect()
-            self.reconnectBackoff.reset()
+            if !keepStep { self.reconnectBackoff.reset() }
         }
+        // A path change can have armed a retry meanwhile. This dial replaces it.
+        self.cancelReconnect()
         await self.connect()
     }
 
@@ -1793,7 +1731,7 @@ final class TunnelManager {
             break
         case .error(let error) where error.isRetryable:
             break
-        case .connecting, .waitingForHome, .connected, .error:
+        case .connecting, .connected, .error:
             return nil
         }
         return self.takeOpenWake() ? retry : nil
@@ -1806,61 +1744,6 @@ final class TunnelManager {
         guard self.recentOpenWakes.count < openWakeLimit else { return false }
         self.recentOpenWakes.append(now)
         return true
-    }
-
-    func redriveFromWaitingForHome(reason: RedriveTrigger) async {
-        guard case .waitingForHome = self.state else { return }
-        if let waitingRedriveTask {
-            await waitingRedriveTask.value
-            return
-        }
-        self.nextWaitingRedriveID &+= 1
-        let redriveID = self.nextWaitingRedriveID
-        let task = Task { @MainActor [weak self] in
-            guard let self else { return }
-            await self.performWaitingRedrive(reason: reason, redriveID: redriveID)
-        }
-        self.waitingRedriveTask = task
-        self.waitingRedriveID = redriveID
-        await task.value
-    }
-
-    private func canRedriveWaitingForHome(for reason: RedriveTrigger) -> Bool {
-        if self.effectiveScenePhase == .active {
-            return true
-        }
-        switch reason {
-        case .manual, .networkChanged:
-            return self.isBackgroundAutoReconnectAllowed()
-        case .foreground, .cadence:
-            return false
-        }
-    }
-
-    private func performWaitingRedrive(reason: RedriveTrigger, redriveID: UInt64) async {
-        defer {
-            if self.waitingRedriveID == redriveID {
-                self.waitingRedriveTask = nil
-                self.waitingRedriveID = nil
-            }
-        }
-        guard case .waitingForHome = self.state else { return }
-        guard self.canRedriveWaitingForHome(for: reason) else { return }
-        self.archiveAttempt(epoch: self.activeAttemptEpoch, outcome: .cancelled(by: .rerace))
-        self.cancelBrokerWaitCadence()
-        self.cancelStage(.raceCandidates)
-        self.markUnfinishedCandidates(.rerace)
-        self.brokerWaitEpisode?.reraceCount += 1
-        let stalled = self.connectTask
-        self.connectTask = nil
-        self.retireAttempt()
-        stalled?.cancel()
-        await self.transport.disconnect()
-        await stalled?.value
-        guard case .waitingForHome = self.state, self.canRedriveWaitingForHome(for: reason) else { return }
-        self.diagnosticLog?.append(category: .tunnel, message: AppStrings.ios_presentation_tunnelmanager_n49(), detail: reason.label)
-        self.consecutiveNotEntitled = 0
-        await self.connect()
     }
 
     func armOwnerConnectSuccessBanner() {
@@ -1932,28 +1815,6 @@ final class TunnelManager {
     private func cancelConnectWatchdog() {
         self.connectWatchdogTask?.cancel()
         self.connectWatchdogTask = nil
-    }
-
-    private func armBrokerWaitCadence() {
-        guard self.effectiveScenePhase == .active,
-              self.brokerWaitEpisode?.pausedBecauseInactive == false,
-              self.brokerWaitCadenceTask == nil
-        else { return }
-        let deadline = self.clock.monotonicNow() + brokerWaitCadence
-        self.brokerWaitEpisode?.nextCadenceDeadline = deadline
-        self.brokerWaitCadenceTask = Task { @MainActor [weak self] in
-            guard let self else { return }
-            await self.clock.sleep(for: brokerWaitCadence)
-            guard !Task.isCancelled, self.effectiveScenePhase == .active else { return }
-            self.brokerWaitCadenceTask = nil
-            await self.redriveFromWaitingForHome(reason: .cadence)
-        }
-    }
-
-    private func cancelBrokerWaitCadence() {
-        self.brokerWaitCadenceTask?.cancel()
-        self.brokerWaitCadenceTask = nil
-        self.brokerWaitEpisode?.nextCadenceDeadline = nil
     }
 
     private func startLivenessProbe(epoch: UInt64, firstProbeAfter: Duration? = nil) {
@@ -2071,7 +1932,6 @@ final class TunnelManager {
             )
             self.cancelConnectWatchdog()
             self.cancelReconnect()
-            self.clearBrokerWaitEpisode()
             self.stopLivenessProbe()
             self.stopNetworkMonitoring()
             self.connectTask?.cancel()
@@ -2137,6 +1997,8 @@ final class TunnelManager {
         await self.transport.disconnect()
         if let effectiveEpoch, !self.isCurrentAttempt(effectiveEpoch) { return }
         guard scheduleRetry else { return }
+        // A satisfied path can already have scheduled this loss during disconnect.
+        if self.legacyRelayPairing != nil, self.retryTask != nil { return }
         self.scheduleReconnect(for: tunnelError, epoch: effectiveEpoch)
     }
 
@@ -2195,13 +2057,6 @@ final class TunnelManager {
                     }
                 case .connecting, .error:
                     break
-                case .waitingForHome:
-                    let baseline = self.redriveBaselineSignature
-                    self.redriveBaselineSignature = signature
-                    if signature.isSatisfied,
-                       baseline?.isSatisfied != true || signature.interface != baseline?.interface {
-                        await self.redriveFromWaitingForHome(reason: .networkChanged)
-                    }
                 }
             }
         }
@@ -2415,18 +2270,7 @@ final class TunnelManager {
         let now = self.clock.monotonicNow()
         var lines = [AppStrings.ios_tunnel_lines_native(AppStrings.ios_presentation_tunnelmanager_n68("\(self.journalFingerprint ?? "unavailable")"))]
         lines.append(AppStrings.ios_tunnel_diagnosticsnapshotlines8("\(self.effectiveScenePhase.rawValue)"))
-        if let episode = self.brokerWaitEpisode {
-            let age = max(episode.startedAt.duration(to: now).components.seconds, 0)
-            let next: String
-            if let deadline = episode.nextCadenceDeadline {
-                next = AppStrings.ios_presentation_tunnelmanager_n70("\(max(now.duration(to: deadline).components.seconds, 0))")
-            } else {
-                next = AppStrings.ios_presentation_tunnelmanager_n71()
-            }
-            lines.append(AppStrings.ios_tunnel_next("\(age)", "\(episode.reraceCount)", "\(next)"))
-        } else {
-            lines.append(AppStrings.ios_tunnel_diagnosticsnapshotlines())
-        }
+        lines.append(AppStrings.ios_tunnel_diagnosticsnapshotlines())
         if let observation = self.latestListenerObservation,
            observation.journalFingerprint == self.journalFingerprint,
            observation.connectionEpoch == self.connectionEpoch {
@@ -2552,6 +2396,9 @@ final class TunnelManager {
         guard self.effectiveScenePhase != .background || self.isBackgroundAutoReconnectAllowed() else {
             self.cancelReconnect()
             return
+        }
+        if let generation = self.legacyRelayPairing, generation != self.store.pairingGeneration {
+            self.resetLegacyRelayBackoff()
         }
         let scheduledEpoch = epoch ?? self.activeAttemptEpoch
         if advancingBackoff, self.retryTask != nil,
@@ -2808,18 +2655,10 @@ final class TunnelManager {
         self.integrationGateLastTransportStage = event
 #endif
         switch event {
-        case .preparingCandidates:
+        case .preparingCandidates, .awaitingBroker:
             break
         case .racing:
             self.appendStage(.raceCandidates)
-        case .awaitingBroker:
-            self.redriveBaselineSignature = self.currentPathStatus.map(self.pathMeaningfulSignature)
-            self.state = .waitingForHome
-            self.cancelConnectWatchdog()
-            self.startBrokerWaitEpisodeIfNeeded()
-            self.waitingRedriveTask = nil
-            self.waitingRedriveID = nil
-            self.diagnosticLog?.append(category: .tunnel, message: AppStrings.ios_presentation_tunnelmanager_n94())
         case .tlsHandshaking:
             if self.telemetryCompleteness == .complete || self.telemetryCompleteness == .unavailable {
                 self.completeStage(.raceCandidates)

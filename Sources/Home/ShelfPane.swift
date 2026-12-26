@@ -530,13 +530,13 @@ struct ThisDevicePane: View {
                             Text(AppStrings.ios_lookup_migration_offline_title()).font(.headline)
                             Text(AppStrings.ios_lookup_migration_offline_body())
                             Button(AppStrings.ios_lookup_migration_offline_action()) {
-                                Task { await self.tunnelManager.connect() }
+                                Task { await self.tunnelManager.retryNow() }
                             }
                         case .unsupported:
                             Text(AppStrings.ios_lookup_migration_unsupported_title()).font(.headline)
                             Text(AppStrings.ios_lookup_migration_unsupported_body())
                             Button(AppStrings.ios_lookup_migration_unsupported_action()) {
-                                Task { await self.tunnelManager.connect() }
+                                Task { await self.tunnelManager.retryNow() }
                             }
                         case .storageUnavailable:
                             Text(AppStrings.ios_lookup_migration_storage_unavailable_title()).font(.headline)

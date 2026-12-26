@@ -29,9 +29,6 @@ final class MockCFTunnelTransport: Transporting {
     var operations: [Operation] = []
     var connectDelay: Duration?
     var suspendConnectUntilDisconnect = false
-    var emitAwaitingBrokerBeforeResult = false
-    var upstreamFailureBeforeAwaitingBroker: String?
-    var suspendAfterAwaitingBroker = false
     var returnedPort: Int?
     var onDisconnectInvoked: (() -> Void)?
     var onDisconnectAwaited: (@Sendable () async -> Void)?
@@ -60,43 +57,12 @@ final class MockCFTunnelTransport: Transporting {
         onDisconnectCallback = onDisconnect
         disconnectCallbacks[attempt] = onDisconnect
         stageCallbacks[attempt] = onStageChange
-        let initialStages: [TransportStage] = emitAwaitingBrokerBeforeResult
-            ? [.preparingCandidates, .racing]
-            : [.preparingCandidates, .racing, .tlsHandshaking, .muxReady]
-        for stage in initialStages {
+        for stage in [TransportStage.preparingCandidates, .racing, .tlsHandshaking, .muxReady] {
             stageEvents.append(stage)
             onStageChange(stage)
         }
-        if emitAwaitingBrokerBeforeResult {
-            if let upstreamFailureBeforeAwaitingBroker {
-                let failed = TransportStage.failed(upstreamFailureBeforeAwaitingBroker)
-                stageEvents.append(failed)
-                onStageChange(failed)
-            }
-            stageEvents.append(.awaitingBroker)
-            onStageChange(.awaitingBroker)
-        }
-        if suspendAfterAwaitingBroker {
-            do {
-                let port = try await withCheckedThrowingContinuation { continuation in
-                    suspendedConnects[attempt] = continuation
-                }
-                operations.append(.suspendedConnectFinished(attempt))
-                for stage in [TransportStage.tlsHandshaking, .muxReady] {
-                    stageEvents.append(stage)
-                    onStageChange(stage)
-                }
-                let ready = TransportStage.loopbackReady(port: port)
-                stageEvents.append(ready)
-                onStageChange(ready)
-                returnedPort = port
-                return port
-            } catch {
-                operations.append(.suspendedConnectFinished(attempt))
-                throw error
-            }
-        }
         if suspendConnectUntilDisconnect {
+            defer { operations.append(.suspendedConnectFinished(attempt)) }
             return try await withCheckedThrowingContinuation { continuation in
                 suspendedConnects[attempt] = continuation
             }

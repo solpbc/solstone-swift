@@ -206,7 +206,7 @@ nonisolated final class JournalSendJournalTests: XCTestCase {
 
     func testMountedOverlayPreservesLoadedDocumentAcrossTransientReconnects() {
         let transientStatuses: [ConnectionSyncStatus] = [
-            .connecting, .reconnecting, .waitingForHome,
+            .connecting, .reconnecting,
             .connectedIdle, .connectedWaiting, .connectedTransferring,
         ]
         for status in transientStatuses {

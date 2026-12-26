@@ -281,12 +281,14 @@ nonisolated final class ConnectAttemptRecordTests: XCTestCase {
         rig.transport.holdsDisconnects = true
         let teardown = rig.transport.teardown(1)
         let attempt = await self.startDial(rig)
+        rig.transport.emit(.awaitingBroker)
 
         await fulfillment(of: [teardown], timeout: 10)
         XCTAssertEqual(rig.outcomes, [.deadline])
-
-        rig.transport.releaseDisconnects()
+        rig.transport.finishConnect(.success(54321))
         await attempt.value
+        XCTAssertNil(rig.manager.activeConnection)
+        rig.transport.releaseDisconnects()
         await self.waitUntil { rig.manager.state == .error(.unreachable) }
         rig.manager.cancelReconnect()
         rig.assertRecordedOnce(begun: 1)
@@ -428,22 +430,21 @@ nonisolated final class ConnectAttemptRecordTests: XCTestCase {
         await rig.manager.disconnect(reason: .backgroundDrain)
     }
 
-    // A dial waiting on the journal's machine that the transport then cancels ends without any
-    // record of its own. The next attempt closes it, so it is not lost.
     @MainActor
-    func testAnAttemptNothingEndedIsRecordedWhenTheNextBegins() async {
+    func testLegacyBrokerStageDoesNotHideTransportCancellation() async {
         let rig = Rig()
         let first = await self.startDial(rig)
         rig.transport.emit(.awaitingBroker)
-        await self.waitUntil { rig.manager.state == .waitingForHome }
+#if DEBUG && targetEnvironment(simulator)
+        await self.waitUntil { rig.manager.integrationGateLastTransportStage == .awaitingBroker }
+#endif
         rig.transport.finishConnect(.failure(CancellationError()))
         await first.value
-        XCTAssertEqual(rig.outcomes, [])
+        XCTAssertEqual(rig.manager.state, .error(.unreachable))
 
         await self.connectSuccessfully(rig)
-
-        XCTAssertEqual(rig.outcomes, [.abandoned, .connected])
-        rig.assertRecordedOnce(begun: 2, abandoned: 1)
+        XCTAssertEqual(rig.outcomes, [.failed(.error(tunnel: "unreachable", session: nil)), .connected])
+        rig.assertRecordedOnce(begun: 2)
         await rig.manager.disconnect(reason: .backgroundDrain)
     }
 

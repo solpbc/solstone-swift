@@ -363,8 +363,9 @@ final class TunnelOpenWakeTests: TunnelRetryTestCase {
 
     // MARK: - When the old retry no longer applies
 
-    func testAWokenConnectionThatDropsStartsTheTableAgain() async {
+    func testAWokenDirectConnectionThatDropsStartsTheTableAgain() async {
         let rig = self.makeRig()
+        rig.transport.connectionMode = .plDirect
         await rig.manager.connect()
         await self.run(rig, until: 20_000)
         rig.transport.nextResult = .success(5_400)
@@ -446,23 +447,6 @@ final class TunnelOpenWakeTests: TunnelRetryTestCase {
         await rig.manager.disconnect(reason: .backgroundDrain)
     }
 
-    func testOpenLeavesAWaitForTheJournalAlone() async {
-        let rig = self.makeRig()
-        rig.transport.emitAwaitingBrokerBeforeResult = true
-        rig.transport.suspendAfterAwaitingBroker = true
-        let dial = Task { await rig.manager.connect() }
-        await self.settle(rig)
-        XCTAssertEqual(rig.manager.state, .waitingForHome)
-
-        await rig.manager.wakeForOpen()
-
-        XCTAssertEqual(rig.manager.state, .waitingForHome)
-        XCTAssertEqual(rig.transport.connectCallCount, 1)
-        XCTAssertEqual(rig.transport.disconnectCallCount, 0)
-        await rig.manager.disconnect(reason: .backgroundDrain)
-        await dial.value
-    }
-
     func testOpenLeavesALiveConnectionAlone() async {
         let rig = self.makeRig()
         rig.transport.nextResult = .success(5_400)
@@ -475,29 +459,6 @@ final class TunnelOpenWakeTests: TunnelRetryTestCase {
         XCTAssertEqual(rig.transport.connectCallCount, 1)
         XCTAssertEqual(rig.transport.disconnectCallCount, 0)
         await rig.manager.disconnect(reason: .backgroundDrain)
-    }
-
-    func testAWokenDialThatReachesTheJournalWaitIsTheOnlyOne() async {
-        let rig = self.makeRig()
-        await rig.manager.connect()
-        await self.run(rig, until: 3_000)
-        rig.transport.emitAwaitingBrokerBeforeResult = true
-        rig.transport.suspendAfterAwaitingBroker = true
-        let wake = Task { await rig.manager.wakeForOpen() }
-        await self.settle(rig)
-        XCTAssertEqual(rig.manager.state, .waitingForHome)
-
-        // Past the retry's 6 s, and with another tap.
-        await self.run(rig, until: 32_000)
-        await rig.manager.wakeForOpen()
-        XCTAssertEqual(rig.dials.times, [0, 1_000, 3_000])
-
-        // The wait's own 30 s cadence is the next dial.
-        await self.run(rig, until: 40_000)
-        XCTAssertEqual(rig.dials.times, [0, 1_000, 3_000, 33_000])
-        XCTAssertEqual(rig.manager.state, .waitingForHome)
-        await rig.manager.disconnect(reason: .backgroundDrain)
-        await wake.value
     }
 
     /// Joined taps must not use up the limit either: the last one here still dials.

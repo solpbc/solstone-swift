@@ -34,7 +34,7 @@ nonisolated func dayHomeJournalState(
     switch status {
     case .connectedIdle, .connectedWaiting, .connectedTransferring:
         return .linkedOnline
-    case .offline, .connecting, .waitingForHome, .reconnecting, .unreachable:
+    case .offline, .connecting, .reconnecting, .unreachable:
         return .linkedOffline
     }
 }

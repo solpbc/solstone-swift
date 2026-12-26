@@ -8,7 +8,6 @@ nonisolated final class JournalReachabilityTests: XCTestCase {
     func testJournalReachabilityMapsAllConnectionSyncStatuses() {
         XCTAssertFalse(isJournalReachable(.offline))
         XCTAssertFalse(isJournalReachable(.connecting))
-        XCTAssertFalse(isJournalReachable(.waitingForHome))
         XCTAssertFalse(isJournalReachable(.reconnecting))
         XCTAssertFalse(isJournalReachable(.unreachable))
         XCTAssertTrue(isJournalReachable(.connectedIdle))

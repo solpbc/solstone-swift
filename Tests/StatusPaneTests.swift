@@ -113,7 +113,6 @@ nonisolated final class StatusPaneTests: XCTestCase {
     func testStallTryAgainResolution() {
         XCTAssertEqual(StatusPaneStallTryAgain.resolve(.connecting), .trying)
         XCTAssertEqual(StatusPaneStallTryAgain.resolve(.connected(localPort: 1, via: .lan)), .trying)
-        XCTAssertEqual(StatusPaneStallTryAgain.resolve(.waitingForHome), .ready)
         XCTAssertEqual(StatusPaneStallTryAgain.resolve(.disconnected), .ready)
         XCTAssertEqual(StatusPaneStallTryAgain.resolve(.error(.unreachable)), .ready)
         XCTAssertEqual(StatusPaneStallTryAgain.resolve(.error(.muxTeardown)), .ready)
@@ -139,7 +138,6 @@ nonisolated final class StatusPaneTests: XCTestCase {
             .connecting,
             .connected(localPort: 1, via: .lan),
             .error(.unreachable),
-            .waitingForHome,
             .disconnected,
             .error(.revoked),
         ]
@@ -266,7 +264,6 @@ nonisolated final class StatusPaneTests: XCTestCase {
         let statuses: [ConnectionSyncStatus] = [
             .offline,
             .connecting,
-            .waitingForHome,
             .reconnecting,
             .unreachable,
             .connectedIdle,

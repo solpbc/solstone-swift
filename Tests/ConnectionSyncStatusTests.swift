@@ -9,7 +9,6 @@ nonisolated final class ConnectionSyncStatusTests: XCTestCase {
     func testStatusLinesAreFunctionalDefaults() {
         XCTAssertEqual(ConnectionSyncStatus.offline.statusLine, "offline")
         XCTAssertEqual(ConnectionSyncStatus.connecting.statusLine, "connecting…")
-        XCTAssertEqual(ConnectionSyncStatus.waitingForHome.statusLine, "waiting for your journal…")
         XCTAssertEqual(ConnectionSyncStatus.reconnecting.statusLine, "reconnecting…")
         XCTAssertEqual(ConnectionSyncStatus.unreachable.statusLine, "can't reach your journal")
         XCTAssertEqual(ConnectionSyncStatus.connectedIdle.statusLine, "connected")
@@ -37,9 +36,8 @@ nonisolated final class ConnectionSyncStatusTests: XCTestCase {
         )
     }
 
-    func testConnectingAndWaitingForHomeDeriveDirectly() {
+    func testConnectingDerivesDirectly() {
         XCTAssertEqual(Self.derive(tunnelState: .connecting), .connecting)
-        XCTAssertEqual(Self.derive(tunnelState: .waitingForHome), .waitingForHome)
     }
 
     func testRetryableErrorWithCountdownIsReconnecting() {

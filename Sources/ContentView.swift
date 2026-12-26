@@ -212,8 +212,6 @@ struct ContentView: View {
             let message: String? = switch newState {
             case .connecting:
                 AppStrings.ios_app_connecting()
-            case .waitingForHome:
-                ConnectionSyncStatus.waitingForHome.statusLine
             case .connected(_, let via):
                 via == .lan ? AppStrings.ios_app_body5_native() : AppStrings.ios_contentview_connectedthroughtherelay()
             case .error(let error):
@@ -233,7 +231,7 @@ struct ContentView: View {
                 if UserSettings.haptics {
                     UINotificationFeedbackGenerator().notificationOccurred(.error)
                 }
-            case .connecting, .waitingForHome, .disconnected:
+            case .connecting, .disconnected:
                 break
             }
         }
@@ -626,7 +624,7 @@ private extension ContentView {
             Task {
                 await self.tunnelManager.connect()
             }
-        case .connecting, .waitingForHome, .connected, .error:
+        case .connecting, .connected, .error:
             break
         }
     }

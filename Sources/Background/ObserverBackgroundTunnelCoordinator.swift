@@ -211,7 +211,7 @@ final class ObserverBackgroundTunnelCoordinator {
                 await self.transferEngine.endpointAvailabilityChanged()
                 await self.onTunnelConnected(effectivePort)
             }
-        case .connecting, .waitingForHome, .disconnected, .error:
+        case .connecting, .disconnected, .error:
             self.tunnelStateSyncTask = Task { @MainActor [weak self] in
                 await previous?.value
                 guard let self, !self.tunnelManager.state.isConnected else { return }
@@ -255,14 +255,11 @@ final class ObserverBackgroundTunnelCoordinator {
                 switch self.tunnelManager.state {
                 case .disconnected:
                     self.startNetworkMonitoringIfNeeded()
-                    await self.tunnelManager.retryNow()
+                    await self.tunnelManager.retryNow(automatic: true)
                 case .error(let error):
                     guard error.isRetryable else { return }
                     self.startNetworkMonitoringIfNeeded()
-                    await self.tunnelManager.retryNow()
-                case .waitingForHome:
-                    self.startNetworkMonitoringIfNeeded()
-                    await self.tunnelManager.retryNow()
+                    await self.tunnelManager.retryNow(automatic: true)
                 case .connecting:
                     self.startNetworkMonitoringIfNeeded()
                 case .connected(let port, _):

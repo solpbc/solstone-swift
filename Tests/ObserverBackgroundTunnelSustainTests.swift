@@ -350,7 +350,7 @@ final class ObserverBackgroundTunnelSustainTests: XCTestCase {
         XCTAssertEqual(rig.transport.disconnectCallCount, 1)
     }
 
-    func testBackgroundLivenessCadenceIsAtMostEighteenSecondsAndWaitingForHomeRedrivesWhenSustained() async throws {
+    func testBackgroundLivenessCadenceIsAtMostEighteenSeconds() async throws {
         let defaultManager = TunnelManager(
             transport: MockCFTunnelTransport(),
             endpointCache: EndpointCache(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")),
@@ -361,95 +361,9 @@ final class ObserverBackgroundTunnelSustainTests: XCTestCase {
         XCTAssertLessThanOrEqual(CFTunnelTransport.backgroundKeepaliveInterval, .seconds(18))
         XCTAssertEqual(CFTunnelTransport.backgroundKeepaliveInterval, .seconds(18))
         await defaultManager.disconnect(reason: .backgroundDrain)
-
-        // Manual (.retryNow) redrive in .background when sustained vs unsustained.
-        let manualPathSource = SustainMockPathSource()
-        let manualTransport = MockCFTunnelTransport()
-        manualTransport.emitAwaitingBrokerBeforeResult = true
-        manualTransport.suspendAfterAwaitingBroker = true
-        let manualSustaining = SustainingFlagBox()
-        let manualManager = self.makeStandaloneTunnelManager(
-            transport: manualTransport,
-            pathSource: manualPathSource,
-            isBackgroundAutoReconnectAllowed: { manualSustaining.value }
-        )
-        manualManager.receiveScenePhase(.active)
-        let initialManualConnect = Task { @MainActor in
-            await manualManager.connect()
-        }
-        try await Self.waitUntil("entered waitingForHome") {
-            manualManager.state == .waitingForHome && manualTransport.connectCallCount == 1
-        }
-        manualManager.receiveScenePhase(.background)
-
-        // Control: unsustained background retryNow() does not redrive waitingForHome.
-        await manualManager.retryNow()
-        XCTAssertEqual(manualTransport.connectCallCount, 1)
-        XCTAssertEqual(manualManager.state, .waitingForHome)
-
-        // Sustained background retryNow() redrives candidate racing and connects.
-        manualSustaining.value = true
-        manualTransport.emitAwaitingBrokerBeforeResult = false
-        manualTransport.suspendAfterAwaitingBroker = false
-        manualTransport.nextResult = .success(6123)
-        await manualManager.retryNow()
-        await initialManualConnect.value
-        XCTAssertEqual(manualTransport.connectCallCount, 2)
-        XCTAssertEqual(manualManager.state, .connected(localPort: 6123, via: .remote))
-        await manualManager.disconnect(reason: .backgroundDrain)
-
-        // Network-changed redrive in .background when sustained vs unsustained.
-        let netPathSource = SustainMockPathSource()
-        let netTransport = MockCFTunnelTransport()
-        netTransport.emitAwaitingBrokerBeforeResult = true
-        netTransport.suspendAfterAwaitingBroker = true
-        let netSustaining = SustainingFlagBox()
-        let netManager = self.makeStandaloneTunnelManager(
-            transport: netTransport,
-            pathSource: netPathSource,
-            isBackgroundAutoReconnectAllowed: { netSustaining.value }
-        )
-        netManager.receiveScenePhase(.active)
-        netManager.startNetworkMonitoring()
-        netPathSource.trigger(Self.satisfiedWiFi)
-        try? await Task.sleep(for: .milliseconds(260))
-
-        let initialNetConnect = Task { @MainActor in
-            await netManager.connect()
-        }
-        try await Self.waitUntil("net manager entered waitingForHome") {
-            netManager.state == .waitingForHome && netTransport.connectCallCount == 1
-        }
-        netManager.receiveScenePhase(.background)
-
-        let cellular = NetworkPathStatus(
-            isSatisfied: true,
-            isWiFi: false,
-            isCellular: true,
-            isExpensive: true,
-            isConstrained: false
-        )
-        // Control: unsustained network change in .background does not redrive waitingForHome.
-        netPathSource.trigger(cellular)
-        try? await Task.sleep(for: .milliseconds(260))
-        XCTAssertEqual(netTransport.connectCallCount, 1)
-        XCTAssertEqual(netManager.state, .waitingForHome)
-
-        // Sustained network change in .background redrives candidate racing and connects.
-        netSustaining.value = true
-        netTransport.emitAwaitingBrokerBeforeResult = false
-        netTransport.suspendAfterAwaitingBroker = false
-        netTransport.nextResult = .success(6124)
-        netPathSource.trigger(Self.satisfiedWiFi)
-        try await Self.waitUntil("sustained networkChanged redrive connected") {
-            netTransport.connectCallCount == 2 && netManager.state == .connected(localPort: 6124, via: .remote)
-        }
-        await initialNetConnect.value
-        netManager.stopNetworkMonitoring()
-        await netManager.disconnect(reason: .backgroundDrain)
     }
 
-    func testNonActiveObserverStartBootstrapsTransferAndConnectsFromDisconnectedRetryableErrorAndWaitingForHome() async throws {
+    func testNonActiveObserverStartBootstrapsTransferAndConnectsFromDisconnectedRetryableError() async throws {
         let ingestDescriptor = TransferEndpointDescriptor(
             destinationKind: .observerIngest,
             path: "/app/devices/ingest"
@@ -495,35 +409,7 @@ final class ObserverBackgroundTunnelSustainTests: XCTestCase {
         errorRig.tunnelManager.receiveScenePhase(.active)
         _ = await errorRig.observerManager.stopSession()
 
-        // 3. .background from .waitingForHome redrives candidate racing and connects.
-        let waitingRig = try await self.makeRig(paired: true, bootstrapInitially: false, connectInitially: false)
-        let waitingCoordinator = try XCTUnwrap(waitingRig.coordinator)
-        waitingRig.tunnelManager.receiveScenePhase(.active)
-        waitingRig.transport.emitAwaitingBrokerBeforeResult = true
-        waitingRig.transport.suspendAfterAwaitingBroker = true
-        let initialWaitingConnect = Task { @MainActor in
-            await waitingRig.tunnelManager.connect()
-        }
-        try await Self.waitUntil("waitingForHome armed") {
-            waitingRig.tunnelManager.state == .waitingForHome && waitingRig.transport.connectCallCount == 1
-        }
-        waitingRig.tunnelManager.receiveScenePhase(.background)
-        waitingRig.transport.emitAwaitingBrokerBeforeResult = false
-        waitingRig.transport.suspendAfterAwaitingBroker = false
-        waitingRig.transport.nextResult = .success(7103)
-
-        let waitingStarted = await waitingRig.observerManager.startSession(mode: .meeting)
-        XCTAssertEqual(waitingStarted, .started)
-        await waitingCoordinator.sustainStartTask?.value
-        await initialWaitingConnect.value
-
-        XCTAssertEqual(waitingRig.bootstrapCallCount, 1)
-        XCTAssertEqual(waitingRig.transport.connectCallCount, 2)
-        XCTAssertEqual(waitingRig.tunnelManager.state, .connected(localPort: 7103, via: .remote))
-        waitingRig.tunnelManager.receiveScenePhase(.active)
-        _ = await waitingRig.observerManager.stopSession()
-
-        // 4. Cold-launch no-scene .background path (hasReceivedScenePhase == false, fallback == .background):
+        // 3. Cold-launch no-scene .background path (hasReceivedScenePhase == false, fallback == .background):
         //    starts session via ObserverSessionControlling, connects tunnel, then stops in .background and delivers segment!
         let coldRig = try await self.makeRig(
             paired: true,
@@ -585,14 +471,6 @@ final class ObserverBackgroundTunnelSustainTests: XCTestCase {
 }
 
 private extension ObserverBackgroundTunnelSustainTests {
-    static let satisfiedWiFi = NetworkPathStatus(
-        isSatisfied: true,
-        isWiFi: true,
-        isCellular: false,
-        isExpensive: false,
-        isConstrained: false
-    )
-
     static func waitUntil(
         _ description: String,
         timeout: Duration = .seconds(4),
@@ -954,32 +832,6 @@ private extension ObserverBackgroundTunnelSustainTests {
         return rig
     }
 
-    func makeStandaloneTunnelManager(
-        transport: MockCFTunnelTransport,
-        pathSource: SustainMockPathSource,
-        isBackgroundAutoReconnectAllowed: @escaping @MainActor () -> Bool
-    ) -> TunnelManager {
-        let pairing = Self.fixturePairing()
-        let tempFile = FileManager.default.temporaryDirectory
-            .appendingPathComponent("\(UUID().uuidString)-endpoints.json")
-        return TunnelManager(
-            transport: transport,
-            endpointCache: EndpointCache(fileURL: tempFile),
-            pathMonitor: PathMonitor(source: pathSource),
-            loadPairing: { pairing },
-            savePairing: { _ in },
-            deletePairing: {},
-            probeWatchdogPolicy: ProbeWatchdogPolicy(
-                healthyInterval: .seconds(60),
-                silentFailureLimit: 2,
-                activeInboundFailureLimit: 6
-            ),
-            isBackgroundAutoReconnectAllowed: isBackgroundAutoReconnectAllowed,
-            automaticallyReconnectOnCredentialReplacement: false,
-            ageGate: AgeSignalGate(isEnabled: false, store: AgeSignalStore(suiteName: "standalone.\(UUID().uuidString)"))
-        )
-    }
-
     nonisolated static func fixturePairing() -> StoredPairing {
         let instanceID = "instance-sustain-test"
         let claims: [String: Any] = [
@@ -1045,11 +897,6 @@ private final class SustainSpyBackgroundTaskAsserter: BackgroundTaskAsserting {
     func end() {
         self.endCount += 1
     }
-}
-
-@MainActor
-private final class SustainingFlagBox {
-    var value = false
 }
 
 /// Uses real short sleeps for tiny settle intervals while keeping explicit `advance(by:)`

@@ -9,6 +9,164 @@ import XCTest
 /// Retries nobody taps for. Left alone they start at 0, 1, 6, 16 and 46 seconds.
 @MainActor
 final class TunnelPassiveRetryTests: TunnelRetryTestCase {
+    // MARK: - The older relay keeps its step until one connection lasts a minute
+
+    private func relayStore() -> PairingCredentialStore {
+        let pairing = TunnelManagerTests.fixturePairing()
+        return PairingCredentialStore(
+            confirmationStore: .memory(), migrationStore: .memory(),
+            loadPairing: { pairing }, savePairing: { _ in }, deletePairing: {}
+        )
+    }
+
+    private func wakeOverRelay(_ rig: Rig) async {
+        rig.transport.connectionMode = .plViaSpl
+        rig.transport.nextResult = .success(5_400)
+        await rig.manager.wakeForOpen()
+        XCTAssertEqual(rig.manager.state, .connected(localPort: 5_400, via: .remote))
+        XCTAssertTrue(rig.transport.capturedCandidates.contains { candidate in
+            if case .relay = candidate { return true }
+            return false
+        })
+        rig.transport.nextResult = .failure(.unreachable)
+    }
+
+    func testLegacyRelayResetNeedsOneStableMinute() async {
+        for seconds in [59, 60] {
+            let rig = self.makeRig(store: self.relayStore())
+            await rig.manager.connect()
+            await self.run(rig, until: 500)
+            await self.wakeOverRelay(rig)
+            await rig.clock.advance(by: .seconds(seconds))
+            rig.transport.simulateDisconnect(error: SessionError.relayKeepaliveMissed)
+            await self.settle(rig)
+            let next = rig.now + (seconds == 60 ? 1_000 : 5_000)
+            await self.run(rig, until: next)
+            XCTAssertEqual(rig.dials.times, [0, 500, next])
+            await rig.manager.disconnect(reason: .backgroundDrain)
+        }
+    }
+
+    func testBriefRelayConnectionsDoNotPoolTheirTimeOrResetOnRefresh() async {
+        let rig = self.makeRig(store: self.relayStore())
+        await rig.manager.connect()
+        await self.run(rig, until: 500)
+        await self.wakeOverRelay(rig)
+        await rig.clock.advance(by: .seconds(59))
+        rig.transport.simulateDisconnect()
+        await self.settle(rig)
+        XCTAssertEqual(rig.manager.lastScheduledReconnectDelay, .seconds(5))
+
+        rig.transport.nextResult = .success(5_401)
+        let refreshed = await rig.manager.connectForSourceRefresh()
+        XCTAssertTrue(refreshed)
+        await rig.clock.advance(by: .seconds(2))
+        rig.transport.simulateDisconnect(attempt: 2)
+        await self.settle(rig)
+        XCTAssertEqual(rig.manager.activeConnection?.port, 5_401)
+        rig.transport.nextResult = .failure(.unreachable)
+        rig.transport.simulateDisconnect(attempt: 3)
+        await self.settle(rig)
+        await self.run(rig, until: 71_500)
+        XCTAssertEqual(rig.dials.times, [0, 500, 59_500, 71_500])
+        XCTAssertEqual(rig.manager.lastScheduledReconnectDelay, .seconds(30))
+
+        await rig.manager.retryNow()
+        XCTAssertEqual(rig.manager.lastScheduledReconnectDelay, .seconds(1))
+        await self.run(rig, until: 72_500)
+        XCTAssertEqual(rig.dials.times.suffix(2), [71_500, 72_500])
+        await rig.manager.disconnect(reason: .backgroundDrain)
+    }
+
+    func testRelayReturningOnWiFiDoesNotCountSuspensionAsConnectedTime() async {
+        let rig = self.makeRig(store: self.relayStore())
+        await rig.manager.connect()
+        await self.run(rig, until: 500)
+        await self.wakeOverRelay(rig)
+        rig.manager.receiveScenePhase(.background)
+        rig.transport.simulateDisconnect()
+        await self.settle(rig)
+        XCTAssertEqual(rig.manager.state, .disconnected)
+        await rig.clock.advance(by: .seconds(90))
+        rig.manager.startNetworkMonitoring()
+        await self.setNetwork(rig, isUp: true)
+        XCTAssertNil(rig.manager.reconnectCountdown)
+        rig.manager.receiveScenePhase(.active)
+        await rig.manager.retryNow(automatic: true)
+        await self.run(rig, until: 95_500)
+        XCTAssertEqual(rig.dials.times, [0, 500, 90_500, 95_500])
+        rig.manager.stopNetworkMonitoring()
+        await rig.manager.disconnect(reason: .backgroundDrain)
+    }
+
+    func testPathRestorationDuringRelayTeardownChargesOneStep() async {
+        let rig = self.makeRig(store: self.relayStore())
+        await rig.manager.connect()
+        await self.run(rig, until: 500)
+        await self.wakeOverRelay(rig)
+        rig.manager.startNetworkMonitoring()
+        let gate = Gate()
+        rig.transport.onDisconnectAwaited = { await gate.wait() }
+        rig.transport.simulateDisconnect()
+        await self.settle(rig)
+        XCTAssertNil(rig.manager.reconnectCountdown)
+        await self.setNetwork(rig, isUp: true)
+        XCTAssertEqual(rig.manager.reconnectCountdown, 5)
+        rig.transport.onDisconnectAwaited = nil
+        gate.open()
+        await self.settle(rig)
+        await self.run(rig, until: 5_500)
+        XCTAssertEqual(rig.dials.times, [0, 500, 5_500])
+        XCTAssertEqual(rig.manager.lastScheduledReconnectDelay, .seconds(10))
+        rig.manager.stopNetworkMonitoring()
+        await rig.manager.disconnect(reason: .backgroundDrain)
+    }
+
+    func testRelayRefreshAfterWatchdogCloseKeepsTheStep() async {
+        let slow = await self.makeSlowClose(store: self.relayStore())
+        await self.run(slow.rig, until: 500)
+        let refresh = Task { await slow.rig.manager.connectForSourceRefresh() }
+        await self.settle(slow.rig)
+        await self.finishClosing(slow)
+        let connected = await refresh.value
+        XCTAssertFalse(connected)
+        await self.run(slow.rig, until: 5_500)
+        XCTAssertEqual(slow.rig.dials.times, [0, 500, 5_500])
+        await slow.rig.manager.disconnect(reason: .backgroundDrain)
+    }
+
+    func testReplacingARelayPairingStartsFresh() async {
+        let rig = self.makeRig(store: self.relayStore())
+        await rig.manager.connect()
+        await self.run(rig, until: 1_500)
+        XCTAssertEqual(rig.manager.lastScheduledReconnectDelay, .seconds(5))
+        await rig.manager.reconnectAfterPairingChange()
+        await self.run(rig, until: 2_500)
+        XCTAssertEqual(rig.dials.times, [0, 1_000, 1_500, 2_500])
+        await rig.manager.disconnect(reason: .backgroundDrain)
+    }
+
+#if DEBUG
+    func testDirectAndKeyedWinnersStillResetOnSuccess() async throws {
+        let (_, slot, _, _) = try KeyedPhase2Tests.makeConfirmedSlot(relay: true)
+        for store in [self.relayStore(), self.makeKeyedStore(slot, .memory())] {
+            let rig = self.makeRig(store: store)
+            await rig.manager.connect()
+            await self.run(rig, until: 500)
+            let keyed = store.snapshot().pairing?.isKeyed == true
+            rig.transport.connectionMode = keyed ? .plViaSpl : .plDirect
+            rig.transport.nextResult = .success(5_400)
+            await rig.manager.wakeForOpen()
+            XCTAssertEqual(rig.manager.state, .connected(localPort: 5_400, via: keyed ? .remote : .lan))
+            rig.transport.simulateDisconnect()
+            await self.settle(rig)
+            await self.run(rig, until: 1_500)
+            XCTAssertEqual(rig.dials.times, [0, 500, 1_500])
+            await rig.manager.disconnect(reason: .backgroundDrain)
+        }
+    }
+#endif
+
     // MARK: - A dial that takes a while to close
 
     /// Starts a dial that hits the connection limit at 0 s and doesn't close until the gate opens.

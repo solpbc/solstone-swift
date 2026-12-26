@@ -1730,7 +1730,7 @@ struct RootShellView: View {
         switch self.connectionSyncModel.status {
         case .connectedIdle, .connectedWaiting, .connectedTransferring:
             return .linkedOnline
-        case .offline, .connecting, .waitingForHome, .reconnecting, .unreachable:
+        case .offline, .connecting, .reconnecting, .unreachable:
             return .linkedOffline
         }
     }
@@ -1740,7 +1740,7 @@ struct RootShellView: View {
             return "port:\(port)"
         }
         switch self.tunnelManager.state {
-        case .connecting, .waitingForHome:
+        case .connecting:
             return "connecting"
         case .disconnected:
             return "disconnected"
@@ -1829,7 +1829,7 @@ struct RootShellView: View {
             let connecting: Bool
             let disconnected: Bool
             switch self.tunnelManager.state {
-            case .connecting, .waitingForHome:
+            case .connecting:
                 connecting = true
                 disconnected = false
             case .disconnected:

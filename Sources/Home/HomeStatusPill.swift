@@ -53,7 +53,7 @@ nonisolated enum HomeStatusPillState: Equatable, Sendable {
         if asksToPairAgain { return .refused }
         if isStalled { return .stalled }
         switch status {
-        case .connecting, .waitingForHome, .reconnecting, .unreachable:
+        case .connecting, .reconnecting, .unreachable:
             return .connecting
         case .offline:
             return .offline

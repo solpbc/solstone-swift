@@ -2012,7 +2012,7 @@ struct SolstoneSwiftApp: App {
                         _ = await self.observerManager.startSession(mode: .meeting)
                     }
                 }
-            case .connecting, .waitingForHome, .disconnected, .error:
+            case .connecting, .disconnected, .error:
                 self.integrationObserverStartTask?.cancel()
                 self.integrationObserverStartTask = nil
                 self.integrationObserverStopTask?.cancel()
@@ -2139,9 +2139,6 @@ struct SolstoneSwiftApp: App {
 
             switch self.tunnelManager.state {
             case .connected:
-                // Connected tunnels are probed before foreground drain starts; waitingForHome is
-                // re-driven below because suspended timers may not have fired while backgrounded.
-                // Disconnected and retryable-error states use retryNow().
                 Task {
                     await Self.revalidateThenRequestDrain(tunnelManager: self.tunnelManager) {
                         await self.foregroundDrainGate.requestDrain()
@@ -2149,16 +2146,14 @@ struct SolstoneSwiftApp: App {
                 }
             case .connecting:
                 break
-            case .waitingForHome:
-                break
             case .disconnected:
                 Task {
-                    await self.tunnelManager.retryNow()
+                    await self.tunnelManager.retryNow(automatic: true)
                 }
             case .error(let error):
                 if error.isRetryable {
                     Task {
-                        await self.tunnelManager.retryNow()
+                        await self.tunnelManager.retryNow(automatic: true)
                     }
                 }
             }

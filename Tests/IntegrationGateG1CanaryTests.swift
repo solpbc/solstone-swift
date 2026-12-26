@@ -480,17 +480,6 @@ final class IntegrationGateG1CanaryTests: XCTestCase {
                 backlogFailed: 0,
                 lastHeardAt: .distantFuture
             )
-        case .waitingForHome:
-            return ConnectionSyncInputs(
-                tunnelState: .waitingForHome,
-                reconnectCountdown: nil,
-                isNetworkSatisfied: true,
-                confirmedTransferCount: 0,
-                recentBytesPerSecond: 0,
-                backlogPending: 0,
-                backlogFailed: 0,
-                lastHeardAt: .distantFuture
-            )
         case .reconnecting:
             return ConnectionSyncInputs(
                 tunnelState: .error(.muxTeardown),
