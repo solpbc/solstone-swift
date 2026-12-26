@@ -343,6 +343,15 @@ nonisolated enum ShellFont {
     /// The navigation large title.
     static var largeTitle: Font { self.display(32, relativeTo: .largeTitle) }
 
+    /// Capped, the way Apple's own large titles are: a navigation title is a
+    /// single truncating line, so letting it grow the full accessibility range
+    /// turns `good evening` into `good eveni…` and loses the word. Everything
+    /// below it still scales without a ceiling.
+    static func navigationLargeTitle(compatibleWith traits: UITraitCollection? = nil) -> UIFont {
+        let large = UIFont(name: "Comfortaa-Bold", size: 32) ?? .systemFont(ofSize: 32, weight: .bold)
+        return UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: large, maximumPointSize: 40, compatibleWith: traits)
+    }
+
     /// Put the brand face on every navigation bar title.
     ///
     /// SwiftUI has no modifier for the large-title font, so this is the appearance
@@ -354,16 +363,7 @@ nonisolated enum ShellFont {
         let appearance = UINavigationBarAppearance()
         appearance.configureWithTransparentBackground()
 
-        if let large = UIFont(name: "Comfortaa-Bold", size: 32) {
-            // Capped, the way Apple's own large titles are: a navigation title is a
-            // single truncating line, so letting it grow the full accessibility range
-            // turns `good evening` into `good eveni…` and loses the word. Everything
-            // below it still scales without a ceiling.
-            appearance.largeTitleTextAttributes = [
-                .font: UIFontMetrics(forTextStyle: .largeTitle)
-                    .scaledFont(for: large, maximumPointSize: 40),
-            ]
-        }
+        appearance.largeTitleTextAttributes = [.font: self.navigationLargeTitle()]
         if let inline = UIFont(name: "Comfortaa-Bold", size: 17) {
             appearance.titleTextAttributes = [
                 .font: UIFontMetrics(forTextStyle: .headline).scaledFont(for: inline),
