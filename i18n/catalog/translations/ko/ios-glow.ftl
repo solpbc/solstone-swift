@@ -1252,7 +1252,7 @@ ios.import.remote.uploading.body = { $count ->
 
 ios.import.remote.uploading.title = 내 저널에 업로드 중
 
-ios.import.review.journal.detail = 추가하기 전에 검토할 수 있도록 내 저널에서 대기 중입니다.
+ios.import.review.journal.detail = 항목을 추가하기 전에 검토할 수 있도록 내 저널에서 대기 중입니다.
 
 ios.import.review.summary.both = { $days } · { $thoughts }
 
