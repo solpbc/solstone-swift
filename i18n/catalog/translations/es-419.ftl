@@ -4823,6 +4823,6 @@ ios.folders.overlapheading.obsidian = esta carpeta se superpone con tu bóveda d
 
 ios.pairing.markunavailablesecond = no disponible
 
-ios.app.screenretry = solstone no puede confirmar que empezó a compartirse la pantalla. abre el panel del sistema para detenerla y vuelve a intentarlo.
+ios.app.screenretry = solstone no puede confirmar que empezó a compartirse la pantalla. abre el panel del sistema para dejar de compartir y vuelve a intentarlo.
 
 ios.app.screenunconfirmed = transmisión de pantalla sin confirmar

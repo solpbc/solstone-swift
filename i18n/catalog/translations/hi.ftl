@@ -4722,6 +4722,6 @@ ios.folders.overlapheading.obsidian = यह फ़ोल्डर आपके 
 
 ios.pairing.markunavailablesecond = उपलब्ध नहीं
 
-ios.app.screenretry = solstone पुष्टि नहीं कर सका कि स्क्रीन साझा शुरू हुआ। रोकने के लिए सिस्टम पैनल खोलें, फिर कोशिश करें।
+ios.app.screenretry = solstone पुष्टि नहीं कर सका कि स्क्रीन साझा करना शुरू हुआ। रोकने के लिए सिस्टम पैनल खोलें, फिर कोशिश करें।
 
 ios.app.screenunconfirmed = स्क्रीन साझा: पुष्टि नहीं

@@ -4731,6 +4731,6 @@ ios.folders.overlapheading.obsidian = ఈ ఫోల్డర్ మీ Obsidian 
 
 ios.pairing.markunavailablesecond = అందుబాటులో లేదు
 
-ios.app.screenretry = స్క్రీన్ షేరింగ్ మొదలైందని solstone నిర్ధారించలేకపోయింది. ఆపడానికి సిస్టమ్ షీట్ తెరిచి మళ్ళీ ప్రయత్నించండి.
+ios.app.screenretry = స్క్రీన్ పంచుకోవడం మొదలైందని solstone నిర్ధారించలేకపోయింది. ఆపడానికి సిస్టమ్ షీట్ తెరిచి మళ్ళీ ప్రయత్నించండి.
 
-ios.app.screenunconfirmed = స్క్రీన్ షేరింగ్ నిర్ధారణ కాలేదు
+ios.app.screenunconfirmed = స్క్రీన్ పంచుకోవడం నిర్ధారణ కాలేదు

@@ -30434,7 +30434,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone no puede confirmar que empezó a compartirse la pantalla. abre el panel del sistema para detenerla y vuelve a intentarlo."
+            "value": "solstone no puede confirmar que empezó a compartirse la pantalla. abre el panel del sistema para dejar de compartir y vuelve a intentarlo."
           }
         },
         "fr": {
@@ -30446,7 +30446,7 @@
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone पुष्टि नहीं कर सका कि स्क्रीन साझा शुरू हुआ। रोकने के लिए सिस्टम पैनल खोलें, फिर कोशिश करें।"
+            "value": "solstone पुष्टि नहीं कर सका कि स्क्रीन साझा करना शुरू हुआ। रोकने के लिए सिस्टम पैनल खोलें, फिर कोशिश करें।"
           }
         },
         "id": {
@@ -30458,7 +30458,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone non può confermare l'avvio della condivisione. apri il foglio di sistema per fermarla e riprova."
+            "value": "solstone non può confermare l'avvio della condivisione schermo. apri il foglio di sistema per fermarla e riprova."
           }
         },
         "my": {
@@ -30476,7 +30476,7 @@
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "స్క్రీన్ షేరింగ్ మొదలైందని solstone నిర్ధారించలేకపోయింది. ఆపడానికి సిస్టమ్ షీట్ తెరిచి మళ్ళీ ప్రయత్నించండి."
+            "value": "స్క్రీన్ పంచుకోవడం మొదలైందని solstone నిర్ధారించలేకపోయింది. ఆపడానికి సిస్టమ్ షీట్ తెరిచి మళ్ళీ ప్రయత్నించండి."
           }
         },
         "th": {
@@ -30552,7 +30552,7 @@
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "స్క్రీన్ షేరింగ్ నిర్ధారణ కాలేదు"
+            "value": "స్క్రీన్ పంచుకోవడం నిర్ధారణ కాలేదు"
           }
         },
         "th": {
