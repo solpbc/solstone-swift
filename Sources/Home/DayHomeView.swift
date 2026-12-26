@@ -310,6 +310,7 @@ struct DayHomeView: View {
     @Environment(ShellNavModel.self) private var nav: ShellNavModel?
     @Environment(GlowCurtainCoordinator.self) private var glowCurtain: GlowCurtainCoordinator?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.legibilityWeight) private var legibilityWeight
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.calendar) private var calendar
@@ -1250,20 +1251,27 @@ private extension DayHomeView {
 
     private var statusPillMaxWidth: CGFloat? {
         guard !self.statusIsBelowTitle, self.deckColumnWidth > 0 else { return nil }
-        return max(120, self.statusPillRoom)
+        return self.inSplitSidebar ? self.statusPillRoom : max(120, self.statusPillRoom)
     }
 
-    /// At the largest text sizes, and in a small window whose own buttons are in the bar.
+    /// At the largest text sizes, and beside the journal when the bar has no room for all of it.
     private var statusIsBelowTitle: Bool {
-        self.dynamicTypeSize.isAccessibilitySize || (self.deckColumnWidth > 0 && self.statusPillRoom < 120)
+        if self.dynamicTypeSize.isAccessibilitySize { return true }
+        guard self.inSplitSidebar, self.deckColumnWidth > 0 else { return false }
+        return !self.statusPillLabel.fits(
+            in: self.statusPillRoom, dynamicTypeSize: self.dynamicTypeSize,
+            bold: self.legibilityWeight == .bold, locale: Locale(identifier: HomeTileText.language)
+        )
+    }
+
+    private var statusPillLabel: HomeStatusPillLabel {
+        HomeStatusPillLabel(state: self.statusPillState, backlog: self.backlogCount, countIsKnown: self.safariSource?.waitingIsKnown != false)
     }
 
     @ViewBuilder
     private var statusPillButton: some View {
         let button = Button(action: self.onOpenStatus) {
-            WidthCap(width: self.statusPillMaxWidth) {
-                HomeStatusPillLabel(state: self.statusPillState, backlog: self.backlogCount, countIsKnown: self.safariSource?.waitingIsKnown != false)
-            }
+            WidthCap(width: self.statusPillMaxWidth) { self.statusPillLabel }
         }
         .tint(.primary)
         .matchedTransitionSource(id: HomeChromeID.status, in: self.homeChrome)

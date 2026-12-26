@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import SwiftUI
+import UIKit
 
 /// The status pill's states, per the shell contract.
 ///
@@ -146,7 +147,8 @@ struct HomeStatusDot: View {
     @State private var pulsing = false
     /// Scales with the label it sits beside; a fixed 8 pt dot beside accessibility-
     /// sized text reads as a stray speck rather than as that text's state.
-    @ScaledMetric(relativeTo: .subheadline) private var size: CGFloat = 8
+    @ScaledMetric(relativeTo: .subheadline) private var size: CGFloat = Self.baseSize
+    static let baseSize: CGFloat = 8
 
     var body: some View {
         self.dotShape
@@ -212,6 +214,7 @@ struct HomeStatusPillLabel: View {
     let backlog: WatchAwareBacklog
     var countIsKnown: Bool = true
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    private static let spacing: CGFloat = 6
 
     @MainActor
     static func notPairedText(backlog: WatchAwareBacklog, countIsKnown: Bool) -> String {
@@ -222,7 +225,7 @@ struct HomeStatusPillLabel: View {
         // Centre-aligned, not baseline-aligned: a baseline guide on a circle drifts
         // away from its label as the text scales, and at accessibility sizes the dot
         // ended up detached below the word it belongs to.
-        HStack(alignment: .center, spacing: 6) {
+        HStack(alignment: .center, spacing: Self.spacing) {
             HomeStatusDot(state: self.state)
             if self.state.leadsWithAction {
                 // The count comes last here, so at the largest sizes the words wrap rather than cut it off.
@@ -257,6 +260,33 @@ struct HomeStatusPillLabel: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    /// Whether all of the status fits in this much room, on two lines at most and with no word broken.
+    func fits(in room: CGFloat, dynamicTypeSize: DynamicTypeSize, bold: Bool, locale: Locale) -> Bool {
+        let words = self.state.leadsWithAction
+            ? self.state.composedText(backlog: self.countIsKnown ? self.backlog : .known(0))
+            : self.state == .notPaired
+                ? Self.notPairedText(backlog: self.backlog, countIsKnown: self.countIsKnown)
+                : self.state.label(hasBacklog: self.backlog.knownCount > 0)
+        let count = self.state.leadsWithAction || self.state == .notPaired ? nil : self.countText
+        return Self.fits(words, count: count, in: room, dynamicTypeSize: dynamicTypeSize, bold: bold, locale: locale)
+    }
+
+    static func fits(
+        _ words: String, count: String? = nil, in room: CGFloat, dynamicTypeSize: DynamicTypeSize, bold: Bool = false,
+        locale: Locale
+    ) -> Bool {
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize))
+        let size = UIFont.preferredFont(forTextStyle: .subheadline, compatibleWith: traits).pointSize
+        let font = UIFont.systemFont(ofSize: size, weight: bold ? .bold : .medium)
+        var room = room - Self.spacing
+            - UIFontMetrics(forTextStyle: .subheadline).scaledValue(for: HomeStatusDot.baseSize, compatibleWith: traits)
+        if let count {
+            let digits = UIFont.monospacedDigitSystemFont(ofSize: size, weight: bold ? .bold : .semibold)
+            room -= Self.spacing + HomeTileFit.width(of: count, font: digits)
+        }
+        return HomeTileFit.lineCount(of: words, font: font, available: room, locale: locale).map { $0 <= 2 } ?? false
     }
 
     /// Only shown when there is something waiting. `known(0)` is not a number worth

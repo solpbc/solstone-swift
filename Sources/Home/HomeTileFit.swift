@@ -60,6 +60,13 @@ nonisolated enum HomeTileFit {
         return max(0, (ink.height + font.pointSize * 0.08 - font.lineHeight).rounded(.down))
     }
 
+    /// The lines `text` takes with no word broken. Nil when a word is too wide for a line.
+    static func lineCount(of text: String, font: UIFont, available: CGFloat, locale: Locale) -> Int? {
+        let pieces = self.pieces(of: text, locale: locale)
+        guard pieces.allSatisfy({ self.width(of: $0.trimmed, font: font) <= available }) else { return nil }
+        return self.lines(of: pieces, font: font, available: available).count
+    }
+
     private static func fitted(
         _ text: String, size: CGFloat, smallest: CGFloat, available: CGFloat, locale: Locale,
         font: (CGFloat) -> UIFont
@@ -185,7 +192,7 @@ nonisolated enum HomeTileFit {
         return text
     }
 
-    private static func width(of text: String, font: UIFont) -> CGFloat {
+    static func width(of text: String, font: UIFont) -> CGFloat {
         ceil((text as NSString).size(withAttributes: [.font: font]).width)
     }
 }
@@ -225,7 +232,7 @@ struct HomeTileText: View {
         }
     }
 
-    private static let language = Bundle.main.preferredLocalizations.first ?? "en"
+    static let language = Bundle.main.preferredLocalizations.first ?? "en"
 
     private var usualFont: Font {
         switch self.role {

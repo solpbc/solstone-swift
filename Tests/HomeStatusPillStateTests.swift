@@ -154,6 +154,26 @@ nonisolated final class HomeStatusPillStateTests: XCTestCase {
         }
     }
 
+    /// Beside the journal, a 320-point Home leaves the pill 142 points of its bar, and 86 in a small
+    /// window whose own buttons are in the bar. What doesn't fit goes under the greeting.
+    func testTheBarHoldsAStatusOnlyWhenItCanShowAllOfIt() {
+        func fits(_ words: String, _ language: String, count: String? = nil, in room: CGFloat, size: DynamicTypeSize = .large) -> Bool {
+            HomeStatusPillLabel.fits(words, count: count, in: room, dynamicTypeSize: size, locale: Locale(identifier: language))
+        }
+        XCTAssertTrue(fits("connected", "en", in: 86))
+        XCTAssertTrue(fits("connected", "en", in: 142))
+        XCTAssertTrue(fits("there's a gap in your journal", "en", in: 142))
+        XCTAssertFalse(fits("there's a gap in your journal", "en", in: 86))
+        XCTAssertFalse(fits("il y a un intervalle manquant dans ton journal", "fr", in: 142))
+        // One word too wide for a line would be cut, not wrapped.
+        XCTAssertFalse(fits("sincronizzazione in corso", "it", count: "128", in: 142))
+        // Without spaces a line still ends between words.
+        XCTAssertTrue(fits("你的 journal 有一段内容缺失", "zh-Hans", in: 142))
+        XCTAssertTrue(fits("waiting", "en", count: "128", in: 142))
+        XCTAssertFalse(fits("waiting", "en", count: "128", in: 86))
+        XCTAssertFalse(fits("there's a gap in your journal", "en", in: 142, size: .xxxLarge))
+    }
+
     func testRefusedPillNamesTheActionThenTheCount() {
         let state = HomeStatusPillState.refused
         XCTAssertEqual(state.composedText(backlog: .known(0)), SourceVocabulary.stallPairAgainLabel)
