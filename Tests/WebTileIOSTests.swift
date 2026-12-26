@@ -198,6 +198,44 @@ struct WebTileIOSTests {
         }
     }
 
+    /// The page that locks doesn't say whether its button was pressed or its time ran out.
+    @Test func aJournalThatRunsOutElsewhereLeavesTheTileInUse() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let pref = DashboardLockPreference(directory: directory, capability: { (true, nil) }) { _ in true }
+        await pref.setEnabled(true)
+        let opener = WebTileOpener.shared
+        let config = opener.config, preference = opener.admission.preference
+        opener.config = nil
+        opener.admission.preference = pref
+        let one = TileWindow(in: opener), two = TileWindow(in: opener)
+        defer {
+            opener.windowClosed(one.nav.sceneID)
+            opener.windowClosed(two.nav.sceneID)
+            opener.config = config
+            opener.admission.revoke()
+            opener.admission.preference = preference
+        }
+        await opener.open(tileId: tileA, title: "", entry: .card, in: one.nav)
+        func locks(_ page: DashboardAdmission?, in sceneID: String? = nil) -> Bool {
+            opener.admission.admitAfterEnable()
+            opener.dashboardLocked(by: page, inScene: sceneID)
+            return !opener.admission.admitted
+        }
+        let sheet = DashboardAdmission(preference: pref)
+        opener.use(one.nav)
+        #expect(!locks(two.keeper.admission), "another window's journal took the tile along")
+        #expect(locks(one.keeper.admission))
+        #expect(!locks(sheet, in: two.nav.sceneID), "a sheet in another window took the tile along")
+        #expect(locks(sheet, in: one.nav.sceneID))
+        #expect(locks(sheet), "nobody knows where this page is")
+        opener.use(two.nav)
+        #expect(locks(two.keeper.admission), "the owner locked the journal there")
+        #expect(locks(sheet, in: two.nav.sceneID))
+        opener.noteActivity()
+        #expect(!locks(two.keeper.admission), "using the tile makes its window the last one used")
+    }
+
     @Test func aTileIsInTheWindowItWasAskedForIn() async throws {
         let opener = WebTileOpener.shared
         let config = opener.config

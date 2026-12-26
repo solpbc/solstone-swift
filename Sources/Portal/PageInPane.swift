@@ -5,6 +5,9 @@ import UIKit
 
 /// A web page that moves from one pane to another without being loaded again.
 extension UIView {
+    /// The scene it is on screen in, if it is in one.
+    var sceneID: String? { self.window?.windowScene?.session.persistentIdentifier }
+
     /// Fills the pane. One that is only being made has no size yet, and the page keeps the one it
     /// had until then, or it would be drawn as a sliver on its way there.
     func fill(pane: UIView) {
