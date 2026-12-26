@@ -30,11 +30,11 @@ nonisolated func networkStatusText(_ status: NetworkPathStatus?) -> String {
     guard let status else { return AppStrings.ios_tunnel_diagnosticlabel2() }
     let iface: String
     if status.isWiFi {
-        iface = "wifi"
+        iface = AppStrings.ios_presentation_diagnosticlog_n18()
     } else if status.isCellular {
-        iface = "cellular"
+        iface = AppStrings.ios_presentation_diagnosticlog_n19()
     } else {
-        iface = "other"
+        iface = AppStrings.ios_tunnel_exportlabel2()
     }
     if status.isSatisfied {
         return iface

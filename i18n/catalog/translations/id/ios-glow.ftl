@@ -1802,7 +1802,7 @@ ios.safarisource.full = penyimpanan perangkat ini penuh untuk halaman Safari. ko
 
 ios.safarisource.fullcompact = penyimpanan penuh.
 
-ios.safarisource.ifallwebsitesorother = jika Semua Situs Web (atau Situs Web Lainnya) diatur ke Izinkan di Pengaturan, setiap situs yang tidak Anda kecualikan akan masuk ke jurnal Anda. kembalikan ke Tanya untuk menambahkan situs satu per satu.
+ios.safarisource.ifallwebsitesorother = jika Semua Situs Web (atau Situs Web Lainnya) diatur ke Izinkan di Pengaturan, setiap situs yang tidak Anda kecualikan akan masuk ke jurnal Anda. kembalikan ke Minta untuk menambahkan situs satu per satu.
 
 ios.safarisource.insafariopenthepage = di Safari, buka menu halaman, lalu Kelola Ekstensi, dan nyalakan solstone.
 
@@ -2295,7 +2295,7 @@ ios.watch.count.watchhandedtophonecount = { $count ->
 }
 
 ios.watch.count.watchsavedonwatchcount = { $count ->
-   *[other] { $count } disimpan di jam tangan Anda
+   *[other] { $count } di jam tangan Anda
 }
 
 ios.watch.count.watchsendingcount = { $count ->

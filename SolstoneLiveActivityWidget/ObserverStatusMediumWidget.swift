@@ -57,7 +57,8 @@ private struct ObserverStatusMediumView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(self.presentation.label)
                     .font(.headline)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
 
                 self.sourceStates
 

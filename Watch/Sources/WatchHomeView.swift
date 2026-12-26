@@ -129,13 +129,15 @@ private extension WatchHomeView {
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(Color(watchHex: WatchHomePalette.alert))
                     .multilineTextAlignment(.center)
-                    .lineLimit(2)
+                    .lineLimit(5)
                     .minimumScaleFactor(0.8)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 5)
+            // Tight, so a five-line notice fits above the button on the smallest watch.
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
             .frame(minHeight: 44)
-            .background { self.underlay(Capsule()) }
+            // A capsule at the usual height. A fixed radius keeps a taller notice's corners clear of its text.
+            .background { self.underlay(RoundedRectangle(cornerRadius: 22, style: .continuous)) }
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)

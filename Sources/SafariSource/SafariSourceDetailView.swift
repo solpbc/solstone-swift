@@ -8,6 +8,7 @@ import SwiftUI
 struct SafariSourceDetailView: View {
     @Environment(SafariSourceModel.self) private var model
     @Environment(AppConfig.self) private var appConfig
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
 
@@ -372,6 +373,36 @@ struct SafariSourceDetailView: View {
 
     /// The controls to tap in Safari, in order. Safari can't be drawn over, so they're shown first.
     private func tapRow(_ taps: [SafariTap]) -> some View {
+        Group {
+            // Four columns only just hold their words at the default size. Any larger and the words
+            // break in the middle, so the steps become a list.
+            if self.dynamicTypeSize > .large {
+                self.tapList(taps)
+            } else {
+                self.tapColumns(taps)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(self.spokenTaps(taps))
+    }
+
+    private func tapList(_ taps: [SafariTap]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(Array(taps.enumerated()), id: \.offset) { _, tap in
+                HStack(spacing: 12) {
+                    Image(systemName: tap.symbol)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 9))
+                    Text(tap.label)
+                        .font(.caption2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func tapColumns(_ taps: [SafariTap]) -> some View {
         HStack(alignment: .top, spacing: 4) {
             ForEach(Array(taps.enumerated()), id: \.offset) { index, tap in
                 if index > 0 {
@@ -388,12 +419,12 @@ struct SafariSourceDetailView: View {
                         .font(.caption2)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
+                        // Into the arrows' gaps, so a word a little wider than its tile isn't split.
+                        .padding(.horizontal, -7)
                 }
                 .frame(maxWidth: .infinity)
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(self.spokenTaps(taps))
     }
 
     private func spokenTaps(_ taps: [SafariTap]) -> String {

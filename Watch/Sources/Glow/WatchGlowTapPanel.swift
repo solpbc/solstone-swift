@@ -50,9 +50,10 @@ struct WatchGlowTapPanel: View {
                                     .font(.caption.bold())
                                     .frame(width: 26, height: 26)
                                     .background(.white.opacity(0.16), in: Circle())
-                                Text(verbatim: backTitle)
+                                // The card's label trails off into the choices ("i'm with …"); as their title it doesn't need to.
+                                Text(verbatim: backTitle.trimmingCharacters(in: .whitespaces.union(CharacterSet(charactersIn: "…"))))
                                     .font(.caption)
-                                    .lineLimit(1)
+                                    .lineLimit(2)
                                     .minimumScaleFactor(0.65)
                             }
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -260,13 +261,14 @@ struct WatchGlowTapPanel: View {
             .font(.caption2.weight(.medium))
             .foregroundStyle(.white.opacity(0.86))
             .multilineTextAlignment(.center)
-            .lineLimit(2)
+            .lineLimit(3)
             .minimumScaleFactor(0.82)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .frame(minHeight: 44)
-            .background(.black.opacity(0.48), in: Capsule())
-            .overlay(Capsule().strokeBorder(.white.opacity(0.18), lineWidth: 0.6))
+            // A capsule at the usual height. A fixed radius keeps a taller pill's corners clear of its text.
+            .background(.black.opacity(0.48), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(.white.opacity(0.18), lineWidth: 0.6))
             .padding(.horizontal, 10)
     }
 

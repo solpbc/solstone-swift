@@ -48,11 +48,13 @@ private struct ObserverStatusAccessoryCircularView: View {
             } else {
                 Text(self.presentation.label)
                     .font(.caption2)
-                    .lineLimit(2)
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.7)
                     .multilineTextAlignment(.center)
             }
         }
-        .padding(11)
+        .padding(.vertical, 11)
+        .padding(.horizontal, 7)
         .accessibilityLabel(self.presentation.label)
     }
 }
