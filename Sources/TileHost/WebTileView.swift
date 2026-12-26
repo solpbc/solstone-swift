@@ -4,12 +4,54 @@
 import SwiftUI
 import UIKit
 import UIKit.UIGestureRecognizerSubclass
+import WebKit
 
 /// Where one open tile's web view is, and whether it is still being made.
 @MainActor
 final class WebTileMount {
     let panes = PagePanes()
     var isMounting = false
+}
+
+/// Tells when the owner types in the tile, scrolls it with a trackpad, or presses something in it with
+/// an assistive technology. The app sees none of these as a touch in the tile. This listens in a world
+/// the tile's own page can't reach, and hears that there was some input, never what.
+///
+/// Swiped words, suggestions and dictation come without a key press, so text counts as well. The page
+/// can bring about events that look just as real, with `execCommand` or a click on a label. Its own
+/// code is then still running underneath, and nothing is when the owner did it.
+@MainActor
+final class WebTileInputWatch: NSObject, WKScriptMessageHandler {
+    static let shared = WebTileInputWatch { WebTileOpener.shared.noteActivity() }
+    static let world = WKContentWorld.world(name: "solstone-tile-input")
+    static let handlerName = "tileInput"
+    static let script = """
+    (() => {
+      const port = window.webkit.messageHandlers.\(handlerName);
+      let last = -Infinity;
+      const note = event => {
+        const now = performance.now();
+        if (!event.isTrusted || now - last < 500 || new Error().stack.includes('\\n')) return;
+        last = now;
+        port.postMessage(null);
+      };
+      for (const kind of ['keydown', 'beforeinput', 'wheel', 'click']) {
+        window.addEventListener(kind, note, { capture: true, passive: true });
+      }
+    })();
+    """
+    private let onInput: () -> Void
+
+    init(onInput: @escaping () -> Void) { self.onInput = onInput }
+
+    func install(in controller: WKUserContentController) {
+        controller.add(self, contentWorld: Self.world, name: Self.handlerName)
+        controller.addUserScript(WKUserScript(
+            source: Self.script, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: Self.world
+        ))
+    }
+
+    func userContentController(_: WKUserContentController, didReceive _: WKScriptMessage) { self.onInput() }
 }
 
 /// The tile's locked web view. It is made once for each opening, and goes along when the window
@@ -32,6 +74,7 @@ private struct WebTileSurface: UIViewRepresentable {
             Task { @MainActor [weak session] in
                 do {
                     let view = try await host.open(frame: CGRect(origin: .zero, size: mount.panes.size))
+                    WebTileInputWatch.shared.install(in: view.configuration.userContentController)
                     mount.isMounting = false
                     guard let session, session.isOpen else { return }
                     mount.panes.show(view)

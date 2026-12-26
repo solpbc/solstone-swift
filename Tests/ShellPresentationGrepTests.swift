@@ -128,7 +128,8 @@ nonisolated final class ShellPresentationGrepTests: XCTestCase {
     }
 
     /// The journal's page reaches the app through exactly one handler: the import host, bound to
-    /// the main frame and the journal's origin. No other file installs one, except the dormant
+    /// the main frame and the journal's origin. Two others, each in a world of its own, hear only that
+    /// something happened, never what. No other file installs one, except the dormant
     /// DASL tile host: it serves verified tiles, never the journal's page, in its own web view,
     /// binds its one handler only in a private isolated content world and its one scheme handler
     /// only to `tile:`, and nothing else in `Sources` references it.
@@ -162,7 +163,19 @@ nonisolated final class ShellPresentationGrepTests: XCTestCase {
         XCTAssertEqual(place.components(separatedBy: "postMessage(").count - 1, 1)
         XCTAssertTrue(place.contains(".postMessage(null)"))
         XCTAssertFalse(place.contains("message.body"))
-        let exempt: Set<String> = ["Sources/Portal/JournalImportHost.swift", tileHostPath, placePath]
+        // Notes that the owner typed or scrolled in a tile, in its frames too. It is in a world of its
+        // own as well, and what it posts is empty.
+        let inputPath = "Sources/TileHost/WebTileView.swift"
+        let input = try Self.sourceText(inputPath)
+        XCTAssertEqual(input.components(separatedBy: "WKScriptMessageHandler").count - 1, 1)
+        XCTAssertEqual(input.components(separatedBy: "controller.add(").count - 1, 1)
+        XCTAssertTrue(input.contains("controller.add(self, contentWorld: Self.world, name: Self.handlerName)"))
+        XCTAssertTrue(input.contains("static let world = WKContentWorld.world(name: \"solstone-tile-input\")"))
+        XCTAssertTrue(input.contains("forMainFrameOnly: false, in: Self.world"))
+        XCTAssertEqual(input.components(separatedBy: "postMessage(").count - 1, 1)
+        XCTAssertTrue(input.contains("port.postMessage(null)"))
+        XCTAssertFalse(input.contains("message.body"))
+        let exempt: Set<String> = ["Sources/Portal/JournalImportHost.swift", tileHostPath, placePath, inputPath]
         // Only Web Tiles and the ephemeral Glow stage construct a host. Neither installs handlers.
         let tileSessionPath = "Sources/TileHost/WebTileSession.swift"
         let stagePath = "Sources/Glow/GlowStage.swift"

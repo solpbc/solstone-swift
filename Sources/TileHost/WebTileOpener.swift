@@ -260,13 +260,17 @@ final class WebTileOpener: WebTileOpenEnvironment {
         return WebTilesState.journalLockOn(session.lockRevision)
     }
 
-    func noteActivity() { idle.input() }
+    /// The owner used the tile, and with it the journal it lies on.
+    func noteActivity() {
+        idle.input()
+        window(holder)?.journal.admission.activeHost?.tileUsed()
+    }
 
     /// The tile whose idle time is being counted. Showing it in another place isn't input.
     @ObservationIgnored private weak var watched: WebTileSession?
 
     func watchIdle() async {
-        if watched == nil || watched !== session { idle.input() }
+        if let session, watched !== session { noteActivity() }
         watched = session
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(1))
