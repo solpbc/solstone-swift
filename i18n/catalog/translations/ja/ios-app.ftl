@@ -36,7 +36,7 @@ ios.addmore.otherdevices.usedon = 使用中: { $devices }
 
 ios.addmore.search.clear = 検索をクリア
 
-ios.addmore.search.empty = "{ $query }"に一致するものは見つかりませんでした。
+ios.addmore.search.empty = 「{ $query }」に一致するものは見つかりませんでした。
 
 ios.addmore.search.label = ソースとインポートを検索
 
@@ -522,7 +522,7 @@ ios.app.onthisphonedropfromphone = このデバイスから削除
 
 ios.app.onthisphonedropscreencastdescriptor = 画面の動画
 
-ios.app.onthisphonedropsnackbar = "{ $descriptor }"を削除しました。
+ios.app.onthisphonedropsnackbar = 「{ $descriptor }」を削除しました。
 
 ios.app.onthisphoneempty = まだ何もありません。ソースをオンにすると、共有したものをsolstoneアプリが受け取り、ジャーナルに入ります。
 
@@ -562,7 +562,7 @@ ios.app.onthisphoneobservedsummary = このデバイス上 · { $datePhrase }
 
 ios.app.onthisphoneopenaction = ここにあるものを見る
 
-ios.app.onthisphonerefusalpacedmessage = ジャーナルがこれを受け付けませんでした。このデバイスに残り、およそ1日に1回、アプリまたはジャーナルのアップデート後、または"{ $tryNow }"をタップしたときに、もう一度試します。
+ios.app.onthisphonerefusalpacedmessage = ジャーナルがこれを受け付けませんでした。このデバイスに残り、およそ1日に1回、アプリまたはジャーナルのアップデート後、または「{ $tryNow }」をタップしたときに、もう一度試します。
 
 ios.app.onthisphonescope = 共有したものはすべて、ジャーナルを接続するまでこのデバイスにあります。
 
@@ -814,7 +814,7 @@ ios.app.watchactivationlabel = 有効化
 
 ios.app.watchactivationnotactivated = 未有効化
 
-ios.app.watchappupdatehowtobody = スマートウォッチをこのiphoneの近くに置いてください。solstoneがオンの場合は、スマートウォッチで"停止"をタップしてください。それでもアップデートされない場合は、スマートウォッチの電源を切り、もう一度入れてください。アップデートされたら、solstoneを開き、もう一度"開始"をタップしてください。まだ送信していないものは、スマートウォッチに残ります。
+ios.app.watchappupdatehowtobody = スマートウォッチをこのiphoneの近くに置いてください。solstoneがオンの場合は、スマートウォッチで「停止」をタップしてください。それでもアップデートされない場合は、スマートウォッチの電源を切り、もう一度入れてください。アップデートされたら、solstoneを開き、もう一度「開始」をタップしてください。まだ送信していないものは、スマートウォッチに残ります。
 
 ios.app.watchappupdatehowtosummary = 自動でアップデートされない場合
 
@@ -1004,7 +1004,7 @@ ios.app.watchrelativejustnow = たった今
 
 ios.app.watchsetupcelebration = スマートウォッチの最初の記憶が、このデバイスに届きました。
 
-ios.app.watchsetupfirstmomenttitle = 最初の場面を始めるには"開始"をタップ
+ios.app.watchsetupfirstmomenttitle = 最初の場面を始めるには「開始」をタップ
 
 ios.app.watchsetupheader = スマートウォッチのsolstoneアプリ
 
@@ -1012,11 +1012,11 @@ ios.app.watchsetupinstallbutton = Watchアプリを開く
 
 ios.app.watchsetupinstallbuttonhint = Watchアプリを開きます。
 
-ios.app.watchsetupinstalldisclosurebody = スマートウォッチには、watchOS 26以降が必要な場合があります。Watchアプリの"ソフトウェアアップデート"を確認してください。solstoneのほかの機能は、スマートウォッチがなくてもすべて使えます。
+ios.app.watchsetupinstalldisclosurebody = スマートウォッチには、watchOS 26以降が必要な場合があります。Watchアプリの「ソフトウェアアップデート」を確認してください。solstoneのほかの機能は、スマートウォッチがなくてもすべて使えます。
 
 ios.app.watchsetupinstalldisclosuresummary = リストにsolstoneアプリが表示されませんか？
 
-ios.app.watchsetupinstallsubline = "マイウォッチ"で"利用可能なApp"までスクロールし、solstoneアプリの横の"インストール"をタップします。
+ios.app.watchsetupinstallsubline = 「マイウォッチ」で「利用可能なApp」までスクロールし、solstoneアプリの横の「インストール」をタップします。
 
 ios.app.watchsetupinstalltitle = Watchアプリからsolstoneアプリをインストール
 
@@ -1038,7 +1038,7 @@ ios.app.watchsharediagnosticslabel = 診断を共有
 
 ios.app.watchsourcedisplayname = スマートウォッチ
 
-ios.app.watchstartleftbeforemicrophone = 閉じるのが早すぎました。"開始"をタップし、手首への合図を待ってください
+ios.app.watchstartleftbeforemicrophone = 閉じるのが早すぎました。「開始」をタップし、手首への合図を待ってください
 
 ios.app.watchstatusasof = スマートウォッチの状態（{ $relative }時点）
 
@@ -1312,11 +1312,11 @@ ios.folders.alreadyadded = { $folder }はすでに追加されています。
 
 ios.folders.attention.action = フォルダを選択
 
-ios.folders.attention.reason = solstoneアプリは{ $folder }を開けなくなりました。変更が引き続き入るように、"ファイル"アプリでもう一度選んでください。
+ios.folders.attention.reason = solstoneアプリは{ $folder }を開けなくなりました。変更が引き続き入るように、「ファイル」アプリでもう一度選んでください。
 
 ios.folders.attention.tile = { $folder }を開けません。
 
-ios.folders.backfillstatus = 最近の日が先に処理され、それより前の日はそのあとに処理されます。進行状況は、ジャーナルの"状態"で確認できます。
+ios.folders.backfillstatus = 最近の日が先に処理され、それより前の日はそのあとに処理されます。進行状況は、ジャーナルの「状態」で確認できます。
 
 ios.folders.bringinmany = { $count }件を取り込む
 
@@ -1476,11 +1476,11 @@ ios.folders.overlapchoose = 別のフォルダを選択
 
 ios.folders.overlapfact.folder = { $name }フォルダと重なっています。
 
-ios.folders.overlapfact.obsidian = Obsidianの保管庫（Vault）"{ $name }"と重なっています。
+ios.folders.overlapfact.obsidian = Obsidianの保管庫（Vault）「{ $name }」と重なっています。
 
 ios.folders.overlapheading.folder = このフォルダは{ $name }フォルダと重なっています。
 
-ios.folders.overlapheading.obsidian = このフォルダはObsidianの保管庫（Vault）"{ $name }"と重なっています。
+ios.folders.overlapheading.obsidian = このフォルダはObsidianの保管庫（Vault）「{ $name }」と重なっています。
 
 ios.folders.overlapoverride = このままこのフォルダを使う
 
@@ -1572,9 +1572,9 @@ ios.folders.photos.useselectionoff = 既存の写真はそのままです。オ�
 
 ios.folders.photos.useselectionon = solstoneアプリは、ファイル全体を読み取る前に写真の詳細を読み取り、どの写真を取り込むかをジャーナルが選べるようにします。
 
-ios.folders.pickerhelper.ipad = "ファイル"アプリでフォルダを選んでください。このipad上のフォルダが最も適しています。別のアプリがアクセスを拒否した場合は、solstoneアプリが知らせます。
+ios.folders.pickerhelper.ipad = 「ファイル」アプリでフォルダを選んでください。このipad上のフォルダが最も適しています。別のアプリがアクセスを拒否した場合は、solstoneアプリが知らせます。
 
-ios.folders.pickerhelper.iphone = "ファイル"アプリでフォルダを選んでください。このiphone上のフォルダが最も適しています。別のアプリがアクセスを拒否した場合は、solstoneアプリが知らせます。
+ios.folders.pickerhelper.iphone = 「ファイル」アプリでフォルダを選んでください。このiphone上のフォルダが最も適しています。別のアプリがアクセスを拒否した場合は、solstoneアプリが知らせます。
 
 ios.folders.preview = プレビュー
 
@@ -1814,7 +1814,7 @@ ios.location.batteryhonesty = より詳しい設定はバックグラウンド�
 
 ios.location.body2 = ジャーナルに位置情報の更新を追加し始めます。
 
-ios.location.choosesthecompletepicturefor = 位置情報に"全体像"を選びます。
+ios.location.choosesthecompletepicturefor = 位置情報に「全体像」を選びます。
 
 ios.location.delivery.attention = { $count ->
        *[other] 位置情報の更新{ $count }件の確認が必要です。
@@ -1898,9 +1898,9 @@ ios.location.stateblock.native = ジャーナルへの位置情報の更新を�
 
 ios.location.tierblocktitle = 詳細度
 
-ios.location.tierbutton = 今後は"場所のみ"を使います。
+ios.location.tierbutton = 今後は「場所のみ」を使います。
 
-ios.location.tierbutton2.native = 今後は"場所と行き来"を使います。おすすめのデフォルト設定です。
+ios.location.tierbutton2.native = 今後は「場所と行き来」を使います。おすすめのデフォルト設定です。
 
 ios.location.tierchangeframing = 変更は今後の分から適用されます。すでにジャーナルにあるものは何も変わりません。
 
@@ -1908,13 +1908,13 @@ ios.location.tierdialheader = 1日のうち、どこまで残すか
 
 ios.location.tierdialsubhead = 自分の1日のことは、自分で決められます。これはいつでも変更できます。
 
-ios.location.tieroption = 位置情報に"場所のみ"を選びます。
+ios.location.tieroption = 位置情報に「場所のみ」を選びます。
 
-ios.location.tieroption2.native = 位置情報に"場所と行き来"を選びます。おすすめのデフォルト設定です。
+ios.location.tieroption2.native = 位置情報に「場所と行き来」を選びます。おすすめのデフォルト設定です。
 
 ios.location.turnonlocation = 位置情報をオンにする
 
-ios.location.usesthecompletepicturefrom = 今後は"全体像"を使います。
+ios.location.usesthecompletepicturefrom = 今後は「全体像」を使います。
 
 ios.migration.choice.defer = 今はしない
 
@@ -1946,7 +1946,7 @@ ios.onboarding.demopair = デバイスをペアリング
 
 ios.onboarding.dependency = これをセットアップするには、ジャーナルを接続してください。それまでの間も、このデバイスで記憶を集め続けられます。
 
-ios.onboarding.devices = ネットワーク画面でデバイスまでスクロールし、"デバイスをペアリング"を選んでください。
+ios.onboarding.devices = ネットワーク画面でデバイスまでスクロールし、「デバイスをペアリング」を選んでください。
 
 ios.onboarding.havejournal = ジャーナルをすでに持っています
 
@@ -1964,7 +1964,7 @@ ios.onboarding.localwaiting = { $count ->
 
 ios.onboarding.mac = mac
 
-ios.onboarding.more = スマートフォンでは、"その他"から始めてください。
+ios.onboarding.more = スマートフォンでは、「その他」から始めてください。
 
 ios.onboarding.newjournal = ジャーナルを作成
 
@@ -2088,9 +2088,9 @@ ios.pairing.scancode = コードを読み取る
 
 ios.pairing.scannedlinknotrecognizedmessage = これはペアリングリンクではないようです。
 
-ios.pairing.subtitleformode = コンピューターでジャーナルのダッシュボードを開き、ネットワーク画面に移動して、"デバイスをペアリング"を選んでください。
+ios.pairing.subtitleformode = コンピューターでジャーナルのダッシュボードを開き、ネットワーク画面に移動して、「デバイスをペアリング」を選んでください。
 
-ios.pairing.subtitleformode2 = コンピューターでジャーナルのダッシュボードを開き、ネットワーク画面に移動して、"デバイスをペアリング"を選んでから、リンクをコピーしてください。
+ios.pairing.subtitleformode2 = コンピューターでジャーナルのダッシュボードを開き、ネットワーク画面に移動して、「デバイスをペアリング」を選んでから、リンクをコピーしてください。
 
 ios.pairing.unavailablespokenvalue = ジャーナルのしるし、現在は利用できません
 
@@ -2116,7 +2116,7 @@ ios.photos.action.turnon = 写真をオンにする
 
 ios.photos.fact.keepswhatsin = すでにジャーナルにあるものは、一時停止してもオフにしても残ります。
 
-ios.photos.fact.staysifdeleted = すでにジャーナルにある写真は、"写真"アプリから削除してもジャーナルに残ります。
+ios.photos.fact.staysifdeleted = すでにジャーナルにある写真は、「写真」アプリから削除してもジャーナルに残ります。
 
 ios.photos.hint.scan = 写真ライブラリの詳細をスキャンし、ジャーナルを開いて取り込む内容を選べるようにします。
 

@@ -1196,7 +1196,7 @@ ios.home.taprecoveryolder = この通知を開くには、ジャーナルのア�
 
 ios.home.taprecoveryretry = 再試行
 
-ios.home.taprecoverytitle = "{ $title }"を開けませんでした
+ios.home.taprecoverytitle = 「{ $title }」を開けませんでした
 
 ios.home.taptotestconnectionhealth = タップすると、接続の状態をテストします
 
@@ -1316,9 +1316,9 @@ ios.journalwebpanels.ok = OK
 
 ios.lookup.about.licenses = ライセンス
 
-ios.lookup.migration.choice.body.arguments = "同じデバイス"を選ぶと、"{ $previous_device_label }"の名前と履歴を引き継ぎ、古いデバイスはジャーナルにアクセスできなくなります。"新しいデバイス"を選ぶと、両方残ります。
+ios.lookup.migration.choice.body.arguments = 「同じデバイス」を選ぶと、「{ $previous_device_label }」の名前と履歴を引き継ぎ、古いデバイスはジャーナルにアクセスできなくなります。「新しいデバイス」を選ぶと、両方残ります。
 
-ios.lookup.migration.choice.body.fallback = "同じデバイス"を選ぶと、古いデバイスの名前と履歴を引き継ぎ、古いデバイスはジャーナルにアクセスできなくなります。"新しいデバイス"を選ぶと、両方残ります。
+ios.lookup.migration.choice.body.fallback = 「同じデバイス」を選ぶと、古いデバイスの名前と履歴を引き継ぎ、古いデバイスはジャーナルにアクセスできなくなります。「新しいデバイス」を選ぶと、両方残ります。
 
 ios.lookup.migration.choice.defer = 今はしない
 
@@ -1380,7 +1380,7 @@ ios.lookup.migration.replace.confirm.cancel = キャンセル
 
 ios.lookup.migration.replace.confirm.replace = デバイスを置き換える
 
-ios.lookup.migration.replace.confirm.title.arguments = "{ $selected_device_label }"を置き換えますか？
+ios.lookup.migration.replace.confirm.title.arguments = 「{ $selected_device_label }」を置き換えますか？
 
 ios.lookup.migration.replace.confirm.title.fallback = 選択したデバイスを置き換えますか？
 
@@ -1416,7 +1416,7 @@ ios.lookup.pair.flow.not.changed.body = ペアリングは元のままです。�
 
 ios.lookup.pair.flow.not.changed.title = 変更されていません
 
-ios.lookup.unknown.journal.body.direct.arguments = { $address }で何かがこのデバイスに応答しましたが、このデバイスとペアリングされているジャーナルではありません。そのアドレスを現在使っている別のデバイスか、アイデンティティがリセットされた自分のジャーナルの可能性があります。"応答したもの"の下のしるしが、ジャーナルに現在表示されているしるしと一致する場合は、このデバイスをもう一度ペアリングしてください。
+ios.lookup.unknown.journal.body.direct.arguments = { $address }で何かがこのデバイスに応答しましたが、このデバイスとペアリングされているジャーナルではありません。そのアドレスを現在使っている別のデバイスか、アイデンティティがリセットされた自分のジャーナルの可能性があります。「応答したもの」の下のしるしが、ジャーナルに現在表示されているしるしと一致する場合は、このデバイスをもう一度ペアリングしてください。
 
 ios.lookup.unknown.journal.body.relay = リレー経由で何かがこのデバイスに応答しましたが、このデバイスとペアリングされているジャーナルではありません。直接の接続に比べると、確実ではありません。
 
@@ -1538,13 +1538,13 @@ ios.obsidian.checkswhilethisappis = このアプリを開いている間に確�
 
 ios.obsidian.chooseavault = 保管庫（Vault）を選択
 
-ios.obsidian.chooseavaultinon = "このiPhone内"にある保管庫（Vault）を選んでください。iCloudとほかのファイルプロバイダーには、まだ対応していません。
+ios.obsidian.chooseavaultinon = 「このiPhone内」にある保管庫（Vault）を選んでください。iCloudとほかのファイルプロバイダーには、まだ対応していません。
 
-ios.obsidian.chooseavaultinon2 = "このiPad内"にある保管庫（Vault）を選んでください。iCloudとほかのファイルプロバイダーには、まだ対応していません。
+ios.obsidian.chooseavaultinon2 = 「このiPad内」にある保管庫（Vault）を選んでください。iCloudとほかのファイルプロバイダーには、まだ対応していません。
 
-ios.obsidian.chooseyourvaultinsidethe = "このiPhone内"のObsidianフォルダの中にある保管庫（Vault）を選んでください
+ios.obsidian.chooseyourvaultinsidethe = 「このiPhone内」のObsidianフォルダの中にある保管庫（Vault）を選んでください
 
-ios.obsidian.chooseyourvaultinsidethe2 = "このiPad内"のObsidianフォルダの中にある保管庫（Vault）を選んでください
+ios.obsidian.chooseyourvaultinsidethe2 = 「このiPad内」のObsidianフォルダの中にある保管庫（Vault）を選んでください
 
 ios.obsidian.couldntfinishcheckingthevault = 保管庫（Vault）の確認を完了できませんでした。次回の確認でもう一度試します。
 
@@ -1790,25 +1790,25 @@ ios.safarisource.awaitingmark = ジャーナルのしるしを確認すると開
 
 ios.safarisource.calendar = Safariからの最後のページ: { $hole1 }
 
-ios.safarisource.choosealwaysallowsoit = 戻ってきたときも引き続き使えるように、"常に許可"を選んでください。
+ios.safarisource.choosealwaysallowsoit = 戻ってきたときも引き続き使えるように、「常に許可」を選んでください。
 
 ios.safarisource.deliveryattention = Safariのページの一部をジャーナルに入れられなかったため、このデバイスに残っています。
 
 ios.safarisource.extensions = 機能拡張
 
-ios.safarisource.flipallowextensioninsettings = 設定で"機能拡張を許可"をオンにしてください。すべてのサイトをジャーナルに入れるには、同じページの下の方にある"すべてのWebサイト"（または"その他のWebサイト"）も"許可"にしてください。そのあと、ここに戻ってきてください。
+ios.safarisource.flipallowextensioninsettings = 設定で「機能拡張を許可」をオンにしてください。すべてのサイトをジャーナルに入れるには、同じページの下の方にある「すべてのWebサイト」（または「その他のWebサイト」）も「許可」にしてください。そのあと、ここに戻ってきてください。
 
 ios.safarisource.full = このデバイスには、Safariのページを保存する空き容量がありません。空き容量を増やすと、新しいページが再びジャーナルに入ります。
 
 ios.safarisource.fullcompact = 空き容量がありません。
 
-ios.safarisource.ifallwebsitesorother = 設定で"すべてのWebサイト"（または"その他のWebサイト"）が"許可"になっていると、除外していないサイトはすべてジャーナルに入ります。サイトを1つずつ追加するには、"確認"に戻してください。
+ios.safarisource.ifallwebsitesorother = 設定で「すべてのWebサイト」（または「その他のWebサイト」）が「許可」になっていると、除外していないサイトはすべてジャーナルに入ります。サイトを1つずつ追加するには、「確認」に戻してください。
 
-ios.safarisource.insafariopenthepage = Safariでページメニューを開き、"機能拡張を管理"を選んで、solstoneをオンにしてください。
+ios.safarisource.insafariopenthepage = Safariでページメニューを開き、「機能拡張を管理」を選んで、solstoneをオンにしてください。
 
 ios.safarisource.insafaritaptheextensions = Safariで、アドレスバーの機能拡張ボタンをタップし、solstoneをオンにしてください。
 
-ios.safarisource.insettingsgotoapps = 設定で"アプリ"、"Safari"、"機能拡張"、"solstone"の順に開いてください。"機能拡張を許可"がオンの状態で、"すべてのWebサイト"（または"その他のWebサイト"）を"許可"にしてください。これは、あとでアクセスするサイトも含めた、すべてのウェブサイトのことです。サイトを除外することもできます。
+ios.safarisource.insettingsgotoapps = 設定で「アプリ」、「Safari」、「機能拡張」、「solstone」の順に開いてください。「機能拡張を許可」がオンの状態で、「すべてのWebサイト」（または「その他のWebサイト」）を「許可」にしてください。これは、あとでアクセスするサイトも含めた、すべてのウェブサイトのことです。サイトを除外することもできます。
 
 ios.safarisource.itsworking = 動作しています。
 
@@ -1818,7 +1818,7 @@ ios.safarisource.nopageyet = Safariからのページはまだありません。
 
 ios.safarisource.nothingwaiting = このデバイスで待機中のSafariのページはありません。
 
-ios.safarisource.notonyetifsettings = まだオンになっていません。設定で別の画面が開いた場合は、"アプリ"、"Safari"、"機能拡張"、"solstone"の順に開いてください。スイッチは"機能拡張を許可"です。
+ios.safarisource.notonyetifsettings = まだオンになっていません。設定で別の画面が開いた場合は、「アプリ」、「Safari」、「機能拡張」、「solstone」の順に開いてください。スイッチは「機能拡張を許可」です。
 
 ios.safarisource.notpaired = ペアリングするまで、何も受け取りません。
 
@@ -1840,17 +1840,17 @@ ios.safarisource.safari = Safari
 
 ios.safarisource.shareeverysite = すべてのサイトを共有
 
-ios.safarisource.solstoneisfurtherdownthe = solstoneは、ページメニューの下の方にあります。戻ってきたときも引き続き使えるように、"常に許可"を選んでください。
+ios.safarisource.solstoneisfurtherdownthe = solstoneは、ページメニューの下の方にあります。戻ってきたときも引き続き使えるように、「常に許可」を選んでください。
 
 ios.safarisource.theextensionisoffturn = 拡張機能はオフです。受け取りを開始するには、設定でオンにしてください。
 
-ios.safarisource.toturnitonor = オンまたはオフにするには、Safariでページメニューを開き、"機能拡張を管理"を選んでください。
+ios.safarisource.toturnitonor = オンまたはオフにするには、Safariでページメニューを開き、「機能拡張を管理」を選んでください。
 
-ios.safarisource.toturnitonor2 = オンまたはオフにするには、Safariでアドレスバーの機能拡張ボタンをタップし、"機能拡張を管理"を選んでください。
+ios.safarisource.toturnitonor2 = オンまたはオフにするには、Safariでアドレスバーの機能拡張ボタンをタップし、「機能拡張を管理」を選んでください。
 
-ios.safarisource.turnitonoroff = オンまたはオフにするには、設定で切り替えてください。すべてのサイトをジャーナルに入れるには、そこで"すべてのWebサイト"（または"その他のWebサイト"）を"許可"にしてください。1つのサイトの設定を変更するには、そのサイトを開いてから、Safariのページメニューでsolstoneを開いてください。
+ios.safarisource.turnitonoroff = オンまたはオフにするには、設定で切り替えてください。すべてのサイトをジャーナルに入れるには、そこで「すべてのWebサイト」（または「その他のWebサイト」）を「許可」にしてください。1つのサイトの設定を変更するには、そのサイトを開いてから、Safariのページメニューでsolstoneを開いてください。
 
-ios.safarisource.turnitonoroff2 = オンまたはオフにするには、設定で切り替えてください。すべてのサイトをジャーナルに入れるには、そこで"すべてのWebサイト"（または"その他のWebサイト"）を"許可"にしてください。1つのサイトの設定を変更するには、そのサイトを開いてから、Safariのアドレスバーにある機能拡張ボタンからsolstoneを開いてください。
+ios.safarisource.turnitonoroff2 = オンまたはオフにするには、設定で切り替えてください。すべてのサイトをジャーナルに入れるには、そこで「すべてのWebサイト」（または「その他のWebサイト」）を「許可」にしてください。1つのサイトの設定を変更するには、そのサイトを開いてから、Safariのアドレスバーにある機能拡張ボタンからsolstoneを開いてください。
 
 ios.safarisource.turnontheextension = 拡張機能をオンにする
 
@@ -1870,13 +1870,13 @@ ios.safarisource.whichsitesdoyouwant = どのサイトをジャーナルに入�
 
 ios.safarisource.whileclosed = オンの間は、このアプリを閉じていても、solstoneの拡張機能が、許可したサイトのページを受け取り続けます。ページはこのデバイスで待機し、次にこのアプリを開いたときにジャーナルに入ります。
 
-ios.safarisource.withallowextensiononset = 設定で、"機能拡張を許可"がオンの状態で、"すべてのWebサイト"（または"その他のWebサイト"）を"許可"にしてください。これは、あとでアクセスするサイトも含めた、すべてのウェブサイトのことです。サイトを除外することもできます。
+ios.safarisource.withallowextensiononset = 設定で、「機能拡張を許可」がオンの状態で、「すべてのWebサイト」（または「その他のWebサイト」）を「許可」にしてください。これは、あとでアクセスするサイトも含めた、すべてのウェブサイトのことです。サイトを除外することもできます。
 
 ios.safarisource.yourfirstpagejustcame = 最初のページがたった今入りました。ジャーナルに送信しています。
 
 ios.screenshots.addsthescreenshotsyoutake = オンの間、撮影したスクリーンショットをジャーナルに追加します。
 
-ios.screenshots.ascreenshotalreadyinyour = すでにジャーナルにあるスクリーンショットは、"写真"アプリから削除しても、ジャーナルに残ります。
+ios.screenshots.ascreenshotalreadyinyour = すでにジャーナルにあるスクリーンショットは、「写真」アプリから削除しても、ジャーナルに残ります。
 
 ios.screenshots.asksiosforaccessto = 写真へのアクセスをiosに求めます。
 
@@ -1920,9 +1920,9 @@ ios.screenshots.thisscreenshotcouldntbecopied = このスクリーンショッ�
 
 ios.screenshots.thisscreenshotcouldntcomein = このスクリーンショットを取り込めませんでした。
 
-ios.screenshots.thisscreenshotisina = このスクリーンショットはジャーナルに残せない形式のため、"写真"アプリに残ります。
+ios.screenshots.thisscreenshotisina = このスクリーンショットはジャーナルに残せない形式のため、「写真」アプリに残ります。
 
-ios.screenshots.thisscreenshotistoobig = このスクリーンショットは大きすぎて取り込めないため、"写真"アプリに残ります。
+ios.screenshots.thisscreenshotistoobig = このスクリーンショットは大きすぎて取り込めないため、「写真」アプリに残ります。
 
 ios.screenshots.tileprogresscount = { $count ->
        *[other] { $total }枚中{ $count }枚がジャーナルにあります
