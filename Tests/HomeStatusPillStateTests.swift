@@ -158,29 +158,19 @@ nonisolated final class HomeStatusPillStateTests: XCTestCase {
     /// Beside the journal, a 320-point Home leaves the pill 142 points of its bar, and 86 in a small
     /// window whose own buttons are in the bar. What doesn't fit goes under the greeting.
     func testTheBarHoldsAStatusOnlyWhenItCanShowAllOfIt() {
-        func fits(_ words: String, _ language: String, count: String? = nil, in room: CGFloat, size: DynamicTypeSize = .large) -> Bool {
-            HomeStatusPillLabel.fits(words, count: count, in: room, dynamicTypeSize: size, locale: Locale(identifier: language))
+        func fits(_ words: String, count: String? = nil, in room: CGFloat, size: DynamicTypeSize = .large) -> Bool {
+            HomeStatusPillLabel.fits(words, count: count, in: room, dynamicTypeSize: size)
         }
-        XCTAssertTrue(fits("connected", "en", in: 142))
-        XCTAssertTrue(fits("there's a gap in your journal", "en", in: 142))
-        XCTAssertFalse(fits("there's a gap in your journal", "en", in: 86))
-        XCTAssertFalse(fits("il y a un intervalle manquant dans ton journal", "fr", in: 142))
-        // One word too wide for a line would be cut, not wrapped.
-        XCTAssertFalse(fits("sincronizzazione in corso", "it", count: "128", in: 142))
-        // Without spaces a line still ends between words.
-        XCTAssertTrue(fits("你的 journal 有一段内容缺失", "zh-Hans", in: 142))
-        XCTAssertTrue(fits("waiting", "en", count: "128", in: 142))
-        XCTAssertFalse(fits("waiting", "en", count: "128", in: 86))
-        XCTAssertFalse(fits("there's a gap in your journal", "en", in: 142, size: .xxxLarge))
-        // A bar cuts off two lines of larger text, and two lines of a tall script at any size.
-        XCTAssertFalse(fits("there's a gap in your journal", "en", in: 170, size: .xLarge))
-        XCTAssertTrue(fits("there's a gap in your journal", "en", in: 400, size: .xxxLarge))
-        XCTAssertFalse(fits("आपके जर्नल में कुछ डेटा नहीं पहुँचा", "hi", in: 142))
-        XCTAssertFalse(fits("ဂျာနယ်တွင် လစ်နေသည့် အချိန်ပိုင်း ရှိသည်", "my", in: 142))
-        XCTAssertTrue(fits("ဂျာနယ်တွင် လစ်နေသည့် အချိန်ပိုင်း ရှိသည်", "my", in: 312))
-        // A line ends after the dot, never inside either part.
-        XCTAssertTrue(fits("pair again · 128 waiting", "en", in: 142))
-        XCTAssertFalse(fits("associer de nouveau · 128 en attente", "fr", in: 142))
+        XCTAssertTrue(fits("connected", in: 142))
+        XCTAssertTrue(fits("waiting", count: "128", in: 142))
+        XCTAssertFalse(fits("waiting", count: "128", in: 86))
+        XCTAssertFalse(fits("sincronizzazione in corso", count: "128", in: 142))
+        // A second line would be cut, so what needs one doesn't stay, on a phone either.
+        XCTAssertFalse(fits("there's a gap in your journal", in: 142))
+        XCTAssertFalse(fits("pair again · 128 waiting", in: 142))
+        XCTAssertTrue(fits("there's a gap in your journal", in: 274))
+        XCTAssertFalse(fits("there's a gap in your journal", in: 274, size: .xxxLarge))
+        XCTAssertFalse(fits("il y a un intervalle manquant dans ton journal", in: 274))
         XCTAssertEqual(HomeStatusPillLabel.parts(of: "pair again · 3 waiting"), ["pair again ·", "3 waiting"])
         XCTAssertEqual(HomeStatusPillLabel.parts(of: "pair again"), ["pair again"])
     }
@@ -189,7 +179,7 @@ nonisolated final class HomeStatusPillStateTests: XCTestCase {
     func testTheEverydayStatusesShareOnePlace() {
         func fitting(_ room: CGFloat) -> Int {
             HomeStatusPillLabel.everyday.filter {
-                $0.fits(in: room, dynamicTypeSize: .large, bold: false, locale: Locale(identifier: "en"))
+                $0.fits(in: room, dynamicTypeSize: .large, bold: false)
             }.count
         }
         XCTAssertEqual(fitting(142), HomeStatusPillLabel.everyday.count)

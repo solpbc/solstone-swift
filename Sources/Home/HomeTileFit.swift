@@ -60,27 +60,6 @@ nonisolated enum HomeTileFit {
         return max(0, (ink.height + font.pointSize * 0.08 - font.lineHeight).rounded(.down))
     }
 
-    /// The lines `text` takes with no word broken. Nil when a word is too wide for a line.
-    static func lines(of text: String, font: UIFont, available: CGFloat, locale: Locale) -> [String]? {
-        let pieces = self.pieces(of: text, locale: locale)
-        guard pieces.allSatisfy({ self.width(of: $0.trimmed, font: font) <= available }) else { return nil }
-        return self.lines(of: pieces, font: font, available: available)
-    }
-
-    /// The least height that shows all of the letters in `lines` when they are centered in it. Some
-    /// scripts reach well above and below the line.
-    static func inkHeight(of lines: [String], font: UIFont) -> CGFloat {
-        let middle = CGFloat(lines.count) * font.lineHeight / 2
-        let reach = lines.enumerated().map { index, text -> CGFloat in
-            let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [.font: font]))
-            let ink = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
-            guard !ink.isNull, !ink.isEmpty else { return 0 }
-            let baseline = CGFloat(index) * font.lineHeight + font.ascender
-            return max(middle - (baseline - ink.maxY), baseline - ink.minY - middle)
-        }
-        return 2 * (reach.max() ?? 0)
-    }
-
     private static func fitted(
         _ text: String, size: CGFloat, smallest: CGFloat, available: CGFloat, locale: Locale,
         font: (CGFloat) -> UIFont

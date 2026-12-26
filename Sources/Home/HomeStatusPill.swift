@@ -273,44 +273,30 @@ struct HomeStatusPillLabel: View {
         return parts.dropLast().map { $0 + " ·" } + parts.suffix(1)
     }
 
-    /// The system cuts off what is taller in a bar's button.
-    private static let barHeight: CGFloat = 36
-
-    /// Whether all of the status fits in this much of a bar, on two lines at most, with no word broken
-    /// and a line ending inside neither part of a status that has two.
-    func fits(in room: CGFloat, dynamicTypeSize: DynamicTypeSize, bold: Bool, locale: Locale) -> Bool {
+    /// Whether a bar with this much room shows all of the status on one line. What stands in a bar is
+    /// cut to its height, and a second line loses the tails of its letters there.
+    func fits(in room: CGFloat, dynamicTypeSize: DynamicTypeSize, bold: Bool) -> Bool {
         let words = self.state.leadsWithAction
             ? self.state.composedText(backlog: self.countIsKnown ? self.backlog : .known(0))
             : self.state == .notPaired
                 ? Self.notPairedText(backlog: self.backlog, countIsKnown: self.countIsKnown)
                 : self.state.label(hasBacklog: self.backlog.knownCount > 0)
         let count = self.state.leadsWithAction || self.state == .notPaired ? nil : self.countText
-        return Self.fits(words, count: count, in: room, dynamicTypeSize: dynamicTypeSize, bold: bold, locale: locale)
+        return Self.fits(words, count: count, in: room, dynamicTypeSize: dynamicTypeSize, bold: bold)
     }
 
     static func fits(
-        _ words: String, count: String? = nil, in room: CGFloat, dynamicTypeSize: DynamicTypeSize, bold: Bool = false,
-        locale: Locale
+        _ words: String, count: String? = nil, in room: CGFloat, dynamicTypeSize: DynamicTypeSize, bold: Bool = false
     ) -> Bool {
         let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize))
         let size = UIFont.preferredFont(forTextStyle: .subheadline, compatibleWith: traits).pointSize
-        let font = UIFont.systemFont(ofSize: size, weight: bold ? .bold : .medium)
-        var room = room - Self.spacing
-            - UIFontMetrics(forTextStyle: .subheadline).scaledValue(for: HomeStatusDot.baseSize, compatibleWith: traits)
+        var width = UIFontMetrics(forTextStyle: .subheadline).scaledValue(for: HomeStatusDot.baseSize, compatibleWith: traits)
+            + Self.spacing + HomeTileFit.width(of: words, font: .systemFont(ofSize: size, weight: bold ? .bold : .medium))
         if let count {
             let digits = UIFont.monospacedDigitSystemFont(ofSize: size, weight: bold ? .bold : .semibold)
-            room -= Self.spacing + HomeTileFit.width(of: count, font: digits)
+            width += Self.spacing + HomeTileFit.width(of: count, font: digits)
         }
-        let parts = Self.parts(of: words)
-        let lines: [String]? = if HomeTileFit.width(of: words, font: font) <= room {
-            [words]
-        } else if parts.count > 1 {
-            parts.allSatisfy { HomeTileFit.width(of: $0, font: font) <= room } ? parts : nil
-        } else {
-            HomeTileFit.lines(of: words, font: font, available: room, locale: locale)
-        }
-        guard let lines, lines.count <= 2 else { return false }
-        return HomeTileFit.inkHeight(of: lines, font: font) <= Self.barHeight
+        return width <= room
     }
 
     /// Only shown when there is something waiting. `known(0)` is not a number worth
