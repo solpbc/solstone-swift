@@ -6,9 +6,45 @@
 # contract its native handler checks frames against, from one clean
 # solstone-browser checkout. Both come from the same revision, recorded with a
 # digest of the vendored trees in vendor/safari-extension.json.
-# Usage: scripts/vendor_safari_extension.sh <solstone-browser checkout>
+# Usage: scripts/vendor_safari_extension.sh <solstone-browser checkout> | --check
 set -euo pipefail
 cd "$(dirname "$0")/.."
+
+digest() (
+  cd "$1" || exit 1
+  find . -type f | LC_ALL=C sort | while IFS= read -r f; do
+    hash="$(shasum -a 256 "$f")" || exit 1
+    printf '%s  %s\n' "${hash%% *}" "$f"
+  done | shasum -a 256 | cut -d' ' -f1
+)
+
+check_digest() {
+  local expected actual
+  expected="$(node -p 'require("./vendor/safari-extension.json")[process.argv[1]]' "$2")"
+  actual="$(digest "$1")"
+  if [ "$actual" != "$expected" ]; then
+    echo "$1 digest mismatch: expected $expected, got $actual" >&2
+    exit 1
+  fi
+}
+
+if [ "${1:-}" = --check ]; then
+  for file in vendor/safari-extension.json vendor/safari-extension/manifest.json; do
+    if [ ! -f "$file" ]; then
+      echo "missing $file" >&2
+      exit 1
+    fi
+  done
+  check_digest vendor/safari-extension tree_sha256
+  if [ ! -d vendor/browser-contract ]; then
+    echo "missing vendor/browser-contract" >&2
+    exit 1
+  fi
+  check_digest vendor/browser-contract contract_sha256
+  echo "Safari vendor digests match"
+  exit 0
+fi
+
 SRC="$(cd "${1:?solstone-browser checkout}" && pwd)"
 if [ -n "$(git -C "$SRC" status --porcelain --untracked-files=no)" ]; then
   echo "solstone-browser checkout has uncommitted changes" >&2
@@ -39,14 +75,15 @@ for f in authority.json envelope.schema.json browser.schema.json manifest.json; 
   cp "$SRC/contracts/native-browser/$f" vendor/browser-contract/contracts/native-browser/
 done
 cp "$SRC/crates/native-browser-frame/src/constants.rs" vendor/browser-contract/crates/native-browser-frame/src/
-digest() { (cd "$1" && find . -type f | LC_ALL=C sort | while read -r f; do printf '%s  %s\n' "$(shasum -a 256 "$f" | cut -d' ' -f1)" "$f"; done | shasum -a 256 | cut -d' ' -f1); }
+DIGEST="$(digest vendor/safari-extension)"
+CONTRACT_DIGEST="$(digest vendor/browser-contract)"
 cat > vendor/safari-extension.json <<JSON
 {
   "source": "solstone-browser",
   "revision": "$REV",
   "version": "$VERSION",
-  "tree_sha256": "$(digest vendor/safari-extension)",
-  "contract_sha256": "$(digest vendor/browser-contract)"
+  "tree_sha256": "$DIGEST",
+  "contract_sha256": "$CONTRACT_DIGEST"
 }
 JSON
 echo "vendored solstone-browser $VERSION at $REV"
