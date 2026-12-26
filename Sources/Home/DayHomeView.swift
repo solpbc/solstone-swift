@@ -1279,6 +1279,8 @@ private extension DayHomeView {
     private var statusPillButton: some View {
         let button = Button(action: self.onOpenStatus) {
             WidthCap(width: self.statusPillMaxWidth) { self.statusPillLabel }
+                // A button centers its words, and these stand beside a dot.
+                .multilineTextAlignment(self.inSplitSidebar ? .leading : .center)
                 // Under the greeting there is no bar item around it to take the tap.
                 .frame(minHeight: self.isStatusRow ? 44 : nil)
                 .contentShape(Rectangle())
