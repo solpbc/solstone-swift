@@ -3,6 +3,7 @@
 
 @testable import solstone_swift
 import Foundation
+import SwiftUI
 import XCTest
 
 nonisolated final class HomeStatusPillStateTests: XCTestCase {
