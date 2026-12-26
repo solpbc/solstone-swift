@@ -299,6 +299,18 @@ struct HomeStatusPillLabel: View {
         return Self.fits(words, count: count, in: room, dynamicTypeSize: dynamicTypeSize, bold: bold)
     }
 
+    /// What a row of this width leaves for a status when the greeting stands in it too. The system draws
+    /// a greeting without room at three quarters of its size, then at six tenths, and then cuts it. The
+    /// longest of the day's greetings counts, so that the status keeps its place from morning to night.
+    static func room(besideGreetingIn width: CGFloat, dynamicTypeSize: DynamicTypeSize) -> CGFloat {
+        let greetings = [SourceVocabulary.greetingMorning, SourceVocabulary.greetingAfternoon, SourceVocabulary.greetingEvening]
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize))
+        let font = ShellFont.navigationLargeTitle(compatibleWith: traits)
+        let longest = greetings.map { HomeTileFit.width(of: $0, font: font) }.max() ?? 0
+        // Before, between and after the two.
+        return width - 36 - ceil(longest * 0.6)
+    }
+
     static func fits(
         _ words: String, count: String? = nil, in room: CGFloat, dynamicTypeSize: DynamicTypeSize, bold: Bool = false
     ) -> Bool {

@@ -326,6 +326,9 @@ struct DayHomeView: View {
     /// A vertical fold runs through the deck. Inactive folds count: a flat inner
     /// display can be half-folded at any moment, and the grid must not jump then.
     @State private var deckSpansFold = false
+    /// The strip beside the page that holds the clock on a shut iPhone Duo. There's no bar above the
+    /// greeting there: it shares the row with the status.
+    @State private var sideStrip: CGFloat = 0
     @State private var now = Date()
     @State private var screencastStartRequest = 0
     @State private var quietFoldExpanded = false
@@ -440,6 +443,9 @@ struct DayHomeView: View {
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.width
         } action: { self.deckColumnWidth = $0 }
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.safeAreaInsets.trailing
+        } action: { self.sideStrip = $0 }
         .onGeometryChange(for: Bool.self) { proxy in
             if #available(iOS 27.1, *) {
                 return proxy.reservedRegions(kind: .division, options: .includeInactive)
@@ -1255,8 +1261,10 @@ private extension DayHomeView {
     /// own buttons and, beside the journal, the button that hides Home. A wider item is moved into the
     /// system's overflow menu, status and all, and it takes that button along.
     private var statusPillRoom: CGFloat {
-        (self.deckColumnWidth > 0 ? self.deckColumnWidth : self.sideWidth)
-            - (self.inSplitSidebar ? 178 : 128) - max(0, self.windowCorner - 10)
+        let width = self.deckColumnWidth > 0 ? self.deckColumnWidth : self.sideWidth
+        let room = width - (self.inSplitSidebar ? 178 : 128) - max(0, self.windowCorner - 10)
+        guard self.sideStrip > 0, !self.usesInContentGreeting else { return room }
+        return min(room, HomeStatusPillLabel.room(besideGreetingIn: width, dynamicTypeSize: self.dynamicTypeSize))
     }
 
     private var statusPillMaxWidth: CGFloat? {

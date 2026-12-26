@@ -175,6 +175,24 @@ nonisolated final class HomeStatusPillStateTests: XCTestCase {
         XCTAssertEqual(HomeStatusPillLabel.parts(of: "pair again"), ["pair again"])
     }
 
+    /// On the shut iPhone Duo the greeting shares a row of 378 points with the status, and the system cuts
+    /// the greeting when the status takes too much. Measured there: 121 points are too few for
+    /// "good evening", 173 are enough.
+    @MainActor
+    func testAStatusBesideTheGreetingLeavesItWhole() {
+        let room = HomeStatusPillLabel.room(besideGreetingIn: 378, dynamicTypeSize: .large)
+        func fits(_ words: String, count: String? = nil) -> Bool {
+            HomeStatusPillLabel.fits(words, count: count, in: room, dynamicTypeSize: .large)
+        }
+        XCTAssertTrue(fits("connected"))
+        XCTAssertTrue(fits("syncing", count: "888"))
+        XCTAssertTrue(fits("pair again · 1 waiting"))
+        XCTAssertFalse(fits("confirm the mark · 1 waiting"))
+        XCTAssertFalse(fits("there's a gap in your journal"))
+        // Larger text needs more for both.
+        XCTAssertLessThan(HomeStatusPillLabel.room(besideGreetingIn: 378, dynamicTypeSize: .xxLarge), room)
+    }
+
     /// Its place holds from one everyday status to the next.
     func testTheEverydayStatusesShareOnePlace() {
         let all = HomeStatusPillLabel.everyday().count
