@@ -1286,11 +1286,11 @@ ios.diagnostics.sync.source.share = 共有
 
 ios.diagnostics.sync.source.watch = スマートウォッチ
 
-ios.diagnostics.sync.summary.oldest.delivered = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } oldestWaiting={ $oldest } lastDelivered={ $last }ago
+ios.diagnostics.sync.summary.oldest.delivered = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } oldestWaiting={ $oldest } lastDelivered={ $last }前
 
 ios.diagnostics.sync.summary.oldest.never = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } oldestWaiting={ $oldest } lastDelivered=never
 
-ios.diagnostics.sync.summary.plain.delivered = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } lastDelivered={ $last }ago
+ios.diagnostics.sync.summary.plain.delivered = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } lastDelivered={ $last }前
 
 ios.diagnostics.sync.summary.plain.never = { $name }: pending={ $pending } inFlight={ $inFlight } attention={ $attention } delivered={ $delivered } lastDelivered=never
 
@@ -1316,7 +1316,7 @@ ios.folders.attention.reason = solstoneアプリは{ $folder }を開けなくな
 
 ios.folders.attention.tile = { $folder }を開けません。
 
-ios.folders.backfillstatus = 以前の日は、最近の日のあとで処理されます。進行状況は、ジャーナルの"状態"で確認できます。
+ios.folders.backfillstatus = 最近の日が先に処理され、それより前の日はそのあとに処理されます。進行状況は、ジャーナルの"状態"で確認できます。
 
 ios.folders.bringinmany = { $count }件を取り込む
 
@@ -1422,7 +1422,7 @@ ios.folders.journalupdate = ジャーナルのアップデートを待ってい�
 
 ios.folders.kind.documents = 書類
 
-ios.folders.kind.documents.desc = PDFと長めの書類。保存されない状態が1時間続くと、改訂した内容が入ります。
+ios.folders.kind.documents.desc = PDFと長めの書類。1時間保存がないと、改訂した内容が入ります。
 
 ios.folders.kind.notes = メモ
 
