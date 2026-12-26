@@ -4822,3 +4822,7 @@ ios.folders.overlapheading.folder = questa cartella si sovrappone alla cartella 
 ios.folders.overlapheading.obsidian = questa cartella si sovrappone al tuo vault di Obsidian ({ $name }).
 
 ios.pairing.markunavailablesecond = non disponibile
+
+ios.app.screenretry = solstone non può confermare l'avvio della condivisione. apri il foglio di sistema per fermarla e riprova.
+
+ios.app.screenunconfirmed = condivisione schermo non confermata

@@ -4614,3 +4614,7 @@ ios.folders.overlapheading.folder = โฟลเดอร์นี้ทับ�
 ios.folders.overlapheading.obsidian = โฟลเดอร์นี้ทับซ้อนกับ Obsidian vault ({ $name }) ของคุณ
 
 ios.pairing.markunavailablesecond = ใช้งานไม่ได้
+
+ios.app.screenretry = solstone ยืนยันไม่ได้ว่าเริ่มแชร์หน้าจอแล้ว เปิดแผงของระบบเพื่อหยุดแชร์ แล้วลองอีกครั้ง
+
+ios.app.screenunconfirmed = ยืนยันการแชร์หน้าจอไม่ได้

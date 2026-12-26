@@ -4725,3 +4725,7 @@ ios.folders.overlapheading.folder = dieser Ordner überschneidet sich mit deinem
 ios.folders.overlapheading.obsidian = dieser Ordner überschneidet sich mit deinem Obsidian-Vault ({ $name }).
 
 ios.pairing.markunavailablesecond = nicht verfügbar
+
+ios.app.screenretry = solstone kann den Start nicht bestätigen. beende die Bildschirmfreigabe im Dialog, versuch es noch einmal.
+
+ios.app.screenunconfirmed = Freigabe unbestätigt

@@ -4822,3 +4822,7 @@ ios.folders.overlapheading.folder = esta carpeta se superpone con tu carpeta { $
 ios.folders.overlapheading.obsidian = esta carpeta se superpone con tu bóveda de Obsidian ({ $name }).
 
 ios.pairing.markunavailablesecond = no disponible
+
+ios.app.screenretry = solstone no puede confirmar que empezó a compartirse la pantalla. abre el panel del sistema para detenerla y vuelve a intentarlo.
+
+ios.app.screenunconfirmed = transmisión sin confirmar

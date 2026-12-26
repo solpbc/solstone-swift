@@ -4678,3 +4678,7 @@ ios.folders.overlapheading.folder = ဤဖိုင်တွဲသည် သင�
 ios.folders.overlapheading.obsidian = ဤဖိုင်တွဲသည် သင့် Obsidian vault ({ $name }) နှင့် ထပ်နေသည်။
 
 ios.pairing.markunavailablesecond = မရနိုင်ပါ
+
+ios.app.screenretry = မျက်နှာပြင် မျှဝေမှု စတင်မစတင် solstone က အတည်မပြုနိုင်ပါ။ ရပ်ရန် စနစ်အကွက်ကို ဖွင့်ပြီး ထပ်စမ်းပါ။
+
+ios.app.screenunconfirmed = မျက်နှာပြင် မျှဝေမှု အတည်မပြုရသေး

@@ -4627,3 +4627,7 @@ ios.folders.overlapheading.folder = 此文件夹与你的 { $name } 文件夹重
 ios.folders.overlapheading.obsidian = 此文件夹与你的 Obsidian 仓库（{ $name }）重叠。
 
 ios.pairing.markunavailablesecond = 不可用
+
+ios.app.screenretry = solstone 无法确认屏幕分享是否已启动。打开系统面板停止分享，然后重试。
+
+ios.app.screenunconfirmed = 屏幕分享未确认

@@ -4822,3 +4822,7 @@ ios.folders.overlapheading.folder = ce dossier chevauche ton dossier { $name }.
 ios.folders.overlapheading.obsidian = ce dossier chevauche ton coffre Obsidian ({ $name }).
 
 ios.pairing.markunavailablesecond = indisponible
+
+ios.app.screenretry = solstone ne peut pas confirmer que le partage d’écran a démarré. ouvre le panneau système pour l’arrêter, puis réessaie.
+
+ios.app.screenunconfirmed = partage d’écran non confirmé
