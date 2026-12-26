@@ -278,7 +278,7 @@ struct DayHomeView: View {
     var shelfOpen: Bool = false
     /// Beside the right side, in a window with room for both.
     var inSplitSidebar: Bool = false
-    /// How wide Home is beside the journal, known before it has been laid out.
+    /// How wide Home is, known before it has been laid out.
     var sideWidth: CGFloat = 0
     /// What the window's own buttons take of the bar.
     var windowCorner: CGFloat = 0
