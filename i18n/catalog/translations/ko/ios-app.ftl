@@ -2230,6 +2230,10 @@ ios.sharedsources.triple = { $first } · { $second } · { $third }
 
 ios.shelfpane.unpaired = 페어링되지 않음
 
+ios.shell.hidehome = 홈 숨기기
+
+ios.shell.showhome = 홈 보기
+
 ios.shortcuts.audio.after = { $applicationName } 오디오 켜기
 
 ios.shortcuts.audio.afteroff = { $applicationName } 오디오 끄기
