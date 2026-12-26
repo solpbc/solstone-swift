@@ -13,6 +13,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- on iphone and ipad, after Safari restarted or you connected your journal again, pages from the solstone extension could stop going into your journal for about 20 minutes, and then the same page could go in twice. now they keep going in, each page once.
 - on iphone and ipad, with dashboard lock on, a tile you'd opened could close while you were typing in it, and words you hadn't saved were lost. typing in a tile now counts as using it.
 - on ipad and an open iphone duo, with dashboard lock on and a tile open beside home, your journal underneath could lock and close the tile while you were using it. with your journal on 2.0.104 or later, touching or typing in the tile now counts as using your journal too.
 - on ipad with two windows open and dashboard lock on, your journal could lock by itself in one window and close a tile you were using in the other. that no longer closes the tile.

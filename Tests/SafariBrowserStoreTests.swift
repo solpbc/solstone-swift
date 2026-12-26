@@ -56,8 +56,12 @@ nonisolated final class SafariBrowserStoreTests: XCTestCase {
         let retry = try reopened.exchange(connection: "test", frame: frame, projection: projection)
         XCTAssertEqual(try self.object(retry[0])["result"] as? String, "duplicate")
         XCTAssertEqual(try reopened.inventory()["acceptedBatches"] as? Double, 1)
-        XCTAssertThrowsError(try reopened.exchange(connection: "test",
-            frame: self.batch(generation: XCTUnwrap(state["destination_generation"] as? String), text: "different"), projection: projection))
+        // After a restart the extension can offer the whole page under the id of the change it held.
+        let held = try XCTUnwrap(reopened.inventory()["heldBytes"] as? Double)
+        let promoted = try reopened.exchange(connection: "test",
+            frame: self.batch(generation: XCTUnwrap(state["destination_generation"] as? String), text: "different"), projection: projection)
+        XCTAssertEqual(try self.object(promoted[0])["result"] as? String, "duplicate")
+        XCTAssertEqual(try reopened.inventory()["heldBytes"] as? Double, held)
     }
 
     func testUnpairRefusesPriorAuthorityWithoutDroppingHeldPages() throws {
@@ -189,7 +193,7 @@ nonisolated final class SafariBrowserStoreTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(periods.last).started, later + 1, accuracy: 0.001)
     }
 
-    func testDedupIdentitiesLastTheContractWindowAndNoLonger() throws {
+    func testAPageOfferedAgainDaysAfterTheAppTookItIsStillADuplicate() throws {
         let (root, projection) = try self.rig()
         defer { try? FileManager.default.removeItem(at: root) }
         let store = try SafariBrowserStore(root: root)
@@ -198,14 +202,91 @@ nonisolated final class SafariBrowserStoreTests: XCTestCase {
         let t0 = Date().timeIntervalSince1970
         let frame = try self.batch(generation: generation)
         _ = try store.exchange(connection: "test", frame: frame, projection: projection, now: t0)
-        let window = Double(projection.policy.acceptedRetentionMs) / 1000
-        _ = try self.hello(store, projection, now: t0 + window - 1)
-        let retry = try store.exchange(connection: "test", frame: frame, projection: projection, now: t0 + window - 1)
+        try store.adopt(id: XCTUnwrap(store.prepareHandoffs().first).id)
+        let later = t0 + 9 * 86_400
+        _ = try self.hello(store, projection, now: later)
+        let retry = try store.exchange(connection: "test", frame: frame, projection: projection, now: later)
         XCTAssertEqual(try self.object(retry[0])["result"] as? String, "duplicate")
-        _ = try store.exchange(connection: "test", frame: nil, projection: projection, now: t0 + window + 1)
-        XCTAssertEqual(try store.inventory()["acceptedBatches"] as? Double, 0)
-        // The page's "last page from Safari" outlives the dedup window.
+        XCTAssertEqual(try store.inventory()["heldBytes"] as? Double, 0)
         XCTAssertEqual(try XCTUnwrap(store.snapshot().lastAccepted).timeIntervalSince1970, t0, accuracy: 0.001)
+    }
+
+    func testIdentitiesStayBoundedWithoutLosingWaitingRecentOrQuietOnes() throws {
+        let (root, projection) = try self.rig()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = try SafariBrowserStore(root: root)
+        try store.setConfirmed(true)
+        let t0 = Date().timeIntervalSince1970, day = 86_400.0
+        let generation = try XCTUnwrap(self.hello(store, projection, now: t0 - day)["destination_generation"] as? String)
+        _ = try store.exchange(connection: "test", frame: self.batch(generation: generation), projection: projection, now: t0 - day)
+        let waiting = try XCTUnwrap(store.prepareHandoffs(now: t0 - day).first).id
+
+        func add(_ count: Int, _ inst: String, _ accepted: Double) throws {
+            try self.execute("""
+                WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < \(count))
+                INSERT INTO batches SELECT '\(inst)', lower(hex(randomblob(16))), '', 'taken-' || (i / 25), \(accepted) FROM n
+                """, in: root)
+        }
+        func kept(_ condition: String) throws -> Int { try self.execute("SELECT COUNT(*) FROM batches WHERE \(condition)", in: root) }
+        try add(3_000, "test-instance", t0 - day)
+        try add(5, "quiet", t0 - 200 * day)
+        try add(3_000, "fast", t0 - 600)
+
+        let limit = 2_048
+        _ = try self.hello(store, projection, now: t0)
+        XCTAssertEqual(try kept("inst = 'test-instance'"), limit + 1)
+        XCTAssertEqual(try kept("period = '\(waiting)'"), 1)
+        XCTAssertEqual(try kept("inst = 'quiet'"), 5)
+        XCTAssertEqual(try kept("inst = 'fast'"), 3_000)
+
+        // Once the app takes the waiting page, the next period lets its identity go too.
+        try store.adopt(id: waiting)
+        _ = try store.exchange(connection: "test", frame: self.batch(generation: generation, id: self.id("b")), projection: projection, now: t0 + 1)
+        _ = try store.prepareHandoffs(now: t0 + 2)
+        _ = try self.hello(store, projection, now: t0 + 3)
+        XCTAssertEqual(try kept("period = '\(waiting)'"), 0)
+        XCTAssertEqual(try store.inventory()["periods"] as? Double, 2)
+    }
+
+    func testAStoreAtItsIdentityCapTakesPagesAgainOnceTheAppHasTheOldOnes() throws {
+        let (root, projection) = try self.rig()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = try SafariBrowserStore(root: root)
+        try store.setConfirmed(true)
+        let t0 = Date().timeIntervalSince1970
+        let generation = try XCTUnwrap(self.hello(store, projection, now: t0)["destination_generation"] as? String)
+        let first = try store.exchange(connection: "test", frame: self.batch(generation: generation), projection: projection, now: t0)
+        let waiting = try XCTUnwrap(self.object(first[0])["period_id"] as? String)
+        // 100,000 waiting pages from 100 installs, 99 of them with 1,010 or 1,011 each.
+        try self.execute("""
+            WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 99999)
+            INSERT INTO batches SELECT 'install-' || (i % 99), lower(hex(randomblob(16))), '', '\(waiting)', \(t0) FROM n
+            """, in: root)
+
+        let next = try self.batch(generation: generation, id: self.id("b"))
+        let refused = try store.exchange(connection: "test", frame: next, projection: projection, now: t0 + 1_500)
+        XCTAssertEqual(try self.object(refused[0])["reason"] as? String, "resource_exhausted")
+        XCTAssertEqual(try self.execute("SELECT COUNT(*) FROM batches", in: root), 100_000)
+
+        XCTAssertEqual(try store.prepareHandoffs(now: t0 + 1_501).map(\.id), [waiting])
+        try store.adopt(id: waiting)
+        let taken = try store.exchange(connection: "test", frame: next, projection: projection, now: t0 + 1_502)
+        XCTAssertEqual(try self.object(taken[0])["result"] as? String, "accepted")
+        XCTAssertEqual(try self.state(taken)["capture"] as? String, "permitted")
+        // Each of the 99 keeps its newest 81, beside the two real pages.
+        XCTAssertEqual(try self.execute("SELECT COUNT(*) FROM batches", in: root), 99 * 81 + 2)
+    }
+
+    /// Runs one statement on a second connection and returns its first column, if it has one.
+    @discardableResult
+    private func execute(_ sql: String, in root: URL) throws -> Int {
+        var db: OpaquePointer?, stmt: OpaquePointer?
+        defer { sqlite3_finalize(stmt); sqlite3_close(db) }
+        guard sqlite3_open(root.appendingPathComponent(SafariBrowserStore.databaseFilename).path, &db) == SQLITE_OK,
+            sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { throw SafariBrowserError.storage }
+        let result = sqlite3_step(stmt)
+        guard result == SQLITE_ROW || result == SQLITE_DONE else { throw SafariBrowserError.storage }
+        return result == SQLITE_ROW ? Int(sqlite3_column_int64(stmt, 0)) : 0
     }
 
     func testDeliveryReadsKeptLocallyOnlyWhileThePhoneStillHoldsPages() throws {

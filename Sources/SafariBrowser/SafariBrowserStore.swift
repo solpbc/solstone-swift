@@ -3,7 +3,6 @@
 
 import Foundation
 import SQLite3
-import CryptoKit
 
 nonisolated enum SafariBrowserError: Error { case storage, malformed, full }
 
@@ -49,8 +48,13 @@ nonisolated final class SafariBrowserStore: @unchecked Sendable {
     /// Bytes held on the phone before the app has taken them, whatever the reason.
     static let defaultQuota = 64 * 1024 * 1024
     let quota: Int
-    /// Hard cap on dedup identities, independent of the retention window.
+    /// Hard cap on dedup identities. Only pages still waiting for the app can reach it.
     static let tombstoneCap = 100_000
+    /// The newest dedup identities kept for each extension install, whatever their age, and the most
+    /// kept for all installs together. The extension sends one page at a time and offers it again
+    /// until it is answered, even days later, so a repeat is always among its install's newest.
+    static let identitiesKeptPerInstall = 2048
+    static let identitiesKeptInAll = 8192
     /// A period is sealed into its own segment at this age or size.
     static let periodSeconds: Double = 300
     static let periodBytes = 8 * 1024 * 1024
@@ -205,13 +209,28 @@ nonisolated final class SafariBrowserStore: @unchecked Sendable {
             [.number(now), .number(Self.periodSeconds), .number(Double(Self.periodBytes))])
     }
 
-    private func openPeriod(now: Double) throws -> String {
+    private func openPeriod(now: Double, retention: Double) throws -> String {
         if let id = try self.query("SELECT id FROM periods WHERE ended IS NULL LIMIT 1").first?["id"]?.text { return id }
         let id = UUID().uuidString
         try self.sql("INSERT INTO periods(id,started,zone,payload) VALUES(?,?,?,X'')",
             [.text(id), .number(now), .text(TimeZone.current.identifier)])
         try self.sql("DELETE FROM contexts WHERE period NOT IN (SELECT id FROM periods WHERE ended IS NULL)")
+        try self.deleteSurplusIdentities(acceptedBefore: now - retention)
         return id
+    }
+
+    /// Drops dedup identities no repeat can need: the app has taken their pages, the contract's
+    /// retention has passed, and their install has enough newer ones.
+    private func deleteSurplusIdentities(acceptedBefore cutoff: Double) throws {
+        let installs = try self.number("SELECT COUNT(DISTINCT inst) FROM batches")
+        let kept = max(1, min(Self.identitiesKeptPerInstall, Self.identitiesKeptInAll / max(1, Int(installs))))
+        try self.sql("""
+            DELETE FROM batches WHERE rowid IN (
+              SELECT b.id FROM (
+                SELECT rowid AS id, period, accepted,
+                  ROW_NUMBER() OVER (PARTITION BY inst ORDER BY rowid DESC) AS newest FROM batches) b
+              WHERE b.newest > ? AND b.accepted < ? AND b.period NOT IN (SELECT id FROM periods))
+            """, [.number(Double(kept)), .number(cutoff)])
     }
 
     // MARK: the extension's exchange
@@ -223,12 +242,10 @@ nonisolated final class SafariBrowserStore: @unchecked Sendable {
         return try self.transaction {
             // The extension only exchanges when it has a reason to, so a quiet connection is normal.
             try self.sql("DELETE FROM sessions WHERE seen < ?", [.number(now - 86400)])
-            // The contract's dedup window: a lost reply is retried well inside it.
-            try self.sql("DELETE FROM batches WHERE accepted < ?",
-                [.number(now - Double(projection.policy.acceptedRetentionMs) / 1000)])
             let control = try self.control()
             try self.rotate(now: now)
-            let period = try self.openPeriod(now: now)
+            let retention = Double(projection.policy.acceptedRetentionMs) / 1000
+            let period = try self.openPeriod(now: now, retention: retention)
             var full = control.full
             var replies: [[String: Any]] = []
             var hello = false
@@ -247,13 +264,13 @@ nonisolated final class SafariBrowserStore: @unchecked Sendable {
                 case .accept(.batch(let batch)):
                     guard let inst = try self.query("SELECT inst FROM sessions WHERE id=?", [.text(connection)]).first?["inst"]?.text,
                         inst == batch.inst else { throw SafariBrowserError.malformed }
-                    let digest = SHA256.hash(data: Data(batch.records.flatMap { Array($0.rawSlice) })).map { String(format: "%02x", $0) }.joined()
-                    let prior = try self.query("SELECT digest,period FROM batches WHERE inst=? AND batch=?", [.text(inst), .text(batch.batchId)]).first
+                    let prior = try self.query("SELECT period FROM batches WHERE inst=? AND batch=?", [.text(inst), .text(batch.batchId)]).first
                     var receipt: [String: Any] = ["type": "accepted", "destination_generation": batch.destinationGeneration,
                         "inst": inst, "batch_id": batch.batchId]
                     func reject(_ reason: String) { receipt["result"] = "rejected"; receipt["reason"] = reason; receipt["class"] = "retryable" }
                     if let prior {
-                        guard prior["digest"]?.text == digest, let savedPeriod = prior["period"]?.text else { throw SafariBrowserError.malformed }
+                        // The id alone decides: the extension keeps it when it turns a held change into the whole page.
+                        guard let savedPeriod = prior["period"]?.text else { throw SafariBrowserError.storage }
                         receipt["result"] = "duplicate"; receipt["period_id"] = savedPeriod
                     } else if !control.confirmed || batch.destinationGeneration != control.generation {
                         // Stale or withdrawn authority: nothing new is taken in.
@@ -266,7 +283,13 @@ nonisolated final class SafariBrowserStore: @unchecked Sendable {
                         var jsonl = Data()
                         for record in batch.records { jsonl.append(record.rawSlice); jsonl.append(10) }
                         let held = try self.heldBytes()
-                        let identities = try self.number("SELECT count(*) FROM batches")
+                        var identities = try self.number("SELECT count(*) FROM batches")
+                        if identities >= Double(Self.tombstoneCap) {
+                            // While pages are refused the open period stays empty and never closes,
+                            // so no new one opens to clear these.
+                            try self.deleteSurplusIdentities(acceptedBefore: now - retention)
+                            identities = try self.number("SELECT count(*) FROM batches")
+                        }
                         if held + Double(jsonl.count) > Double(self.quota) || identities >= Double(Self.tombstoneCap) {
                             full = true
                             reject("resource_exhausted")
@@ -276,7 +299,7 @@ nonisolated final class SafariBrowserStore: @unchecked Sendable {
                                 // The payload and its dedup identity commit together.
                                 try self.sql("UPDATE periods SET started=CASE WHEN length(payload)=0 THEN ? ELSE started END, last=?, payload=CAST(payload || ? AS BLOB) WHERE id=? AND ended IS NULL",
                                     [.number(now), .number(now), .data(jsonl), .text(period)])
-                                try self.sql("INSERT INTO batches VALUES(?,?,?,?,?)", [.text(inst), .text(batch.batchId), .text(digest), .text(period), .number(now)])
+                                try self.sql("INSERT INTO batches VALUES(?,?,'',?,?)", [.text(inst), .text(batch.batchId), .text(period), .number(now)])
                                 for record in batch.records where record.t != "delta" {
                                     try self.sql("INSERT OR REPLACE INTO contexts VALUES(?,?,?)", [.text(inst), .text(record.ctx), .text(period)])
                                 }
@@ -353,12 +376,12 @@ nonisolated final class SafariBrowserStore: @unchecked Sendable {
 
     /// Retires a sealed period's bytes once the send queue durably owns them.
     /// Only that durable ownership is retirement authority. Dedup identities
-    /// stay for their retention window.
+    /// outlive the period.
     func adopt(id: String) throws {
         try self.transaction {
             try self.sql("UPDATE periods SET adopted=1,handoff=0,payload=X'' WHERE id=? AND ended IS NOT NULL AND handoff=1", [.text(id)])
             guard sqlite3_changes(self.db) == 1 else { throw SafariBrowserError.storage }
-            try self.sql("DELETE FROM periods WHERE adopted=1 AND id NOT IN (SELECT period FROM batches)")
+            try self.sql("DELETE FROM periods WHERE adopted=1")
             try self.sql("UPDATE control SET full=0 WHERE id=1")
         }
     }
