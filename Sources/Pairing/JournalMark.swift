@@ -229,6 +229,7 @@ struct JournalMarkInlineWords: View {
 private struct JournalMarkWordLine: View {
     let words: [String]
     var scale: CGFloat = 1
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         // Separate spans: the words carry the mark's own ink and only the middot is quiet.
@@ -240,8 +241,10 @@ private struct JournalMarkWordLine: View {
             + Text(self.words.count > 1 ? self.words[1] : "").foregroundColor(MarkGeometry.wordColor)
         return joined
             .font(.custom("Comfortaa-Bold", size: MarkGeometry.wordFontSize * self.scale, relativeTo: .headline))
-            .lineLimit(1)
-            .minimumScaleFactor(0.75)
+            .multilineTextAlignment(.center)
+            .lineLimit(self.dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+            .minimumScaleFactor(self.dynamicTypeSize.isAccessibilitySize ? 0.55 : 0.75)
+            .fixedSize(horizontal: false, vertical: self.dynamicTypeSize.isAccessibilitySize)
     }
 }
 
