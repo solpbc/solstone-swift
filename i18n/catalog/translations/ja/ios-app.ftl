@@ -2599,3 +2599,5 @@ ios.webtile.menu.manage = タイルページで管理
 ios.webtile.menu.reload = タイルを再読み込み
 
 ios.webtile.offline = 現在ジャーナルに接続できません。このタイルを開くには再接続してください。
+
+ios.app.greetinglateafternoon = こんにちは

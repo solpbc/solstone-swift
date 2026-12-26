@@ -4194,7 +4194,7 @@ ios.glow.guide.watch.body = dein Mikrofon ist im Sprachmodus an. was du teilst, 
 ios.glow.guide.watch.finish = senke dein Handgelenk oder wische von unten nach oben, um abzuschließen.
 ios.glow.guide.watch.open.apple = um einen Glow zu öffnen, ziehe in der solstone-App nach unten oder drehe die Digital Crown nach oben.
 ios.glow.guide.watch.tap = tippe in die Mitte, um das Mikrofon auszuschalten und stattdessen Notizen zu wählen.
-ios.glow.remove.title = diesen Glow entfernen?
+ios.glow.remove.title = diesen Glow löschen?
 ios.glow.settings.cameras.restricted = Kamerazugriff ist auf diesem Gerät nicht erlaubt.
 ios.glow.watch.mode.tap.a11y = zum Tippen wechseln
 ios.glow.watch.state.micdenied = Mikrofon ist aus · nur Tippen
@@ -4221,7 +4221,7 @@ ios.journalgap.weekday.wednesday = Mittwoch
 ios.pairing.connecttitle = dein Journal verbinden
 ios.pairing.pasteplaceholder = Kopplungslink einfügen
 ios.pairing.scancode = Code scannen
-ios.safari.remove.title = diese Seite entfernen?
+ios.safari.remove.title = diese Seiten löschen?
 ios.social.join.status.needsupdate = gerade eben geprüft. dein Journal kann diese Einladung nicht öffnen.
 ios.social.join.status.notready = gerade eben geprüft. dein Journal wird gerade eingerichtet oder wiederhergestellt.
 ios.transfer.missingpayload = eine Datei, die auf das Senden wartet, ist nicht mehr auf diesem Gerät.
@@ -4558,12 +4558,12 @@ ios.glow.watch.note.mind.imstuck.inafeeling.label = in einem Gefühl
 ios.glow.watch.note.mind.imstuck.inafeeling.note = ich stecke in einem Gefühl fest
 
 ios.glow.remove.body = { $count ->
-    [one] damit wird er von diesem Gerät entfernt und erreicht dein Journal nicht. das lässt sich nicht rückgängig machen.
-   *[other] damit werden sie von diesem Gerät entfernt und erreichen dein Journal nicht. das lässt sich nicht rückgängig machen.
+    [one] damit wird er von diesem Gerät gelöscht und erreicht dein Journal nicht. das lässt sich nicht rückgängig machen.
+   *[other] damit werden sie von diesem Gerät gelöscht und erreichen dein Journal nicht. das lässt sich nicht rückgängig machen.
 }
 ios.glow.remove.title.count = { $count ->
-    [one] { $display } Glow entfernen?
-   *[other] { $display } Glows entfernen?
+    [one] { $display } Glow löschen?
+   *[other] { $display } Glows löschen?
 }
 ios.glow.state.sendconflict.count = { $count ->
     [one] { $display } Glow konnte nicht zu deinem Journal hinzugefügt werden und blieb auf diesem Gerät.
@@ -4729,3 +4729,11 @@ ios.pairing.markunavailablesecond = nicht verfügbar
 ios.app.screenretry = solstone kann nicht bestätigen, dass die Bildschirmfreigabe gestartet wurde. öffne den Dialog, um die Freigabe zu beenden, und versuch es noch einmal.
 
 ios.app.screenunconfirmed = Bildschirmfreigabe unbestätigt
+
+ios.glow.delete.action = löschen
+
+ios.safari.delete.action = löschen
+
+ios.safari.delete.body = das löscht die Kopien auf diesem Gerät, also erreichen sie dein Journal nicht.
+
+ios.app.greetinglateafternoon = guten Tag

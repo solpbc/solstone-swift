@@ -188,6 +188,21 @@ nonisolated final class HomeStatusPillStateTests: XCTestCase {
         XCTAssertFalse(fits("there's a gap in your journal"))
         // Larger text needs more for both.
         XCTAssertLessThan(HomeStatusPillLabel.room(besideGreetingIn: 378, dynamicTypeSize: .xxLarge), room)
+        // Non-Indonesian locales measure only the three standard greetings; Indonesian adds sore.
+        XCTAssertEqual(
+            HomeStatusPillLabel.greetingBandsForLayout(language: "en-US"),
+            [.morning, .afternoon, .evening]
+        )
+        XCTAssertEqual(
+            HomeStatusPillLabel.greetingBandsForLayout(language: "de"),
+            [.morning, .afternoon, .evening]
+        )
+        XCTAssertEqual(
+            HomeStatusPillLabel.greetingBandsForLayout(language: "id"),
+            [.morning, .afternoon, .evening, .lateAfternoon]
+        )
+        XCTAssertEqual(HomeStatusPillLabel.greetingsForLayout(language: "en-US").count, 3)
+        XCTAssertEqual(HomeStatusPillLabel.greetingsForLayout(language: "id").count, 4)
     }
 
     /// Its place holds from one everyday status to the next.

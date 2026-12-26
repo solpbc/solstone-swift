@@ -4265,7 +4265,7 @@ ios.glow.guide.watch.body = tu micrófono está activado en el modo de voz. lo q
 ios.glow.guide.watch.finish = baja la muñeca o desliza hacia arriba desde la parte inferior para terminar.
 ios.glow.guide.watch.open.apple = para abrir un glow, desliza hacia abajo o gira la Digital Crown hacia arriba en la app de solstone.
 ios.glow.guide.watch.tap = toca el centro para desactivar el micrófono y elegir notas en su lugar.
-ios.glow.remove.title = ¿quitar este glow?
+ios.glow.remove.title = ¿eliminar este glow?
 ios.glow.settings.cameras.restricted = el acceso a la cámara no está permitido en este dispositivo.
 ios.glow.watch.mode.tap.a11y = cambiar a toques
 ios.glow.watch.state.micdenied = micrófono desactivado · solo toques
@@ -4292,7 +4292,7 @@ ios.journalgap.weekday.wednesday = miércoles
 ios.pairing.connecttitle = conecta tu diario
 ios.pairing.pasteplaceholder = pega el enlace de vinculación
 ios.pairing.scancode = escanear un código
-ios.safari.remove.title = ¿quitar esta página?
+ios.safari.remove.title = ¿eliminar estas páginas?
 ios.social.join.status.needsupdate = revisado justo ahora. tu diario no puede abrir esta invitación.
 ios.social.join.status.notready = revisado justo ahora. tu diario se está configurando o restaurando.
 ios.transfer.missingpayload = un archivo en espera de envío ya no está en este dispositivo.
@@ -4629,14 +4629,14 @@ ios.glow.watch.note.mind.imstuck.inafeeling.label = en un sentimiento
 ios.glow.watch.note.mind.imstuck.inafeeling.note = no puedo salir de lo que siento
 
 ios.glow.remove.body = { $count ->
-    [one] esto lo quita de este dispositivo, así que no llegará a tu diario. no se puede deshacer.
-    [many] esto los quita de este dispositivo, así que no llegarán a tu diario. no se puede deshacer.
-   *[other] esto los quita de este dispositivo, así que no llegarán a tu diario. no se puede deshacer.
+    [one] esto lo elimina de este dispositivo, así que no llegará a tu diario. no se puede deshacer.
+    [many] esto los elimina de este dispositivo, así que no llegarán a tu diario. no se puede deshacer.
+   *[other] esto los elimina de este dispositivo, así que no llegarán a tu diario. no se puede deshacer.
 }
 ios.glow.remove.title.count = { $count ->
-    [one] ¿quitar { $display } glow?
-    [many] ¿quitar { $display } de glows?
-   *[other] ¿quitar { $display } glows?
+    [one] ¿eliminar { $display } glow?
+    [many] ¿eliminar { $display } de glows?
+   *[other] ¿eliminar { $display } glows?
 }
 ios.glow.state.sendconflict.count = { $count ->
     [one] no se pudo agregar { $display } glow a tu diario y se quedó en este dispositivo.
@@ -4826,3 +4826,11 @@ ios.pairing.markunavailablesecond = no disponible
 ios.app.screenretry = solstone no puede confirmar que empezó a compartirse la pantalla. abre el panel del sistema para dejar de compartir y vuelve a intentarlo.
 
 ios.app.screenunconfirmed = transmisión de pantalla sin confirmar
+
+ios.glow.delete.action = eliminar
+
+ios.safari.delete.action = eliminar
+
+ios.safari.delete.body = esto elimina las copias de este dispositivo, así que no llegarán a tu diario.
+
+ios.app.greetinglateafternoon = buenas tardes

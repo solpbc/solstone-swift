@@ -1766,7 +1766,7 @@ ios.problemreports.problemreportcouldnotbeshared = laporan masalah tidak dapat d
 
 ios.problemreports.supportstate.native = tidak ada laporan masalah terbaru
 
-ios.safari.remove.title = keluarkan halaman ini?
+ios.safari.remove.title = hapus halaman-halaman ini?
 
 ios.safari.steps.four = { $first }, lalu { $second }, lalu { $third }, lalu { $fourth }
 
@@ -2605,3 +2605,5 @@ ios.watchelapsedduration.m = { $value0 } mnt
 ios.watchelapsedduration.s = { $value0 } dtk
 
 ios.watchhomeview.turnsthesolstoneappon = memulai audio
+
+ios.glow.delete.action = hapus

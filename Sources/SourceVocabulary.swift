@@ -546,6 +546,7 @@ nonisolated enum SourceVocabulary {
     static let onThisPhoneOpenAction = AppStrings.ios_app_onthisphoneopenaction()
     static let greetingMorning = AppStrings.ios_app_greetingmorning()
     static let greetingAfternoon = AppStrings.ios_app_greetingafternoon()
+    static let greetingLateAfternoon = AppStrings.ios_app_greetinglateafternoon()
     static let greetingEvening = AppStrings.ios_app_greetingevening()
     static let dayLocalityNoJournal = AppStrings.ios_onboarding_ondevice()
     static let notPaired = AppStrings.ios_app_notpaired()

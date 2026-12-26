@@ -237,17 +237,17 @@ ios.glow.mode.type.a11y = mudar para digitação
 ios.glow.mode.voice.a11y = mudar para voz
 
 ios.glow.remove.body = { $count ->
-    [one] isto remove o glow deste dispositivo, então ele não chega ao seu diário. você não pode desfazer isto.
-    [many] isto remove os glows deste dispositivo, então eles não chegam ao seu diário. você não pode desfazer isto.
-   *[other] isto remove os glows deste dispositivo, então eles não chegam ao seu diário. você não pode desfazer isto.
+    [one] isto exclui o glow deste dispositivo, então ele não chega ao seu diário. você não pode desfazer isto.
+    [many] isto exclui os glows deste dispositivo, então eles não chegam ao seu diário. você não pode desfazer isto.
+   *[other] isto exclui os glows deste dispositivo, então eles não chegam ao seu diário. você não pode desfazer isto.
 }
 
-ios.glow.remove.title = remover este glow?
+ios.glow.remove.title = excluir este glow?
 
 ios.glow.remove.title.count = { $count ->
-    [one] remover { $display } glow?
-    [many] remover { $display } de glows?
-   *[other] remover { $display } glows?
+    [one] excluir { $display } glow?
+    [many] excluir { $display } de glows?
+   *[other] excluir { $display } glows?
 }
 
 ios.glow.settings.cameras.both = as duas câmeras
@@ -1814,7 +1814,7 @@ ios.problemreports.problemreportcouldnotbeshared = não foi possível compartilh
 
 ios.problemreports.supportstate.native = nenhum relatório de problema recente
 
-ios.safari.remove.title = remover esta página?
+ios.safari.remove.title = excluir estas páginas?
 
 ios.safari.steps.four = { $first }, depois { $second }, depois { $third }, depois { $fourth }
 
@@ -2717,3 +2717,5 @@ ios.watch.count.waitingtocomeover = { $count ->
     [many] { $count } no seu relógio, aguardando transferência. mantenha seu relógio por perto.
    *[other] { $count } no seu relógio, aguardando transferência. mantenha seu relógio por perto.
     }
+
+ios.glow.delete.action = excluir

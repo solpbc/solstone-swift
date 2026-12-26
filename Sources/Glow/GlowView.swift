@@ -61,6 +61,22 @@ private struct GlowPreview: UIViewRepresentable {
     static func dismantleUIView(_ view: GlowStage, coordinator: ()) { view.close() }
 }
 
+nonisolated enum GlowAttentionCopy {
+    static var deleteAction: String {
+        AppStrings.ios_glow_delete_action()
+    }
+
+    static func confirmTitle(count: Int) -> String {
+        count == 1
+            ? AppStrings.ios_glow_remove_title()
+            : AppStrings.ios_glow_remove_title_count(count, String(count))
+    }
+
+    static func confirmBody(count: Int) -> String {
+        AppStrings.ios_glow_remove_body(count)
+    }
+}
+
 struct GlowSettings: View {
     @Environment(AppConfig.self) private var config
     @Environment(TunnelManager.self) private var tunnel
@@ -88,7 +104,7 @@ struct GlowSettings: View {
                         }
                         .accessibilityIdentifier("glow.settings.retryAttention")
                     }
-                    Button(AppStrings.ios_app_importremoveaction(), role: .destructive) {
+                    Button(GlowAttentionCopy.deleteAction, role: .destructive) {
                         Task {
                             self.discarding = await glowSession.attentionIDs()
                             self.showingDiscardConfirm = !self.discarding.isEmpty
@@ -96,20 +112,18 @@ struct GlowSettings: View {
                     }
                     .accessibilityIdentifier("glow.settings.discardAttention")
                     .confirmationDialog(
-                        self.discarding.count == 1
-                            ? AppStrings.ios_glow_remove_title()
-                            : AppStrings.ios_glow_remove_title_count(self.discarding.count, String(self.discarding.count)),
+                        GlowAttentionCopy.confirmTitle(count: self.discarding.count),
                         isPresented: self.$showingDiscardConfirm,
                         titleVisibility: .visible
                     ) {
-                        Button(AppStrings.ios_app_importremoveaction(), role: .destructive) {
+                        Button(GlowAttentionCopy.deleteAction, role: .destructive) {
                             let confirmed = self.discarding
                             Task { await glowSession.discardAttention(confirmed) }
                         }
                         .accessibilityIdentifier("glow.settings.discardAttention.confirm")
                         Button(AppStrings.ios_app_importremovecancel(), role: .cancel) {}
                     } message: {
-                        Text(AppStrings.ios_glow_remove_body(self.discarding.count))
+                        Text(GlowAttentionCopy.confirmBody(count: self.discarding.count))
                     }
                 }
             }

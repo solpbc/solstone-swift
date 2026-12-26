@@ -55,6 +55,10 @@ nonisolated enum ImportReviewPresentation {
 }
 
 nonisolated enum ImportRemoveDialogPresentation {
+    static var action: String {
+        AppStrings.ios_app_importremoveaction()
+    }
+
     static func title(for item: ShareImportActiveItem) -> String {
         AppStrings.ios_app_importremovetitle(item.filename)
     }
@@ -489,7 +493,7 @@ struct ImportView: View {
             titleVisibility: .visible,
             presenting: self.pendingRemoveItem
         ) { item in
-            Button(AppStrings.ios_app_importremoveaction(), role: .destructive) {
+            Button(ImportRemoveDialogPresentation.action, role: .destructive) {
                 self.pendingRemoveItem = nil
                 Task {
                     await self.shareTransferHolder.dropShare(itemID: item.id)

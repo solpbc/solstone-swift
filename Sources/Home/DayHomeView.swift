@@ -5,11 +5,42 @@ import AVFoundation
 import SolstonePhotosCore
 import SwiftUI
 
-nonisolated func greeting(forHour hour: Int) -> String {
-    switch hour {
-    case 5...11: return SourceVocabulary.greetingMorning
-    case 12...16: return SourceVocabulary.greetingAfternoon
-    default: return SourceVocabulary.greetingEvening
+nonisolated enum HomeGreetingBand: Equatable, Sendable {
+    case morning
+    case afternoon
+    case lateAfternoon
+    case evening
+}
+
+nonisolated func isIndonesianCatalogLanguage(_ language: String) -> Bool {
+    let primary = language
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+        .lowercased()
+        .replacingOccurrences(of: "_", with: "-")
+        .split(separator: "-")
+        .first
+    return primary == "id" || primary == "in"
+}
+
+nonisolated func greetingBand(forHour hour: Int, language: String = AppStrings.language) -> HomeGreetingBand {
+    if (5...11).contains(hour) { return .morning }
+    if isIndonesianCatalogLanguage(language) {
+        switch hour {
+        case 12...14: return .afternoon
+        case 15...17: return .lateAfternoon
+        default: return .evening
+        }
+    }
+    if (12...16).contains(hour) { return .afternoon }
+    return .evening
+}
+
+nonisolated func greeting(forHour hour: Int, language: String = AppStrings.language) -> String {
+    switch greetingBand(forHour: hour, language: language) {
+    case .morning: return SourceVocabulary.greetingMorning
+    case .afternoon: return SourceVocabulary.greetingAfternoon
+    case .lateAfternoon: return SourceVocabulary.greetingLateAfternoon
+    case .evening: return SourceVocabulary.greetingEvening
     }
 }
 

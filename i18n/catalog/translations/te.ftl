@@ -4199,7 +4199,7 @@ ios.glow.guide.watch.body = వాయిస్ మోడ్‌లో మీ మ�
 ios.glow.guide.watch.finish = పూర్తి చేయడానికి మీ మణికట్టును దించండి లేదా కింది నుండి పైకి స్వైప్ చేయండి.
 ios.glow.guide.watch.open.apple = గ్లో తెరవడానికి, solstone యాప్‌లో కిందికి లాగండి లేదా Digital Crownను పైకి తిప్పండి.
 ios.glow.guide.watch.tap = మైక్రోఫోన్ ఆఫ్ చేసి బదులుగా నోట్‌లను ఎంచుకోవడానికి మధ్యలో ట్యాప్ చేయండి.
-ios.glow.remove.title = ఈ గ్లోను తీసివేయాలా?
+ios.glow.remove.title = ఈ గ్లోను తొలగించాలా?
 ios.glow.settings.cameras.restricted = ఈ పరికరంలో కెమెరా యాక్సెస్ అనుమతి లేదు.
 ios.glow.watch.mode.tap.a11y = ట్యాపింగ్‌కు మారండి
 ios.glow.watch.state.micdenied = మైక్రోఫోన్ ఆఫ్‌లో ఉంది · ట్యాపింగ్ మాత్రమే
@@ -4226,7 +4226,7 @@ ios.journalgap.weekday.wednesday = బుధవారం
 ios.pairing.connecttitle = మీ జర్నల్‌ను కనెక్ట్ చేయండి
 ios.pairing.pasteplaceholder = పెయిరింగ్ లింక్ పేస్ట్ చేయండి
 ios.pairing.scancode = కోడ్ స్కాన్ చేయండి
-ios.safari.remove.title = ఈ పేజీని తీసివేయాలా?
+ios.safari.remove.title = ఈ పేజీలను తొలగించాలా?
 ios.social.join.status.needsupdate = ఇప్పుడే తనిఖీ చేసింది. మీ జర్నల్ ఈ ఆహ్వానాన్ని తెరవలేదు.
 ios.social.join.status.notready = ఇప్పుడే తనిఖీ చేసింది. మీ జర్నల్ సెటప్ లేదా రీస్టోర్ అవుతోంది.
 ios.transfer.missingpayload = పంపడానికి వేచి ఉన్న ఒక ఫైల్ ఇక ఈ పరికరంలో లేదు.
@@ -4563,12 +4563,12 @@ ios.glow.watch.note.mind.imstuck.inafeeling.label = ఒక భావనలో
 ios.glow.watch.note.mind.imstuck.inafeeling.note = నేను ఒక భావనలో చిక్కుకున్నాను
 
 ios.glow.remove.body = { $count ->
-    [one] ఇది దీన్ని ఈ పరికరం నుండి తీసివేస్తుంది, కాబట్టి ఇది మీ జర్నల్‌కు చేరదు. దీన్ని అన్‌డూ చేయడం సాధ్యం కాదు.
-   *[other] ఇది వీటిని ఈ పరికరం నుండి తీసివేస్తుంది, కాబట్టి ఇవి మీ జర్నల్‌కు చేరవు. దీన్ని అన్‌డూ చేయడం సాధ్యం కాదు.
+    [one] ఇది దీన్ని ఈ పరికరం నుండి తొలగిస్తుంది, కాబట్టి ఇది మీ జర్నల్‌కు చేరదు. దీన్ని అన్‌డూ చేయడం సాధ్యం కాదు.
+   *[other] ఇది వీటిని ఈ పరికరం నుండి తొలగిస్తుంది, కాబట్టి ఇవి మీ జర్నల్‌కు చేరవు. దీన్ని అన్‌డూ చేయడం సాధ్యం కాదు.
 }
 ios.glow.remove.title.count = { $count ->
-    [one] { $display } గ్లోను తీసివేయాలా?
-   *[other] { $display } గ్లోలను తీసివేయాలా?
+    [one] { $display } గ్లోను తొలగించాలా?
+   *[other] { $display } గ్లోలను తొలగించాలా?
 }
 ios.glow.state.sendconflict.count = { $count ->
     [one] { $display } గ్లోను మీ జర్నల్‌కు చేర్చడం సాధ్యం కాలేదు, అది ఈ పరికరంలోనే ఉంది.
@@ -4734,3 +4734,11 @@ ios.pairing.markunavailablesecond = అందుబాటులో లేదు
 ios.app.screenretry = స్క్రీన్ పంచుకోవడం మొదలైందని solstone నిర్ధారించలేకపోయింది. ఆపడానికి సిస్టమ్ షీట్ తెరిచి మళ్ళీ ప్రయత్నించండి.
 
 ios.app.screenunconfirmed = స్క్రీన్ పంచుకోవడం నిర్ధారణ కాలేదు
+
+ios.glow.delete.action = తొలగించండి
+
+ios.safari.delete.action = తొలగించండి
+
+ios.safari.delete.body = ఇది ఈ పరికరంలోని కాపీలను తొలగిస్తుంది, కాబట్టి అవి మీ జర్నల్‌కు చేరవు.
+
+ios.app.greetinglateafternoon = శుభ మధ్యాహ్నం

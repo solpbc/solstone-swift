@@ -4109,7 +4109,7 @@ ios.glow.guide.watch.body = ไมโครโฟนเปิดอยู่ใ�
 ios.glow.guide.watch.finish = ลดข้อมือลงหรือปัดขึ้นจากด้านล่างเพื่อเสร็จสิ้น
 ios.glow.guide.watch.open.apple = หากต้องการเปิด glow ให้ดึงลงหรือหมุน Digital Crown ขึ้นในแอป solstone
 ios.glow.guide.watch.tap = แตะตรงกลางเพื่อปิดไมโครโฟนแล้วเลือกโน้ตแทน
-ios.glow.remove.title = นำ glow นี้ออกไหม?
+ios.glow.remove.title = ลบ glow นี้ไหม?
 ios.glow.settings.cameras.restricted = อุปกรณ์นี้ไม่อนุญาตให้เข้าถึงกล้อง
 ios.glow.watch.mode.tap.a11y = สลับเป็นโหมดแตะ
 ios.glow.watch.state.micdenied = ปิดไมโครโฟนอยู่ · แตะได้อย่างเดียว
@@ -4136,7 +4136,7 @@ ios.journalgap.weekday.wednesday = วันพุธ
 ios.pairing.connecttitle = เชื่อมต่อกับ journal ของคุณ
 ios.pairing.pasteplaceholder = วางลิงก์จับคู่
 ios.pairing.scancode = สแกนรหัส
-ios.safari.remove.title = นำหน้านี้ออกไหม?
+ios.safari.remove.title = ลบหน้าเหล่านี้ไหม?
 ios.social.join.status.needsupdate = ตรวจสอบเมื่อสักครู่ journal ของคุณเปิดคำเชิญนี้ไม่ได้
 ios.social.join.status.notready = ตรวจสอบเมื่อสักครู่ กำลังตั้งค่าหรือกู้คืน journal ของคุณอยู่
 ios.transfer.missingpayload = ไม่มีไฟล์ที่รอส่งอยู่บนอุปกรณ์นี้แล้ว
@@ -4473,10 +4473,10 @@ ios.glow.watch.note.mind.imstuck.inafeeling.label = ในความรู้�
 ios.glow.watch.note.mind.imstuck.inafeeling.note = ติดอยู่ในความรู้สึก
 
 ios.glow.remove.body = { $count ->
-   *[other] การดำเนินการนี้จะนำออกจากอุปกรณ์นี้ จึงจะส่งไม่ถึง journal ของคุณ และเลิกทำไม่ได้
+   *[other] การดำเนินการนี้จะลบออกจากอุปกรณ์นี้ จึงจะส่งไม่ถึง journal ของคุณ และเลิกทำไม่ได้
 }
 ios.glow.remove.title.count = { $count ->
-   *[other] นำ glow { $display } รายการออกไหม?
+   *[other] ลบ glow { $display } รายการไหม?
 }
 ios.glow.state.sendconflict.count = { $count ->
    *[other] เพิ่ม glow { $display } รายการลงใน journal ของคุณไม่ได้ และยังอยู่บนอุปกรณ์นี้
@@ -4618,3 +4618,11 @@ ios.pairing.markunavailablesecond = ใช้งานไม่ได้
 ios.app.screenretry = solstone ยืนยันไม่ได้ว่าเริ่มแชร์หน้าจอแล้ว เปิดแผงของระบบเพื่อหยุดแชร์ แล้วลองอีกครั้ง
 
 ios.app.screenunconfirmed = ยืนยันการแชร์หน้าจอไม่ได้
+
+ios.glow.delete.action = ลบ
+
+ios.safari.delete.action = ลบ
+
+ios.safari.delete.body = การดำเนินการนี้จะลบสำเนาบนอุปกรณ์นี้ รายการจึงจะส่งไม่ถึง journal ของคุณ
+
+ios.app.greetinglateafternoon = สวัสดีตอนบ่าย

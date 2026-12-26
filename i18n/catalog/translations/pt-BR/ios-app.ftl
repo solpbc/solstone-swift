@@ -2695,3 +2695,9 @@ ios.pairing.markunavailablesecond = indisponível
 ios.app.screenretry = solstone não consegue confirmar que o compartilhamento da tela começou. abra a folha do sistema para parar de compartilhar e tente novamente.
 
 ios.app.screenunconfirmed = compartilhamento da tela não confirmado
+
+ios.safari.delete.action = excluir
+
+ios.safari.delete.body = isto exclui as cópias neste dispositivo, então elas não chegam ao seu diário.
+
+ios.app.greetinglateafternoon = boa tarde

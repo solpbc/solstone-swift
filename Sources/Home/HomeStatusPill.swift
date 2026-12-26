@@ -302,8 +302,31 @@ struct HomeStatusPillLabel: View {
     /// What a row of this width leaves for a status when the greeting stands in it too. The system draws
     /// a greeting without room at three quarters of its size, then at six tenths, and then cuts it. The
     /// longest of the day's greetings counts, so that the status keeps its place from morning to night.
-    static func room(besideGreetingIn width: CGFloat, dynamicTypeSize: DynamicTypeSize) -> CGFloat {
-        let greetings = [SourceVocabulary.greetingMorning, SourceVocabulary.greetingAfternoon, SourceVocabulary.greetingEvening]
+    nonisolated static func greetingBandsForLayout(language: String = AppStrings.language) -> [HomeGreetingBand] {
+        var bands: [HomeGreetingBand] = [.morning, .afternoon, .evening]
+        if isIndonesianCatalogLanguage(language) {
+            bands.append(.lateAfternoon)
+        }
+        return bands
+    }
+
+    static func greetingsForLayout(language: String = AppStrings.language) -> [String] {
+        Self.greetingBandsForLayout(language: language).map { band in
+            switch band {
+            case .morning: SourceVocabulary.greetingMorning
+            case .afternoon: SourceVocabulary.greetingAfternoon
+            case .lateAfternoon: SourceVocabulary.greetingLateAfternoon
+            case .evening: SourceVocabulary.greetingEvening
+            }
+        }
+    }
+
+    static func room(
+        besideGreetingIn width: CGFloat,
+        dynamicTypeSize: DynamicTypeSize,
+        language: String = AppStrings.language
+    ) -> CGFloat {
+        let greetings = Self.greetingsForLayout(language: language)
         let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize))
         let font = ShellFont.navigationLargeTitle(compatibleWith: traits)
         let longest = greetings.map { HomeTileFit.width(of: $0, font: font) }.max() ?? 0

@@ -1766,7 +1766,7 @@ ios.problemreports.problemreportcouldnotbeshared = 問題の報告を共有で�
 
 ios.problemreports.supportstate.native = 最近の問題の報告はありません
 
-ios.safari.remove.title = このページを削除しますか？
+ios.safari.remove.title = これらのページを削除しますか？
 
 ios.safari.steps.four = { $first }、次に{ $second }、次に{ $third }、次に{ $fourth }
 
@@ -2605,3 +2605,9 @@ ios.watchelapsedduration.m = { $value0 }分
 ios.watchelapsedduration.s = { $value0 }秒
 
 ios.watchhomeview.turnsthesolstoneappon = 音声を開始します
+
+ios.glow.delete.action = 削除
+
+ios.safari.delete.action = 削除
+
+ios.safari.delete.body = このデバイス上のコピーを削除するため、ジャーナルには届きません。

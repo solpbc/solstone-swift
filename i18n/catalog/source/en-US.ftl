@@ -4494,7 +4494,7 @@ ios.pairing.scancode = scan a code
 
 ios.addmore.needsjournal = needs a journal
 
-ios.glow.remove.title = remove this glow?
+ios.glow.remove.title = delete this glow?
 
 ios.glow.settings.cameras.restricted = camera access isn't allowed on this device.
 
@@ -4512,7 +4512,7 @@ ios.journalgap.weekday.tuesday = tuesday
 
 ios.journalgap.weekday.wednesday = wednesday
 
-ios.safari.remove.title = remove this page?
+ios.safari.remove.title = delete these pages?
 
 ios.social.join.status.needsupdate = checked just now. your journal can't open this invite.
 
@@ -4864,12 +4864,20 @@ ios.glow.state.sendconflict.count = { $count ->
    *[other] { $display } glows couldn't be added to your journal and stayed on this device.
 }
 ios.glow.remove.title.count = { $count ->
-    [one] remove { $display } glow?
-   *[other] remove { $display } glows?
+    [one] delete { $display } glow?
+   *[other] delete { $display } glows?
 }
 ios.glow.remove.body = { $count ->
-    [one] this removes it from this device, so it won't reach your journal. you can't undo this.
-   *[other] this removes them from this device, so they won't reach your journal. you can't undo this.
+    [one] this deletes it from this device, so it won't reach your journal. you can't undo this.
+   *[other] this deletes them from this device, so they won't reach your journal. you can't undo this.
 }
 
 ios.pairing.markunavailablesecond = unavailable
+
+ios.glow.delete.action = delete
+
+ios.safari.delete.action = delete
+
+ios.safari.delete.body = this deletes the copies on this device, so they won't reach your journal.
+
+ios.app.greetinglateafternoon = good afternoon

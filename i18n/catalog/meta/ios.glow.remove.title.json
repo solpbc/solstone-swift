@@ -1,6 +1,6 @@
 {
-  "description": "remove this glow?",
-  "context": "Confirmation dialog title when removing a held glow on this device.",
+  "description": "delete this glow?",
+  "context": "Confirmation dialog title when permanently deleting a held glow on this device.",
   "surfaces": [
     "glow"
   ],
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 40,
-  "source_revision": "6e7fb891a684cd3839091308c3be9bee42b959b79c0e37db89d187c209048dd9",
+  "source_revision": "3078c58100c2104ee4df47fb6b03fdf9fed1bed278fae84a9eda029471fd844f",
   "risk": "routine",
   "auto_merge": true
 }

@@ -1766,7 +1766,7 @@ ios.problemreports.problemreportcouldnotbeshared = 문제 보고서를 공유하
 
 ios.problemreports.supportstate.native = 최근 문제 보고서 없음
 
-ios.safari.remove.title = 이 페이지를 삭제하시겠습니까?
+ios.safari.remove.title = 이 페이지들을 삭제하시겠습니까?
 
 ios.safari.steps.four = { $first }, 그다음 { $second }, 그다음 { $third }, 그다음 { $fourth }
 
@@ -2605,3 +2605,9 @@ ios.watchelapsedduration.m = { $value0 }분
 ios.watchelapsedduration.s = { $value0 }초
 
 ios.watchhomeview.turnsthesolstoneappon = 오디오를 시작합니다
+
+ios.glow.delete.action = 삭제
+
+ios.safari.delete.action = 삭제
+
+ios.safari.delete.body = 이 기기에 있는 사본을 삭제하므로 내 저널에 전달되지 않습니다.

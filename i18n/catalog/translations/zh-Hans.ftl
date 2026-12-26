@@ -4122,7 +4122,7 @@ ios.glow.guide.watch.body = 语音模式下麦克风会保持开启。你分享�
 ios.glow.guide.watch.finish = 放下手腕，或从底部向上轻扫即可完成。
 ios.glow.guide.watch.open.apple = 在 solstone 应用中向下拉动，或向上转动数码表冠，即可打开 glow。
 ios.glow.guide.watch.tap = 轻点中间关闭麦克风，改为点选笔记。
-ios.glow.remove.title = 移除这个 glow？
+ios.glow.remove.title = 删除这个 glow？
 ios.glow.settings.cameras.restricted = 这台设备不允许访问相机。
 ios.glow.watch.mode.tap.a11y = 切换到点选模式
 ios.glow.watch.state.micdenied = 麦克风已关闭 · 仅限点选
@@ -4149,7 +4149,7 @@ ios.journalgap.weekday.wednesday = 星期三
 ios.pairing.connecttitle = 连接你的 journal
 ios.pairing.pasteplaceholder = 粘贴配对链接
 ios.pairing.scancode = 扫描配对码
-ios.safari.remove.title = 移除这个页面？
+ios.safari.remove.title = 删除这些页面？
 ios.social.join.status.needsupdate = 刚刚检查过。你的 journal 无法打开此邀请。
 ios.social.join.status.notready = 刚刚检查过。你的 journal 正在设置或恢复中。
 ios.transfer.missingpayload = 一个等待发送的文件已不在这台设备上。
@@ -4486,10 +4486,10 @@ ios.glow.watch.note.mind.imstuck.inafeeling.label = 某种情绪
 ios.glow.watch.note.mind.imstuck.inafeeling.note = 我困在某种情绪里
 
 ios.glow.remove.body = { $count ->
-    *[other] 这会从这台设备移除，不会送到你的 journal。此操作无法撤销。
+   *[other] 这会从这台设备删除，不会送到你的 journal。此操作无法撤销。
 }
 ios.glow.remove.title.count = { $count ->
-    *[other] 移除 { $display } 个 glow？
+   *[other] 删除 { $display } 个 glow？
 }
 ios.glow.state.sendconflict.count = { $count ->
     *[other] { $display } 个 glow 无法添加到你的 journal，已留在这台设备上。
@@ -4631,3 +4631,11 @@ ios.pairing.markunavailablesecond = 不可用
 ios.app.screenretry = solstone 无法确认屏幕分享是否已启动。打开系统面板停止分享，然后重试。
 
 ios.app.screenunconfirmed = 屏幕分享未确认
+
+ios.glow.delete.action = 删除
+
+ios.safari.delete.action = 删除
+
+ios.safari.delete.body = 这会删除这台设备上的副本，因此它们不会送到你的 journal。
+
+ios.app.greetinglateafternoon = 下午好

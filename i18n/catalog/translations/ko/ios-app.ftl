@@ -2599,3 +2599,5 @@ ios.webtile.menu.manage = 타일 페이지에서 관리
 ios.webtile.menu.reload = 타일 새로 고침
 
 ios.webtile.offline = 지금은 내 저널에 연결할 수 없습니다. 이 타일을 열려면 다시 연결하세요.
+
+ios.app.greetinglateafternoon = 안녕하세요

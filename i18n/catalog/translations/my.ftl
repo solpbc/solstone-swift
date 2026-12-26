@@ -4173,7 +4173,7 @@ ios.glow.guide.watch.body = အသံမုဒ်တွင် မိုက်ခ
 ios.glow.guide.watch.finish = ပြီးဆုံးရန် လက်ကောက်ဝတ် ချပါ သို့မဟုတ် အောက်ခြေမှ အပေါ်သို့ ပွတ်ဆွဲပါ။
 ios.glow.guide.watch.open.apple = glow ဖွင့်ရန် solstone အက်ပ်ထဲတွင် အောက်သို့ ဆွဲချပါ သို့မဟုတ် Digital Crown ကို အပေါ်သို့ လှည့်ပါ။
 ios.glow.guide.watch.tap = မိုက်ခရိုဖုန်း ပိတ်ပြီး မှတ်စုများ ရွေးရန် အလယ်ကို နှိပ်ပါ။
-ios.glow.remove.title = ဤ glow ကို ဖယ်ရှားပါမလား။
+ios.glow.remove.title = ဤ glow ကို ဖျက်ပါမလား။
 ios.glow.settings.cameras.restricted = ဤစက်တွင် ကင်မရာ ဝင်ရောက်အသုံးပြုခွင့်ကို ခွင့်မပြုထားပါ။
 ios.glow.watch.mode.tap.a11y = နှိပ်ရွေးခြင်းသို့ ပြောင်း
 ios.glow.watch.state.micdenied = မိုက်ခရိုဖုန်း ပိတ်ထားသည် · နှိပ်ရွေးခြင်းသာ
@@ -4200,7 +4200,7 @@ ios.journalgap.weekday.wednesday = ဗုဒ္ဓဟူး
 ios.pairing.connecttitle = သင့်ဂျာနယ် ချိတ်ဆက်
 ios.pairing.pasteplaceholder = တွဲချိတ်လင့်ခ် ကူးထည့်
 ios.pairing.scancode = ကုဒ် စကင်ဖတ်
-ios.safari.remove.title = ဤစာမျက်နှာကို ဖယ်ရှားပါမလား။
+ios.safari.remove.title = ဤစာမျက်နှာများကို ဖျက်ပါမလား။
 ios.social.join.status.needsupdate = ခုနက စစ်ဆေးပြီးပြီ။ သင့်ဂျာနယ်သည် ဤဖိတ်ကြားချက်ကို ဖွင့်မရပါ။
 ios.social.join.status.notready = ခုနက စစ်ဆေးပြီးပြီ။ သင့်ဂျာနယ်ကို စီစဉ်သတ်မှတ်နေသည် သို့မဟုတ် ပြန်ယူနေသည်။
 ios.transfer.missingpayload = ပို့ရန် စောင့်နေသည့် ဖိုင်သည် ဤစက်ပေါ်တွင် မရှိတော့ပါ။
@@ -4537,10 +4537,10 @@ ios.glow.watch.note.mind.imstuck.inafeeling.label = ခံစားချက်�
 ios.glow.watch.note.mind.imstuck.inafeeling.note = ခံစားချက်တစ်ခုထဲတွင် ပိတ်မိနေသည်
 
 ios.glow.remove.body = { $count ->
-    *[other] ဤစက်မှ ဖယ်ရှားမည်ဖြစ်၍ သင့်ဂျာနယ်သို့ မရောက်ပါ။ ဤလုပ်ဆောင်ချက်ကို ပြန်ရုပ်သိမ်းမရပါ။
+   *[other] ဤစက်မှ ဖျက်မည်ဖြစ်၍ သင့်ဂျာနယ်သို့ မရောက်ပါ။ ဤလုပ်ဆောင်ချက်ကို ပြန်ရုပ်သိမ်းမရပါ။
 }
 ios.glow.remove.title.count = { $count ->
-    *[other] glow { $display } ခုကို ဖယ်ရှားပါမလား။
+   *[other] glow { $display } ခုကို ဖျက်ပါမလား။
 }
 ios.glow.state.sendconflict.count = { $count ->
     *[other] glow { $display } ခုကို သင့်ဂျာနယ်ထဲ ထည့်မရသဖြင့် ဤစက်တွင် ကျန်ရှိနေသည်။
@@ -4682,3 +4682,11 @@ ios.pairing.markunavailablesecond = မရနိုင်ပါ
 ios.app.screenretry = မျက်နှာပြင် မျှဝေမှု စတင်မစတင် solstone က အတည်မပြုနိုင်ပါ။ ရပ်ရန် စနစ်အကွက်ကို ဖွင့်ပြီး ထပ်စမ်းပါ။
 
 ios.app.screenunconfirmed = မျက်နှာပြင် မျှဝေမှု အတည်မပြုရသေး
+
+ios.glow.delete.action = ဖျက်
+
+ios.safari.delete.action = ဖျက်
+
+ios.safari.delete.body = ဤစက်ပေါ်ရှိ မိတ္တူများကို ဖျက်မည်။ ထို့ကြောင့် သင့်ဂျာနယ်ထဲ မရောက်ပါ။
+
+ios.app.greetinglateafternoon = နေ့လယ်ခင်း မင်္ဂလာပါ

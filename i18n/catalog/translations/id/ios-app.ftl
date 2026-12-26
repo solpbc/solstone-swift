@@ -2599,3 +2599,9 @@ ios.webtile.menu.manage = kelola di petak
 ios.webtile.menu.reload = muat ulang petak
 
 ios.webtile.offline = jurnal Anda tidak dapat dijangkau saat ini. hubungkan kembali untuk membuka petak ini.
+
+ios.safari.delete.action = hapus
+
+ios.safari.delete.body = tindakan ini menghapus salinan di perangkat ini, sehingga tidak akan sampai ke jurnal Anda.
+
+ios.app.greetinglateafternoon = selamat sore

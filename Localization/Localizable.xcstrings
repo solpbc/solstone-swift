@@ -12097,6 +12097,94 @@
         }
       }
     },
+    "m696f732e6170702e6772656574696e676c61746561667465726e6f6f6e": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "guten Tag"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "good afternoon"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "buenas tardes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bonjour"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "शुभ दोपहर"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "selamat sore"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "buon pomeriggio"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "こんにちは"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "안녕하세요"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "နေ့လယ်ခင်း မင်္ဂလာပါ"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "boa tarde"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "శుభ మధ్యాహ్నం"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สวัสดีตอนบ่าย"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下午好"
+          }
+        }
+      }
+    },
     "m696f732e6170702e6772656574696e676d6f726e696e67": {
       "localizations": {
         "de": {
@@ -88401,6 +88489,94 @@
         }
       }
     },
+    "m696f732e676c6f772e64656c6574652e616374696f6e": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "löschen"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "delete"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eliminar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "supprimer"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मिटाएँ"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hapus"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "elimina"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "삭제"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဖျက်"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "excluir"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "తొలగించండి"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ลบ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除"
+          }
+        }
+      }
+    },
     "m696f732e676c6f772e656469746f722e706c616365686f6c6465722e61313179": {
       "localizations": {
         "de": {
@@ -91937,13 +92113,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "damit wird er von diesem Gerät entfernt und erreicht dein Journal nicht. das lässt sich nicht rückgängig machen."
+                      "value": "damit wird er von diesem Gerät gelöscht und erreicht dein Journal nicht. das lässt sich nicht rückgängig machen."
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "damit werden sie von diesem Gerät entfernt und erreichen dein Journal nicht. das lässt sich nicht rückgängig machen."
+                      "value": "damit werden sie von diesem Gerät gelöscht und erreichen dein Journal nicht. das lässt sich nicht rückgängig machen."
                     }
                   }
                 }
@@ -91965,13 +92141,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "this removes it from this device, so it won't reach your journal. you can't undo this."
+                      "value": "this deletes it from this device, so it won't reach your journal. you can't undo this."
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "this removes them from this device, so they won't reach your journal. you can't undo this."
+                      "value": "this deletes them from this device, so they won't reach your journal. you can't undo this."
                     }
                   }
                 }
@@ -91993,19 +92169,19 @@
                   "many": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "esto los quita de este dispositivo, así que no llegarán a tu diario. no se puede deshacer."
+                      "value": "esto los elimina de este dispositivo, así que no llegarán a tu diario. no se puede deshacer."
                     }
                   },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "esto lo quita de este dispositivo, así que no llegará a tu diario. no se puede deshacer."
+                      "value": "esto lo elimina de este dispositivo, así que no llegará a tu diario. no se puede deshacer."
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "esto los quita de este dispositivo, así que no llegarán a tu diario. no se puede deshacer."
+                      "value": "esto los elimina de este dispositivo, así que no llegarán a tu diario. no se puede deshacer."
                     }
                   }
                 }
@@ -92027,19 +92203,19 @@
                   "many": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "cette action les retire de cet appareil. elles n’arriveront donc pas dans ton journal. tu ne peux pas annuler cette opération."
+                      "value": "cette action les supprime de cet appareil. elles n’arriveront donc pas dans ton journal. tu ne peux pas annuler cette opération."
                     }
                   },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "cette action la retire de cet appareil. elle n’arrivera donc pas dans ton journal. tu ne peux pas annuler cette opération."
+                      "value": "cette action la supprime de cet appareil. elle n’arrivera donc pas dans ton journal. tu ne peux pas annuler cette opération."
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "cette action les retire de cet appareil. elles n’arriveront donc pas dans ton journal. tu ne peux pas annuler cette opération."
+                      "value": "cette action les supprime de cet appareil. elles n’arriveront donc pas dans ton journal. tu ne peux pas annuler cette opération."
                     }
                   }
                 }
@@ -92061,13 +92237,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "इससे यह इस डिवाइस से हट जाता है, इसलिए आपके जर्नल तक नहीं पहुँचेगा। इसे पहले जैसा नहीं किया जा सकता।"
+                      "value": "इससे यह इस डिवाइस से मिट जाता है, इसलिए आपके जर्नल तक नहीं पहुँचेगा। इसे पहले जैसा नहीं किया जा सकता।"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "इससे ये इस डिवाइस से हट जाते हैं, इसलिए आपके जर्नल तक नहीं पहुँचेंगे। इसे पहले जैसा नहीं किया जा सकता।"
+                      "value": "इससे ये इस डिवाइस से मिट जाते हैं, इसलिए आपके जर्नल तक नहीं पहुँचेंगे। इसे पहले जैसा नहीं किया जा सकता।"
                     }
                   }
                 }
@@ -92111,19 +92287,19 @@
                   "many": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "li rimuove da questo dispositivo, quindi non arriveranno nel tuo diario. non puoi annullare questa azione."
+                      "value": "li elimina da questo dispositivo, quindi non arriveranno nel tuo diario. non puoi annullare questa azione."
                     }
                   },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "lo rimuove da questo dispositivo, quindi non arriverà nel tuo diario. non puoi annullare questa azione."
+                      "value": "lo elimina da questo dispositivo, quindi non arriverà nel tuo diario. non puoi annullare questa azione."
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "li rimuove da questo dispositivo, quindi non arriveranno nel tuo diario. non puoi annullare questa azione."
+                      "value": "li elimina da questo dispositivo, quindi non arriveranno nel tuo diario. non puoi annullare questa azione."
                     }
                   }
                 }
@@ -92189,7 +92365,7 @@
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "ဤစက်မှ ဖယ်ရှားမည်ဖြစ်၍ သင့်ဂျာနယ်သို့ မရောက်ပါ။ ဤလုပ်ဆောင်ချက်ကို ပြန်ရုပ်သိမ်းမရပါ။"
+                      "value": "ဤစက်မှ ဖျက်မည်ဖြစ်၍ သင့်ဂျာနယ်သို့ မရောက်ပါ။ ဤလုပ်ဆောင်ချက်ကို ပြန်ရုပ်သိမ်းမရပါ။"
                     }
                   }
                 }
@@ -92211,19 +92387,19 @@
                   "many": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "isto remove os glows deste dispositivo, então eles não chegam ao seu diário. você não pode desfazer isto."
+                      "value": "isto exclui os glows deste dispositivo, então eles não chegam ao seu diário. você não pode desfazer isto."
                     }
                   },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "isto remove o glow deste dispositivo, então ele não chega ao seu diário. você não pode desfazer isto."
+                      "value": "isto exclui o glow deste dispositivo, então ele não chega ao seu diário. você não pode desfazer isto."
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "isto remove os glows deste dispositivo, então eles não chegam ao seu diário. você não pode desfazer isto."
+                      "value": "isto exclui os glows deste dispositivo, então eles não chegam ao seu diário. você não pode desfazer isto."
                     }
                   }
                 }
@@ -92245,13 +92421,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "ఇది దీన్ని ఈ పరికరం నుండి తీసివేస్తుంది, కాబట్టి ఇది మీ జర్నల్‌కు చేరదు. దీన్ని అన్‌డూ చేయడం సాధ్యం కాదు."
+                      "value": "ఇది దీన్ని ఈ పరికరం నుండి తొలగిస్తుంది, కాబట్టి ఇది మీ జర్నల్‌కు చేరదు. దీన్ని అన్‌డూ చేయడం సాధ్యం కాదు."
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "ఇది వీటిని ఈ పరికరం నుండి తీసివేస్తుంది, కాబట్టి ఇవి మీ జర్నల్‌కు చేరవు. దీన్ని అన్‌డూ చేయడం సాధ్యం కాదు."
+                      "value": "ఇది వీటిని ఈ పరికరం నుండి తొలగిస్తుంది, కాబట్టి ఇవి మీ జర్నల్‌కు చేరవు. దీన్ని అన్‌డూ చేయడం సాధ్యం కాదు."
                     }
                   }
                 }
@@ -92273,7 +92449,7 @@
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "การดำเนินการนี้จะนำออกจากอุปกรณ์นี้ จึงจะส่งไม่ถึง journal ของคุณ และเลิกทำไม่ได้"
+                      "value": "การดำเนินการนี้จะลบออกจากอุปกรณ์นี้ จึงจะส่งไม่ถึง journal ของคุณ และเลิกทำไม่ได้"
                     }
                   }
                 }
@@ -92295,7 +92471,7 @@
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "这会从这台设备移除，不会送到你的 journal。此操作无法撤销。"
+                      "value": "这会从这台设备删除，不会送到你的 journal。此操作无法撤销。"
                     }
                   }
                 }
@@ -92310,31 +92486,31 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "diesen Glow entfernen?"
+            "value": "diesen Glow löschen?"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "remove this glow?"
+            "value": "delete this glow?"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿quitar este glow?"
+            "value": "¿eliminar este glow?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "retirer cette lueur ?"
+            "value": "supprimer cette lueur ?"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "यह ग्लो हटाएँ?"
+            "value": "यह ग्लो मिटाएँ?"
           }
         },
         "id": {
@@ -92346,7 +92522,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "rimuovere questo glow?"
+            "value": "eliminare questo glow?"
           }
         },
         "ja": {
@@ -92364,31 +92540,31 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ဤ glow ကို ဖယ်ရှားပါမလား။"
+            "value": "ဤ glow ကို ဖျက်ပါမလား။"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "remover este glow?"
+            "value": "excluir este glow?"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "ఈ గ్లోను తీసివేయాలా?"
+            "value": "ఈ గ్లోను తొలగించాలా?"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "นำ glow นี้ออกไหม?"
+            "value": "ลบ glow นี้ไหม?"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "移除这个 glow？"
+            "value": "删除这个 glow？"
           }
         }
       }
@@ -92409,13 +92585,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ Glow entfernen?"
+                      "value": "⁨%2$@⁩ Glow löschen?"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ Glows entfernen?"
+                      "value": "⁨%2$@⁩ Glows löschen?"
                     }
                   }
                 }
@@ -92437,13 +92613,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "remove %2$@ glow?"
+                      "value": "delete %2$@ glow?"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "remove %2$@ glows?"
+                      "value": "delete %2$@ glows?"
                     }
                   }
                 }
@@ -92465,19 +92641,19 @@
                   "many": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "¿quitar ⁨%2$@⁩ de glows?"
+                      "value": "¿eliminar ⁨%2$@⁩ de glows?"
                     }
                   },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "¿quitar ⁨%2$@⁩ glow?"
+                      "value": "¿eliminar ⁨%2$@⁩ glow?"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "¿quitar ⁨%2$@⁩ glows?"
+                      "value": "¿eliminar ⁨%2$@⁩ glows?"
                     }
                   }
                 }
@@ -92499,19 +92675,19 @@
                   "many": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "retirer ⁨%2$@⁩ de lueurs ?"
+                      "value": "supprimer ⁨%2$@⁩ de lueurs ?"
                     }
                   },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "retirer ⁨%2$@⁩ lueur ?"
+                      "value": "supprimer ⁨%2$@⁩ lueur ?"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "retirer ⁨%2$@⁩ lueurs ?"
+                      "value": "supprimer ⁨%2$@⁩ lueurs ?"
                     }
                   }
                 }
@@ -92533,13 +92709,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ ग्लो हटाएँ?"
+                      "value": "⁨%2$@⁩ ग्लो मिटाएँ?"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ ग्लो हटाएँ?"
+                      "value": "⁨%2$@⁩ ग्लो मिटाएँ?"
                     }
                   }
                 }
@@ -92583,19 +92759,19 @@
                   "many": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "rimuovere ⁨%2$@⁩ di glow?"
+                      "value": "eliminare ⁨%2$@⁩ di glow?"
                     }
                   },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "rimuovere ⁨%2$@⁩ glow?"
+                      "value": "eliminare ⁨%2$@⁩ glow?"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "rimuovere ⁨%2$@⁩ glow?"
+                      "value": "eliminare ⁨%2$@⁩ glow?"
                     }
                   }
                 }
@@ -92661,7 +92837,7 @@
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "glow ⁨%2$@⁩ ခုကို ဖယ်ရှားပါမလား။"
+                      "value": "glow ⁨%2$@⁩ ခုကို ဖျက်ပါမလား။"
                     }
                   }
                 }
@@ -92683,19 +92859,19 @@
                   "many": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "remover ⁨%2$@⁩ de glows?"
+                      "value": "excluir ⁨%2$@⁩ de glows?"
                     }
                   },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "remover ⁨%2$@⁩ glow?"
+                      "value": "excluir ⁨%2$@⁩ glow?"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "remover ⁨%2$@⁩ glows?"
+                      "value": "excluir ⁨%2$@⁩ glows?"
                     }
                   }
                 }
@@ -92717,13 +92893,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ గ్లోను తీసివేయాలా?"
+                      "value": "⁨%2$@⁩ గ్లోను తొలగించాలా?"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ గ్లోలను తీసివేయాలా?"
+                      "value": "⁨%2$@⁩ గ్లోలను తొలగించాలా?"
                     }
                   }
                 }
@@ -92745,7 +92921,7 @@
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "นำ glow ⁨%2$@⁩ รายการออกไหม?"
+                      "value": "ลบ glow ⁨%2$@⁩ รายการไหม?"
                     }
                   }
                 }
@@ -92767,7 +92943,7 @@
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "移除 ⁨%2$@⁩ 个 glow？"
+                      "value": "删除 ⁨%2$@⁩ 个 glow？"
                     }
                   }
                 }
@@ -193393,90 +193569,266 @@
         }
       }
     },
-    "m696f732e7361666172692e72656d6f76652e7469746c65": {
+    "m696f732e7361666172692e64656c6574652e616374696f6e": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "diese Seite entfernen?"
+            "value": "löschen"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "remove this page?"
+            "value": "delete"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿quitar esta página?"
+            "value": "eliminar"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "retirer cette page ?"
+            "value": "supprimer"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "यह पेज हटाएँ?"
+            "value": "मिटाएँ"
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "keluarkan halaman ini?"
+            "value": "hapus"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "rimuovere questa pagina?"
+            "value": "elimina"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このページを削除しますか？"
+            "value": "削除"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 페이지를 삭제하시겠습니까?"
+            "value": "삭제"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ဤစာမျက်နှာကို ဖယ်ရှားပါမလား။"
+            "value": "ဖျက်"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "remover esta página?"
+            "value": "excluir"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "ఈ పేజీని తీసివేయాలా?"
+            "value": "తొలగించండి"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "นำหน้านี้ออกไหม?"
+            "value": "ลบ"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "移除这个页面？"
+            "value": "删除"
+          }
+        }
+      }
+    },
+    "m696f732e7361666172692e64656c6574652e626f6479": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "das löscht die Kopien auf diesem Gerät, also erreichen sie dein Journal nicht."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this deletes the copies on this device, so they won't reach your journal."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "esto elimina las copias de este dispositivo, así que no llegarán a tu diario."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cette action supprime les copies sur cet appareil. elles n’arriveront donc pas dans ton journal."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इससे इस डिवाइस पर रखी कॉपियाँ मिट जाती हैं, इसलिए वे आपके जर्नल तक नहीं पहुँचेंगी।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tindakan ini menghapus salinan di perangkat ini, sehingga tidak akan sampai ke jurnal Anda."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "questo elimina le copie su questo dispositivo, quindi non arriveranno nel tuo diario."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイス上のコピーを削除するため、ジャーナルには届きません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기에 있는 사본을 삭제하므로 내 저널에 전달되지 않습니다."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤစက်ပေါ်ရှိ မိတ္တူများကို ဖျက်မည်။ ထို့ကြောင့် သင့်ဂျာနယ်ထဲ မရောက်ပါ။"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "isto exclui as cópias neste dispositivo, então elas não chegam ao seu diário."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ఇది ఈ పరికరంలోని కాపీలను తొలగిస్తుంది, కాబట్టి అవి మీ జర్నల్‌కు చేరవు."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การดำเนินการนี้จะลบสำเนาบนอุปกรณ์นี้ รายการจึงจะส่งไม่ถึง journal ของคุณ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这会删除这台设备上的副本，因此它们不会送到你的 journal。"
+          }
+        }
+      }
+    },
+    "m696f732e7361666172692e72656d6f76652e7469746c65": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "diese Seiten löschen?"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "delete these pages?"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿eliminar estas páginas?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "supprimer ces pages ?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ये पेज मिटाएँ?"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hapus halaman-halaman ini?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eliminare queste pagine?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これらのページを削除しますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 페이지들을 삭제하시겠습니까?"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤစာမျက်နှာများကို ဖျက်ပါမလား။"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "excluir estas páginas?"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ఈ పేజీలను తొలగించాలా?"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ลบหน้าเหล่านี้ไหม?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除这些页面？"
           }
         }
       }

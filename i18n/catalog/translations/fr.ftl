@@ -4265,7 +4265,7 @@ ios.glow.guide.watch.body = ton microphone est activé en mode voix. ce que tu p
 ios.glow.guide.watch.finish = baisse ton poignet ou balaie vers le haut depuis le bas de l’écran pour terminer.
 ios.glow.guide.watch.open.apple = pour ouvrir une lueur, tire vers le bas ou tourne la Digital Crown vers le haut dans l’app solstone.
 ios.glow.guide.watch.tap = appuie au milieu pour désactiver le microphone et choisir des notes à la place.
-ios.glow.remove.title = retirer cette lueur ?
+ios.glow.remove.title = supprimer cette lueur ?
 ios.glow.settings.cameras.restricted = l’accès à la caméra n’est pas autorisé sur cet appareil.
 ios.glow.watch.mode.tap.a11y = passer à la saisie par appui
 ios.glow.watch.state.micdenied = microphone désactivé · appui uniquement
@@ -4292,7 +4292,7 @@ ios.journalgap.weekday.wednesday = mercredi
 ios.pairing.connecttitle = connecter ton journal
 ios.pairing.pasteplaceholder = coller le lien d’association
 ios.pairing.scancode = scanner un code
-ios.safari.remove.title = retirer cette page ?
+ios.safari.remove.title = supprimer ces pages ?
 ios.social.join.status.needsupdate = vérifié à l’instant. ton journal ne peut pas ouvrir cette invitation.
 ios.social.join.status.notready = vérifié à l’instant. ton journal est en cours de configuration ou de restauration.
 ios.transfer.missingpayload = un fichier en attente d’envoi n’est plus sur cet appareil.
@@ -4629,14 +4629,14 @@ ios.glow.watch.note.mind.imstuck.inafeeling.label = dans un ressenti
 ios.glow.watch.note.mind.imstuck.inafeeling.note = je n’arrive pas à sortir d’un ressenti
 
 ios.glow.remove.body = { $count ->
-    [one] cette action la retire de cet appareil. elle n’arrivera donc pas dans ton journal. tu ne peux pas annuler cette opération.
-    [many] cette action les retire de cet appareil. elles n’arriveront donc pas dans ton journal. tu ne peux pas annuler cette opération.
-   *[other] cette action les retire de cet appareil. elles n’arriveront donc pas dans ton journal. tu ne peux pas annuler cette opération.
+    [one] cette action la supprime de cet appareil. elle n’arrivera donc pas dans ton journal. tu ne peux pas annuler cette opération.
+    [many] cette action les supprime de cet appareil. elles n’arriveront donc pas dans ton journal. tu ne peux pas annuler cette opération.
+   *[other] cette action les supprime de cet appareil. elles n’arriveront donc pas dans ton journal. tu ne peux pas annuler cette opération.
 }
 ios.glow.remove.title.count = { $count ->
-    [one] retirer { $display } lueur ?
-    [many] retirer { $display } de lueurs ?
-   *[other] retirer { $display } lueurs ?
+    [one] supprimer { $display } lueur ?
+    [many] supprimer { $display } de lueurs ?
+   *[other] supprimer { $display } lueurs ?
 }
 ios.glow.state.sendconflict.count = { $count ->
     [one] { $display } lueur n’a pas pu être ajoutée à ton journal et est restée sur cet appareil.
@@ -4826,3 +4826,11 @@ ios.pairing.markunavailablesecond = indisponible
 ios.app.screenretry = solstone ne peut pas confirmer que le partage d’écran a démarré. ouvre le panneau système pour l’arrêter, puis réessaie.
 
 ios.app.screenunconfirmed = partage d’écran non confirmé
+
+ios.glow.delete.action = supprimer
+
+ios.safari.delete.action = supprimer
+
+ios.safari.delete.body = cette action supprime les copies sur cet appareil. elles n’arriveront donc pas dans ton journal.
+
+ios.app.greetinglateafternoon = bonjour

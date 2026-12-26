@@ -2036,6 +2036,18 @@
       "selector": null
     },
     {
+      "id": "ios.app.greetinglateafternoon",
+      "resource": "m696f732e6170702e6772656574696e676c61746561667465726e6f6f6e",
+      "namespace": "ios.app",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.app.greetingmorning",
       "resource": "m696f732e6170702e6772656574696e676d6f726e696e67",
       "namespace": "ios.app",
@@ -16283,6 +16295,18 @@
       "id": "ios.glow.close.a11y",
       "resource": "m696f732e676c6f772e636c6f73652e61313179",
       "namespace": "ios.glow.close",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.glow.delete.action",
+      "resource": "m696f732e676c6f772e64656c6574652e616374696f6e",
+      "namespace": "ios.glow.delete",
       "owner": "ios",
       "tombstone": false,
       "replacement": null,
@@ -34906,6 +34930,30 @@
       "id": "ios.push.test.title",
       "resource": "m696f732e707573682e746573742e7469746c65",
       "namespace": "ios.push.test",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.safari.delete.action",
+      "resource": "m696f732e7361666172692e64656c6574652e616374696f6e",
+      "namespace": "ios.safari.delete",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.safari.delete.body",
+      "resource": "m696f732e7361666172692e64656c6574652e626f6479",
+      "namespace": "ios.safari.delete",
       "owner": "ios",
       "tombstone": false,
       "replacement": null,

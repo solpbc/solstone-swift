@@ -3,6 +3,20 @@
 
 import SwiftUI
 
+nonisolated enum SafariAttentionCopy {
+    static var deleteAction: String {
+        AppStrings.ios_safari_delete_action()
+    }
+
+    static var confirmTitle: String {
+        AppStrings.ios_safari_remove_title()
+    }
+
+    static var confirmBody: String {
+        AppStrings.ios_safari_delete_body()
+    }
+}
+
 /// The Safari source's page: two setup steps until the first page comes in, then its
 /// state, the way to its switch in Settings, and whether anything is still waiting on this device.
 struct SafariSourceDetailView: View {
@@ -514,23 +528,23 @@ struct SafariSourceDetailView: View {
                     }
                     .buttonStyle(JournalSetupPrimaryButtonStyle())
                     .accessibilityIdentifier("safari.page.deliveryAttention.retry")
-                    Button(AppStrings.ios_app_importremoveaction(), role: .destructive) {
+                    Button(SafariAttentionCopy.deleteAction, role: .destructive) {
                         self.showingDiscardConfirm = true
                     }
                     .buttonStyle(JournalSetupSecondaryButtonStyle())
                     .accessibilityIdentifier("safari.page.deliveryAttention.remove")
                     .confirmationDialog(
-                        AppStrings.ios_safari_remove_title(),
+                        SafariAttentionCopy.confirmTitle,
                         isPresented: self.$showingDiscardConfirm,
                         titleVisibility: .visible
                     ) {
-                        Button(AppStrings.ios_app_importremoveaction(), role: .destructive) {
+                        Button(SafariAttentionCopy.deleteAction, role: .destructive) {
                             Task { await self.model.discardBrowserAttention() }
                         }
                         .accessibilityIdentifier("safari.page.deliveryAttention.remove.confirm")
                         Button(AppStrings.ios_app_importremovecancel(), role: .cancel) {}
                     } message: {
-                        Text(AppStrings.ios_app_importremovebodylocal())
+                        Text(SafariAttentionCopy.confirmBody)
                     }
                 }
             case .waiting:

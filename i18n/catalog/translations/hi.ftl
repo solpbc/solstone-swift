@@ -4190,7 +4190,7 @@ ios.glow.guide.watch.body = आवाज़ मोड में आपका म
 ios.glow.guide.watch.finish = पूरा करने के लिए अपनी कलाई नीचे करें या नीचे से ऊपर स्वाइप करें।
 ios.glow.guide.watch.open.apple = ग्लो खोलने के लिए solstone ऐप में नीचे खींचें या Digital Crown ऊपर घुमाएँ।
 ios.glow.guide.watch.tap = माइक्रोफ़ोन बंद करके इसके बजाय नोट चुनने के लिए बीच में टैप करें।
-ios.glow.remove.title = यह ग्लो हटाएँ?
+ios.glow.remove.title = यह ग्लो मिटाएँ?
 ios.glow.settings.cameras.restricted = इस डिवाइस पर कैमरे की पहुँच की अनुमति नहीं है।
 ios.glow.watch.mode.tap.a11y = टैपिंग पर बदलें
 ios.glow.watch.state.micdenied = माइक्रोफ़ोन बंद है · सिर्फ़ टैपिंग
@@ -4217,7 +4217,7 @@ ios.journalgap.weekday.wednesday = बुधवार
 ios.pairing.connecttitle = अपने जर्नल से कनेक्ट करें
 ios.pairing.pasteplaceholder = जोड़ी बनाने का लिंक पेस्ट करें
 ios.pairing.scancode = कोड स्कैन करें
-ios.safari.remove.title = यह पेज हटाएँ?
+ios.safari.remove.title = ये पेज मिटाएँ?
 ios.social.join.status.needsupdate = अभी-अभी जाँचा गया। आपका जर्नल यह आमंत्रण नहीं खोल सकता।
 ios.social.join.status.notready = अभी-अभी जाँचा गया। आपके जर्नल का सेटअप या रीस्टोर चल रहा है।
 ios.transfer.missingpayload = भेजने की प्रतीक्षा में रखी एक फ़ाइल अब इस डिवाइस पर नहीं है।
@@ -4554,12 +4554,12 @@ ios.glow.watch.note.mind.imstuck.inafeeling.label = किसी एहसास
 ios.glow.watch.note.mind.imstuck.inafeeling.note = एक एहसास में अटकाव है
 
 ios.glow.remove.body = { $count ->
-    [one] इससे यह इस डिवाइस से हट जाता है, इसलिए आपके जर्नल तक नहीं पहुँचेगा। इसे पहले जैसा नहीं किया जा सकता।
-   *[other] इससे ये इस डिवाइस से हट जाते हैं, इसलिए आपके जर्नल तक नहीं पहुँचेंगे। इसे पहले जैसा नहीं किया जा सकता।
+    [one] इससे यह इस डिवाइस से मिट जाता है, इसलिए आपके जर्नल तक नहीं पहुँचेगा। इसे पहले जैसा नहीं किया जा सकता।
+   *[other] इससे ये इस डिवाइस से मिट जाते हैं, इसलिए आपके जर्नल तक नहीं पहुँचेंगे। इसे पहले जैसा नहीं किया जा सकता।
 }
 ios.glow.remove.title.count = { $count ->
-    [one] { $display } ग्लो हटाएँ?
-   *[other] { $display } ग्लो हटाएँ?
+    [one] { $display } ग्लो मिटाएँ?
+   *[other] { $display } ग्लो मिटाएँ?
 }
 ios.glow.state.sendconflict.count = { $count ->
     [one] { $display } ग्लो आपके जर्नल में जोड़ा नहीं जा सका और इस डिवाइस पर रह गया।
@@ -4725,3 +4725,11 @@ ios.pairing.markunavailablesecond = उपलब्ध नहीं
 ios.app.screenretry = solstone पुष्टि नहीं कर सका कि स्क्रीन साझा करना शुरू हुआ। रोकने के लिए सिस्टम पैनल खोलें, फिर कोशिश करें।
 
 ios.app.screenunconfirmed = स्क्रीन साझा: पुष्टि नहीं
+
+ios.glow.delete.action = मिटाएँ
+
+ios.safari.delete.action = मिटाएँ
+
+ios.safari.delete.body = इससे इस डिवाइस पर रखी कॉपियाँ मिट जाती हैं, इसलिए वे आपके जर्नल तक नहीं पहुँचेंगी।
+
+ios.app.greetinglateafternoon = शुभ दोपहर

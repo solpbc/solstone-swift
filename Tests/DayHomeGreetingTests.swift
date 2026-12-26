@@ -17,6 +17,84 @@ nonisolated final class DayHomeGreetingTests: XCTestCase {
         XCTAssertEqual(greeting(forHour: 2), "good evening")
         XCTAssertEqual(greeting(forHour: 0), "good evening")
         XCTAssertEqual(greeting(forHour: 23), "good evening")
+
+        for loc in ["en-US", "de"] {
+            XCTAssertEqual(greetingBand(forHour: 4, language: loc), .evening)
+            XCTAssertEqual(greetingBand(forHour: 5, language: loc), .morning)
+            XCTAssertEqual(greetingBand(forHour: 11, language: loc), .morning)
+            XCTAssertEqual(greetingBand(forHour: 12, language: loc), .afternoon)
+            XCTAssertEqual(greetingBand(forHour: 14, language: loc), .afternoon)
+            XCTAssertEqual(greetingBand(forHour: 15, language: loc), .afternoon)
+            XCTAssertEqual(greetingBand(forHour: 16, language: loc), .afternoon)
+            XCTAssertEqual(greetingBand(forHour: 17, language: loc), .evening)
+            XCTAssertEqual(greetingBand(forHour: 18, language: loc), .evening)
+            XCTAssertEqual(greetingBand(forHour: 23, language: loc), .evening)
+        }
+        for loc in ["id", "id-ID", "in-ID", "id_ID"] {
+            XCTAssertEqual(greetingBand(forHour: 4, language: loc), .evening)
+            XCTAssertEqual(greetingBand(forHour: 5, language: loc), .morning)
+            XCTAssertEqual(greetingBand(forHour: 11, language: loc), .morning)
+            XCTAssertEqual(greetingBand(forHour: 12, language: loc), .afternoon)
+            XCTAssertEqual(greetingBand(forHour: 14, language: loc), .afternoon)
+            XCTAssertEqual(greetingBand(forHour: 15, language: loc), .lateAfternoon)
+            XCTAssertEqual(greetingBand(forHour: 16, language: loc), .lateAfternoon)
+            XCTAssertEqual(greetingBand(forHour: 17, language: loc), .lateAfternoon)
+            XCTAssertEqual(greetingBand(forHour: 18, language: loc), .evening)
+            XCTAssertEqual(greetingBand(forHour: 23, language: loc), .evening)
+        }
+    }
+
+    func testDeleteActionsAreDistinctFromImportRemove() throws {
+        XCTAssertEqual(GlowAttentionCopy.deleteAction, AppStrings.ios_glow_delete_action())
+        XCTAssertEqual(GlowAttentionCopy.confirmTitle(count: 1), AppStrings.ios_glow_remove_title())
+        XCTAssertEqual(GlowAttentionCopy.confirmTitle(count: 3), AppStrings.ios_glow_remove_title_count(3, "3"))
+        XCTAssertEqual(GlowAttentionCopy.confirmBody(count: 2), AppStrings.ios_glow_remove_body(2))
+        XCTAssertEqual(SafariAttentionCopy.deleteAction, AppStrings.ios_safari_delete_action())
+        XCTAssertEqual(SafariAttentionCopy.confirmTitle, AppStrings.ios_safari_remove_title())
+        XCTAssertEqual(SafariAttentionCopy.confirmBody, AppStrings.ios_safari_delete_body())
+        XCTAssertEqual(ImportRemoveDialogPresentation.action, AppStrings.ios_app_importremoveaction())
+
+        let localImport = ShareImportActiveItem(
+            id: UUID(),
+            filename: "notes.zip",
+            phase: .waiting,
+            createdAt: Date(),
+            byteCount: 1024,
+            hasLocalCopy: true,
+            isUnadopted: false
+        )
+        XCTAssertEqual(
+            ImportRemoveDialogPresentation.body(for: localImport),
+            AppStrings.ios_app_importremovebodylocal()
+        )
+        XCTAssertNotEqual(GlowAttentionCopy.deleteAction, ImportRemoveDialogPresentation.action)
+        XCTAssertNotEqual(SafariAttentionCopy.deleteAction, ImportRemoveDialogPresentation.action)
+        XCTAssertNotEqual(SafariAttentionCopy.confirmBody, ImportRemoveDialogPresentation.body(for: localImport))
+
+        let missingSentinel = "__MISSING_LOCALIZATION__"
+        func localeValue(_ id: String, _ locale: String) throws -> String {
+            let key = "m" + id.utf8.map { String(format: "%02x", $0) }.joined()
+            let path = try XCTUnwrap(Bundle.main.path(forResource: locale, ofType: "lproj"), "missing \(locale).lproj")
+            let bundle = try XCTUnwrap(Bundle(path: path), "unable to load \(locale).lproj")
+            let value = bundle.localizedString(forKey: key, value: missingSentinel, table: nil)
+            XCTAssertNotEqual(value, missingSentinel, "missing \(locale) key for \(id)")
+            XCTAssertFalse(value.isEmpty, "empty \(locale) value for \(id)")
+            return value
+        }
+        XCTAssertNotEqual(
+            try localeValue("ios.app.greetingafternoon", "id"),
+            try localeValue("ios.app.greetinglateafternoon", "id")
+        )
+        for loc in ["id", "ja", "ko"] {
+            XCTAssertNotEqual(
+                try localeValue("ios.glow.delete.action", loc),
+                try localeValue("ios.app.importremoveaction", loc)
+            )
+            XCTAssertNotEqual(
+                try localeValue("ios.safari.delete.action", loc),
+                try localeValue("ios.app.importremoveaction", loc)
+            )
+        }
     }
 
     func testDayHomeJournalStateFromPairingAndSyncStatus() {

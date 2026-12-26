@@ -271,6 +271,8 @@ nonisolated enum AppStrings {
     static func ios_app_greetingafternoon_resource() -> LocalizedStringResource { resource("m696f732e6170702e6772656574696e6761667465726e6f6f6e") }
     static func ios_app_greetingevening() -> String { render("m696f732e6170702e6772656574696e676576656e696e67", []) }
     static func ios_app_greetingevening_resource() -> LocalizedStringResource { resource("m696f732e6170702e6772656574696e676576656e696e67") }
+    static func ios_app_greetinglateafternoon() -> String { render("m696f732e6170702e6772656574696e676c61746561667465726e6f6f6e", []) }
+    static func ios_app_greetinglateafternoon_resource() -> LocalizedStringResource { resource("m696f732e6170702e6772656574696e676c61746561667465726e6f6f6e") }
     static func ios_app_greetingmorning() -> String { render("m696f732e6170702e6772656574696e676d6f726e696e67", []) }
     static func ios_app_greetingmorning_resource() -> LocalizedStringResource { resource("m696f732e6170702e6772656574696e676d6f726e696e67") }
     static func ios_app_hidingthisneverturnsitoff() -> String { render("m696f732e6170702e686964696e67746869736e657665727475726e7369746f6666", []) }
@@ -1590,6 +1592,8 @@ nonisolated enum AppStrings {
     static func ios_glow_camera_switch_a11y_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e63616d6572612e7377697463682e61313179") }
     static func ios_glow_close_a11y() -> String { render("m696f732e676c6f772e636c6f73652e61313179", []) }
     static func ios_glow_close_a11y_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e636c6f73652e61313179") }
+    static func ios_glow_delete_action() -> String { render("m696f732e676c6f772e64656c6574652e616374696f6e", []) }
+    static func ios_glow_delete_action_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e64656c6574652e616374696f6e") }
     static func ios_glow_editor_placeholder_a11y() -> String { render("m696f732e676c6f772e656469746f722e706c616365686f6c6465722e61313179", []) }
     static func ios_glow_editor_placeholder_a11y_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e656469746f722e706c616365686f6c6465722e61313179") }
     static func ios_glow_guide_footer_camerasoff() -> String { render("m696f732e676c6f772e67756964652e666f6f7465722e63616d657261736f6666", []) }
@@ -3548,6 +3552,10 @@ nonisolated enum AppStrings {
     static func ios_push_fallbackbody_native_resource() -> LocalizedStringResource { resource("m696f732e707573682e66616c6c6261636b626f64792e6e6174697665") }
     static func ios_push_test_title() -> String { render("m696f732e707573682e746573742e7469746c65", []) }
     static func ios_push_test_title_resource() -> LocalizedStringResource { resource("m696f732e707573682e746573742e7469746c65") }
+    static func ios_safari_delete_action() -> String { render("m696f732e7361666172692e64656c6574652e616374696f6e", []) }
+    static func ios_safari_delete_action_resource() -> LocalizedStringResource { resource("m696f732e7361666172692e64656c6574652e616374696f6e") }
+    static func ios_safari_delete_body() -> String { render("m696f732e7361666172692e64656c6574652e626f6479", []) }
+    static func ios_safari_delete_body_resource() -> LocalizedStringResource { resource("m696f732e7361666172692e64656c6574652e626f6479") }
     static func ios_safari_remove_title() -> String { render("m696f732e7361666172692e72656d6f76652e7469746c65", []) }
     static func ios_safari_remove_title_resource() -> LocalizedStringResource { resource("m696f732e7361666172692e72656d6f76652e7469746c65") }
     static func ios_safari_steps_four(_ first: String, _ second: String, _ third: String, _ fourth: String) -> String { render("m696f732e7361666172692e73746570732e666f7572", [first, second, third, fourth]) }

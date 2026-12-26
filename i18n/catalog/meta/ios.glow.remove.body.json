@@ -1,6 +1,6 @@
 {
-  "description": "Confirmation body under the title that asks to remove one or more glows from this device.",
-  "context": "Confirmation body under the title that asks to remove one or more glows from this device.",
+  "description": "Confirmation body under the title that asks to permanently delete one or more glows from this device.",
+  "context": "Confirmation body under the title that asks to permanently delete one or more glows from this device.",
   "surfaces": [
     "native-app"
   ],
@@ -17,7 +17,7 @@
   ],
   "format_intent": "cardinal",
   "max_length": 200,
-  "source_revision": "e5362d7553137ea45bf69d46072bd5507b970e59afd51b039eef708da7f7c603",
+  "source_revision": "8489de249e3a8078460d7694444926b365b8bc6fcff1ef45dfab86bfaeacef8d",
   "risk": "routine",
   "auto_merge": true,
   "selector": {
