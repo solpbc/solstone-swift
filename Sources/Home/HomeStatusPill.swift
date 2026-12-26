@@ -229,7 +229,7 @@ struct HomeStatusPillLabel: View {
             HomeStatusDot(state: self.state)
             if self.state.leadsWithAction {
                 // The count comes last here, so at the largest sizes the words wrap rather than cut it off.
-                Text(self.state.composedText(backlog: self.countIsKnown ? self.backlog : .known(0)))
+                TwoPartStatus(text: self.state.composedText(backlog: self.countIsKnown ? self.backlog : .known(0)))
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.primary)
                     .lineLimit(self.dynamicTypeSize.isAccessibilitySize ? nil : 2)
@@ -262,7 +262,19 @@ struct HomeStatusPillLabel: View {
         }
     }
 
-    /// Whether all of the status fits in this much room, on two lines at most and with no word broken.
+    /// What the pill says on most days, with a count of three digits.
+    static let everyday = [HomeStatusPillState.connecting, .offline, .waiting, .syncing].map {
+        HomeStatusPillLabel(state: $0, backlog: .known(888))
+    } + [HomeStatusPillLabel(state: .caughtUp, backlog: .known(0))]
+
+    /// `pair again · 3 waiting` as `pair again ·` and `3 waiting`.
+    nonisolated static func parts(of words: String) -> [String] {
+        let parts = words.components(separatedBy: " · ")
+        return parts.dropLast().map { $0 + " ·" } + parts.suffix(1)
+    }
+
+    /// Whether all of the status fits in this much room, on two lines at most, with no word broken
+    /// and a line ending inside neither part of a status that has two.
     func fits(in room: CGFloat, dynamicTypeSize: DynamicTypeSize, bold: Bool, locale: Locale) -> Bool {
         let words = self.state.leadsWithAction
             ? self.state.composedText(backlog: self.countIsKnown ? self.backlog : .known(0))
@@ -286,6 +298,11 @@ struct HomeStatusPillLabel: View {
             let digits = UIFont.monospacedDigitSystemFont(ofSize: size, weight: bold ? .bold : .semibold)
             room -= Self.spacing + HomeTileFit.width(of: count, font: digits)
         }
+        if HomeTileFit.width(of: words, font: font) <= room { return true }
+        let parts = Self.parts(of: words)
+        if parts.count > 1 {
+            return parts.count == 2 && parts.allSatisfy { HomeTileFit.width(of: $0, font: font) <= room }
+        }
         return HomeTileFit.lineCount(of: words, font: font, available: room, locale: locale).map { $0 <= 2 } ?? false
     }
 
@@ -298,6 +315,20 @@ struct HomeStatusPillLabel: View {
             count > 0 ? "\(count)" : nil
         case .partiallyUnknown(let known, _):
             "\(known)+"
+        }
+    }
+}
+
+/// A status and its count. A line ends after the dot between them, never inside either, unless one
+/// of them is too long for a line of its own.
+private struct TwoPartStatus: View {
+    let text: String
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            Text(self.text)
+            Text(HomeStatusPillLabel.parts(of: self.text).joined(separator: "\n"))
+            Text(self.text)
         }
     }
 }

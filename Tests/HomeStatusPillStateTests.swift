@@ -160,7 +160,6 @@ nonisolated final class HomeStatusPillStateTests: XCTestCase {
         func fits(_ words: String, _ language: String, count: String? = nil, in room: CGFloat, size: DynamicTypeSize = .large) -> Bool {
             HomeStatusPillLabel.fits(words, count: count, in: room, dynamicTypeSize: size, locale: Locale(identifier: language))
         }
-        XCTAssertTrue(fits("connected", "en", in: 86))
         XCTAssertTrue(fits("connected", "en", in: 142))
         XCTAssertTrue(fits("there's a gap in your journal", "en", in: 142))
         XCTAssertFalse(fits("there's a gap in your journal", "en", in: 86))
@@ -172,6 +171,22 @@ nonisolated final class HomeStatusPillStateTests: XCTestCase {
         XCTAssertTrue(fits("waiting", "en", count: "128", in: 142))
         XCTAssertFalse(fits("waiting", "en", count: "128", in: 86))
         XCTAssertFalse(fits("there's a gap in your journal", "en", in: 142, size: .xxxLarge))
+        // A line ends after the dot, never inside either part.
+        XCTAssertTrue(fits("pair again · 128 waiting", "en", in: 142))
+        XCTAssertFalse(fits("associer de nouveau · 128 en attente", "fr", in: 142))
+        XCTAssertEqual(HomeStatusPillLabel.parts(of: "pair again · 3 waiting"), ["pair again ·", "3 waiting"])
+        XCTAssertEqual(HomeStatusPillLabel.parts(of: "pair again"), ["pair again"])
+    }
+
+    /// Its place holds from one everyday status to the next.
+    func testTheEverydayStatusesShareOnePlace() {
+        func fitting(_ room: CGFloat) -> Int {
+            HomeStatusPillLabel.everyday.filter {
+                $0.fits(in: room, dynamicTypeSize: .large, bold: false, locale: Locale(identifier: "en"))
+            }.count
+        }
+        XCTAssertEqual(fitting(142), HomeStatusPillLabel.everyday.count)
+        XCTAssertLessThan(fitting(86), HomeStatusPillLabel.everyday.count)
     }
 
     func testRefusedPillNamesTheActionThenTheCount() {

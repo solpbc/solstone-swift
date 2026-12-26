@@ -277,6 +277,8 @@ struct DayHomeView: View {
     var shelfOpen: Bool = false
     /// Beside the right side, in a window with room for both.
     var inSplitSidebar: Bool = false
+    /// How wide Home is beside the journal, known before it has been laid out.
+    var sideWidth: CGFloat = 0
     /// What the window's own buttons take of the bar.
     var windowCorner: CGFloat = 0
     var isTuckedAway: Bool = false
@@ -368,7 +370,6 @@ struct DayHomeView: View {
                 }
                 if self.statusIsBelowTitle {
                     self.statusPill
-                        .frame(minHeight: self.dynamicTypeSize.isAccessibilitySize ? nil : 44)
                 }
                 if !self.appConfig.isPaired && self.backlogCount.knownCount > 0 && self.safariSource?.waitingIsKnown != false {
                     Button(action: self.onOpenStatus) {
@@ -1246,23 +1247,29 @@ private extension DayHomeView {
     /// own buttons and, beside the journal, the button that hides Home. A wider item is moved into the
     /// system's overflow menu, status and all, and it takes that button along.
     private var statusPillRoom: CGFloat {
-        self.deckColumnWidth - (self.inSplitSidebar ? 178 : 128) - max(0, self.windowCorner - 10)
+        (self.deckColumnWidth > 0 ? self.deckColumnWidth : self.sideWidth)
+            - (self.inSplitSidebar ? 178 : 128) - max(0, self.windowCorner - 10)
     }
 
     private var statusPillMaxWidth: CGFloat? {
-        guard !self.statusIsBelowTitle, self.deckColumnWidth > 0 else { return nil }
+        guard !self.statusIsBelowTitle, self.deckColumnWidth > 0 || self.sideWidth > 0 else { return nil }
         return self.inSplitSidebar ? self.statusPillRoom : max(120, self.statusPillRoom)
     }
 
-    /// At the largest text sizes, and beside the journal when the bar has no room for all of it.
+    /// At the largest text sizes, and beside the journal when the bar can't show all of it. The
+    /// everyday statuses are weighed together, so that a sync that starts or ends doesn't move it, and
+    /// the tiles with it.
     private var statusIsBelowTitle: Bool {
         if self.dynamicTypeSize.isAccessibilitySize { return true }
-        guard self.inSplitSidebar, self.deckColumnWidth > 0 else { return false }
-        return !self.statusPillLabel.fits(
-            in: self.statusPillRoom, dynamicTypeSize: self.dynamicTypeSize,
-            bold: self.legibilityWeight == .bold, locale: Locale(identifier: HomeTileText.language)
-        )
+        guard self.inSplitSidebar, self.deckColumnWidth > 0 || self.sideWidth > 0 else { return false }
+        let room = self.statusPillRoom
+        let locale = Locale(identifier: HomeTileText.language)
+        return !(HomeStatusPillLabel.everyday + [self.statusPillLabel]).allSatisfy {
+            $0.fits(in: room, dynamicTypeSize: self.dynamicTypeSize, bold: self.legibilityWeight == .bold, locale: locale)
+        }
     }
+
+    private var isStatusRow: Bool { self.statusIsBelowTitle && !self.dynamicTypeSize.isAccessibilitySize }
 
     private var statusPillLabel: HomeStatusPillLabel {
         HomeStatusPillLabel(state: self.statusPillState, backlog: self.backlogCount, countIsKnown: self.safariSource?.waitingIsKnown != false)
@@ -1272,6 +1279,9 @@ private extension DayHomeView {
     private var statusPillButton: some View {
         let button = Button(action: self.onOpenStatus) {
             WidthCap(width: self.statusPillMaxWidth) { self.statusPillLabel }
+                // Under the greeting there is no bar item around it to take the tap.
+                .frame(minHeight: self.isStatusRow ? 44 : nil)
+                .contentShape(Rectangle())
         }
         .tint(.primary)
         .matchedTransitionSource(id: HomeChromeID.status, in: self.homeChrome)

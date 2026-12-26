@@ -506,12 +506,8 @@ struct RootShellView: View {
         }
         .onChange(of: self.presentedPane) { previous, pane in
             if previous == .journal && pane != .journal && !self.isJournalMounted {
-                self.journalPageKeeper.journalClosed()
-                self.journalInitialPath = "/"
-                self.journalSocialJoinRequest = nil
-                self.journalReconnectLocation.reset()
+                self.journalWasClosed()
                 self.pendingJournalOpen.noteDismissal()
-                self.reconcileImportsAfterJournalClose()
             }
             if pane != .status {
                 self.statusPath = []
@@ -521,19 +517,23 @@ struct RootShellView: View {
         .onChange(of: self.nav.paneStack.contains(.journal)) { wasPushed, isPushed in
             // Going back from a journal that a page opened closes it as well.
             if wasPushed, !isPushed, self.presentedPane != .journal, !self.isJournalMounted {
-                self.journalPageKeeper.journalClosed()
+                self.journalWasClosed()
             }
         }
         .onChange(of: self.nav.paneRoot) { previous, next in
             if previous == .journal && next != .journal && self.presentedPane != .journal && !self.isJournalMounted {
-                self.journalPageKeeper.journalClosed()
-                self.journalInitialPath = "/"
-                self.journalSocialJoinRequest = nil
-                self.journalReconnectLocation.reset()
+                self.journalWasClosed()
                 self.pendingJournalOpen.noteDismissal()
-                self.reconcileImportsAfterJournalClose()
             }
         }
+    }
+
+    private func journalWasClosed() {
+        self.journalPageKeeper.journalClosed()
+        self.journalInitialPath = "/"
+        self.journalSocialJoinRequest = nil
+        self.journalReconnectLocation.reset()
+        self.reconcileImportsAfterJournalClose()
     }
 
     /// The shell, with the deck taken out of the accessibility tree while the
@@ -1050,6 +1050,7 @@ struct RootShellView: View {
             sourcesBadgeVisible: self.sourcesBadgeVisible,
             shelfOpen: self.presentedPane == .shelf,
             inSplitSidebar: !self.isPhoneShell,
+            sideWidth: self.isPhoneShell ? 0 : max(0, (self.sides?.home ?? 0) - self.window.leadingInset),
             windowCorner: self.window.leadingCorner,
             isTuckedAway: self.nav.homeHidden && !self.isPhoneShell
         )
