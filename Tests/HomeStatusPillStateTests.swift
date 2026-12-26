@@ -172,6 +172,12 @@ nonisolated final class HomeStatusPillStateTests: XCTestCase {
         XCTAssertTrue(fits("waiting", "en", count: "128", in: 142))
         XCTAssertFalse(fits("waiting", "en", count: "128", in: 86))
         XCTAssertFalse(fits("there's a gap in your journal", "en", in: 142, size: .xxxLarge))
+        // A bar cuts off two lines of larger text, and two lines of a tall script at any size.
+        XCTAssertFalse(fits("there's a gap in your journal", "en", in: 170, size: .xLarge))
+        XCTAssertTrue(fits("there's a gap in your journal", "en", in: 400, size: .xxxLarge))
+        XCTAssertFalse(fits("आपके जर्नल में कुछ डेटा नहीं पहुँचा", "hi", in: 142))
+        XCTAssertFalse(fits("ဂျာနယ်တွင် လစ်နေသည့် အချိန်ပိုင်း ရှိသည်", "my", in: 142))
+        XCTAssertTrue(fits("ဂျာနယ်တွင် လစ်နေသည့် အချိန်ပိုင်း ရှိသည်", "my", in: 312))
         // A line ends after the dot, never inside either part.
         XCTAssertTrue(fits("pair again · 128 waiting", "en", in: 142))
         XCTAssertFalse(fits("associer de nouveau · 128 en attente", "fr", in: 142))

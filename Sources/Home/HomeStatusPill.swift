@@ -273,7 +273,10 @@ struct HomeStatusPillLabel: View {
         return parts.dropLast().map { $0 + " ·" } + parts.suffix(1)
     }
 
-    /// Whether all of the status fits in this much room, on two lines at most, with no word broken
+    /// The system cuts off what is taller in a bar's button.
+    private static let barHeight: CGFloat = 36
+
+    /// Whether all of the status fits in this much of a bar, on two lines at most, with no word broken
     /// and a line ending inside neither part of a status that has two.
     func fits(in room: CGFloat, dynamicTypeSize: DynamicTypeSize, bold: Bool, locale: Locale) -> Bool {
         let words = self.state.leadsWithAction
@@ -298,12 +301,16 @@ struct HomeStatusPillLabel: View {
             let digits = UIFont.monospacedDigitSystemFont(ofSize: size, weight: bold ? .bold : .semibold)
             room -= Self.spacing + HomeTileFit.width(of: count, font: digits)
         }
-        if HomeTileFit.width(of: words, font: font) <= room { return true }
         let parts = Self.parts(of: words)
-        if parts.count > 1 {
-            return parts.count == 2 && parts.allSatisfy { HomeTileFit.width(of: $0, font: font) <= room }
+        let lines: [String]? = if HomeTileFit.width(of: words, font: font) <= room {
+            [words]
+        } else if parts.count > 1 {
+            parts.allSatisfy { HomeTileFit.width(of: $0, font: font) <= room } ? parts : nil
+        } else {
+            HomeTileFit.lines(of: words, font: font, available: room, locale: locale)
         }
-        return HomeTileFit.lineCount(of: words, font: font, available: room, locale: locale).map { $0 <= 2 } ?? false
+        guard let lines, lines.count <= 2 else { return false }
+        return HomeTileFit.inkHeight(of: lines, font: font) <= Self.barHeight
     }
 
     /// Only shown when there is something waiting. `known(0)` is not a number worth

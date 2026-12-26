@@ -1264,12 +1264,11 @@ private extension DayHomeView {
         return self.inSplitSidebar ? self.statusPillRoom : max(120, self.statusPillRoom)
     }
 
-    /// At the largest text sizes, and beside the journal when the bar can't show all of it. The
-    /// everyday statuses are weighed together, so that a sync that starts or ends doesn't move it, and
-    /// the tiles with it.
+    /// At the largest text sizes, and when the bar can't show all of it. The everyday statuses are
+    /// weighed together, so that a sync that starts or ends doesn't move it, and the tiles with it.
     private var statusIsBelowTitle: Bool {
         if self.dynamicTypeSize.isAccessibilitySize { return true }
-        guard self.inSplitSidebar, self.deckColumnWidth > 0 || self.sideWidth > 0 else { return false }
+        guard self.deckColumnWidth > 0 || self.sideWidth > 0 else { return false }
         let room = self.statusPillRoom
         let locale = Locale(identifier: HomeTileText.language)
         // These wait behind a sync, and show again when it ends.
@@ -1295,7 +1294,7 @@ private extension DayHomeView {
         let button = Button(action: self.onOpenStatus) {
             WidthCap(width: self.statusPillMaxWidth) { self.statusPillLabel }
                 // A button centers its words, and these stand beside a dot.
-                .multilineTextAlignment(self.inSplitSidebar ? .leading : .center)
+                .multilineTextAlignment(self.inSplitSidebar || self.isStatusRow ? .leading : .center)
                 // Under the greeting there is no bar item around it to take the tap.
                 .frame(minHeight: self.isStatusRow ? 44 : nil)
                 .contentShape(Rectangle())
