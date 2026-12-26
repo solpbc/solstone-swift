@@ -60,7 +60,6 @@ final class ShellSidesTests: XCTestCase {
         )
     }
 
-    /// One side as soon as Home can't hold two tiles across, and never two again above that.
     func testTheShapeHoldsWhileTheAppIsInTheBackground() {
         let wide = ShellWindow(size: CGSize(width: 1180, height: 820)), narrow = ShellWindow(size: CGSize(width: 390, height: 820))
         let two = ShellSides.plan(window: wide, dynamicTypeSize: .large)
@@ -77,6 +76,43 @@ final class ShellSidesTests: XCTestCase {
         XCTAssertEqual(settled(two, ShellWindow(), .active), two, "nothing has been laid out yet")
     }
 
+    /// The journal keeps 340 of it, and Home never takes more than 404.
+    func testHomeGrowsForLargerTextUntilTwoTilesFit() {
+        for (width, height, size, home) in [
+            (744, 1133, .large, 320), (744, 1133, .xLarge, 348), (744, 1133, .xxLarge, 380), (756, 1158, .xLarge, 348),
+            (688, 900, .xLarge, 348), (720, 900, .xxLarge, 380), (820, 1180, .xLarge, 384), (1376, 1032, .xxLarge, 404),
+        ] as [(CGFloat, CGFloat, DynamicTypeSize, CGFloat)] {
+            XCTAssertEqual(
+                self.plan(width, height, size: size), ShellSides(home: home, gap: 0, right: width - home), "\(width) at \(size)"
+            )
+        }
+        XCTAssertNil(self.plan(687, 900, size: .xLarge), "the journal would get 339")
+        XCTAssertNil(self.plan(719, 900, size: .xxLarge))
+        XCTAssertNil(self.plan(744, 1133, size: .xxxLarge), "two tiles need 412")
+    }
+
+    func testHomeNeverGrowsPastACrease() {
+        let crease = CGRect(x: 360, y: 0, width: 0, height: 700)
+        XCTAssertEqual(self.plan(720, 700, crease: crease, size: .xLarge)?.home, 360)
+        XCTAssertNil(self.plan(720, 700, crease: crease, size: .xxLarge))
+        XCTAssertEqual(
+            self.plan(951, 669, crease: CGRect(x: 475.5, y: 0, width: 0, height: 669), size: .xxxLarge)?.home, 475.5
+        )
+    }
+
+    /// The tiles are laid out by the same numbers, so Home is never given two sides and one column.
+    func testTwoSidesAlwaysHoldTwoTiles() {
+        for size in DynamicTypeSize.allCases {
+            for width in stride(from: CGFloat(660), through: 1400, by: 1) {
+                guard let sides = self.plan(width, 900, size: size) else { continue }
+                let layout = deckLayout(columnWidth: sides.home, dynamicTypeSize: size, besideJournal: true)
+                XCTAssertEqual(layout.columnCount, 2, "\(width) at \(size)")
+                XCTAssertGreaterThanOrEqual(sides.right, ShellSides.journalMinimum)
+            }
+        }
+    }
+
+    /// One side as soon as Home can't hold two tiles across, and never two again above that.
     func testLargeTextGoesToOneSideWhereTwoTilesNoLongerFit() {
         let sizes = DynamicTypeSize.allCases
         for (width, height) in [(756, 1158), (820, 1180), (1376, 1032)] as [(CGFloat, CGFloat)] {
@@ -85,9 +121,10 @@ final class ShellSidesTests: XCTestCase {
             XCTAssertEqual(shared, shared.sorted { $0 && !$1 }, "\(width)")
             XCTAssertFalse(shared.last!)
         }
-        XCTAssertNil(self.plan(756, 1158, size: .xLarge), "two tiles of 152 don't fit a Home of 320")
-        XCTAssertNotNil(self.plan(1376, 1032, size: .xxLarge))
-        XCTAssertNil(self.plan(1376, 1032, size: .xxxLarge))
+        for (width, height) in [(744, 1133), (1376, 1032)] as [(CGFloat, CGFloat)] {
+            XCTAssertNotNil(self.plan(width, height, size: .xxLarge), "\(width)")
+            XCTAssertNil(self.plan(width, height, size: .xxxLarge), "\(width)")
+        }
     }
 
     func testTheRightSideAloneComesUpAsItDoesOnAPhone() {

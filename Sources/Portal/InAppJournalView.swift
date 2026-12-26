@@ -2131,7 +2131,7 @@ struct InAppJournalView: View {
             ProgressView()
             Text(ConnectionSyncStatus.connecting.statusLine)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.inkSoft)
                 .multilineTextAlignment(.center)
                 .accessibilityIdentifier("shell.pane.journal.waiting")
             Button(AppStrings.ios_migration_offline_action(), action: self.retryStalledPage)
@@ -2196,7 +2196,7 @@ struct InAppJournalView: View {
             }
             Text(line)
                 .font(attemptInFlight ? .subheadline : .headline)
-                .foregroundStyle(attemptInFlight ? .secondary : .primary)
+                .foregroundStyle(attemptInFlight ? Color.inkSoft : .primary)
                 .multilineTextAlignment(.center)
                 .accessibilityIdentifier("shell.pane.journal.waiting")
 

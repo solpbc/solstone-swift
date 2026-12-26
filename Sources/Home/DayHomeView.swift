@@ -182,6 +182,12 @@ nonisolated func deckLayout(
     return DeckLayout(tileMinimum: minimum, columnCount: count)
 }
 
+/// The narrowest Home beside the journal that holds two tiles across at this text size.
+nonisolated func deckWidth(forTwoTilesAt dynamicTypeSize: DynamicTypeSize) -> CGFloat {
+    let tile = DeckMetrics.narrowTileMinimum * bodyTextScale(for: dynamicTypeSize)
+    return (2 * tile + DeckMetrics.tileSpacing + DeckMetrics.horizontalPadding).rounded(.up)
+}
+
 nonisolated struct ActivePeriodicRefreshGate: Equatable, Sendable {
     private(set) var hasLeftActive = false
 

@@ -51,6 +51,8 @@ nonisolated struct ShellSides: Equatable, Sendable {
     static let homeMaximum: CGFloat = 404
     /// What Home leaves the journal before Home itself grows past its minimum.
     static let journalRoom: CGFloat = 436
+    /// The least the journal gets when Home needs more room for the owner's text size.
+    static let journalMinimum: CGFloat = 340
 
     let home: CGFloat
     /// The crease of a half-open device, which holds nothing to read or tap.
@@ -61,15 +63,18 @@ nonisolated struct ShellSides: Equatable, Sendable {
     static func plan(window: ShellWindow, dynamicTypeSize: DynamicTypeSize) -> ShellSides? {
         let size = window.size
         guard size.width >= self.minimumWindow.width, size.height >= self.minimumWindow.height else { return nil }
+        let homeForTiles = deckWidth(forTwoTilesAt: dynamicTypeSize)
         let sides: ShellSides
         if let crease = window.crease, crease.height > crease.width, crease.minX > 0, crease.maxX < size.width {
             sides = ShellSides(home: crease.minX, gap: crease.width, right: size.width - crease.maxX)
         } else {
-            let home = min(max(size.width - self.journalRoom, self.homeMinimum), self.homeMaximum)
+            let home = min(
+                max(size.width - self.journalRoom, self.homeMinimum, min(homeForTiles, size.width - self.journalMinimum)),
+                self.homeMaximum
+            )
             sides = ShellSides(home: home, gap: 0, right: size.width - home)
         }
-        let tiles = deckLayout(columnWidth: sides.home, dynamicTypeSize: dynamicTypeSize, besideJournal: true)
-        return tiles.columnCount == 2 ? sides : nil
+        return !dynamicTypeSize.isAccessibilitySize && sides.home >= homeForTiles ? sides : nil
     }
 
     /// In the background the last shape stays, so the pictures the system takes in other sizes tear
