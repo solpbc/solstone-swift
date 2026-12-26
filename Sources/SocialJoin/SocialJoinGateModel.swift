@@ -97,6 +97,15 @@ final class SocialJoinGateModel {
         self.announce = announce
     }
 
+    /// Nothing is left to do for this key. The one it had may still name the invite that led here,
+    /// which is done with once the journal is open at the key's address.
+    func isOpen(for key: OpenKey) -> Bool {
+        if self.activeOpenKey == key { return true }
+        guard let active = self.activeOpenKey, active.socialJoinRequestID != nil, key.socialJoinRequestID == nil,
+              let openID = key.openID, active.openID == openID else { return false }
+        return self.phase == .loadWeb(path: key.path)
+    }
+
     static func needsInitialProbe(
         path: String,
         socialJoinRequest: PendingSocialJoinState.OpenRequest?,

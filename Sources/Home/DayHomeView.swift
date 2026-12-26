@@ -54,6 +54,10 @@ nonisolated enum DeckMetrics {
     /// truncates the source name mid-word rather than merely wrapping it.
     static let tileMinimum: CGFloat = 160
 
+    /// The same with the journal beside Home, where the column is narrower and the tile is drawn
+    /// for it: a name may take a second line or a smaller size, and no line is cut.
+    static let narrowTileMinimum: CGFloat = 136
+
     /// The deck never goes wider than this many columns, however much room there is.
     /// Past four, tiles stop reading as a set of things the owner owns and start
     /// reading as a toolbar.
@@ -65,22 +69,8 @@ nonisolated enum DeckMetrics {
         2 * self.tileMinimum + self.tileSpacing + self.horizontalPadding
     }
 
-    /// The band the deck column is pinned to in the split.
-    ///
-    /// `columnMinimum` is the upper bound on the collapse threshold: at this width
-    /// and above, the split must not collapse. It is set so two tiles stay
-    /// readable one Dynamic Type step above the default, which needs more room
-    /// than `twoColumnThreshold` reserves at the default size.
-    static let columnMinimum: CGFloat = 404
+    /// The widest the journal pill gets where Home has the window to itself.
     static let columnIdeal: CGFloat = 412
-    static let columnMaximum: CGFloat = 420
-
-    /// The narrowest detail pane the split may leave beside the deck column (`412 + 388 = 800 pt`).
-    /// Below 800 pt (including foldable portrait at 669 pt and iPad mini portrait at 744–756 pt)
-    /// the shell collapses to the single-column phone stack so UIKit never covers half the detail
-    /// pane with a dimmed sidebar overlay. iPad A16 portrait (820 pt), unfolded Duo landscape
-    /// (951 pt), and all wider iPads keep the two-column split.
-    static let splitDetailMinimum: CGFloat = 388
 }
 
 /// How the deck lays out at one width and text size.
@@ -88,7 +78,7 @@ nonisolated struct DeckLayout: Equatable, Sendable {
     /// The scaled minimum width of one tile.
     let tileMinimum: CGFloat
     /// How many equal columns the deck draws: 1 when only one tile fits, 2 at every
-    /// phone-portrait and pinned-column width, more on a wide deck up to
+    /// phone-portrait width and beside the journal, more on a wide deck up to
     /// `DeckMetrics.maximumColumns`.
     let columnCount: Int
 }
@@ -166,48 +156,36 @@ nonisolated func bodyTextScale(for size: DynamicTypeSize) -> CGFloat {
 /// `spansFold` is true when a vertical fold runs through the deck (a foldable's
 /// inner display). The count is then held even, so the fold falls in a gutter
 /// rather than through a tile when the device is half open.
+///
+/// `besideJournal` is true when Home shares the window. It never has more than two columns then.
 nonisolated func deckLayout(
     columnWidth: CGFloat,
     dynamicTypeSize: DynamicTypeSize,
-    spansFold: Bool = false
+    spansFold: Bool = false,
+    besideJournal: Bool = false
 ) -> DeckLayout {
-    let minimum = DeckMetrics.tileMinimum * bodyTextScale(for: dynamicTypeSize)
+    let minimum = (besideJournal ? DeckMetrics.narrowTileMinimum : DeckMetrics.tileMinimum)
+        * bodyTextScale(for: dynamicTypeSize)
     if dynamicTypeSize.isAccessibilitySize {
         return DeckLayout(tileMinimum: minimum, columnCount: 1)
     }
     let available = columnWidth - DeckMetrics.horizontalPadding
     // As many equal columns as the width honestly holds, capped. Two is the answer
-    // at every phone-portrait and pinned-column width; a landscape phone is twice
+    // at every phone-portrait width; a landscape phone is twice
     // that wide, and holding it to two there pushed the last tiles off a screen only
     // ~390 pt tall — the deck's whole job is to show every source at once.
     let fits = Int((available + DeckMetrics.tileSpacing) / (minimum + DeckMetrics.tileSpacing))
-    var count = max(1, min(DeckMetrics.maximumColumns, fits))
+    var count = max(1, min(besideJournal ? 2 : DeckMetrics.maximumColumns, fits))
     if spansFold && count > 1 && count % 2 == 1 {
         count -= 1
     }
     return DeckLayout(tileMinimum: minimum, columnCount: count)
 }
 
-/// Whether the split leaves a readable detail pane beside the deck column.
-///
-/// An unmeasured width (0, the first frame) counts as fitting, so a shell that has
-/// not been measured yet keeps the size-class decision it always had.
-nonisolated func splitFits(shellWidth: CGFloat) -> Bool {
-    guard shellWidth > 0 else { return true }
-    return shellWidth - DeckMetrics.columnIdeal >= DeckMetrics.splitDetailMinimum
-}
-
-/// Whether a split shell has to collapse rather than show a one-column deck.
-///
-/// The deck is never degenerated to one column inside a split: if the pinned
-/// leading column cannot hold two tiles, the split collapses and the shell
-/// behaves as compact. Evaluated at the pinned column, so it depends only on the
-/// text size.
-nonisolated func splitCollapses(dynamicTypeSize: DynamicTypeSize) -> Bool {
-    deckLayout(
-        columnWidth: DeckMetrics.columnIdeal,
-        dynamicTypeSize: dynamicTypeSize
-    ).columnCount < 2
+/// The narrowest Home beside the journal that holds two tiles across at this text size.
+nonisolated func deckWidth(forTwoTilesAt dynamicTypeSize: DynamicTypeSize) -> CGFloat {
+    let tile = DeckMetrics.narrowTileMinimum * bodyTextScale(for: dynamicTypeSize)
+    return (2 * tile + DeckMetrics.tileSpacing + DeckMetrics.horizontalPadding).rounded(.up)
 }
 
 nonisolated struct ActivePeriodicRefreshGate: Equatable, Sendable {
@@ -277,7 +255,8 @@ private struct WidthCap: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+        // The proposal it was measured with, so that a view with a choice makes the same one again.
+        subviews.first?.place(at: bounds.origin, proposal: self.capped(proposal))
     }
 
     private func capped(_ proposal: ProposedViewSize) -> ProposedViewSize {
@@ -297,7 +276,13 @@ struct DayHomeView: View {
     let onOpenStatus: () -> Void
     let sourcesBadgeVisible: Bool
     var shelfOpen: Bool = false
+    /// Beside the right side, in a window with room for both.
     var inSplitSidebar: Bool = false
+    /// How wide Home is, known before it has been laid out.
+    var sideWidth: CGFloat = 0
+    /// What the window's own buttons take of the bar.
+    var windowCorner: CGFloat = 0
+    var isTuckedAway: Bool = false
 
     @Environment(AppConfig.self) private var appConfig
     @Environment(AppGroupMirror.self) private var appGroupMirror
@@ -328,6 +313,7 @@ struct DayHomeView: View {
     @Environment(ShellNavModel.self) private var nav: ShellNavModel?
     @Environment(GlowCurtainCoordinator.self) private var glowCurtain: GlowCurtainCoordinator?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.legibilityWeight) private var legibilityWeight
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.calendar) private var calendar
@@ -343,12 +329,21 @@ struct DayHomeView: View {
     @State private var now = Date()
     @State private var screencastStartRequest = 0
     @State private var quietFoldExpanded = false
+    @AccessibilityFocusState private var hideHomeFocused: Bool
     /// This device's saved order for home's cards, for the journal it is paired with.
     @State private var savedOrder: [HomeCardKey] = []
     @State private var dropTarget: HomeCardKey?
 
     private var greetingText: String {
         greeting(forHour: Calendar.current.component(.hour, from: self.now))
+    }
+
+    /// Beside the journal the greeting can take a second line.
+    private var greetingLeading: CGFloat {
+        guard self.inSplitSidebar, let font = UIFont(name: "Comfortaa-Bold", size: 32) else { return 0 }
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(self.dynamicTypeSize))
+        let scaled = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: font, compatibleWith: traits)
+        return HomeTileFit.leading(of: self.greetingText, font: scaled)
     }
 
     /// In regular width (split sidebar or wide full-width stack), the system bar
@@ -369,11 +364,12 @@ struct DayHomeView: View {
                 if self.usesInContentGreeting {
                     Text(self.greetingText)
                         .font(ShellFont.largeTitle)
+                        .lineSpacing(self.greetingLeading)
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                 }
-                if self.dynamicTypeSize.isAccessibilitySize {
+                if self.statusIsBelowTitle {
                     self.statusPill
                 }
                 if !self.appConfig.isPaired && self.backlogCount.knownCount > 0 && self.safariSource?.waitingIsKnown != false {
@@ -454,15 +450,16 @@ struct DayHomeView: View {
         .accessibilityIdentifier("dayHome.surface")
         .safeAreaBar(edge: .bottom) {
             if self.appConfig.isPaired {
-                if homeHiddenOffscreen {
+                // Hiding the pill from assistive tech doesn't take it out of this bar, so it goes.
+                if homeHiddenOffscreen || self.isTuckedAway {
                     Color.clear
-                        .frame(maxWidth: DeckMetrics.columnIdeal, minHeight: 58)
+                        .frame(maxWidth: self.journalPillLimit, minHeight: 58)
                         .frame(maxWidth: .infinity)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 } else {
                     self.journalPill(hidden: hideHoistedChrome)
-                        .frame(maxWidth: DeckMetrics.columnIdeal)
+                        .frame(maxWidth: self.journalPillLimit)
                         .frame(maxWidth: .infinity)
                         .accessibilityHidden(hideHoistedChrome)
                 }
@@ -476,14 +473,25 @@ struct DayHomeView: View {
                     self.shelfButton(hidden: hideHoistedChrome)
                 }
             }
-            if !self.dynamicTypeSize.isAccessibilitySize {
+            if !self.statusIsBelowTitle {
                 ToolbarItem(placement: .topBarTrailing) {
                     self.statusPill(hidden: hideHoistedChrome)
                 }
             }
+            if self.inSplitSidebar {
+                ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { self.nav?.hideHome() } label: {
+                        Label(AppStrings.ios_shell_hidehome(), systemImage: "sidebar.left")
+                    }
+                    .accessibilityFocused(self.$hideHomeFocused)
+                    .accessibilityHidden(hideHoistedChrome)
+                    .accessibilityIdentifier("dayHome.hideHome")
+                }
+            }
         }
-        // Draw inside this native navigation content host. On iPad the deck and detail
-        // each receive a clipped piece of the root host's one global SunArc scene.
+        // Draw inside this native navigation content host. With two sides each of them
+        // receives a clipped piece of the root host's one global SunArc scene.
         .background(SunArcContentBackground().ignoresSafeArea())
         .refreshPeriodicallyWhileActive { self.now = Date() }
         .task(id: self.orderScope) {
@@ -492,7 +500,11 @@ struct DayHomeView: View {
 #endif
             self.savedOrder = HomeDeckOrderStore().load(scope: self.orderScope)
         }
-        .onAppear { self.appConfig.tilePins.setHomeVisible(true) }
+        .onAppear { self.appConfig.tilePins.setHomeVisible(!self.isTuckedAway) }
+        .onChange(of: self.isTuckedAway) { _, isTuckedAway in
+            self.appConfig.tilePins.setHomeVisible(!isTuckedAway)
+            if !isTuckedAway { self.hideHomeFocused = true }
+        }
         .onDisappear { self.appConfig.tilePins.setHomeVisible(false) }
         .onChange(of: self.pendingJournalOpen?.dismissCount) { _, _ in
             if self.nav?.paneRoot == nil && (self.nav?.paneStack.isEmpty ?? true) {
@@ -611,8 +623,20 @@ private extension DayHomeView {
         deckLayout(
             columnWidth: self.deckColumnWidth,
             dynamicTypeSize: self.dynamicTypeSize,
-            spansFold: self.deckSpansFold
+            spansFold: self.deckSpansFold,
+            besideJournal: self.inSplitSidebar
         )
+    }
+
+    /// Beside the journal it is as wide as the tiles above it, on any Home.
+    private var journalPillLimit: CGFloat { self.inSplitSidebar ? .infinity : DeckMetrics.columnIdeal }
+
+    /// See `narrowTileWidth`.
+    var narrowTileWidth: CGFloat? {
+        guard self.inSplitSidebar, self.deckColumnWidth > 0 else { return nil }
+        let columns = CGFloat(self.layout.columnCount)
+        let tiles = self.deckColumnWidth - DeckMetrics.horizontalPadding - DeckMetrics.tileSpacing * (columns - 1)
+        return tiles / columns
     }
 
     /// Two equal columns, or one. `.adaptive` was letting the grid pick a column
@@ -756,6 +780,7 @@ private extension DayHomeView {
                 self.onOpenSources()
             }
         }
+        .environment(\.narrowTileWidth, self.narrowTileWidth)
     }
 
     @ViewBuilder
@@ -947,11 +972,12 @@ private extension DayHomeView {
         case .paused, .checking, .off, .readyToSetUp: .secondary
         case .needsAttention: .red
         }
+        let statusSitsBelow = self.dynamicTypeSize.isAccessibilitySize
         let status = Text(statusText)
             .font(.footnote)
             .foregroundStyle(.secondary)
-            .lineLimit(1)
-        let statusSitsBelow = self.dynamicTypeSize.isAccessibilitySize
+            .multilineTextAlignment(statusSitsBelow ? .leading : .trailing)
+            .lineLimit(self.inSplitSidebar ? nil : 1)
         return Button {
             self.nav?.selectFromDeck(.source(item.route))
         } label: {
@@ -1225,19 +1251,56 @@ private extension DayHomeView {
         )
     }
 
-    /// The room the bar leaves for the pill's words, after its margins, the shelf button and, in the
-    /// split, the sidebar button. A wider item is moved into the system's overflow menu, status and all.
+    /// The room the bar leaves for the pill's words, after its margins, the shelf button, the window's
+    /// own buttons and, beside the journal, the button that hides Home. A wider item is moved into the
+    /// system's overflow menu, status and all, and it takes that button along.
+    private var statusPillRoom: CGFloat {
+        (self.deckColumnWidth > 0 ? self.deckColumnWidth : self.sideWidth)
+            - (self.inSplitSidebar ? 178 : 128) - max(0, self.windowCorner - 10)
+    }
+
     private var statusPillMaxWidth: CGFloat? {
-        guard !self.dynamicTypeSize.isAccessibilitySize, self.deckColumnWidth > 0 else { return nil }
-        return max(120, self.deckColumnWidth - (self.inSplitSidebar ? 178 : 128))
+        guard !self.statusIsBelowTitle, self.deckColumnWidth > 0 || self.sideWidth > 0 else { return nil }
+        return self.statusPillRoom
+    }
+
+    /// At the largest text sizes, and when the bar can't show all of it on one line. The everyday
+    /// statuses are weighed together, so that a sync that starts or ends doesn't move it, and the
+    /// tiles with it.
+    private var statusIsBelowTitle: Bool {
+        if self.dynamicTypeSize.isAccessibilitySize { return true }
+        guard self.deckColumnWidth > 0 || self.sideWidth > 0 else { return false }
+        let room = self.statusPillRoom
+        var labels = HomeStatusPillLabel.everyday(count: self.backlogCount.knownCount) + [self.statusPillLabel]
+        // These wait behind a sync or a lost connection, and show again when it ends.
+        if self.mobileSegmentTransferHolder.journalGapNotice.isShowing {
+            labels.append(HomeStatusPillLabel(state: .journalGap, backlog: .known(0)))
+        }
+        let reviews = self.importSummary.statusPillReviewCount
+        if reviews > 0 { labels.append(HomeStatusPillLabel(state: .importsReadyToReview(reviews), backlog: .known(0))) }
+        if self.appConfig.awaitingMarkConfirmation { labels.append(self.statusPillLabel(.awaitingMarkConfirmation)) }
+        return !labels.allSatisfy {
+            $0.fits(in: room, dynamicTypeSize: self.dynamicTypeSize, bold: self.legibilityWeight == .bold)
+        }
+    }
+
+    private var isStatusRow: Bool { self.statusIsBelowTitle && !self.dynamicTypeSize.isAccessibilitySize }
+
+    private var statusPillLabel: HomeStatusPillLabel { self.statusPillLabel(self.statusPillState) }
+
+    private func statusPillLabel(_ state: HomeStatusPillState) -> HomeStatusPillLabel {
+        HomeStatusPillLabel(state: state, backlog: self.backlogCount, countIsKnown: self.safariSource?.waitingIsKnown != false)
     }
 
     @ViewBuilder
     private var statusPillButton: some View {
         let button = Button(action: self.onOpenStatus) {
-            WidthCap(width: self.statusPillMaxWidth) {
-                HomeStatusPillLabel(state: self.statusPillState, backlog: self.backlogCount, countIsKnown: self.safariSource?.waitingIsKnown != false)
-            }
+            WidthCap(width: self.statusPillMaxWidth) { self.statusPillLabel }
+                // A button centers its words, and these stand beside a dot.
+                .multilineTextAlignment(self.inSplitSidebar || self.statusIsBelowTitle ? .leading : .center)
+                // Under the greeting there is no bar item around it to take the tap.
+                .frame(minHeight: self.isStatusRow ? 44 : nil)
+                .contentShape(Rectangle())
         }
         .tint(.primary)
         .matchedTransitionSource(id: HomeChromeID.status, in: self.homeChrome)
@@ -1265,7 +1328,8 @@ private extension DayHomeView {
     }
 
     private var hidesHoistedChromeFromAccessibility: Bool {
-        self.shelfOpen || self.glowCurtain?.isFullyOpen == true
+        // The bars around the page are hosted outside it, so hiding the page doesn't reach them.
+        self.isTuckedAway || self.shelfOpen || self.glowCurtain?.isFullyOpen == true
     }
 
     var statusPill: some View {

@@ -433,6 +433,7 @@ struct StatusPane: View {
     @Environment(TransferStatusMirror.self) private var transferStatusMirror: TransferStatusMirror?
     @WatchPipelineInputReader private var watchPipelineInputs
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.isOnRightSide) private var isOnRightSide
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @Environment(PairFlowRouter.self) private var pairFlowRouter
@@ -761,7 +762,8 @@ struct StatusPane: View {
                         .accessibilityIdentifier("intake.status.\(row.id)")
                     }
                 } header: {
-                    if !self.stacksIntakeRows {
+                    // Beside Home, headings over nothing but `nothing yet` stay away.
+                    if !self.stacksIntakeRows, !self.isOnRightSide || rows.contains(where: { $0.last != nil }) {
                         // The headings sit over the columns they name: the source names' width first,
                         // and the row's disclosure chevron's width last.
                         HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -1246,6 +1248,7 @@ struct StatusPane: View {
             }
             .listRowBackground(Color.deckSurface)
         }
+        .paneListColumn()
         .scrollContentBackground(.hidden)
         .background(Color.deckGround.ignoresSafeArea())
         .navigationTitle(self.headingString)
@@ -1260,6 +1263,7 @@ struct StatusPane: View {
             }
             ToolbarItem(placement: .principal) {
                 Text(self.headingString)
+                    .paneBarTitle()
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("shell.pane.status.heading")
                     .accessibilityFocused(self.$headingFocused)

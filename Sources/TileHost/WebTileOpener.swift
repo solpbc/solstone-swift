@@ -20,6 +20,8 @@ final class WebTileOpener: WebTileOpenEnvironment {
 
     /// What the tile view shows: the open tile, or one line in its place.
     private(set) var session: WebTileSession?
+    /// Where that tile's web view is.
+    @ObservationIgnored private(set) var mount = WebTileMount()
     private(set) var notice: String?
     private(set) var tileId: String?
     private(set) var title = ""
@@ -31,7 +33,7 @@ final class WebTileOpener: WebTileOpenEnvironment {
     /// Shown as a full-screen cover (iPhone, or the iPad shell at phone width), and from which
     /// presentation anchor. Nil while the iPad detail column shows it.
     var coverAnchor: UUID?
-    @ObservationIgnored var coverAnchors: [UUID] = []
+    @ObservationIgnored private var coverAnchors: [(id: UUID, window: ObjectIdentifier?)] = []
     /// A record the tile asked to open, shown over the tile in the cover.
     var record: WebTileRecordPath?
 
@@ -40,10 +42,22 @@ final class WebTileOpener: WebTileOpenEnvironment {
     let admission = DashboardAdmission()
     @ObservationIgnored private weak var pendingAdmission: DashboardAdmission?
 
-    /// The shell's hooks: open the journal at a path, and show a record the tile asked for.
-    @ObservationIgnored weak var paneNavigation: ShellNavModel?
-    @ObservationIgnored var openJournal: ((String) -> Void)?
-    @ObservationIgnored var showRecord: ((WebTileRecordPath) -> Void)?
+    /// One window's shell: where it can show a tile, and what a tile shown there can ask of it.
+    struct Window {
+        let navigation: ShellNavModel
+        let journal: JournalPageKeeper
+        let openJournal: (String) -> Void
+        let showRecord: (WebTileRecordPath) -> Void
+
+        var id: ObjectIdentifier { ObjectIdentifier(self.navigation) }
+    }
+
+    /// The app's windows, the one last used at the end.
+    private var windows: [Window] = []
+    /// The window that has the open tile. There is one tile and one web view, so no other shows it.
+    private var holder: ObjectIdentifier?
+    /// An open that is still under way, and the window it was asked for in.
+    @ObservationIgnored private var asking: (request: UUID, tileId: String, window: ObjectIdentifier)?
     @ObservationIgnored private weak var page: DashboardAdmission?
     @ObservationIgnored private var pageRequest: UUID?
 
@@ -66,19 +80,129 @@ final class WebTileOpener: WebTileOpenEnvironment {
             }
         }
         admission.screenLocked = { [weak self] in self?.flow.lockFired() }
+        _ = NotificationCenter.default.addObserver(
+            forName: UIScene.didDisconnectNotification, object: nil, queue: .main
+        ) { [weak self] notification in
+            guard let scene = notification.object as? UIScene else { return }
+            MainActor.assumeIsolated {
+                self?.windowClosed(scene.session.persistentIdentifier)
+            }
+        }
     }
 
     var isShowing: Bool { tileId != nil }
 
+    // MARK: windows
+
+    func isShowing(in navigation: ShellNavModel) -> Bool {
+        isShowing && holder == ObjectIdentifier(navigation)
+    }
+
+    func add(_ window: Window) {
+        windows.removeAll { $0.id == window.id }
+        windows.append(window)
+        // A link can open a tile before there is a window to show it.
+        if isShowing, holder == nil { holder = window.id }
+    }
+
+    /// The owner is in this window, or a link came to it. Neither the link nor a button that asks
+    /// for the journal says which window it is for.
+    func use(_ navigation: ShellNavModel) {
+        guard windows.last?.navigation !== navigation,
+              let index = windows.firstIndex(where: { $0.navigation === navigation }) else { return }
+        windows.append(windows.remove(at: index))
+    }
+
+    /// What nobody asked for in a window goes to the last one used. One that isn't known yet is
+    /// just coming up.
+    func isLastUsed(_ navigation: ShellNavModel) -> Bool {
+        windows.last?.navigation === navigation || !windows.contains { $0.navigation === navigation }
+    }
+
+    /// The window is on screen now, in this scene. A shell that was built anew there takes over from
+    /// the one before.
+    func place(_ navigation: ShellNavModel, inScene sceneID: String) {
+        navigation.sceneID = sceneID
+        for old in windows where old.navigation.sceneID == sceneID && old.navigation !== navigation {
+            windows.removeAll { $0.id == old.id }
+            guard holder == old.id else { continue }
+            coverAnchor = nil
+            holder = ObjectIdentifier(navigation)
+            shown += 1
+        }
+    }
+
+    /// A window that is gone takes its tile along, and one that is still on its way there. Nothing
+    /// is left to close it when a lock is due.
+    func windowClosed(_ sceneID: String) {
+        guard !sceneID.isEmpty else { return }
+        for window in windows where window.navigation.sceneID == sceneID {
+            if asking?.window == window.id {
+                asking = nil
+                flow.close(.owner)
+                dismissTile()
+            }
+            if holder == window.id { ownerClosed() }
+            windows.removeAll { $0.id == window.id }
+        }
+    }
+
+    func addCoverAnchor(_ id: UUID, in navigation: ShellNavModel?) {
+        coverAnchors.append((id, navigation.map(ObjectIdentifier.init)))
+    }
+
+    func removeCoverAnchor(_ id: UUID) { coverAnchors.removeAll { $0.id == id } }
+
+    /// What is on top in this window, and so can present a cover.
+    func topCoverAnchor(in navigation: ShellNavModel) -> UUID? {
+        coverAnchors.last { $0.window == ObjectIdentifier(navigation) }?.id
+    }
+
+    private func window(_ id: ObjectIdentifier?) -> Window? { windows.first { $0.id == id } }
+
+    private func scene(of id: ObjectIdentifier?) -> UIScene? {
+        guard let sceneID = window(id)?.navigation.sceneID else { return nil }
+        return UIApplication.shared.connectedScenes.first { $0.session.persistentIdentifier == sceneID }
+    }
+
+    /// What is about to be shown goes to the window that asked for it, and leaves any other. A
+    /// reload or a line in the tile's place wasn't asked for, and stays where the tile is.
+    private func settleWindow(for tileId: String) {
+        let asked = asking.flatMap { $0.tileId == tileId ? window($0.window)?.id : nil }
+        let next = asked ?? holder ?? windows.last?.id
+        guard next != holder else { return }
+        if let last = window(holder) {
+            // The pane that goes there isn't the owner leaving the tile that comes up here.
+            beginMove(in: next)
+            last.navigation.dismissPresentedTile()
+        }
+        coverAnchor = nil
+        record = nil
+        holder = next
+    }
+
+    private func opening(
+        _ tileId: String, in window: ObjectIdentifier?, _ open: () async -> WebTileOpenResult
+    ) async -> WebTileOpenResult {
+        let request = UUID()
+        asking = window.map { (request, tileId, $0) }
+        defer { if asking?.request == request { asking = nil } }
+        return await open()
+    }
+
     /// `home` cards: `tileId` is the only input relied on; `manifestCid` and `title` are hints.
     @discardableResult
-    func open(tileId: String, manifestCid: String, title: String) async -> WebTileOpenResult {
-        await open(tileId: tileId, title: title, entry: .card)
+    func open(tileId: String, manifestCid: String, title: String, in navigation: ShellNavModel?) async -> WebTileOpenResult {
+        await open(tileId: tileId, title: title, entry: .card, in: navigation)
     }
 
     @discardableResult
-    func open(tileId: String, title: String, entry: WebTileEntry) async -> WebTileOpenResult {
-        await flow.open(tileId: tileId, title: title, entry: entry)
+    func open(
+        tileId: String, title: String, entry: WebTileEntry, in navigation: ShellNavModel? = nil
+    ) async -> WebTileOpenResult {
+        await opening(tileId, in: navigation.map(ObjectIdentifier.init) ?? windows.last?.id) {
+            await flow.open(tileId: tileId, title: title, entry: entry)
+        }
     }
 
     /// The dashboard's `open`. `page` is that journal view's own admission: with the device
@@ -88,7 +212,11 @@ final class WebTileOpener: WebTileOpenEnvironment {
         let request = UUID()
         pageRequest = request
         defer { if pageRequest == request { self.page = nil } }
-        return await flow.open(tileId: tileId, title: "", entry: .dashboard)
+        // A record the tile opened has an unlock of its own, and is in the tile's window.
+        let asker = windows.first { $0.journal.admission === page }?.id ?? holder ?? windows.last?.id
+        return await opening(tileId, in: asker) {
+            await flow.open(tileId: tileId, title: "", entry: .dashboard)
+        }
     }
 
     /// Whether the dashboard may be told `tile.open` exists: the paired journal says it has tiles.
@@ -134,8 +262,12 @@ final class WebTileOpener: WebTileOpenEnvironment {
 
     func noteActivity() { idle.input() }
 
+    /// The tile whose idle time is being counted. Showing it in another place isn't input.
+    @ObservationIgnored private weak var watched: WebTileSession?
+
     func watchIdle() async {
-        idle.input()
+        if watched == nil || watched !== session { idle.input() }
+        watched = session
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled, let session else { continue }
@@ -143,6 +275,18 @@ final class WebTileOpener: WebTileOpenEnvironment {
                             policySeconds: admission.preference.journalInterval) {
                 flow.lockFired()
             }
+        }
+    }
+
+    /// The window is changing shape, and the tile goes from one pane to another. If it is in none
+    /// after that, the owner can't see it, and its time away counts.
+    func beginMove(limit: Duration = DashboardAdmission.moveLimit) { beginMove(limit: limit, in: holder) }
+
+    private func beginMove(limit: Duration = DashboardAdmission.moveLimit, in window: ObjectIdentifier?) {
+        admission.beginMove(limit: limit, in: scene(of: window)) { [weak self] in
+            // Another tile, or the same one loaded again, may have taken its place meanwhile.
+            guard let self, self.mount.panes.window == nil else { return }
+            self.admission.away()
         }
     }
 
@@ -176,14 +320,17 @@ final class WebTileOpener: WebTileOpenEnvironment {
         flow.queueReload(tileId: tileId, title: title)
     }
 
-    func manage() {
+    func manage() { showTilesPage(in: holder) }
+
+    private func showTilesPage(in id: ObjectIdentifier?) {
         let covered = coverAnchor != nil
+        let openJournal = (window(id) ?? windows.last)?.openJournal
         ownerClosed()
         guard covered else { openJournal?("/app/tiles/"); return }
         // Let the cover finish leaving before the journal sheet comes up.
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(450))
-            self.openJournal?("/app/tiles/")
+            openJournal?("/app/tiles/")
         }
     }
 
@@ -263,7 +410,7 @@ final class WebTileOpener: WebTileOpenEnvironment {
         }
         if journalLockOn {
             // No device unlock is on: the journal's PIN page is the lock.
-            manage()
+            showTilesPage(in: asking?.window ?? holder)
             return .handedToJournal
         }
         return .confirm { [admission] in !admission.enabled }
@@ -282,17 +429,23 @@ final class WebTileOpener: WebTileOpenEnvironment {
     }
 
     func present(_ session: WebTileSession) {
+        settleWindow(for: session.tileId)
+        if self.session !== session { self.mount = WebTileMount() }
         self.session = session
         notice = nil
         tileId = session.tileId
         title = session.descriptor.title
         origin = session.origin
         shown += 1
+        // The app is still on screen with another window, and says nothing of this one.
+        if scene(of: holder)?.activationState == .background { admission.away() }
     }
 
     func present(notice: WebTileNotice, tileId: String, title: String) {
+        settleWindow(for: tileId)
         session = nil
         // Nothing is open any more: the next tile asks for the unlock again.
+        admission.endMove()
         admission.revoke()
         self.notice = switch notice {
         case .offline where config?.isPaired == false: AppStrings.ios_onboarding_dependency()
@@ -312,7 +465,9 @@ final class WebTileOpener: WebTileOpenEnvironment {
         // The tile's unlock lasts only as long as the tile: the next one asks again.
         // The flow only dismisses the ticket that still owns this presentation.
         // Remove its pane synchronously, before a same-id successor can take it.
-        paneNavigation?.dismissPresentedTile()
+        window(holder)?.navigation.dismissPresentedTile()
+        holder = nil
+        admission.endMove()
         admission.revoke()
         session = nil
         notice = nil
@@ -328,7 +483,7 @@ final class WebTileOpener: WebTileOpenEnvironment {
     }
 
     func openRecord(_ record: WebTileRecordPath) {
-        if let showRecord { showRecord(record) } else { self.record = record }
+        if let window = window(holder) { window.showRecord(record) } else { self.record = record }
     }
 
     func tileOpenChanged(_ open: Bool) {

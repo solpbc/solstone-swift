@@ -3772,6 +3772,10 @@ nonisolated enum AppStrings {
     static func ios_shareimportcoordinator_saved_resource() -> LocalizedStringResource { resource("m696f732e7368617265696d706f7274636f6f7264696e61746f722e7361766564") }
     static func ios_shelfpane_unpaired() -> String { render("m696f732e7368656c6670616e652e756e706169726564", []) }
     static func ios_shelfpane_unpaired_resource() -> LocalizedStringResource { resource("m696f732e7368656c6670616e652e756e706169726564") }
+    static func ios_shell_hidehome() -> String { render("m696f732e7368656c6c2e68696465686f6d65", []) }
+    static func ios_shell_hidehome_resource() -> LocalizedStringResource { resource("m696f732e7368656c6c2e68696465686f6d65") }
+    static func ios_shell_showhome() -> String { render("m696f732e7368656c6c2e73686f77686f6d65", []) }
+    static func ios_shell_showhome_resource() -> LocalizedStringResource { resource("m696f732e7368656c6c2e73686f77686f6d65") }
     static func ios_shortcuts_audio_after(_ applicationName: String) -> String { render("m696f732e73686f7274637574732e617564696f2e6166746572", [applicationName]) }
     static func ios_shortcuts_audio_afteroff(_ applicationName: String) -> String { render("m696f732e73686f7274637574732e617564696f2e61667465726f6666", [applicationName]) }
     static func ios_shortcuts_audio_off(_ applicationName: String) -> String { render("m696f732e73686f7274637574732e617564696f2e6f6666", [applicationName]) }

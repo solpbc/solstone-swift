@@ -40,7 +40,9 @@ final class JournalWebPanels {
     }
 
     func present(_ kind: Kind, message: String, over webView: WKWebView) async -> Answer {
-        guard !self.isTornDown, self.open == nil, let presenter = Self.topController(above: webView) else {
+        // Under a page the owner opened on top, it hears cancel as if the journal were closed.
+        guard !self.isTornDown, self.open == nil, !webView.isUnderPage,
+              let presenter = Self.topController(above: webView) else {
             return .cancelled
         }
         let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)

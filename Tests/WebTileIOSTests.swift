@@ -122,6 +122,145 @@ struct WebTileIOSTests {
         }
     }
 
+    /// A window as the opener knows it. What it is asked for is noted.
+    @MainActor
+    private final class TileWindow {
+        let nav = ShellNavModel()
+        let keeper = JournalPageKeeper()
+        private(set) var opened: [String] = []
+
+        init(in opener: WebTileOpener) {
+            self.nav.sceneID = UUID().uuidString
+            self.nav.arrange(twoSides: true, isPaired: true)
+            opener.add(.init(
+                navigation: self.nav, journal: self.keeper,
+                openJournal: { [weak self] in self?.opened.append($0) },
+                showRecord: { [weak self] in self?.opened.append($0.journalPath) }
+            ))
+        }
+
+        /// What the shell does in each window when a tile is shown.
+        func show(from opener: WebTileOpener) {
+            guard opener.isShowing(in: self.nav), let tileID = opener.tileId else { return }
+            _ = self.nav.presentTileInPane(tileID, collapsed: false, overJournal: false) {}
+        }
+    }
+
+    @Test func aTileIsInTheWindowItWasAskedForIn() async throws {
+        let opener = WebTileOpener.shared
+        let config = opener.config
+        opener.config = nil
+        let one = TileWindow(in: opener), two = TileWindow(in: opener)
+        defer {
+            opener.windowClosed(one.nav.sceneID)
+            opener.windowClosed(two.nav.sceneID)
+            opener.config = config
+        }
+        two.nav.selectFromDeck(.status)
+
+        // With no journal to ask, each open shows its one line in the tile's place.
+        await opener.open(tileId: tileA, title: "", entry: .card, in: one.nav)
+        [one, two].forEach { $0.show(from: opener) }
+        #expect(one.nav.paneRoot == .webTile(tileA))
+        #expect(two.nav.paneRoot == .status, "a tile opened in one window came up in the other")
+
+        opener.openRecord(try #require(WebTileRecordPath("/app/one")))
+        opener.manage()
+        #expect(one.opened == ["/app/one", "/app/tiles/"])
+        #expect(two.opened.isEmpty)
+        #expect(one.nav.paneRoot == nil)
+        #expect(!opener.isShowing)
+
+        // Opened in the other one now, it leaves the first with nothing of it.
+        await opener.open(tileId: tileA, title: "", entry: .card, in: one.nav)
+        [one, two].forEach { $0.show(from: opener) }
+        await opener.open(tileId: tileA, title: "", entry: .card, in: two.nav)
+        [one, two].forEach { $0.show(from: opener) }
+        #expect(one.nav.paneRoot == nil)
+        #expect(!one.nav.hasPresentedTile)
+        #expect(two.nav.paneRoot == .webTile(tileA))
+
+        // The dashboard is known by its own unlock.
+        _ = await opener.openFromDashboard(tileId: tileA, page: one.keeper.admission)
+        #expect(opener.isShowing(in: two.nav), "a refused open moved the tile")
+
+        opener.windowClosed(one.nav.sceneID)
+        #expect(opener.isShowing(in: two.nav))
+        opener.windowClosed(two.nav.sceneID)
+        #expect(!opener.isShowing, "a tile outlasted its window, with nothing to close it")
+    }
+
+    /// Closed after the tap and before there is anything to show.
+    @Test func aWindowThatClosesTakesAnOpenUnderWayWithIt() async {
+        let opener = WebTileOpener.shared
+        let config = opener.config
+        opener.config = nil
+        let one = TileWindow(in: opener), two = TileWindow(in: opener)
+        defer {
+            opener.windowClosed(two.nav.sceneID)
+            opener.config = config
+        }
+        let ticket = opener.flow.ticket
+        let open = Task { await opener.open(tileId: tileA, title: "", entry: .card, in: one.nav) }
+        while opener.flow.ticket == ticket { await Task.yield() }
+        opener.windowClosed(one.nav.sceneID)
+        _ = await open.value
+        #expect(!opener.isShowing, "a tile came up for a window that is gone")
+    }
+
+    @Test func whatNobodyAskedForInAWindowGoesToTheLastOneUsed() async {
+        let opener = WebTileOpener.shared
+        let config = opener.config
+        opener.config = nil
+        let one = TileWindow(in: opener), two = TileWindow(in: opener)
+        defer {
+            [one, two].forEach { opener.windowClosed($0.nav.sceneID) }
+            opener.config = config
+        }
+        #expect(opener.isLastUsed(two.nav))
+        opener.use(one.nav)
+        #expect(opener.isLastUsed(one.nav))
+        #expect(!opener.isLastUsed(two.nav))
+        // The other window learns when it is its turn, to take what is still waiting.
+        let three = TileWindow(in: opener)
+        #expect(!opener.isLastUsed(one.nav))
+        opener.windowClosed(three.nav.sceneID)
+        #expect(opener.isLastUsed(one.nav))
+        await opener.open(tileId: tileA, title: "", entry: .card)
+        #expect(opener.isShowing(in: one.nav))
+
+        // Its shell is built anew in the same scene.
+        let again = TileWindow(in: opener)
+        let shown = opener.shown
+        opener.place(again.nav, inScene: one.nav.sceneID)
+        #expect(opener.isShowing(in: again.nav))
+        #expect(opener.shown == shown + 1)
+        opener.windowClosed(again.nav.sceneID)
+        #expect(!opener.isShowing)
+    }
+
+    @Test func aTileInNoPaneAfterAMoveIsAway() async {
+        let opener = WebTileOpener.shared
+        let saved = (opener.admission.preference, opener.admission.interval)
+        defer {
+            opener.dismissTile()
+            (opener.admission.preference, opener.admission.interval) = saved
+        }
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let preference = DashboardLockPreference(directory: directory, capability: { (true, nil) }) { _ in true }
+        await preference.setEnabled(true)
+        opener.admission.preference = preference
+        opener.admission.interval = 0
+        await opener.admission.unlock()
+        #expect(opener.admission.admitted)
+        opener.beginMove(limit: .milliseconds(50))
+        #expect(opener.admission.isMoving)
+        #expect(opener.admission.admitted, "going from one pane to another isn't leaving")
+        for _ in 0..<100 where opener.admission.isMoving { try? await Task.sleep(for: .milliseconds(20)) }
+        #expect(!opener.admission.admitted)
+    }
+
     @Test func tileLinksParse() {
         #expect(SolstoneDeepLink.parse(URL(string: "solstone://tile/\(tileA)")!) == .tile(tileA))
         #expect(SolstoneDeepLink.parse(URL(string: "solstone://tile/\(tileA)?x=1")!) == nil)
@@ -415,5 +554,35 @@ struct WebTileIOSTests {
         #expect(tile.admitted)
         page.applyPolicy(pinEnabled: false, timeoutSeconds: 300)
         #expect(preference.journalInterval == 300)
+    }
+
+    /// While a window changes shape the tile can have several panes, and some never come on screen.
+    @Test func aTileIsInThePaneThatCameOnScreenLast() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 1000, height: 900))
+        let panes = PagePanes()
+        let page = UIView()
+        let side = panes.makePane()
+        side.frame = CGRect(x: 400, y: 0, width: 600, height: 900)
+        window.addSubview(side)
+        panes.show(page)
+        #expect(page.superview === side)
+
+        let alone = panes.makePane()
+        #expect(page.superview === side, "it went to a pane that isn't on screen")
+        alone.frame = CGRect(x: 0, y: 0, width: 590, height: 900)
+        window.addSubview(alone)
+        #expect(page.superview === alone)
+        #expect(page.frame == alone.bounds)
+
+        let stray = panes.makePane()
+        side.removeFromSuperview()
+        #expect(page.superview === alone)
+        window.addSubview(stray)
+        #expect(page.superview === stray)
+        #expect(page.frame.size == alone.bounds.size, "it was drawn as a sliver")
+        stray.removeFromSuperview()
+        #expect(page.superview === alone, "it was left in a pane that is gone")
+        alone.removeFromSuperview()
+        #expect(page.superview === alone, "nobody else has it")
     }
 }

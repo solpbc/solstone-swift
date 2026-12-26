@@ -1,0 +1,16 @@
+{
+  "description": "show home",
+  "context": "Spoken name of the X on the journal's bar while home is put away. It brings home back beside the journal. The opposite of ios.shell.hidehome.",
+  "surfaces": [
+    "rootshellview"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 60,
+  "source_revision": "1eedd4b81dc760d3f95d3f7f9694b80e36ea12eb3edd5c193a98688ef954b89b",
+  "risk": "routine",
+  "auto_merge": true
+}

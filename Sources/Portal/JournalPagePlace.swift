@@ -73,6 +73,10 @@ struct JournalPagePlace: Equatable {
 final class JournalPlaceReader: NSObject, WKScriptMessageHandler {
     nonisolated static let handlerName = "journalPlaceMoved"
     nonisolated static let field = "journal-search-query"
+    /// How long after its width changed a page can still be moved by that, in milliseconds.
+    nonisolated static let settleTime = 600
+    /// What the journal puts on its page while its own lock covers it.
+    nonisolated static let cover = "data-dashboard-covered"
     static let world = WKContentWorld.world(name: "journal-place")
 
     private(set) var mark: JournalPagePlace.Mark?
@@ -91,6 +95,49 @@ final class JournalPlaceReader: NSObject, WKScriptMessageHandler {
           window.addEventListener('scroll', note, { passive: true });
           document.addEventListener('input', (event) => { if (isField(event.target)) note(); }, true);
           document.addEventListener('selectionchange', () => { if (isField(document.activeElement)) note(); });
+          // Two things move a page without its owner. A wider one can end above the place they were
+          // at. And a journal behind its own lock takes the page's content away until it can check,
+          // as it does while it's out of reach. When the width or the content is back and they
+          // haven't moved since, so is the place. The app is told nothing of it.
+          const covered = '\(cover)';
+          const width = () => document.documentElement?.clientWidth ?? 0;
+          let last = width();
+          let kept = null;
+          let settledAt = 0;
+          let hasMoved = false;
+          const goBack = async () => {
+            hasMoved = false;
+            if (kept?.width !== last) return;
+            const { y, path } = kept;
+            for (let turn = 0; turn < 3 && !hasMoved && location.pathname === path; turn += 1) {
+              if (Math.abs(window.scrollY - y) <= 1) break;
+              window.scrollTo(0, y);
+              await new Promise(requestAnimationFrame);
+            }
+          };
+          // This runs before the page has a layout, so its first width is read once there is one.
+          const begin = () => { last = width(); };
+          document.addEventListener('DOMContentLoaded', () => {
+            begin();
+            new MutationObserver(() => {
+              if (!document.documentElement.hasAttribute(covered)) goBack();
+            }).observe(document.documentElement, { attributeFilter: [covered] });
+          });
+          window.addEventListener('load', begin);
+          window.addEventListener('scroll', () => {
+            if (width() !== last || document.documentElement.hasAttribute(covered)) return;
+            if (!hasMoved && performance.now() < settledAt) return;
+            kept = { y: window.scrollY, width: last, path: location.pathname };
+          }, { passive: true });
+          for (const name of ['touchmove', 'wheel', 'keydown']) {
+            window.addEventListener(name, () => { hasMoved = true; }, { capture: true, passive: true });
+          }
+          window.addEventListener('resize', () => {
+            if (width() === last) return;
+            last = width();
+            settledAt = performance.now() + \(settleTime);
+            goBack();
+          });
         })();
         """
 

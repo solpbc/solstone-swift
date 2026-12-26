@@ -1902,6 +1902,10 @@ ios.shareimportcoordinator.saved = enregistré
 
 ios.shelfpane.unpaired = non associé
 
+ios.shell.hidehome = masquer l’accueil
+
+ios.shell.showhome = afficher l’accueil
+
 ios.sourceintakeformatting.april = avril
 
 ios.sourceintakeformatting.august = août

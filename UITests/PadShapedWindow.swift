@@ -24,12 +24,11 @@ func UITestsIsPadDevice() -> Bool {
 /// whose behaviour they describe.
 ///
 /// Measured on the window rather than on `UIDevice.current.userInterfaceIdiom` so it is usable
-/// from a nonisolated context. Matches `DeckMetrics.columnIdeal + DeckMetrics.splitDetailMinimum`
-/// (800 pt) so narrow portrait tablets like iPad mini (744–756 pt) evaluate as the collapsed phone
-/// stack while iPad A16 portrait (820 pt), iPad Pro (1032 pt), and landscape tablets keep split.
+/// from a nonisolated context. Matches `ShellSides.minimumWindow`, so every iPad's whole screen
+/// has two sides, and a window narrower or shorter than that has one, as on a phone.
 ///
 /// One definition, one threshold. A second copy would drift.
 func UITestsIsPadShapedWindow(_ app: XCUIApplication) -> Bool {
     let frame = app.windows.firstMatch.frame
-    return frame.width >= 800 && min(frame.width, frame.height) >= 600
+    return frame.width >= 660 && frame.height >= 480
 }

@@ -94,12 +94,14 @@ struct LicensesPane: View {
                 }
             }
         }
+        .paneListColumn()
         .accessibilityIdentifier("shell.pane.licenses.text")
         .navigationTitle(Text(AppStrings.ios_lookup_about_licenses()))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text(AppStrings.ios_lookup_about_licenses())
+                    .paneBarTitle()
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("shell.pane.licenses.heading")
                     .accessibilityFocused(self.$headingFocused)

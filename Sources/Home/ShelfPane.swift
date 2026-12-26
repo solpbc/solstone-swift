@@ -190,6 +190,7 @@ struct ShelfPane: View {
             List {
                 self.shelfRows
             }
+            .paneListColumn()
             .shellSurface()
             .accessibilityIdentifier("shell.pane.shelf.panel")
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -339,11 +340,13 @@ struct JournalSettingsPane: View {
                 .listRowBackground(Color.clear)
             }
         }
+        .paneListColumn()
         .navigationTitle(ShellDestination.shelfJournal.shelfTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text(ShellDestination.shelfJournal.shelfTitle)
+                    .paneBarTitle()
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("shell.pane.shelfJournal.heading")
                     .accessibilityFocused(self.$headingFocused)
@@ -646,11 +649,13 @@ struct ThisDevicePane: View {
                 }
             }
         }
+        .paneListColumn()
         .navigationTitle(ShellDestination.shelfThisDevice.shelfTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text(ShellDestination.shelfThisDevice.shelfTitle)
+                    .paneBarTitle()
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("shell.pane.shelfThisDevice.heading")
                     .accessibilityFocused(self.$headingFocused)
@@ -828,6 +833,7 @@ struct HelpPane: View {
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Text(ShellDestination.shelfHelp.shelfTitle)
+                        .paneBarTitle()
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("shell.pane.shelfHelp.heading")
                         .accessibilityFocused(self.$headingFocused)
@@ -916,6 +922,7 @@ struct AboutPane: View {
                     }
                 }
             }
+            .paneListColumn()
         }
         .navigationTitle(ShellDestination.shelfAbout.shelfTitle)
         .navigationBarTitleDisplayMode(.inline)
@@ -923,6 +930,7 @@ struct AboutPane: View {
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text(ShellDestination.shelfAbout.shelfTitle)
+                    .paneBarTitle()
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("shell.pane.shelfAbout.heading")
                     .accessibilityFocused(self.$headingFocused)

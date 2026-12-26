@@ -18,7 +18,7 @@ Native SwiftUI observer + importer + control center. The phone observes mic audi
 
 Local-first observation works unpaired. This material is held durably on-phone and drains to the journal once a pairing + tunnel exist. `AppConfig`'s `isPaired` (`Sources/Services/AppConfig.swift`) gates journal features, never observation.
 
-The UI shell has no tab bar. `Sources/ContentView.swift` gates on `onboardingFlow.isCompleted`, then renders `RootShellView` (`Sources/RootShellView.swift`). The shell uses `NavigationStack` when compact or collapsed and `NavigationSplitView` otherwise. Its deck selects pane roots through shell navigation. The sources control center (`SourcesView`, `Sources/SourcesView.swift`), embedded journal (`InAppJournalView`, `Sources/Portal/InAppJournalView.swift`) and shelf (`ShelfPane`, `Sources/Home/ShelfPane.swift`) are shell destinations.
+The UI shell has no tab bar. `Sources/ContentView.swift` gates on `onboardingFlow.isCompleted`, then renders `RootShellView` (`Sources/RootShellView.swift`). `ShellSides` (`Sources/Home/ShellSides.swift`) decides from the window's size alone whether it has two sides. With two, Home is on the left, the paired journal rests on the right, and everything else opens on top of the journal. With one, the shell is a single `NavigationStack`. The deck selects what is on top through `ShellNavModel`, which each window has its own of. The sources control center (`SourcesView`, `Sources/SourcesView.swift`), embedded journal (`InAppJournalView`, `Sources/Portal/InAppJournalView.swift`) and shelf (`ShelfPane`, `Sources/Home/ShelfPane.swift`) are shell destinations.
 
 Observation pipelines:
 - `Sources/Observer/`: audio recorder/manager.

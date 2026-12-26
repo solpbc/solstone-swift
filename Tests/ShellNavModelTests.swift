@@ -152,27 +152,54 @@ final class ShellNavModelTests: XCTestCase {
         XCTAssertEqual(nav.resolvedPaneRoot(isPaired: false), .import)
     }
 
-    /// Retention, not display: changing how the split is shown must not disturb
-    /// either channel. This is the layer a collapse can actually be driven at.
-    func testColumnVisibilityChangesRetainBothChannels() {
+    func testFocusGoesBackOnlyWhenThePageOnTopWasClosed() {
         let nav = ShellNavModel()
-        nav.selectFromDeck(.source(.location))
-        nav.paneStack = [.shelfThisDevice, .shelfHelp]
-        let rootBefore = nav.paneRoot
-        let stackBefore = nav.paneStack
-
-        for visibility in [
-            NavigationSplitViewVisibility.detailOnly,
-            .doubleColumn,
-            .all,
-            .automatic,
-            .detailOnly,
-            .all,
-        ] {
-            nav.columnVisibility = visibility
-            XCTAssertEqual(nav.paneRoot, rootBefore)
-            XCTAssertEqual(nav.paneStack, stackBefore)
+        nav.arrange(twoSides: true, isPaired: true)
+        let open = {
+            nav.selectFromDeck(.status)
+            return nav.focusOrigin
         }
+
+        var origin = open()
+        nav.closeTop()
+        XCTAssertEqual(nav.focusOrigin, origin)
+
+        origin = open()
+        nav.goToJournal()
+        XCTAssertNotEqual(nav.focusOrigin, origin, "the journal's heading takes it")
+
+        origin = open()
+        nav.hideHome()
+        XCTAssertNotEqual(nav.focusOrigin, origin, "what opened it is on the side that went")
+
+        origin = open()
+        nav.closeTop()
+        XCTAssertEqual(nav.focusOrigin, origin, "Home was away before, so the journal opened it")
+    }
+
+    /// Opening the journal in one window must not load the one that rests in another.
+    func testEachWindowCountsItsOwnOpens() {
+        let one = ShellNavModel(), two = ShellNavModel()
+        one.noteJournalNavigation()
+        XCTAssertEqual(one.journalNavigations, 1)
+        XCTAssertEqual(two.journalNavigations, 0)
+    }
+
+    func testAReplacedJournalLeavesNothingOfTheOldOne() {
+        let nav = ShellNavModel()
+        nav.arrange(twoSides: true, isPaired: true)
+        nav.selectFromDeck(.status)
+        nav.paneStack = [.onThisDevice, .journalRecord("/app/one")]
+        nav.journalReplaced()
+        XCTAssertEqual(nav.paneRoot, .status, "the owner is on this page, and it is the app's own")
+        XCTAssertEqual(nav.paneStack, [.onThisDevice])
+
+        nav.touched(.home)
+        XCTAssertEqual(nav.keepOneSide(), .home)
+        XCTAssertTrue(nav.isTopParked)
+        nav.journalReplaced()
+        XCTAssertFalse(nav.hasTop, "what waited out of sight was opened over the old journal")
+        XCTAssertFalse(nav.isTopParked)
     }
 
     func testTileDismissalPreservesTheJournalAndUnrelatedPanes() {
@@ -190,40 +217,5 @@ final class ShellNavModelTests: XCTestCase {
         nav.selectFromDeck(.webTile("two"))
         nav.dismissWebTile("one")
         XCTAssertEqual(nav.paneRoot, .webTile("two"))
-    }
-
-    func testToggleDeckVisibilityChangesOnlyColumnVisibility() {
-        let nav = ShellNavModel()
-        nav.selectFromDeck(.source(.audio))
-        nav.paneStack = [.shelfThisDevice]
-        let rootBefore = nav.paneRoot
-        let stackBefore = nav.paneStack
-
-        nav.columnVisibility = .detailOnly
-        nav.toggleDeckVisibility()
-        XCTAssertEqual(nav.columnVisibility, .all)
-        XCTAssertEqual(nav.paneRoot, rootBefore)
-        XCTAssertEqual(nav.paneStack, stackBefore)
-
-        for visibility in [
-            NavigationSplitViewVisibility.all,
-            .doubleColumn,
-        ] {
-            nav.columnVisibility = visibility
-            nav.toggleDeckVisibility()
-            XCTAssertEqual(nav.columnVisibility, .detailOnly)
-            XCTAssertEqual(nav.paneRoot, rootBefore)
-            XCTAssertEqual(nav.paneStack, stackBefore)
-        }
-
-        // This SDK canonicalizes `.automatic` to `.detailOnly` when it is
-        // assigned to the binding. The toggle therefore follows the binding's
-        // observable value, which is the only public state SwiftUI exposes.
-        nav.columnVisibility = .automatic
-        XCTAssertEqual(nav.columnVisibility, .detailOnly)
-        nav.toggleDeckVisibility()
-        XCTAssertEqual(nav.columnVisibility, .all)
-        XCTAssertEqual(nav.paneRoot, rootBefore)
-        XCTAssertEqual(nav.paneStack, stackBefore)
     }
 }

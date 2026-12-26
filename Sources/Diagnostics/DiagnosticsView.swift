@@ -59,6 +59,7 @@ struct DiagnosticsView: View {
             self.journalLinkSection
             self.eventRows
         }
+        .paneListColumn()
         .navigationTitle(AppStrings.ios_home_watchdiagnosticsblocktitle())
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

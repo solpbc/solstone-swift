@@ -1894,6 +1894,10 @@ ios.shareimportcoordinator.saved = సేవ్ అయింది
 
 ios.shelfpane.unpaired = పెయిరింగ్ లేదు
 
+ios.shell.hidehome = హోమ్‌ను దాచండి
+
+ios.shell.showhome = హోమ్‌ను చూపండి
+
 ios.sourceintakeformatting.april = ఏప్రిల్
 
 ios.sourceintakeformatting.august = ఆగస్టు

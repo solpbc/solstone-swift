@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import SwiftUI
+import UIKit
 
 /// The status pill's states, per the shell contract.
 ///
@@ -146,7 +147,8 @@ struct HomeStatusDot: View {
     @State private var pulsing = false
     /// Scales with the label it sits beside; a fixed 8 pt dot beside accessibility-
     /// sized text reads as a stray speck rather than as that text's state.
-    @ScaledMetric(relativeTo: .subheadline) private var size: CGFloat = 8
+    @ScaledMetric(relativeTo: .subheadline) private var size: CGFloat = Self.baseSize
+    static let baseSize: CGFloat = 8
 
     var body: some View {
         self.dotShape
@@ -212,6 +214,7 @@ struct HomeStatusPillLabel: View {
     let backlog: WatchAwareBacklog
     var countIsKnown: Bool = true
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    private static let spacing: CGFloat = 6
 
     @MainActor
     static func notPairedText(backlog: WatchAwareBacklog, countIsKnown: Bool) -> String {
@@ -222,11 +225,11 @@ struct HomeStatusPillLabel: View {
         // Centre-aligned, not baseline-aligned: a baseline guide on a circle drifts
         // away from its label as the text scales, and at accessibility sizes the dot
         // ended up detached below the word it belongs to.
-        HStack(alignment: .center, spacing: 6) {
+        HStack(alignment: .center, spacing: Self.spacing) {
             HomeStatusDot(state: self.state)
             if self.state.leadsWithAction {
                 // The count comes last here, so at the largest sizes the words wrap rather than cut it off.
-                Text(self.state.composedText(backlog: self.countIsKnown ? self.backlog : .known(0)))
+                TwoPartStatus(text: self.state.composedText(backlog: self.countIsKnown ? self.backlog : .known(0)))
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.primary)
                     .lineLimit(self.dynamicTypeSize.isAccessibilitySize ? nil : 2)
@@ -259,6 +262,45 @@ struct HomeStatusPillLabel: View {
         }
     }
 
+    /// What the pill says on most days, with a count of three digits or as many as there are now.
+    static func everyday(count: Int = 0) -> [HomeStatusPillLabel] {
+        [HomeStatusPillState.connecting, .offline, .waiting, .syncing].map {
+            HomeStatusPillLabel(state: $0, backlog: .known(max(888, count)))
+        } + [HomeStatusPillLabel(state: .caughtUp, backlog: .known(0))]
+    }
+
+    /// `pair again · 3 waiting` as `pair again ·` and `3 waiting`.
+    nonisolated static func parts(of words: String) -> [String] {
+        let parts = words.components(separatedBy: " · ")
+        return parts.dropLast().map { $0 + " ·" } + parts.suffix(1)
+    }
+
+    /// Whether a bar with this much room shows all of the status on one line. What stands in a bar is
+    /// cut to its height, and a second line loses the tails of its letters there.
+    func fits(in room: CGFloat, dynamicTypeSize: DynamicTypeSize, bold: Bool) -> Bool {
+        let words = self.state.leadsWithAction
+            ? self.state.composedText(backlog: self.countIsKnown ? self.backlog : .known(0))
+            : self.state == .notPaired
+                ? Self.notPairedText(backlog: self.backlog, countIsKnown: self.countIsKnown)
+                : self.state.label(hasBacklog: self.backlog.knownCount > 0)
+        let count = self.state.leadsWithAction || self.state == .notPaired ? nil : self.countText
+        return Self.fits(words, count: count, in: room, dynamicTypeSize: dynamicTypeSize, bold: bold)
+    }
+
+    static func fits(
+        _ words: String, count: String? = nil, in room: CGFloat, dynamicTypeSize: DynamicTypeSize, bold: Bool = false
+    ) -> Bool {
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize))
+        let size = UIFont.preferredFont(forTextStyle: .subheadline, compatibleWith: traits).pointSize
+        var width = UIFontMetrics(forTextStyle: .subheadline).scaledValue(for: HomeStatusDot.baseSize, compatibleWith: traits)
+            + Self.spacing + HomeTileFit.width(of: words, font: .systemFont(ofSize: size, weight: bold ? .bold : .medium))
+        if let count {
+            let digits = UIFont.monospacedDigitSystemFont(ofSize: size, weight: bold ? .bold : .semibold)
+            width += Self.spacing + HomeTileFit.width(of: count, font: digits)
+        }
+        return width <= room
+    }
+
     /// Only shown when there is something waiting. `known(0)` is not a number worth
     /// putting on the pill — `connected` already says it, in words.
     private var countText: String? {
@@ -268,6 +310,20 @@ struct HomeStatusPillLabel: View {
             count > 0 ? "\(count)" : nil
         case .partiallyUnknown(let known, _):
             "\(known)+"
+        }
+    }
+}
+
+/// A status and its count. A line ends after the dot between them, never inside either, unless one
+/// of them is too long for a line of its own.
+private struct TwoPartStatus: View {
+    let text: String
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            Text(self.text)
+            Text(HomeStatusPillLabel.parts(of: self.text).joined(separator: "\n"))
+            Text(self.text)
         }
     }
 }

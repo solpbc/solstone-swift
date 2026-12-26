@@ -168,7 +168,6 @@ struct FolderDetailView: View {
     @Environment(AppConfig.self) private var appConfig
     @Environment(FoldersSourceHandle.self) private var handle
     @Environment(PendingJournalOpenState.self) private var pendingJournalOpen: PendingJournalOpenState?
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.dismiss) private var dismiss
 
@@ -245,7 +244,7 @@ struct FolderDetailView: View {
 
                 self.removeFooter(folder: folder)
             }
-            .frame(maxWidth: self.horizontalSizeClass == .regular ? 560 : .infinity, alignment: .leading)
+            .paneColumn()
             .padding()
             .frame(maxWidth: .infinity)
         }

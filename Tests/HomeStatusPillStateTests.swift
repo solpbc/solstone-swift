@@ -3,6 +3,7 @@
 
 @testable import solstone_swift
 import Foundation
+import SwiftUI
 import XCTest
 
 nonisolated final class HomeStatusPillStateTests: XCTestCase {
@@ -152,6 +153,41 @@ nonisolated final class HomeStatusPillStateTests: XCTestCase {
                 }
             }
         }
+    }
+
+    /// Beside the journal, a 320-point Home leaves the pill 142 points of its bar, and 86 in a small
+    /// window whose own buttons are in the bar. What doesn't fit goes under the greeting.
+    func testTheBarHoldsAStatusOnlyWhenItCanShowAllOfIt() {
+        func fits(_ words: String, count: String? = nil, in room: CGFloat, size: DynamicTypeSize = .large) -> Bool {
+            HomeStatusPillLabel.fits(words, count: count, in: room, dynamicTypeSize: size)
+        }
+        XCTAssertTrue(fits("connected", in: 142))
+        XCTAssertTrue(fits("waiting", count: "128", in: 142))
+        XCTAssertFalse(fits("waiting", count: "128", in: 86))
+        XCTAssertFalse(fits("sincronizzazione in corso", count: "128", in: 142))
+        // A second line would be cut, so what needs one doesn't stay, on a phone either.
+        XCTAssertFalse(fits("there's a gap in your journal", in: 142))
+        XCTAssertFalse(fits("pair again · 128 waiting", in: 142))
+        XCTAssertTrue(fits("there's a gap in your journal", in: 274))
+        XCTAssertFalse(fits("there's a gap in your journal", in: 274, size: .xxxLarge))
+        XCTAssertFalse(fits("il y a un intervalle manquant dans ton journal", in: 274))
+        XCTAssertEqual(HomeStatusPillLabel.parts(of: "pair again · 3 waiting"), ["pair again ·", "3 waiting"])
+        XCTAssertEqual(HomeStatusPillLabel.parts(of: "pair again"), ["pair again"])
+    }
+
+    /// Its place holds from one everyday status to the next.
+    func testTheEverydayStatusesShareOnePlace() {
+        let all = HomeStatusPillLabel.everyday().count
+        func fitting(_ room: CGFloat, count: Int = 0) -> Int {
+            HomeStatusPillLabel.everyday(count: count).filter {
+                $0.fits(in: room, dynamicTypeSize: .large, bold: false)
+            }.count
+        }
+        XCTAssertEqual(fitting(142), all)
+        XCTAssertEqual(fitting(142, count: 3), all)
+        XCTAssertLessThan(fitting(86), all)
+        // More digits count for all of them, not only for the one that shows.
+        XCTAssertLessThan(fitting(142, count: 12_345), all)
     }
 
     func testRefusedPillNamesTheActionThenTheCount() {

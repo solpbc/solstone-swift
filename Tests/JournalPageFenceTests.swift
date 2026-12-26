@@ -621,6 +621,36 @@ final class JournalPageFenceTests: XCTestCase {
         }
     }
 
+    /// The check that finds the journal gone gives the port up from a task it has just cancelled.
+    /// A page ended there is loaded again, without what was typed into it.
+    func testAPageIsKeptWhenThePortIsGivenUpFromACancelledTask() async throws {
+        let server = try FenceServer()
+        let port = try await server.start()
+        defer { server.stop() }
+        let fence = JournalPageFence()
+        await fence.prepare()
+        let deleteCookie = fence.deleteCookie
+        fence.deleteCookie = { store, isDone in
+            deleteCookie(store) {
+                Task {
+                    try? await Task.sleep(for: .milliseconds(100))
+                    isDone()
+                }
+            }
+        }
+        let (webView, window) = try await self.loadedPage(server: server, port: port)
+        defer { Self.close(window) }
+        var retired = 0
+        fence.add(webView, port: Int(port), handlers: .init(retire: { retired += 1 }))
+        await Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            await fence.block()
+        }.value
+        XCTAssertEqual(retired, 0, "a page that let go of its cookie in time was ended")
+        XCTAssertTrue(fence.isBlocked(webView))
+        fence.retireAll()
+    }
+
     /// The journal's own settings page saves this way when it is hidden.
     func testASaveStillWaitingItsTurnIsSentWhileThePortIsHeld() async throws {
         for turn in 1...6 {

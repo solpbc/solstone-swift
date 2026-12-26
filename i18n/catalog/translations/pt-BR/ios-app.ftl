@@ -2238,6 +2238,10 @@ ios.sharedsources.triple = { $first } · { $second } · { $third }
 
 ios.shelfpane.unpaired = não pareado
 
+ios.shell.hidehome = ocultar o início
+
+ios.shell.showhome = mostrar o início
+
 ios.shortcuts.audio.after = { $applicationName } áudio ativado
 
 ios.shortcuts.audio.afteroff = { $applicationName } áudio desativado

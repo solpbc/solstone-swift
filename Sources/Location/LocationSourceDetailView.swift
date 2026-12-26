@@ -33,7 +33,6 @@ struct LocationSourceDetailView: View {
     @Environment(LocationManager.self) private var locationManager
     @Environment(MobileSegmentTransferHolder.self) private var mobileSegmentTransferHolder
     @Environment(TunnelManager.self) private var tunnelManager
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var recentResult: LocationRecentResult?
     @State private var recentPort: Int?
     @State private var showingJournal = false
@@ -52,7 +51,7 @@ struct LocationSourceDetailView: View {
 
                 SourceIntakeFacts(source: .location)
             }
-            .frame(maxWidth: self.horizontalSizeClass == .regular ? 560 : .infinity, alignment: .leading)
+            .paneColumn()
             .padding()
             .frame(maxWidth: .infinity)
         }

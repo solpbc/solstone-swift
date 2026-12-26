@@ -3,7 +3,8 @@
 
 import XCTest
 
-/// The iPad split shape and the two navigation channels.
+/// A window with two sides: Home on the left, and on the right the journal at rest with what the
+/// owner opens on top of it.
 ///
 /// `make ci` and `make ci-ipad` run the identical test set, so every assertion
 /// here is guarded on the window shape rather than assumed. The phone lane skips
@@ -27,6 +28,28 @@ final class PadSplitShellUITests: XCTestCase {
 
     private func deck(in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any)["dayHome.surface"]
+    }
+
+    /// Tucked away, Home keeps its place in the page tree, but nothing on it can be reached.
+    private func assertHomeIsOutOfReach(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        for identifier in ["dayHome.hideHome", "dayHome.yourSolstoneEntry", "dayHome.statusPill", "dayHome.tile.audio", "dayHome.openInJournal"] {
+            XCTAssertTrue(
+                app.descendants(matching: .any)[identifier].waitForNonExistence(timeout: 10),
+                "\(identifier) can still be reached", file: file, line: line
+            )
+        }
+    }
+
+    private func restingJournal(in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)["shell.pane.journal"].firstMatch
+    }
+
+    private func close(in app: XCUIApplication) -> XCUIElement { app.buttons["shell.top.close"] }
+
+    private func closeTop(in app: XCUIApplication) {
+        XCTAssertTrue(self.close(in: app).waitForExistence(timeout: 10), "nothing to close")
+        self.close(in: app).tap()
+        XCTAssertTrue(self.close(in: app).waitForNonExistence(timeout: 10))
     }
 
     /// The deck column is pinned narrow, so a tile can sit below the fold.
@@ -112,6 +135,95 @@ final class PadSplitShellUITests: XCTestCase {
         defer { XCUIDevice.shared.orientation = .portrait }
         XCTAssertTrue(self.deck(in: app).waitForExistence(timeout: 10))
         self.attach(app, "ac1-split-landscape")
+    }
+
+    // MARK: - The journal at rest, and what opens on top of it
+
+    @MainActor
+    func testTheJournalRestsOnTheRightAndEverythingElseClosesBackToIt() throws {
+        let app = try self.launchPad()
+        let journal = self.restingJournal(in: app)
+        XCTAssertTrue(journal.waitForExistence(timeout: 20))
+        XCTAssertFalse(self.close(in: app).exists, "the journal at rest has nothing to close")
+        XCTAssertFalse(app.buttons["shell.showHome"].exists)
+
+        for (opener, page) in [
+            ("dayHome.statusPill", "shell.pane.status.heading"),
+            ("dayHome.yourSolstoneEntry", "shell.pane.shelf.heading"),
+            ("dayHome.importEntry", "shell.pane.import"),
+        ] {
+            self.tapDeck(opener, in: app)
+            XCTAssertTrue(app.descendants(matching: .any)[page].waitForExistence(timeout: 10), "\(page) missing")
+            XCTAssertTrue(self.deck(in: app).exists)
+            self.closeTop(in: app)
+            XCTAssertTrue(app.descendants(matching: .any)[page].waitForNonExistence(timeout: 10), "\(page) stayed")
+            XCTAssertTrue(journal.waitForExistence(timeout: 10))
+        }
+    }
+
+    /// A page opened inside another has its own way back, and the X still closes everything.
+    @MainActor
+    func testTheCloseControlStaysOnPagesOpenedInside() throws {
+        let app = try self.launchPad()
+        self.tapDeck("dayHome.yourSolstoneEntry", in: app)
+        let row = app.buttons["shell.pane.shelf.thisDevice"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["shell.pane.shelfThisDevice.heading"].waitForExistence(timeout: 10))
+        self.popPane(in: app)
+        XCTAssertTrue(app.descendants(matching: .any)["shell.pane.shelf.heading"].waitForExistence(timeout: 10))
+        self.closeTop(in: app)
+        XCTAssertTrue(self.restingJournal(in: app).waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testTheJournalPillClosesWhatIsOnTop() throws {
+        let app = try self.launchPad(["--ui-test-journal-mark"])
+        self.tapDeck("dayHome.statusPill", in: app)
+        let status = app.descendants(matching: .any)["shell.pane.status.heading"]
+        XCTAssertTrue(status.waitForExistence(timeout: 10))
+        self.tapDeck("dayHome.openInJournal", in: app)
+        XCTAssertTrue(status.waitForNonExistence(timeout: 10))
+        XCTAssertFalse(self.close(in: app).exists)
+        XCTAssertTrue(self.deck(in: app).exists)
+    }
+
+    @MainActor
+    func testHomeIsTuckedAwayAndBroughtBack() throws {
+        let app = try self.launchPad()
+        XCTAssertTrue(self.restingJournal(in: app).waitForExistence(timeout: 20))
+        self.tapDeck("dayHome.statusPill", in: app)
+        XCTAssertTrue(self.close(in: app).waitForExistence(timeout: 10))
+
+        self.tapDeck("dayHome.hideHome", in: app)
+        self.assertHomeIsOutOfReach(in: app)
+        let show = app.buttons["shell.showHome"]
+        XCTAssertTrue(show.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.descendants(matching: .any)["shell.pane.status.heading"].exists, "status stayed on top")
+        XCTAssertTrue(self.restingJournal(in: app).exists)
+        self.attach(app, "home-tucked-away")
+
+        show.tap()
+        XCTAssertTrue(self.deck(in: app).waitForExistence(timeout: 10))
+        XCTAssertTrue(show.waitForNonExistence(timeout: 10))
+        XCTAssertFalse(self.close(in: app).exists, "bringing Home back opened something")
+    }
+
+    /// Turning an iPad changes neither side's contents.
+    @MainActor
+    func testATurnKeepsWhatIsOnTop() throws {
+        let app = try self.launchPad()
+        self.tapDeck("dayHome.yourSolstoneEntry", in: app)
+        let shelf = app.descendants(matching: .any)["shell.pane.shelf.heading"]
+        XCTAssertTrue(shelf.waitForExistence(timeout: 10))
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        XCTAssertTrue(shelf.waitForExistence(timeout: 10))
+        XCTAssertTrue(self.deck(in: app).exists)
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(shelf.waitForExistence(timeout: 10))
+        self.closeTop(in: app)
+        XCTAssertTrue(self.restingJournal(in: app).waitForExistence(timeout: 10))
     }
 
     // MARK: - AC2: replace from the deck, push inside the pane
@@ -416,7 +528,7 @@ final class PadSplitShellUITests: XCTestCase {
 
         app.typeKey("0", modifierFlags: .command)
         XCTAssertTrue(visibilityDetailOnly.waitForExistence(timeout: 10))
-        XCTAssertTrue(self.deck(in: app).waitForNonExistence(timeout: 10))
+        self.assertHomeIsOutOfReach(in: app)
         self.attach(app, "l34-menu-deck-hidden")
 
         app.typeKey("0", modifierFlags: .command)
@@ -522,37 +634,34 @@ final class PadSplitShellUITests: XCTestCase {
         )
     }
 
-    /// The paired default detail is already up. The seeded loss is the visit.
-    /// Leaving and coming back finds the journal caught up.
+    /// Nothing but the journal is up at first, so the loss waits for the owner to open status. That
+    /// visit marks it and keeps it on screen while it lasts. The next one finds nothing.
     @MainActor
-    func testDefaultStatusDetailShowsTheGapThenCaughtUp() throws {
+    func testStatusShowsTheGapThenCaughtUp() throws {
         let app = try self.launchPad(["--ui-test-seed-journal-loss"])
-        XCTAssertTrue(app.descendants(matching: .any)["dayHome.surface"].waitForExistence(timeout: 20))
+        XCTAssertTrue(self.deck(in: app).waitForExistence(timeout: 20))
         let gap = app.descendants(matching: .any).matching(
             NSPredicate(format: "label == %@", "there's a gap in your journal")
         ).firstMatch
         let dayLine = app.descendants(matching: .any).matching(
             NSPredicate(format: "label == %@", "some of what you shared today didn't reach it.")
         ).firstMatch
+        XCTAssertTrue(app.descendants(matching: .any)["dayHome.statusPill.state.journalGap"].waitForExistence(timeout: 20))
+        // The pill says there is one. What it was is only on status.
+        XCTAssertFalse(dayLine.exists)
+
+        self.tapDeck("dayHome.statusPill", in: app)
         XCTAssertTrue(gap.waitForExistence(timeout: 20))
         XCTAssertTrue(dayLine.waitForExistence(timeout: 20))
-        // The loss arrived after the default pane's visit began, so it waits for the next visit.
-        XCTAssertTrue(app.descendants(matching: .any)["dayHome.statusPill.state.journalGap"].waitForExistence(timeout: 20))
-
-        self.tapDeck("dayHome.importEntry", in: app)
-        XCTAssertTrue(app.descendants(matching: .any)["shell.pane.import"].waitForExistence(timeout: 10))
-        self.tapDeck("dayHome.statusPill", in: app)
-        // This visit marks the loss and keeps it on screen while it lasts.
-        XCTAssertTrue(gap.waitForExistence(timeout: 20))
         XCTAssertTrue(app.descendants(matching: .any)["dayHome.statusPill.state.caughtUp"].waitForExistence(timeout: 20))
 
-        self.tapDeck("dayHome.importEntry", in: app)
-        XCTAssertTrue(app.descendants(matching: .any)["shell.pane.import"].waitForExistence(timeout: 10))
+        self.closeTop(in: app)
         self.tapDeck("dayHome.statusPill", in: app)
         let caughtUp = app.descendants(matching: .any).matching(
             NSPredicate(format: "label == %@", "all caught up")
         ).firstMatch
         XCTAssertTrue(caughtUp.waitForExistence(timeout: 20))
+        XCTAssertFalse(gap.exists)
     }
 
     /// A queued multi-source segment (screen + location) counts once, lists only its primary
@@ -562,6 +671,7 @@ final class PadSplitShellUITests: XCTestCase {
     func testStatusSplitShowsPrimarySourceForMixedBacklogAndCalmWaiting() throws {
         let app = try self.launchPad(["--ui-test-seed-mixed-backlog=location,screencast"])
         XCTAssertTrue(app.descendants(matching: .any)["dayHome.surface"].waitForExistence(timeout: 20))
+        self.tapDeck("dayHome.statusPill", in: app)
         XCTAssertTrue(app.descendants(matching: .any)["shell.pane.status.heading"].waitForExistence(timeout: 15))
 
         XCTAssertTrue(app.descendants(matching: .any)["dayHome.statusPill.state.waiting"].waitForExistence(timeout: 15))

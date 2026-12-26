@@ -102,6 +102,7 @@ struct NotificationsPane: View {
                 }
             }
         }
+        .paneListColumn()
         .task {
             await self.pushManager.refreshPermissionState()
         }
@@ -137,6 +138,7 @@ struct NotificationsPane: View {
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text(ShellDestination.shelfNotifications.shelfTitle)
+                    .paneBarTitle()
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("shell.pane.shelfNotifications.heading")
                     .accessibilityFocused(self.$headingFocused)

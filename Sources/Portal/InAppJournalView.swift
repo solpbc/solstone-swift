@@ -95,6 +95,7 @@ struct JournalWebView: UIViewRepresentable {
     func makeUIView(context: Context) -> JournalWebContainer {
         let container = JournalWebContainer()
         container.isBehindCover = context.environment.isBehindCover
+        container.isUnderPage = context.environment.isUnderPage
         container.isBehindLock = context.environment.isBehindLock
         if self.showKeptPage(in: container, coordinator: context.coordinator) { return container }
         // The page before this one may have ended by no doing of the owner's.
@@ -272,6 +273,9 @@ struct JournalWebView: UIViewRepresentable {
 
     func updateUIView(_ container: JournalWebContainer, context: Context) {
         container.isBehindCover = context.environment.isBehindCover
+        // What the journal was asking can't be answered under a page, or covered with its lock.
+        if context.environment.isUnderPage, !container.isUnderPage { context.coordinator.panels.dismiss() }
+        container.isUnderPage = context.environment.isUnderPage
         container.isBehindLock = context.environment.isBehindLock
         if self.keeper?.isClosing == true { return }
         if container.webView == nil, self.keeper?.hasHiddenPage == true {
@@ -1230,7 +1234,8 @@ nonisolated enum InAppJournalPresentation {
         connected: Bool,
         loadState: JournalWebPresentation.LoadState,
         connectionStatus: ConnectionSyncStatus,
-        asksToPairAgain: Bool
+        asksToPairAgain: Bool,
+        isMomentary: Bool = false
     ) -> MountedOverlay {
         if asksToPairAgain {
             return .waiting
@@ -1248,13 +1253,14 @@ nonisolated enum InAppJournalPresentation {
         // Keep an already-loaded document visible and interactive across brief reconnects
         // (for example switching to Safari and back while the tunnel wakes up). Cold loads,
         // failed or terminated pages, and sustained offline/unreachable states still wait.
-        if loadState == .loaded,
-           connectionStatus != .offline,
-           connectionStatus != .unreachable
-        {
+        if loadState == .loaded, isMomentary || !self.isOutOfReach(connectionStatus) {
             return .none
         }
         return .waiting
+    }
+
+    static func isOutOfReach(_ status: ConnectionSyncStatus) -> Bool {
+        status == .offline || status == .unreachable
     }
 
     static func waitingForDashboardHandshake(
@@ -1318,6 +1324,11 @@ struct InAppJournalView: View {
     var sharedReconnectLocation: JournalWebReconnectLocation? = nil
     /// The scene's page, so closing the journal and opening it again shows the same one.
     var sharedPageKeeper: JournalPageKeeper? = nil
+    /// It rests on the right for as long as there is room, and isn't being opened now.
+    var rests = false
+    /// The invite this was opened with has been accepted, put off or discarded, and the journal is
+    /// open at this path.
+    var onInviteSettled: ((PendingSocialJoinState.OpenRequest, String) -> Void)? = nil
     /// Set on the one that shows nothing and only opens the page ahead of time.
     var preparation: JournalPreparation? = nil
     @Environment(AppConfig.self) private var appConfig
@@ -1337,7 +1348,15 @@ struct InAppJournalView: View {
     @Environment(\.noticeSceneID) private var noticeSceneID
     @Environment(\.dismiss) private var dismiss
     @Environment(\.paneBesideDeck) private var paneBesideDeck
+    @Environment(\.isOnRightSide) private var isOnRightSide
+    /// The owner has opened something on top of it.
+    @Environment(\.isBehindCover) private var isBehindCover
+    @Environment(ShellNavModel.self) private var nav: ShellNavModel?
     @AccessibilityFocusState private var headingFocused: Bool
+    /// A lost connection counts as out of reach for a moment before its first retry. Beside Home
+    /// the page is always in view, so it waits that long before it is covered.
+    private static let outOfReachDelay: Duration = .seconds(1)
+    @State private var staysOutOfReach = false
     @State private var ownPageKeeper = JournalPageKeeper()
     @State private var presenterID = UUID()
     @State private var reconnectLocation = JournalWebReconnectLocation()
@@ -1357,7 +1376,7 @@ struct InAppJournalView: View {
         _ = self.pendingRoute?.noticeRevision
         let pending = self.pendingRoute?.notice
         let claimant = !self.noticeSceneID.isEmpty && self.noticeSceneID == self.pendingRoute?.claimingSceneID()
-        let covered = self.dashboard.covered || self.scenePhase != .active
+        let covered = self.dashboard.covered || self.isBehindCover || self.scenePhase != .active
         return NoticeRecovery.hostState(
             pending: pending,
             claimant: claimant,
@@ -1389,11 +1408,11 @@ struct InAppJournalView: View {
     }
 
     private var displayedSocialJoinPhase: SocialJoinGatePhase {
-        if self.socialJoinGate.activeOpenKey != self.socialJoinOpenKey {
+        if !self.socialJoinGate.isOpen(for: self.socialJoinOpenKey) {
             if SocialJoinGateModel.needsInitialProbe(
                 path: self.path,
                 socialJoinRequest: self.socialJoinRequest,
-                hasHeldInvite: self.pendingSocialJoin?.hasHeldInvite == true
+                hasHeldInvite: self.pendingSocialJoin?.hasHeldInvite == true && !self.keeper.hasCarriedPage
             ) {
                 let mode: SocialJoinProbeMode = self.socialJoinRequest != nil ? .explicitJoin : .normalOpen
                 let ref = self.socialJoinRequest?.spaceRef ?? ""
@@ -1462,9 +1481,9 @@ struct InAppJournalView: View {
         self.journalIdentity.title
     }
 
-    /// Beside the deck the pill already shows the mark, so a bar repeating it above
-    /// the journal is only lost height. Without the deck, or above a pushed pane, the
-    /// bar stays: it carries the sidebar toggle or the back button.
+    /// Beside Home the pill already shows the mark, so a bar repeating it above the
+    /// journal is only lost height. Without Home, or above another page, the bar stays:
+    /// it carries the way back.
     private var hidesBar: Bool {
         self.paneBesideDeck && self.appConfig.isPaired
     }
@@ -1499,12 +1518,17 @@ struct InAppJournalView: View {
             && self.webMount != nil
     }
 
+    private var isOutOfReach: Bool {
+        InAppJournalPresentation.isOutOfReach(self.connectionSyncModel.status)
+    }
+
     private var mountedOverlay: InAppJournalPresentation.MountedOverlay {
         InAppJournalPresentation.mountedOverlay(
             connected: self.activeWebMount != nil,
             loadState: self.keeper.loadState,
             connectionStatus: self.connectionSyncModel.status,
-            asksToPairAgain: self.tunnelManager.state.asksToPairAgain
+            asksToPairAgain: self.tunnelManager.state.asksToPairAgain,
+            isMomentary: self.isOnRightSide && !self.staysOutOfReach
         )
     }
 
@@ -1517,6 +1541,12 @@ struct InAppJournalView: View {
 
     private var paneContent: some View {
         self.content
+            .task(id: self.isOutOfReach) {
+                self.staysOutOfReach = false
+                guard self.isOutOfReach else { return }
+                try? await Task.sleep(for: Self.outOfReachDelay)
+                if !Task.isCancelled { self.staysOutOfReach = true }
+            }
             .modifier(DashboardCover(admission: self.dashboard, waitingForWeb: self.waitingForDashboardHandshake, retryLoad: self.retry))
             // Explicit and independent of `ShellSurface`: the journal is the one native
             // pane that must stay opaque under the shared SunArc background, because the
@@ -1560,8 +1590,12 @@ struct InAppJournalView: View {
             }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("shell.pane.journal")
+        .onChange(of: self.nav?.journalVisits) { _, _ in
+            // At rest the journal leaves the focus alone until the owner goes to it.
+            if self.rests, self.nav?.takeJournalFocus() == true { self.headingFocused = true }
+        }
         .onAppear {
-            self.headingFocused = true
+            if !self.rests || self.nav?.takeJournalFocus() == true { self.headingFocused = true }
             self.appConfig.tilePins.setJournalVisible(true, id: self.journalVisibilityID)
             self.keeper.present(as: self.presenterID)
         }
@@ -1571,16 +1605,17 @@ struct InAppJournalView: View {
             self.socialJoinGate.teardown()
         }
         .onChange(of: self.socialJoinOpenKey, initial: true) { _, key in
+            guard !self.socialJoinGate.isOpen(for: key) else { return }
             self.socialJoinGate.beginOpen(
                 key: key,
                 path: self.path,
                 socialJoinRequest: self.socialJoinRequest,
-                state: self.pendingSocialJoin,
+                state: self.socialJoinRequest == nil && self.keeper.hasCarriedPage ? nil : self.pendingSocialJoin,
                 isPaired: self.appConfig.isPaired,
                 journalSendConfirmed: self.appConfig.journalSendConfirmed,
                 localPort: self.tunnelManager.activeConnection?.port,
                 onResolvedWebNavigation: {
-                    self.pendingJournalOpen?.noteNavigation()
+                    self.nav?.noteJournalNavigation()
                 }
             )
         }
@@ -1592,9 +1627,14 @@ struct InAppJournalView: View {
                 localPort: current.localPort,
                 state: self.pendingSocialJoin,
                 onResolvedWebNavigation: {
-                    self.pendingJournalOpen?.noteNavigation()
+                    self.nav?.noteJournalNavigation()
                 }
             )
+        }
+        .onChange(of: self.socialJoinGate.phase) { _, phase in
+            guard let request = self.socialJoinRequest, let path = phase.webPath,
+                  self.socialJoinGate.activeOpenKey == self.socialJoinOpenKey else { return }
+            self.onInviteSettled?(request, path)
         }
         .onChange(of: self.effectiveWebPath == nil) { _, gatingWeb in
             if gatingWeb {
@@ -1771,6 +1811,16 @@ struct InAppJournalView: View {
                         if self.keeper.isCovered { self.checkingView(showsProgress: overlay == .none) }
                         self.overlayView(for: overlay)
                     }
+                    // The page runs to the bottom of the window and is told the inset, so it keeps
+                    // what can be tapped clear of it. Its covers go down as far as it does.
+                    .ignoresSafeArea(.container, edges: self.isOnRightSide ? .bottom : [])
+                    // Beside Home, what lies around the page has the page's own ground, so the two
+                    // meet without an edge. A cover brings its own.
+                    .background {
+                        if self.isOnRightSide, !overlay.isOpaque, !self.keeper.isCovered {
+                            SunArcGroundFill().ignoresSafeArea()
+                        }
+                    }
                 } else {
                     self.waitingView
                 }
@@ -1782,7 +1832,7 @@ struct InAppJournalView: View {
         JournalWebView(
             url: mount.url,
             reloadToken: self.keeper.reloadToken,
-            navigationToken: self.pendingJournalOpen?.navigationToken ?? 0,
+            navigationToken: self.nav?.journalNavigations ?? 0,
             journalInstanceID: self.appConfig.deviceID,
             pairingOwnerID: mount.ownerID,
             reconnectLocation: self.effectiveReconnectLocation,
@@ -1807,7 +1857,7 @@ struct InAppJournalView: View {
             noticeScript: NoticeRecovery.script(for: self.noticeHostState),
             noticeResignScript: NoticeRecovery.script(for: self.noticeResignState),
             onNoticeSelection: { selection in
-                let covered = self.dashboard.covered || self.scenePhase != .active
+                let covered = self.dashboard.covered || self.isBehindCover || self.scenePhase != .active
                 return self.pendingRoute?.consume(
                     selection,
                     sceneID: self.noticeSceneID,
@@ -2047,19 +2097,19 @@ struct InAppJournalView: View {
             localPort: self.tunnelManager.activeConnection?.port,
             state: self.pendingSocialJoin,
             onRetryTunnel: { Task { await self.tunnelManager.retryNow() } },
-            onResolvedWebNavigation: { self.pendingJournalOpen?.noteNavigation() }
+            onResolvedWebNavigation: { self.nav?.noteJournalNavigation() }
         )
     }
 
     private func openJournalKeepingHeldSocialJoin() {
         self.socialJoinGate.openJournalFromCard {
-            self.pendingJournalOpen?.noteNavigation()
+            self.nav?.noteJournalNavigation()
         }
     }
 
     private func discardHeldSocialJoin() {
         self.socialJoinGate.discardInviteFromCard(state: self.pendingSocialJoin) {
-            self.pendingJournalOpen?.noteNavigation()
+            self.nav?.noteJournalNavigation()
         }
     }
 
@@ -2088,7 +2138,7 @@ struct InAppJournalView: View {
             ProgressView()
             Text(ConnectionSyncStatus.connecting.statusLine)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.inkSoft)
                 .multilineTextAlignment(.center)
                 .accessibilityIdentifier("shell.pane.journal.waiting")
             Button(AppStrings.ios_migration_offline_action(), action: self.retryStalledPage)
@@ -2152,8 +2202,8 @@ struct InAppJournalView: View {
                 ProgressView()
             }
             Text(line)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .font(attemptInFlight ? .subheadline : .headline)
+                .foregroundStyle(attemptInFlight ? Color.inkSoft : .primary)
                 .multilineTextAlignment(.center)
                 .accessibilityIdentifier("shell.pane.journal.waiting")
 
@@ -2187,8 +2237,7 @@ struct InAppJournalView: View {
     private func errorView(message: String) -> some View {
         VStack(spacing: 12) {
             Text(message)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .font(.headline)
                 .multilineTextAlignment(.center)
 
             Button(AppStrings.ios_migration_offline_action(), action: self.retry)
@@ -2207,7 +2256,7 @@ struct InAppJournalView: View {
                 localPort: self.tunnelManager.activeConnection?.port,
                 state: self.pendingSocialJoin,
                 onRetryTunnel: { Task { await self.tunnelManager.retryNow() } },
-                onResolvedWebNavigation: { self.pendingJournalOpen?.noteNavigation() }
+                onResolvedWebNavigation: { self.nav?.noteJournalNavigation() }
             )
             return
         case .waitingForConnection:
@@ -2218,7 +2267,7 @@ struct InAppJournalView: View {
                     journalSendConfirmed: self.appConfig.journalSendConfirmed,
                     localPort: port,
                     state: self.pendingSocialJoin,
-                    onResolvedWebNavigation: { self.pendingJournalOpen?.noteNavigation() }
+                    onResolvedWebNavigation: { self.nav?.noteJournalNavigation() }
                 )
             } else {
                 Task { await self.tunnelManager.retryNow() }

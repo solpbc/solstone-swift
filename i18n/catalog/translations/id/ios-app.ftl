@@ -2226,6 +2226,10 @@ ios.sharedsources.triple = { $first } · { $second } · { $third }
 
 ios.shelfpane.unpaired = belum dipasangkan
 
+ios.shell.hidehome = sembunyikan beranda
+
+ios.shell.showhome = tampilkan beranda
+
 ios.shortcuts.audio.after = audio { $applicationName } aktif
 
 ios.shortcuts.audio.afteroff = audio { $applicationName } nonaktif

@@ -101,61 +101,6 @@ nonisolated final class JournalSendJournalTests: XCTestCase {
     }
 
     @MainActor
-    func testResolvedShellIsPhoneHoldsForegroundShapeDuringBackgroundSnapshots() {
-        XCTAssertFalse(
-            RootShellView.resolvedShellIsPhone(
-                horizontalSizeClass: .regular,
-                dynamicTypeSize: .large,
-                scenePhase: .active,
-                lastForegroundIsPhone: nil
-            )
-        )
-        // Transient compact snapshot while backgrounded keeps the iPad split mounted.
-        XCTAssertFalse(
-            RootShellView.resolvedShellIsPhone(
-                horizontalSizeClass: .compact,
-                dynamicTypeSize: .large,
-                scenePhase: .background,
-                lastForegroundIsPhone: false
-            )
-        )
-        // Transient regular snapshot while backgrounded keeps the compact stack mounted.
-        XCTAssertTrue(
-            RootShellView.resolvedShellIsPhone(
-                horizontalSizeClass: .regular,
-                dynamicTypeSize: .large,
-                scenePhase: .background,
-                lastForegroundIsPhone: true
-            )
-        )
-        // Leaving background immediately honors the live size class again.
-        XCTAssertTrue(
-            RootShellView.resolvedShellIsPhone(
-                horizontalSizeClass: .compact,
-                dynamicTypeSize: .large,
-                scenePhase: .inactive,
-                lastForegroundIsPhone: false
-            )
-        )
-        XCTAssertTrue(
-            RootShellView.resolvedShellIsPhone(
-                horizontalSizeClass: .compact,
-                dynamicTypeSize: .large,
-                scenePhase: .active,
-                lastForegroundIsPhone: false
-            )
-        )
-        XCTAssertTrue(
-            RootShellView.resolvedShellIsPhone(
-                horizontalSizeClass: .compact,
-                dynamicTypeSize: .large,
-                scenePhase: .background,
-                lastForegroundIsPhone: nil
-            )
-        )
-    }
-
-    @MainActor
     func testAppConfigConfirmationTransitionsForJournalWebView() throws {
         let pairing = StoredPairing(
             instanceID: "inst-1",
@@ -358,6 +303,29 @@ nonisolated final class JournalSendJournalTests: XCTestCase {
             ),
             .error(message: "failed")
         )
+    }
+
+    func testAMomentOutOfReachDoesNotCoverALoadedPage() {
+        func overlay(
+            _ status: ConnectionSyncStatus,
+            _ loadState: JournalWebPresentation.LoadState = .loaded,
+            asksToPairAgain: Bool = false
+        ) -> InAppJournalPresentation.MountedOverlay {
+            InAppJournalPresentation.mountedOverlay(
+                connected: false,
+                loadState: loadState,
+                connectionStatus: status,
+                asksToPairAgain: asksToPairAgain,
+                isMomentary: true
+            )
+        }
+        for status in [ConnectionSyncStatus.offline, .unreachable] {
+            XCTAssertEqual(overlay(status), .none)
+            // Nothing else gets the moment: not a page that hasn't loaded, nor a refused device.
+            XCTAssertEqual(overlay(status, .loading), .waiting)
+            XCTAssertEqual(overlay(status, .error(message: "failed")), .waiting)
+            XCTAssertEqual(overlay(status, asksToPairAgain: true), .waiting)
+        }
     }
 
     func testWaitingForDashboardHandshakeTracksUncoveredMountedWebView() {

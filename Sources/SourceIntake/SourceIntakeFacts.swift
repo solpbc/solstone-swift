@@ -12,6 +12,7 @@ struct SourceIntakeFacts: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.locale) private var locale
     @Environment(\.calendar) private var calendar
+    @Environment(\.isOnRightSide) private var isOnRightSide
 
     var body: some View {
         if let model, let facts = model.pageFacts(source: self.source, locale: self.locale, calendar: self.calendar) {
@@ -23,6 +24,9 @@ struct SourceIntakeFacts: View {
                         .accessibilityIdentifier("intake.\(self.source.rawValue).last")
                 }
             }
+            // Beside Home every row of a page is in a card. With one side this one stays bare.
+            .padding(self.isOnRightSide ? ShellMetrics.surfacePadding : 0)
+            .background(self.isOnRightSide ? Color.deckSurface : .clear, in: ShellMetrics.cardShape)
             .accessibilityElement(children: .combine)
             .onAppear { model.reload() }
             .onChange(of: self.scenePhase) { _, phase in

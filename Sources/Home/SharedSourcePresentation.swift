@@ -34,7 +34,8 @@ enum SharedSourceCopy {
         }
     }
 
-    /// On the tile a long device name gives way first: 19 characters, trimmed, then an ellipsis.
+    /// On a wide tile a long device name gives way first: 19 characters, trimmed, then an ellipsis.
+    /// Beside the journal it is shown whole and takes the lines it needs.
     static func tileName(_ name: String) -> String {
         guard name.count > 20 else { return name }
         return String(name.prefix(19)).trimmingCharacters(in: .whitespaces) + "…"
@@ -77,16 +78,17 @@ struct SharedSourceTileLine: View {
     let device: KnownSources.Device
     let entry: KnownSources.Entry
     let now: Date
+    @Environment(\.narrowTileWidth) private var narrowTileWidth
 
     var body: some View {
         let fields = SharedSourceCopy.fields(device: device, entry: entry, now: now)
         SharedSourceLineLayout {
             ForEach(fields.indices, id: \.self) { index in
                 let field = fields[index]
-                HStack(spacing: 0) {
+                HStack(alignment: .lastTextBaseline, spacing: 0) {
                     if index == 0 {
-                        Text(verbatim: SharedSourceCopy.tileName(field))
-                            .lineLimit(1)
+                        Text(verbatim: self.narrowTileWidth == nil ? SharedSourceCopy.tileName(field) : field)
+                            .tileLineLimit(1)
                     } else {
                         Text(verbatim: field).fixedSize()
                     }

@@ -12,7 +12,6 @@ struct FoldersListView: View {
     @Environment(AppConfig.self) private var appConfig
     @Environment(FoldersSourceHandle.self) private var handle
     @Environment(ShellNavModel.self) private var nav: ShellNavModel?
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.pushShellDestination) private var pushShellDestination
 
     @State private var showingPicker = false
@@ -46,7 +45,7 @@ struct FoldersListView: View {
                     SourceIntakeFacts(source: .folders)
                 }
             }
-            .frame(maxWidth: self.horizontalSizeClass == .regular ? 560 : .infinity, alignment: .leading)
+            .paneColumn()
             .padding()
             .frame(maxWidth: .infinity)
         }

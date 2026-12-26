@@ -6,10 +6,20 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Changed
+
+- on ipad and an open iphone duo, where there's room for both, your journal now stays on the right, with home on the left. status, settings, a source's page and other pages you open from home come up on top of your journal, with an X to close them. your journal is still there underneath, as you left it.
+- on ipad and an open iphone duo, a button at the end of home's top bar hides home, so your journal has the whole screen. the X at the top of your journal brings home back.
+- on ipad and iphone duo, with your journal on 2.0.120 or later, turning, folding or resizing keeps the journal page you have open, with the words you've typed. while your journal stays on screen, you no longer have to unlock it again. where there's only room for one side, the app shows the side you used last.
+- on a large iphone held on its side, home now has the whole screen, as it does when you hold it upright.
+- on iphone and ipad, the message that says the app can't reach your journal is now larger and bolder, so it's easier to read.
+
 ### Fixed
 
-- on iphone and ipad, the red indicator could come on without your screen reaching solstone. the app now tells you when it can't confirm that sharing started and how to try again.
 - this is a security fix. on your iphone or ipad, another app could have received the key that opens the solstone app's connection to your journal, and used it to reach your journal with the same access you have. it could also have received anything that was on its way to your journal at that moment, such as audio, your location, a photo or file, or a setting you had just changed. that could happen when the app's connection to your journal dropped, or after the app had been in the background. your journal can't tell whether this ever happened. you can look in your journal's network and agents views for a device or agent you don't recognize, and unpair or disconnect it. that shows only access that was added, not what was read or changed. the app now checks that the connection is still its own before anything from the app or your open journal page goes out on it. each connection also gets a new key, so an old one opens nothing.
+- this is a security fix. on iphone and ipad, with your journal on 2.0.120 or later and the app's dashboard lock on, closing your journal while an invite to a shared space was still waiting to open didn't always lock it. anyone holding your unlocked iphone or ipad could have opened your journal again without unlocking it, within five minutes of you closing it, or longer if you'd set a longer lock time. your journal can't tell whether this happened. with the app's dashboard lock on, closing your journal now locks it.
+- on iphone and ipad, the red indicator could come on without your screen reaching solstone. the app now tells you when it can't confirm that sharing started and how to try again.
+- on iphone and ipad, with your journal on 2.0.120 or later, when your journal stopped answering for a while, such as when its computer went to sleep, the app loaded your journal page again once it was back, and words you'd typed there and not saved were lost. now the page you had open usually comes back as you left it.
 - on iphone and ipad, a recording, photo or file that couldn't go to your journal the first time could stay waiting until something else got syncing going again, such as a new connection. the app now tries again by itself.
 - on iphone and ipad, when storage was full, the app could try the same upload over and over without a pause, and your other uploads could get stuck behind it. it now waits between tries, so the others get their turn. the one that couldn't go stays on your device, and the app tries it again by itself.
 - on iphone and ipad, something still on its way to your journal, such as a recording or a file you shared, could say on its page that it couldn't go and that you could remove it from your device. it now says it's still on your device and that syncing continues by itself.

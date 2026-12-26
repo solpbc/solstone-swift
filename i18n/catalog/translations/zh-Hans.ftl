@@ -1902,6 +1902,10 @@ ios.shareimportcoordinator.saved = 已保存
 
 ios.shelfpane.unpaired = 已解除配对
 
+ios.shell.hidehome = 隐藏主页
+
+ios.shell.showhome = 显示主页
+
 ios.sourceintakeformatting.april = 4月
 
 ios.sourceintakeformatting.august = 8月

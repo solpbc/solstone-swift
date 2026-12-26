@@ -128,7 +128,6 @@ struct OnThisPhoneMomentsView: View {
     @Environment(FinishSyncingCoordinator.self) private var finishSyncingCoordinator
     @Environment(LocationManager.self) private var locationManager
     @Environment(ExportBackgroundDownloadCoordinator.self) private var exportBackgroundDownloadCoordinator: ExportBackgroundDownloadCoordinator?
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .largeTitle) private var heroCountSize: CGFloat = 56
     @AppStorage(AudioStorageKey.enrolled) private var audioEnrolled = false
@@ -222,7 +221,7 @@ struct OnThisPhoneMomentsView: View {
                     self.content(snapshot: displayAggregate, hasOtherSources: hasOtherSources)
                 }
             }
-            .frame(maxWidth: self.horizontalSizeClass == .regular ? 560 : .infinity, alignment: .leading)
+            .paneColumn()
             .padding()
             .frame(maxWidth: .infinity)
         }
@@ -670,7 +669,7 @@ private extension OnThisPhoneMomentsView {
                 .accessibilityIdentifier("onThisPhone.drop.undo")
             }
             .padding(12)
-            .frame(maxWidth: self.horizontalSizeClass == .regular ? 560 : .infinity, alignment: .leading)
+            .paneColumn()
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 8, style: .continuous)

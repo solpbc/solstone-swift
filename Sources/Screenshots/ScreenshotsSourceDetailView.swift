@@ -19,7 +19,6 @@ private struct ScreenshotsPage: View {
         return !self.config.journalSendConfirmed && (!snapshot.everOn || !snapshot.enabled || snapshot.view.showChooser)
     }
 
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.scenePhase) private var scenePhase
     @ScaledMetric(relativeTo: .subheadline) private var markWidth: CGFloat = 24
     let source: ScreenshotsSourceEngine
@@ -60,7 +59,7 @@ private struct ScreenshotsPage: View {
                     self.finalRow(final)
                 }
             }
-            .frame(maxWidth: self.horizontalSizeClass == .regular ? 560 : .infinity, alignment: .leading)
+            .paneColumn()
             .padding()
             .frame(maxWidth: .infinity)
         }

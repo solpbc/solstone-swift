@@ -69,6 +69,7 @@ struct JournalLivesPane: View {
                     }
                     .listRowBackground(Color.deckSurface)
                 }
+                .paneListColumn()
                 .scrollContentBackground(.hidden)
             } else {
                 // No journal yet: the setup doors, centered in a readable column on iPad.
@@ -93,6 +94,7 @@ struct JournalLivesPane: View {
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text(SourceVocabulary.journalLivesTitle)
+                    .paneBarTitle()
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("shell.pane.journalSetup.heading")
                     .accessibilityFocused(self.$headingFocused)

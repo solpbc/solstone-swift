@@ -122,7 +122,9 @@ enum NoticeJournalSurface {
     ) -> Bool {
         guard appState == .active else { return false }
         guard !(admission?.covered ?? DashboardAdmission().covered) else { return false }
-        guard !page.isHidden else { return false }
+        // One that assistive tech is kept from has something over it, such as a page the owner
+        // opened on top of the journal.
+        guard !page.isHidden, !page.accessibilityElementsHidden else { return false }
         guard let window = page.window, !window.isHidden else { return false }
         if let scene = window.windowScene, scene.activationState != .foregroundActive {
             return false

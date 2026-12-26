@@ -109,6 +109,7 @@ struct ProblemReportsView: View {
                 }
             }
         }
+        .paneListColumn()
         // Presented as the shelf's `help` pane, the surface already has a title in the
         // bar; setting a second one rendered `help` inline above a large `problem
         // reports`, naming one screen twice.

@@ -55,6 +55,14 @@ extension Color {
             : UIColor(red: 0.427, green: 0.318, blue: 0.169, alpha: 0.14)
     })
 
+    /// The line the journal's page draws beside its menu, for the edge between Home and what is on
+    /// the right. The same values as the page's own, so the two lines match.
+    static let journalHairline = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.282, green: 0.251, blue: 0.220, alpha: 1)   // #484038
+            : UIColor(red: 0.925, green: 0.890, blue: 0.816, alpha: 1)   // #ECE3D0
+    })
+
     /// Orange that stays legible as a *tint* in both appearances. On the dark ground
     /// the brand orange is bright enough to use directly; on cream it needs the ink
     /// value to clear contrast. `textOrangeAA` is normal-size text on light ground.
@@ -176,6 +184,9 @@ nonisolated enum ShellMetrics {
     static let sectionSpacing: CGFloat = 8
     /// Between two sections.
     static let sectionGap: CGFloat = 24
+    /// The widest a page on top of the journal gets, whatever is on it, so a row's end stays
+    /// near its name.
+    static let paneColumn: CGFloat = 680
 }
 
 /// Puts a destination on the shell's accent and shared SunArc scene.
@@ -187,18 +198,85 @@ nonisolated enum ShellMetrics {
 ///
 /// The scene is drawn inside each native navigation content host, where it cannot be
 /// covered by that host's opaque system background. `SunArcContentBackground` reads
-/// the root host's shared moment and global viewport, so iPad's sidebar and detail are
-/// clipped windows onto one sun rather than two independent marks. Cards and tiles
-/// retain their explicit fills above it. The journal remains deliberately opaque.
+/// the root host's shared moment and global viewport, so every host shows its piece of
+/// one sun. Cards and tiles retain their explicit fills above it. The journal remains
+/// deliberately opaque, and beside Home a page on top of it sits on the plain ground:
+/// there the sun belongs to Home and to the journal.
 ///
 /// `scrollContentBackground(.hidden)` is what lets a `List` show the ground through;
 /// without it the List paints its own grouped grey over everything below.
 struct ShellSurface: ViewModifier {
+    @Environment(\.isOnRightSide) private var isOnRightSide
+
     func body(content: Content) -> some View {
         content
             .scrollContentBackground(.hidden)
-            .background(SunArcContentBackground().ignoresSafeArea())
+            .background {
+                if self.isOnRightSide {
+                    Color.deckGround.ignoresSafeArea()
+                } else {
+                    SunArcContentBackground().ignoresSafeArea()
+                }
+            }
             .tint(.solOrange)
+    }
+}
+
+/// The column of a page that scrolls as one: centered under the title. Its caller adds the margin.
+private struct PaneColumn: ViewModifier {
+    @Environment(\.isOnRightSide) private var isOnRightSide
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    func body(content: Content) -> some View {
+        content.frame(maxWidth: self.width, alignment: .leading)
+    }
+
+    private var width: CGFloat {
+        if self.isOnRightSide { return ShellMetrics.paneColumn }
+        return self.horizontalSizeClass == .regular ? 560 : .infinity
+    }
+}
+
+/// A bar title drawn by hand, so it can take focus, in the face the bar gives every other title.
+/// Only beside Home, where pages with both kinds follow each other in one place.
+private struct PaneBarTitle: ViewModifier {
+    @Environment(\.isOnRightSide) private var isOnRightSide
+
+    func body(content: Content) -> some View {
+        if self.isOnRightSide {
+            content.font(ShellFont.display(17, relativeTo: .headline))
+        } else {
+            content
+        }
+    }
+}
+
+/// The same column for a page that is a list. Only beside Home: elsewhere a list keeps the
+/// system's own margins.
+private struct PaneListColumn: ViewModifier {
+    private nonisolated struct Room: Equatable, Sendable {
+        var width: CGFloat = 0
+        /// What the system keeps for itself at each side, such as the clock's strip on an open
+        /// iPhone Duo. A list's own margins include it, and margins it is given don't.
+        var leading: CGFloat = 0
+        var trailing: CGFloat = 0
+    }
+
+    @Environment(\.isOnRightSide) private var isOnRightSide
+    @State private var room = Room()
+
+    func body(content: Content) -> some View {
+        content
+            .contentMargins(.leading, self.margin.map { $0 + self.room.leading }, for: .scrollContent)
+            .contentMargins(.trailing, self.margin.map { $0 + self.room.trailing }, for: .scrollContent)
+            .onGeometryChange(for: Room.self) {
+                Room(width: $0.size.width, leading: $0.safeAreaInsets.leading, trailing: $0.safeAreaInsets.trailing)
+            } action: { self.room = $0 }
+    }
+
+    private var margin: CGFloat? {
+        guard self.isOnRightSide else { return nil }
+        return max(ShellMetrics.screenMargin, (self.room.width - ShellMetrics.paneColumn) / 2)
     }
 }
 
@@ -206,6 +284,12 @@ extension View {
     func shellSurface() -> some View {
         self.modifier(ShellSurface())
     }
+
+    func paneColumn() -> some View { self.modifier(PaneColumn()) }
+
+    func paneListColumn() -> some View { self.modifier(PaneListColumn()) }
+
+    func paneBarTitle() -> some View { self.modifier(PaneBarTitle()) }
 }
 
 /// The shelf drawer's measurements.

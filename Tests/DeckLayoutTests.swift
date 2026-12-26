@@ -21,99 +21,6 @@ nonisolated final class DeckLayoutTests: XCTestCase {
         .accessibility1, .accessibility2, .accessibility3, .accessibility4, .accessibility5,
     ]
 
-    /// The text size the pinned band was derived to hold two tiles at: one step
-    /// above the default.
-    private static let derivedTypeBound: DynamicTypeSize = .xLarge
-
-    private static var bandWidths: [CGFloat] {
-        [DeckMetrics.columnMinimum, DeckMetrics.columnIdeal, DeckMetrics.columnMaximum]
-    }
-
-    // MARK: - the pinned band
-
-    /// AC9. Two columns at each pinned width, at the default size and one step up.
-    func testBandHoldsTwoColumnsThroughTheDerivedTypeBound() {
-        for width in Self.bandWidths {
-            for size in Self.standardSizes where size <= Self.derivedTypeBound {
-                XCTAssertEqual(
-                    deckLayout(columnWidth: width, dynamicTypeSize: size).columnCount,
-                    2,
-                    "width \(width) at \(size)"
-                )
-            }
-        }
-    }
-
-    /// The band's own arithmetic: each pinned width really does carry two tiles
-    /// plus the spacing plus the deck's 32 pt of padding.
-    func testBandWidthsCoverTwoTilesPlusSpacingAndPadding() {
-        for width in Self.bandWidths {
-            let layout = deckLayout(columnWidth: width, dynamicTypeSize: Self.derivedTypeBound)
-            let needed = 2 * layout.tileMinimum + DeckMetrics.tileSpacing + DeckMetrics.horizontalPadding
-            XCTAssertGreaterThanOrEqual(width, needed, "width \(width) needs \(needed)")
-        }
-    }
-
-    func testBandIsOrdered() {
-        XCTAssertLessThanOrEqual(DeckMetrics.columnMinimum, DeckMetrics.columnIdeal)
-        XCTAssertLessThanOrEqual(DeckMetrics.columnIdeal, DeckMetrics.columnMaximum)
-    }
-
-    /// The band deliberately sits above the width where two tiles merely fit at
-    /// the default size: fitting is not the same as staying readable one step up.
-    func testBandStartsAboveTheBareTwoColumnThreshold() {
-        XCTAssertGreaterThan(DeckMetrics.columnMinimum, DeckMetrics.twoColumnThreshold)
-    }
-
-    // MARK: - the collapse threshold
-
-    /// AC10. `columnMinimum` is the named upper bound on the collapse threshold:
-    /// at that width and above, a two-column deck is guaranteed, so collapsing is
-    /// forbidden.
-    func testTwoColumnsGuaranteedAtAndAboveTheNamedUpperBound() {
-        var width = DeckMetrics.columnMinimum
-        while width <= 1400 {
-            for size in Self.standardSizes where size <= Self.derivedTypeBound {
-                XCTAssertGreaterThanOrEqual(
-                    deckLayout(columnWidth: width, dynamicTypeSize: size).columnCount,
-                    2,
-                    "width \(width) at \(size)"
-                )
-            }
-            width += 1
-        }
-    }
-
-    /// The split's own predicate agrees with the bound: it does not ask to
-    /// collapse at any text size the band was derived for.
-    func testSplitDoesNotCollapseThroughTheDerivedTypeBound() {
-        for size in Self.standardSizes where size <= Self.derivedTypeBound {
-            XCTAssertFalse(splitCollapses(dynamicTypeSize: size), "\(size)")
-        }
-    }
-
-    /// Constraint 9: past the band's text-size bound the deck cannot hold two
-    /// tiles, so the split collapses rather than showing a one-column deck.
-    func testSplitCollapsesRatherThanShowingOneColumn() {
-        for size in Self.standardSizes where size > Self.derivedTypeBound {
-            let layout = deckLayout(columnWidth: DeckMetrics.columnIdeal, dynamicTypeSize: size)
-            XCTAssertEqual(layout.columnCount, 1, "expected one column at \(size)")
-            XCTAssertTrue(splitCollapses(dynamicTypeSize: size), "\(size)")
-        }
-    }
-
-    /// The predicate is exactly "the pinned column cannot hold two tiles", with no
-    /// second rule of its own.
-    func testSplitCollapsePredicateTracksThePinnedColumn() {
-        for size in Self.standardSizes + Self.accessibilitySizes {
-            XCTAssertEqual(
-                splitCollapses(dynamicTypeSize: size),
-                deckLayout(columnWidth: DeckMetrics.columnIdeal, dynamicTypeSize: size).columnCount < 2,
-                "\(size)"
-            )
-        }
-    }
-
     /// Two columns, once achieved, are never lost by widening the column.
     func testTwoColumnsAreMonotonicInWidth() {
         for size in Self.standardSizes {
@@ -136,14 +43,13 @@ nonisolated final class DeckLayoutTests: XCTestCase {
     /// AC11. One column, and the shell behaves as compact.
     func testAccessibilitySizesCollapseToOneColumnAndReadAsCompact() {
         for size in Self.accessibilitySizes {
-            for width in Self.bandWidths + [1032, 1376] {
+            for width in [404, 412, 420, 1032, 1376] as [CGFloat] {
                 XCTAssertEqual(
                     deckLayout(columnWidth: width, dynamicTypeSize: size).columnCount,
                     1,
                     "width \(width) at \(size)"
                 )
             }
-            XCTAssertTrue(splitCollapses(dynamicTypeSize: size), "\(size)")
         }
     }
 
@@ -206,98 +112,9 @@ nonisolated final class DeckLayoutTests: XCTestCase {
     }
 }
 
-/// The stack-or-split decision at the widths real windows have.
-///
-/// A foldable phone's inner display is regular width at 669 pt in portrait and
-/// 951 pt in landscape; its cover display is compact. No headless tool folds a
-/// simulator, so the fold's two shapes are exercised here as the trait and width
-/// pairs the system reports for them.
+/// Moving between one side and two carries what is open along.
 @MainActor
 final class ShellShapeTests: XCTestCase {
-    func testAnUnmeasuredWidthKeepsTheSizeClassDecision() {
-        XCTAssertTrue(splitFits(shellWidth: 0))
-        XCTAssertFalse(RootShellView.shellIsPhone(horizontalSizeClass: .regular, dynamicTypeSize: .large, shellWidth: 0))
-        XCTAssertTrue(RootShellView.shellIsPhone(horizontalSizeClass: .compact, dynamicTypeSize: .large, shellWidth: 0))
-    }
-
-    func testTheSplitNeedsTheDeckColumnAndAReadableDetailPane() {
-        let threshold = DeckMetrics.columnIdeal + DeckMetrics.splitDetailMinimum
-        XCTAssertTrue(splitFits(shellWidth: threshold))
-        XCTAssertFalse(splitFits(shellWidth: threshold - 1))
-    }
-
-    func testFoldableInnerDisplayIsTheStackInPortraitAndTheSplitInLandscape() {
-        XCTAssertTrue(RootShellView.shellIsPhone(horizontalSizeClass: .regular, dynamicTypeSize: .large, shellWidth: 669))
-        XCTAssertFalse(RootShellView.shellIsPhone(horizontalSizeClass: .regular, dynamicTypeSize: .large, shellWidth: 951))
-    }
-
-    func testFoldableCoverDisplayIsTheStack() {
-        XCTAssertTrue(RootShellView.shellIsPhone(horizontalSizeClass: .compact, dynamicTypeSize: .large, shellWidth: 382))
-    }
-
-    /// Narrow portrait tablets (iPad mini at 744–756 pt) collapse to the clean single-column
-    /// stack rather than letting UIKit overlay a dimmed sidebar over half the detail pane.
-    func testNarrowIPadMiniPortraitCollapsesToStack() {
-        XCTAssertEqual(DeckMetrics.columnIdeal + DeckMetrics.splitDetailMinimum, 800)
-        for width: CGFloat in [744, 756, 799] {
-            XCTAssertFalse(splitFits(shellWidth: width), "\(width)")
-            XCTAssertTrue(
-                RootShellView.shellIsPhone(horizontalSizeClass: .regular, dynamicTypeSize: .large, shellWidth: width),
-                "\(width)"
-            )
-        }
-    }
-
-    /// Full-screen iPads at >= 800 pt (including iPad A16 portrait at 820 pt and iPad mini
-    /// landscape at 1133 pt) keep the two-column split.
-    func testFullScreenIPadsKeepTheSplit() {
-        for width: CGFloat in [800, 820, 834, 1024, 1032, 1133, 1180, 1194, 1366, 1376] {
-            XCTAssertFalse(
-                RootShellView.shellIsPhone(horizontalSizeClass: .regular, dynamicTypeSize: .large, shellWidth: width),
-                "\(width)"
-            )
-        }
-    }
-
-    /// The accessibility-size collapse still wins at any width.
-    func testAccessibilitySizesStillCollapseTheSplitWhenWide() {
-        XCTAssertTrue(RootShellView.shellIsPhone(horizontalSizeClass: .regular, dynamicTypeSize: .accessibility3, shellWidth: 1376))
-    }
-
-    /// Turning the open foldable from landscape (split) to portrait (stack) is a
-    /// split-to-stack change, so the status carry that already serves iPad resizes
-    /// runs for it.
-    func testRotatingTheOpenDisplayToPortraitCarriesTheStatusLikeAnIPadResize() {
-        let split = JournalGapSurfaceTransition(
-            horizontalSizeClass: .regular,
-            verticalSizeClass: .regular,
-            dynamicTypeSize: .large,
-            columnVisibility: .all,
-            surfaceVisible: true,
-            splitFits: true
-        )
-        let unfoldedPortrait = JournalGapSurfaceTransition(
-            horizontalSizeClass: .regular,
-            verticalSizeClass: .regular,
-            dynamicTypeSize: .large,
-            columnVisibility: .all,
-            surfaceVisible: false,
-            splitFits: false
-        )
-        XCTAssertEqual(
-            RootShellView.journalGapSurfaceCarry(
-                from: split,
-                to: unfoldedPortrait,
-                paneRootIsNil: true,
-                paneStackIsEmpty: true,
-                statusSheetPresented: false,
-                otherSheetPresented: false,
-                visitShowsLoss: true
-            ),
-            .presentStatusSheet
-        )
-    }
-
     func testPhonePresentationsHandOffToTheMatchingSplitRoot() {
         XCTAssertEqual(
             RootShellView.phonePresentationToSplitRoot(

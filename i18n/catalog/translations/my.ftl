@@ -1902,6 +1902,10 @@ ios.shareimportcoordinator.saved = သိမ်းပြီး
 
 ios.shelfpane.unpaired = တွဲဖြုတ်ထားသည်
 
+ios.shell.hidehome = ပင်မကို ဖျောက်ရန်
+
+ios.shell.showhome = ပင်မကို ပြရန်
+
 ios.sourceintakeformatting.april = ဧပြီ
 
 ios.sourceintakeformatting.august = ဩဂုတ်

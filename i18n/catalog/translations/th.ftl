@@ -2911,6 +2911,10 @@ ios.shareimportcoordinator.saved = เก็บแล้ว
 
 ios.shelfpane.unpaired = เลิกจับคู่แล้ว
 
+ios.shell.hidehome = ซ่อนหน้าหลัก
+
+ios.shell.showhome = แสดงหน้าหลัก
+
 ios.shortcuts.audio.after = เปิดการรับเสียงของ { $applicationName } แล้ว
 
 ios.shortcuts.audio.on = เปิดการรับเสียงใน { $applicationName }

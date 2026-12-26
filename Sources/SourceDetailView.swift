@@ -34,7 +34,6 @@ struct SourceDetailView: View {
     @Environment(TunnelManager.self) private var tunnelManager
     @Environment(ObserverSourcePauseState.self) private var observerSourcePauseState
     @AppStorage(AudioStorageKey.enrolled) private var audioEnrolled = false
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.scenePhase) private var scenePhase
     @State private var manifestResult: ObserverManifestResult?
     @State private var manifestPort: Int?
@@ -53,7 +52,7 @@ struct SourceDetailView: View {
                 HeldAudioCopyView(holder: self.mobileSegmentTransferHolder, available: self.hasOlderAudio)
                 SourceIntakeFacts(source: .audio)
             }
-            .frame(maxWidth: self.horizontalSizeClass == .regular ? 560 : .infinity, alignment: .leading)
+            .paneColumn()
             .padding(ShellMetrics.screenMargin)
             .frame(maxWidth: .infinity)
         }
