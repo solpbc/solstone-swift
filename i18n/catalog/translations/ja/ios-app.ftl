@@ -6,7 +6,7 @@ ios.addmore.fallback.offline.body = 現在、ジャーナルに接続できま�
 
 ios.addmore.fallback.openimports = ジャーナルでインポートを開く
 
-ios.addmore.fallback.opensources = ジャーナルでソースを開く
+ios.addmore.fallback.opensources = ジャーナルでソース画面を開く
 
 ios.addmore.fallback.unpaired.action = ジャーナルを接続
 
@@ -326,7 +326,7 @@ ios.app.importreviewdetail = ジャーナルに保存されました。プレビ
 
 ios.app.importreviewdetailexpiry = ジャーナルに保存されました。ジャーナルが待機中のコピーを削除する前に、1時間以内に確認してください。
 
-ios.app.importreviewexpired = ジャーナルにある待機中のコピーは期限切れになりました。ファイルはまだこのデバイスで保管しています。
+ios.app.importreviewexpired = ジャーナルにある待機中のコピーは期限切れになりました。ファイルは引き続きこのデバイスで保管しています。
 
 ios.app.importrowchecking = ファイル全体を確認しています
 
@@ -1542,7 +1542,7 @@ ios.folders.photos.statusoriginals = { $count ->
        *[other] 元のファイル{ $display }個を選択済み
     }
 
-ios.folders.photos.statuspaused = 写真の選択は一時停止中です。写真は入っていません。
+ios.folders.photos.statuspaused = 写真の選択は一時停止中です。現在は写真は入りません。
 
 ios.folders.photos.statusscanning = 写真の詳細をスキャンしています… スキャン中は、写真は入りません。
 
@@ -2012,7 +2012,7 @@ ios.pairing.cameraunavailablemessage = solstoneのカメラへのアクセスは
 
 ios.pairing.cameraunavailablemessage2 = このデバイスではカメラへのアクセスが許可されていません。代わりにペアリングリンクを貼り付けてください。
 
-ios.pairing.cameraunavailablemessage3 = このデバイスではカメラを利用できません。代わりにペアリングリンクを貼り付けてください。
+ios.pairing.cameraunavailablemessage3 = このデバイスではカメラは利用できません。代わりにペアリングリンクを貼り付けてください。
 
 ios.pairing.confirmed.generic = これが自分のジャーナルです
 
@@ -2120,7 +2120,7 @@ ios.photos.fact.staysifdeleted = すでにジャーナルにある写真は、"�
 
 ios.photos.hint.scan = 写真ライブラリの詳細をスキャンし、ジャーナルを開いて取り込む内容を選べるようにします。
 
-ios.photos.hint.turnon = 写真へのアクセスの許可をiosに求めます。
+ios.photos.hint.turnon = 写真へのアクセスをiosに求めます。
 
 ios.photos.label = 写真
 
@@ -2152,7 +2152,7 @@ ios.photos.reason.albumcheck = ジャーナルは撮影した写真を判別で�
 
 ios.photos.reason.checkfailed = solstoneアプリは新しい写真を確認できませんでした。次の確認のときに、もう一度試します。すでにジャーナルにあるものは残ります。
 
-ios.photos.reason.declined = solstoneアプリは写真を読み取れません。これをオンにするには、iosの設定でフルアクセスを許可してください。
+ios.photos.reason.declined = solstoneアプリは写真を読み取れません。オンにするには、iosの設定でフルアクセスを許可してください。
 
 ios.photos.reason.journaltooold = ジャーナルのアップデートを待っています。
 
@@ -2160,7 +2160,7 @@ ios.photos.reason.limitedlater = iosは選んだ写真だけを共有してい�
 
 ios.photos.reason.limitedprompt = iosは選んだ写真だけを共有しているため、solstoneアプリはライブラリをスキャンできません。これをオンにするには、iosの設定でフルアクセスを許可してください。
 
-ios.photos.reason.offlater = iosの設定で写真へのアクセスがオフになっているため、新しく入るものはありません。すでにジャーナルにあるものは残ります。
+ios.photos.reason.offlater = iosの設定で写真へのアクセスがオフになっているため、新しいものは入りません。すでにジャーナルにあるものは残ります。
 
 ios.photos.reason.scanfailed = solstoneアプリはライブラリのスキャンを完了できませんでした。次の確認のときに、もう一度試します。
 
