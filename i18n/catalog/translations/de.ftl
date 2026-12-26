@@ -4723,3 +4723,5 @@ ios.folders.overlapfact.obsidian = überschneidet sich mit deinem Obsidian-Vault
 ios.folders.overlapheading.folder = dieser Ordner überschneidet sich mit deinem Ordner "{ $name }".
 
 ios.folders.overlapheading.obsidian = dieser Ordner überschneidet sich mit deinem Obsidian-Vault ({ $name }).
+
+ios.pairing.markunavailablesecond = nicht verfügbar

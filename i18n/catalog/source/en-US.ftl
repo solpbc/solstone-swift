@@ -4871,3 +4871,5 @@ ios.glow.remove.body = { $count ->
     [one] this removes it from this device, so it won't reach your journal. you can't undo this.
    *[other] this removes them from this device, so they won't reach your journal. you can't undo this.
 }
+
+ios.pairing.markunavailablesecond = unavailable

@@ -11,7 +11,7 @@ nonisolated enum JournalIdentity: Equatable, Sendable {
     case awaitingConfirmation
     case unavailable
 
-    static let unavailableWords = [AppStrings.ios_pairing_mark(), AppStrings.ios_app_unavailable()]
+    static let unavailableWords = [AppStrings.ios_pairing_mark(), AppStrings.ios_pairing_markunavailablesecond()]
     static let unavailableSpokenValue = AppStrings.ios_pairing_unavailablespokenvalue()
 
     static func select(isPaired: Bool, sendConfirmed: Bool, mark: JournalMark?) -> JournalIdentity {

@@ -4820,3 +4820,5 @@ ios.folders.overlapfact.obsidian = ce dossier chevauche ton coffre Obsidian ({ $
 ios.folders.overlapheading.folder = ce dossier chevauche ton dossier { $name }.
 
 ios.folders.overlapheading.obsidian = ce dossier chevauche ton coffre Obsidian ({ $name }).
+
+ios.pairing.markunavailablesecond = indisponible

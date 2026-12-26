@@ -30338,6 +30338,18 @@
       "selector": null
     },
     {
+      "id": "ios.pairing.markunavailablesecond",
+      "resource": "m696f732e70616972696e672e6d61726b756e617661696c61626c657365636f6e64",
+      "namespace": "ios.pairing",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.pairing.message",
       "resource": "m696f732e70616972696e672e6d657373616765",
       "namespace": "ios.pairing",

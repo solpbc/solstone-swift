@@ -3281,6 +3281,8 @@ nonisolated enum AppStrings {
     static func ios_pairing_localnetworkoff_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e6c6f63616c6e6574776f726b6f6666") }
     static func ios_pairing_mark() -> String { render("m696f732e70616972696e672e6d61726b", []) }
     static func ios_pairing_mark_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e6d61726b") }
+    static func ios_pairing_markunavailablesecond() -> String { render("m696f732e70616972696e672e6d61726b756e617661696c61626c657365636f6e64", []) }
+    static func ios_pairing_markunavailablesecond_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e6d61726b756e617661696c61626c657365636f6e64") }
     static func ios_pairing_message_native_bytes(_ value0: String, _ value1: String) -> String { render("m696f732e70616972696e672e6d6573736167652e6e61746976652e6279746573", [value0, value1]) }
     static func ios_pairing_message10() -> String { render("m696f732e70616972696e672e6d6573736167653130", []) }
     static func ios_pairing_message10_resource() -> LocalizedStringResource { resource("m696f732e70616972696e672e6d6573736167653130") }

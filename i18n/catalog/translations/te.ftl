@@ -4728,3 +4728,5 @@ ios.folders.overlapfact.obsidian = మీ Obsidian వాల్ట్‌తో (
 ios.folders.overlapheading.folder = ఈ ఫోల్డర్ మీ { $name } ఫోల్డర్‌తో ఓవర్‌ల్యాప్ అవుతుంది.
 
 ios.folders.overlapheading.obsidian = ఈ ఫోల్డర్ మీ Obsidian వాల్ట్‌తో ({ $name }) ఓవర్‌ల్యాప్ అవుతుంది.
+
+ios.pairing.markunavailablesecond = అందుబాటులో లేదు

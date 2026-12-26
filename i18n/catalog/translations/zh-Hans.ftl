@@ -4625,3 +4625,5 @@ ios.folders.overlapfact.obsidian = 与你的 Obsidian 仓库（{ $name }）重�
 ios.folders.overlapheading.folder = 此文件夹与你的 { $name } 文件夹重叠。
 
 ios.folders.overlapheading.obsidian = 此文件夹与你的 Obsidian 仓库（{ $name }）重叠。
+
+ios.pairing.markunavailablesecond = 不可用

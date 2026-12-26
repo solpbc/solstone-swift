@@ -4612,3 +4612,5 @@ ios.folders.overlapfact.obsidian = ทับซ้อนกับ Obsidian vault
 ios.folders.overlapheading.folder = โฟลเดอร์นี้ทับซ้อนกับโฟลเดอร์ { $name } ของคุณ
 
 ios.folders.overlapheading.obsidian = โฟลเดอร์นี้ทับซ้อนกับ Obsidian vault ({ $name }) ของคุณ
+
+ios.pairing.markunavailablesecond = ใช้งานไม่ได้

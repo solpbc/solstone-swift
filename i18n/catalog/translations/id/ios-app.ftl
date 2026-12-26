@@ -2593,3 +2593,5 @@ ios.webtile.menu.manage = kelola di petak
 ios.webtile.menu.reload = muat ulang petak
 
 ios.webtile.offline = jurnal Anda tidak dapat dijangkau saat ini. hubungkan kembali untuk membuka petak ini.
+
+ios.pairing.markunavailablesecond = tidak tersedia

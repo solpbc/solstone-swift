@@ -4820,3 +4820,5 @@ ios.folders.overlapfact.obsidian = si sovrappone al tuo vault di Obsidian ({ $na
 ios.folders.overlapheading.folder = questa cartella si sovrappone alla cartella { $name }.
 
 ios.folders.overlapheading.obsidian = questa cartella si sovrappone al tuo vault di Obsidian ({ $name }).
+
+ios.pairing.markunavailablesecond = non disponibile

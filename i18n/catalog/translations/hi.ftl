@@ -4719,3 +4719,5 @@ ios.folders.overlapfact.obsidian = आपके Obsidian वॉल्ट ({ $nam
 ios.folders.overlapheading.folder = यह फ़ोल्डर आपके फ़ोल्डर "{ $name }" के साथ फ़ाइलें साझा करता है।
 
 ios.folders.overlapheading.obsidian = यह फ़ोल्डर आपके Obsidian वॉल्ट ({ $name }) के साथ फ़ाइलें साझा करता है।
+
+ios.pairing.markunavailablesecond = उपलब्ध नहीं

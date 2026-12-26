@@ -4820,3 +4820,5 @@ ios.folders.overlapfact.obsidian = se superpone con tu bóveda de Obsidian ({ $n
 ios.folders.overlapheading.folder = esta carpeta se superpone con tu carpeta { $name }.
 
 ios.folders.overlapheading.obsidian = esta carpeta se superpone con tu bóveda de Obsidian ({ $name }).
+
+ios.pairing.markunavailablesecond = no disponible

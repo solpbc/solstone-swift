@@ -2689,3 +2689,5 @@ ios.folders.overlapfact.obsidian = se sobrepõe ao seu cofre do Obsidian ({ $nam
 ios.folders.overlapheading.folder = esta pasta se sobrepõe à sua pasta { $name }.
 
 ios.folders.overlapheading.obsidian = esta pasta se sobrepõe ao seu cofre do Obsidian ({ $name }).
+
+ios.pairing.markunavailablesecond = indisponível

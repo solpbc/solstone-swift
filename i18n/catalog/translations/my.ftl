@@ -4676,3 +4676,5 @@ ios.folders.overlapfact.obsidian = သင့် Obsidian vault ({ $name }) န�
 ios.folders.overlapheading.folder = ဤဖိုင်တွဲသည် သင့် { $name } ဖိုင်တွဲနှင့် ထပ်နေသည်။
 
 ios.folders.overlapheading.obsidian = ဤဖိုင်တွဲသည် သင့် Obsidian vault ({ $name }) နှင့် ထပ်နေသည်။
+
+ios.pairing.markunavailablesecond = မရနိုင်ပါ
