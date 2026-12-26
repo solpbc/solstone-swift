@@ -2195,8 +2195,8 @@ struct InAppJournalView: View {
                 ProgressView()
             }
             Text(line)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .font(attemptInFlight ? .subheadline : .headline)
+                .foregroundStyle(attemptInFlight ? .secondary : .primary)
                 .multilineTextAlignment(.center)
                 .accessibilityIdentifier("shell.pane.journal.waiting")
 
@@ -2230,8 +2230,7 @@ struct InAppJournalView: View {
     private func errorView(message: String) -> some View {
         VStack(spacing: 12) {
             Text(message)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .font(.headline)
                 .multilineTextAlignment(.center)
 
             Button(AppStrings.ios_migration_offline_action(), action: self.retry)
