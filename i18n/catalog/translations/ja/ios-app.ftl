@@ -1466,9 +1466,9 @@ ios.folders.oneintro = オンの間、solstoneアプリは{ $folder }の変更�
 
 ios.folders.openfolder = { $folder }を開く
 
-ios.folders.otheroff = 選んだ種類だけがジャーナルに入ります。読み取れない文字起こしなど、アプリが判別できないファイルはスキップします。選んだ種類のファイルでも、大きすぎる場合や、ジャーナルが内容を読み取れない場合は、フォルダの更新に名前と詳細だけが含まれます。
+ios.folders.otheroff = 選んだ種類だけがジャーナルに入ります。読み取れない文字起こしなど、アプリが判別できないファイルはスキップします。選んだ種類のファイルでも、大きすぎる場合、またはジャーナルが内容を読み取れない場合は、フォルダの更新に名前と詳細だけが含まれます。
 
-ios.folders.otheron = 選んでいない種類のファイルや、アプリが判別できないファイルは、名前と詳細だけがジャーナルに入ります。ファイルが大きすぎる場合や、ジャーナルが内容を読み取れない場合は、フォルダの更新に名前と詳細だけが含まれます。
+ios.folders.otheron = 選んでいない種類のファイル、またはアプリが判別できないファイルは、名前と詳細だけがジャーナルに入ります。ファイルが大きすぎる場合、またはジャーナルが内容を読み取れない場合は、フォルダの更新に名前と詳細だけが含まれます。
 
 ios.folders.overlapbody = 両方の場所にあるファイルは、ジャーナルに2回入る可能性があります。別のフォルダを選ぶことも、このままこのフォルダを使うこともできます。
 
@@ -1690,7 +1690,7 @@ ios.heldaudio.format = 16 kHzモノラルAAC以外
 
 ios.heldaudio.frames = ファイルに長さの情報なし、音声フレームあり
 
-ios.heldaudio.limit = 音声が多すぎるため、1つのZIPファイルに収まりません。コピー後も、元のファイルはそのままです。
+ios.heldaudio.limit = 音声が多すぎるため、1つのZIPファイルに収まりません。元のファイルはそのまま残っています。
 
 ios.heldaudio.mixed = 単一の入力レートなし
 
@@ -1812,7 +1812,7 @@ ios.location.balancedlabel = 場所と行き来
 
 ios.location.batteryhonesty = より詳しい設定はバックグラウンドで動作し、バッテリーの消費が増えます。位置情報がオンの間は、iosに位置情報の矢印が表示されます。
 
-ios.location.body2 = ジャーナルへの位置情報の更新の追加を開始します。
+ios.location.body2 = ジャーナルに位置情報の更新を追加し始めます。
 
 ios.location.choosesthecompletepicturefor = 位置情報に"全体像"を選びます。
 
@@ -1821,14 +1821,14 @@ ios.location.delivery.attention = { $count ->
     }
 
 ios.location.delivery.sending = { $count ->
-       *[other] 位置情報の更新{ $count }件をジャーナルに送信中です。
+       *[other] 位置情報の更新{ $count }件をジャーナルに送信しています。
     }
 
 ios.location.deliveryneedsattentiontemplate.native = 位置情報の{ $slot2 }update{ $slot3 }{ $slot4 }{ $slot0 }N{ $slot1 }件の確認が{ $slot5 }needs{ $slot6 }。
 
 ios.location.deliveryquietline = 現在、待機中のものはありません。
 
-ios.location.deliverysendingtemplate.native = 位置情報の{ $slot2 }update{ $slot3 }{ $slot0 }N{ $slot1 }件をジャーナルに送信中です。
+ios.location.deliverysendingtemplate.native = 位置情報の{ $slot2 }update{ $slot3 }{ $slot0 }N{ $slot1 }件をジャーナルに送信しています。
 
 ios.location.downgrade.complete = { $tier }を選びましたが、iosはそれを許可していません。ジャーナルには空白の時間が表示されます。
 
@@ -2030,7 +2030,7 @@ ios.pairing.localnetworkoff = solstoneアプリのローカルネットワーク
 
 ios.pairing.mark = しるし
 
-ios.pairing.message.native.bytes = このデバイスとジャーナルは、別々のネットワークにあります。{ $slot0 }このデバイス:{ $slot1 }{ $value0 }{ $slot2 }ジャーナル:{ $slot3 }{ $value1 }{ $slot4 }両方を同じWi-Fiに接続してから、もう一度お試しください。{ $slot5 }ジャーナルでプライベートネットワークをオンにすると、どこからでもデバイスからジャーナルに接続できます。
+ios.pairing.message.native.bytes = このデバイスとジャーナルは、別々のネットワークにあります。{ $slot0 }このデバイス:{ $slot1 }{ $value0 }{ $slot2 }ジャーナル:{ $slot3 }{ $value1 }{ $slot4 }両方を同じWi-Fiに接続してから、もう一度お試しください。{ $slot5 }ジャーナルでプライベートネットワークをオンにすると、どこにいてもデバイスからジャーナルに接続できます。
 
 ios.pairing.message10 = ペアリングの受付時間が終わりました。ジャーナルに新しいペアリングコードを表示して、もう一度お試しください。
 
@@ -2048,11 +2048,11 @@ ios.pairing.message16 = このペアリングリンクは、対応していな�
 
 ios.pairing.message17 = ここからはジャーナルに接続できません。モバイル通信を使用中ですが、ペアリングではジャーナルに直接接続する必要があります。ジャーナルと同じWi-Fiに接続するか、帰宅してからもう一度お試しください。solstoneアプリが受け取ったものはすべてこのデバイスにあり、再接続すると同期されます。
 
-ios.pairing.message2 = { $targetAddress }のジャーナルに接続できませんでした。ジャーナルが実行中で、同じWi-Fiにあることを確認して、もう一度お試しください。ネットワークによっては、デバイス同士の直接の接続がブロックされます。ジャーナルでプライベートネットワークをオンにすると、どこからでもデバイスからジャーナルに接続できます。
+ios.pairing.message2 = { $targetAddress }のジャーナルに接続できませんでした。ジャーナルが実行中で、同じWi-Fiにあることを確認して、もう一度お試しください。ネットワークによっては、デバイス同士の直接の接続がブロックされます。ジャーナルでプライベートネットワークをオンにすると、どこにいてもデバイスからジャーナルに接続できます。
 
 ios.pairing.message3 = { $targetAddress }のジャーナルに接続できませんでした。ジャーナルが実行中であることを確認して、もう一度お試しください。
 
-ios.pairing.message4 = ジャーナルに接続できませんでした。ジャーナルが実行中で、同じWi-Fiにあることを確認して、もう一度お試しください。ジャーナルでプライベートネットワークをオンにすると、どこからでもデバイスからジャーナルに接続できます。
+ios.pairing.message4 = ジャーナルに接続できませんでした。ジャーナルが実行中で、同じWi-Fiにあることを確認して、もう一度お試しください。ジャーナルでプライベートネットワークをオンにすると、どこにいてもデバイスからジャーナルに接続できます。
 
 ios.pairing.message5 = ジャーナルに接続できませんでした。ジャーナルが実行中であることを確認して、もう一度お試しください。
 
@@ -2246,7 +2246,7 @@ ios.shortcuts.audio.toggle = { $applicationName }で音声を開始または停�
 
 ios.shortcuts.audio.togglealt = { $applicationName }で音声を切り替える
 
-ios.shortcuts.glow.keyboard = { $applicationName }でキーボード付きのglowを開く
+ios.shortcuts.glow.keyboard = { $applicationName }でキーボードを使ってglowを開く
 
 ios.shortcuts.glow.open = { $applicationName }でglowを開く
 
@@ -2386,7 +2386,7 @@ ios.tunnel.attempt.candidate = 候補{ $ordinal }: { $route }{ $address } { $pha
 
 ios.tunnel.attempt.dialcount = アドレスへの接続: { $count }回 (最後の1回を表示)
 
-ios.tunnel.attempt.dialstarted = { $time }アドレスへの接続を開始
+ios.tunnel.attempt.dialstarted = { $time }にアドレスへの接続を開始
 
 ios.tunnel.attempt.ended = { $time }終了
 
@@ -2496,7 +2496,7 @@ ios.tunnel.label4 = ネットワークの変更
 
 ios.tunnel.lines.native = ジャーナルのフィンガープリント:{ $slot0 }{ $value0 }
 
-ios.tunnel.next = ブローカーの待機: アクティブ { $age }秒、接続競争のやり直し{ $reraceCount }回、次回まで{ $next }
+ios.tunnel.next = ブローカーの待機: アクティブ{ $age }秒、接続競争のやり直し{ $reraceCount }回、次回まで{ $next }
 
 ios.tunnel.ownerlines = ほか{ $omittedCount }件
 
