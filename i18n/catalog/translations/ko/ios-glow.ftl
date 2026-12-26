@@ -286,7 +286,7 @@ ios.glow.state.micdenied.mobile = 마이크 꺼짐 · 입력 모드
 
 ios.glow.state.miclost = 마이크 연결 끊김 · 입력으로 전환됨
 
-ios.glow.state.micselectedmissing = 선택한 마이크가 연결되어 있지 않음 · 입력만 가능
+ios.glow.state.micselectedmissing = 선택한 마이크가 연결되지 않음 · 입력만 가능
 
 ios.glow.state.micselectedmissing.mobile = 선택한 마이크가 연결되어 있지 않음 · 입력 모드
 
@@ -1328,13 +1328,13 @@ ios.lookup.migration.choice.same = 같은 기기
 
 ios.lookup.migration.choice.title = 같은 기기입니까, 새 기기입니까?
 
-ios.lookup.migration.deciding.title = 선택을 저장하는 중
+ios.lookup.migration.deciding.title = 선택 저장 중
 
 ios.lookup.migration.decision.refused.action = 기술 세부 정보
 
 ios.lookup.migration.decision.refused.body = 내 저널이 이 선택을 적용하지 못했습니다. 현재 연결은 여전히 작동합니다.
 
-ios.lookup.migration.decision.refused.title = 선택에 확인 필요
+ios.lookup.migration.decision.refused.title = 선택 확인 필요
 
 ios.lookup.migration.decision.unknown.action = 다시 확인
 
@@ -1384,7 +1384,7 @@ ios.lookup.migration.replace.confirm.title.arguments = "{ $selected_device_label
 
 ios.lookup.migration.replace.confirm.title.fallback = 선택한 기기를 교체하시겠습니까?
 
-ios.lookup.migration.replace.offer.body = 둘 다 유지하거나, 이 기기가 대신할 기기를 선택할 수 있습니다.
+ios.lookup.migration.replace.offer.body = 둘 다 유지하거나, 이 기기로 교체할 기기를 선택할 수 있습니다.
 
 ios.lookup.migration.replace.offer.defer = 지금 안 함
 
@@ -1416,7 +1416,7 @@ ios.lookup.pair.flow.not.changed.body = 페어링은 이전 그대로입니다. 
 
 ios.lookup.pair.flow.not.changed.title = 변경되지 않음
 
-ios.lookup.unknown.journal.body.direct.arguments = { $address } 주소에서 무언가가 이 기기에 응답했지만, 이 기기와 페어링된 저널이 아닙니다. 지금 그 주소를 사용하는 다른 기기이거나, 신원이 초기화된 내 저널일 수 있습니다. "응답한 것" 아래의 표식이 지금 내 저널에 표시되는 표식과 일치하면 이 기기를 다시 페어링하세요.
+ios.lookup.unknown.journal.body.direct.arguments = { $address } 주소에서 무언가가 이 기기에 응답했지만, 이 기기와 페어링된 저널이 아닙니다. 지금 그 주소를 사용하는 다른 기기이거나, 신원이 초기화된 내 저널일 수 있습니다. "응답한 대상" 아래의 표식이 지금 내 저널에 표시되는 표식과 일치하면 이 기기를 다시 페어링하세요.
 
 ios.lookup.unknown.journal.body.relay = 릴레이를 통해 무언가가 이 기기에 응답했지만, 이 기기와 페어링된 저널이 아닙니다. 이 결과는 직접 연결할 때보다 덜 확실합니다.
 
@@ -1426,9 +1426,9 @@ ios.lookup.unknown.journal.caption.no.identity = 제시된 신원 없음
 
 ios.lookup.unknown.journal.expand = 자세히 보기
 
-ios.lookup.unknown.journal.heading = 내 저널 대신 다른 무언가가 응답했습니다
+ios.lookup.unknown.journal.heading = 내 저널이 아닌 다른 것이 응답했습니다
 
-ios.lookup.unknown.journal.label.what.answered = 응답한 것
+ios.lookup.unknown.journal.label.what.answered = 응답한 대상
 
 ios.lookup.unknown.journal.label.your.journal = 내 저널
 
@@ -1778,7 +1778,7 @@ ios.safarisource.activesubtextpaired = 허용한 사이트의 페이지를 내 �
 
 ios.safarisource.addorleaveouta = 사이트 추가 또는 제외
 
-ios.safarisource.addsitesoneata = 사이트 하나씩 추가
+ios.safarisource.addsitesoneata = 사이트를 하나씩 추가
 
 ios.safarisource.addthissite = 이 사이트 추가
 
@@ -1934,7 +1934,7 @@ ios.screenshots.waitingforajournalupdate = 저널 업데이트 대기 중입니�
 
 ios.screenshots.whatittakesin.withphotos = 스크린샷 소스가 켜져 있는 동안 solstone 앱은 직접 찍는 스크린샷을 받고, 내 저널은 각 스크린샷을 찍은 시각에 분 단위로 맞춰 보관합니다. 사진 소스를 켜지 않는 한 다른 사진은 있던 곳에 그대로 있습니다.
 
-ios.screenshots.whatsalreadyinyourjournal = 일시 중지하거나 이 소스를 꺼도, 이미 내 저널에 있는 것은 그대로 남습니다.
+ios.screenshots.whatsalreadyinyourjournal = 이미 내 저널에 있는 것은 이 소스를 일시 중지하거나 꺼도 그대로 남습니다.
 
 ios.screenshots.whilethisisonthe = 이 소스가 켜져 있는 동안 solstone 앱은 직접 찍는 스크린샷만 받고, 내 저널은 각 스크린샷을 찍은 시각에 분 단위로 맞춰 보관합니다.
 
@@ -2010,7 +2010,7 @@ ios.social.join.needsupdate.body = 이 초대를 열려면 공유를 지원하�
 
 ios.social.join.needsupdate.title = 내 저널에서 아직 이 초대를 열 수 없습니다
 
-ios.social.join.notready.body = 내 저널을 아직 설정하거나 복원하는 중입니다. 초대는 이 기기에 저장되어 있으므로 다시 받지 않아도 됩니다. 내 저널에서 마친 다음 다시 시도하세요.
+ios.social.join.notready.body = 내 저널을 아직 설정하거나 복원하고 있습니다. 초대는 이 기기에 저장되어 있으므로 다시 받지 않아도 됩니다. 내 저널에서 마친 다음 다시 시도하세요.
 
 ios.social.join.notready.title = 내 저널이 아직 준비되지 않았습니다
 
@@ -2022,7 +2022,7 @@ ios.social.join.status.notready = 방금 확인했습니다. 내 저널을 설�
 
 ios.social.join.status.stillneedsupdate = 방금 확인했습니다. 내 저널에서 여전히 이 초대를 열 수 없습니다.
 
-ios.social.join.status.stillnotready = 방금 확인했습니다. 내 저널을 아직 설정하거나 복원하는 중입니다.
+ios.social.join.status.stillnotready = 방금 확인했습니다. 내 저널을 아직 설정하거나 복원하고 있습니다.
 
 ios.social.join.status.unreachable = 지금은 내 저널을 확인하지 못했습니다. 초대는 여전히 이 기기에 저장되어 있습니다. 잠시 후 다시 시도하세요.
 

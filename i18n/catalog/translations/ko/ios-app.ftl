@@ -1112,9 +1112,9 @@ ios.contentview.close = 닫기
 
 ios.contentview.connectedthroughtherelay = 릴레이를 통해 연결됨
 
-ios.contentview.copythefulllinkfromyourchatandopenitagain = 채팅에서 전체 링크를 복사해 다시 여세요.
+ios.contentview.copythefulllinkfromyourchatandopenitagain = 채팅에서 전체 링크를 복사한 다음 다시 여세요.
 
-ios.contentview.thisjournallinkisntvalid = 이 저널 링크는 유효하지 않습니다.
+ios.contentview.thisjournallinkisntvalid = 올바르지 않은 저널 링크입니다.
 
 ios.dashboard.heading = 내 저널의 대시보드가 잠겨 있습니다
 
@@ -1316,7 +1316,7 @@ ios.folders.attention.reason = solstone 앱이 더 이상 { $folder } 폴더를 
 
 ios.folders.attention.tile = { $folder } 폴더를 열 수 없습니다.
 
-ios.folders.backfillstatus = 최근 날짜를 먼저 처리한 뒤 이전 날짜를 처리합니다. 진행 상황은 내 저널의 상태에서 확인하세요.
+ios.folders.backfillstatus = 이전 날짜는 최근 날짜보다 나중에 처리됩니다. 내 저널의 상태 화면에서 진행 상황을 확인하세요.
 
 ios.folders.bringinmany = 항목 { $count }개 가져오기
 
@@ -1374,7 +1374,7 @@ ios.folders.estdays = { $count ->
 
 ios.folders.estgloss = 5분 안에 변경된 파일들은 한 구간에 함께 들어갑니다. 세부 정보만 들어오는 파일에는 생각이 쓰이지 않습니다.
 
-ios.folders.estheading = 내 저널에서 처리할 예상 작업량
+ios.folders.estheading = 내 저널의 예상 작업량
 
 ios.folders.estoffline = 내 저널이 오프라인인 동안에는 저널의 예상치를 볼 수 없습니다. 그래도 확인할 수 있으며, 파일은 이 기기에서 대기합니다.
 
@@ -1444,13 +1444,13 @@ ios.folders.kind.transcripts = 전사문
 
 ios.folders.kind.transcripts.desc = 자막과 저장된 전사문.
 
-ios.folders.kindsgoingforward = 종류를 변경하면 앞으로 들어오는 것부터 적용됩니다. 이미 내 저널에 있는 것은 그대로 남습니다.
+ios.folders.kindsgoingforward = 종류를 변경하면 앞으로 들어오는 항목부터 적용됩니다. 이미 내 저널에 있는 것은 그대로 남습니다.
 
 ios.folders.label = 폴더
 
 ios.folders.many = 폴더 { $count }개
 
-ios.folders.needattentionmany = 폴더 { $count }개에 확인 필요
+ios.folders.needattentionmany = 폴더 { $count }개 확인 필요
 
 ios.folders.norepeat = 이미 내 저널에 있는 항목은 다시 가져오지 않습니다.
 
@@ -1498,9 +1498,9 @@ ios.folders.photos.chooseinjournal = 가져올 내용 선택
 
 ios.folders.photos.chooseolderinjournal = 내 저널에서 이전 사진 선택
 
-ios.folders.photos.exportgeneric = 사진 내보내기인 것 같습니다. 자세한 내용은 내 저널을 여세요.
+ios.folders.photos.exportgeneric = 사진 내보내기 파일로 보입니다. 자세한 내용은 내 저널을 열어 확인하세요.
 
-ios.folders.photos.exporttakeout = Google 테이크아웃 내보내기인 것 같습니다. 자세한 내용은 내 저널을 여세요.
+ios.folders.photos.exporttakeout = Google 테이크아웃 내보내기 파일로 보입니다. 자세한 내용은 내 저널을 열어 확인하세요.
 
 ios.folders.photos.futureonlynote = 앞으로 추가되는 새 사진에 적용됩니다. 이전 사진은 스캔하여 내 저널에서 선택하지 않는 한 그대로 있습니다.
 
@@ -1564,11 +1564,11 @@ ios.folders.photos.statuswaiting.iphone = { $count ->
    *[other] 이 iphone에서 사진 { $display }장 대기 중
 }
 
-ios.folders.photos.statuswaitingnew = 새 사진을 기다리는 중입니다.
+ios.folders.photos.statuswaitingnew = 새 사진을 기다리고 있습니다.
 
-ios.folders.photos.useselection = 내 저널로 사진 선택
+ios.folders.photos.useselection = 내 저널과 함께 사진 선택
 
-ios.folders.photos.useselectionoff = 기존 사진은 그대로 유지됩니다. 켜면 앞으로 추가되는 새 사진에만 적용됩니다.
+ios.folders.photos.useselectionoff = 기존 사진은 그대로 있습니다. 이 옵션을 켜면 앞으로 추가되는 새 사진에만 적용됩니다.
 
 ios.folders.photos.useselectionon = solstone 앱이 전체 파일을 읽기 전에 사진 세부 정보를 읽어, 내 저널이 가져올 사진을 선택할 수 있게 합니다.
 
@@ -1598,17 +1598,17 @@ ios.folders.refusedprovider = 그 저장소 앱이 solstone 앱에서 이 폴더
 
 ios.folders.remove = 폴더 제거
 
-ios.folders.removebody = 이 폴더의 것은 더 이상 내 저널로 들어가지 않습니다. 이미 내 저널에 있는 것은 그대로 남으며, { $folder } 폴더 안의 것은 아무것도 변경되지 않습니다.
+ios.folders.removebody = 이 폴더에서 더 이상 아무것도 내 저널에 들어가지 않습니다. 이미 내 저널에 있는 것은 그대로 남으며, { $folder } 폴더에서 바뀌는 것은 없습니다.
 
 ios.folders.removeheading = solstone 앱에서 { $folder } 폴더를 제거하시겠습니까?
 
 ios.folders.rowsubline = { $items } · { $when }
 
-ios.folders.scopenote = 하위 폴더를 포함합니다. 끝나지 않은 다운로드는 끝날 때까지 대기하며, 숨겨진 파일은 건너뜁니다.
+ios.folders.scopenote = 하위 폴더를 포함합니다. 완료되지 않은 다운로드는 완료될 때까지 대기하고, 숨겨진 파일은 건너뜁니다.
 
 ios.folders.startfromtoday = 오늘부터 시작
 
-ios.folders.stays = 폴더에서 파일을 삭제하거나, 일시 중지하거나, 이 폴더를 꺼도 이미 내 저널에 있는 것은 그대로 남습니다.
+ios.folders.stays = 폴더에서 파일을 삭제하거나, 폴더를 일시 중지하거나 꺼도 이미 내 저널에 있는 것은 그대로 남습니다.
 
 ios.folders.tileprogresscount = { $count ->
    *[other] { $folder } · { $total }개 중 { $done }개가 내 저널에 있음
@@ -1626,7 +1626,7 @@ ios.folders.waitingfoldercount = { $count ->
    *[other] { $folder } · { $display }개 동기화 대기 중
 }
 
-ios.folders.whatcomesin = 들어오는 것
+ios.folders.whatcomesin = 들어오는 항목
 
 ios.frame.addmoreview.n148 = { $value0 }. { $value1 }
 
@@ -1930,7 +1930,7 @@ ios.migration.storageunavailable.action = 기술 세부 정보
 
 ios.onboarding.body2 = 저널을 연결하지 않고 내 하루를 엽니다
 
-ios.onboarding.body5 = solstone 앱은 앱에 공유한 것을 받고, 그 모두가 내 저널로 들어갑니다.
+ios.onboarding.body5 = solstone 앱은 앱에 공유한 것을 받고, 그 모두가 내 저널에 들어갑니다.
 
 ios.onboarding.body7 = solstone에 오신 것을 환영합니다.
 
@@ -1994,7 +1994,7 @@ ios.pairing.approval.ended = 이 페어링은 끝났습니다
 
 ios.pairing.approval.full = { $color1 } { $picture1 } { $angle1 }° · { $color2 } { $picture2 } { $angle2 }° · { $word1 } · { $word2 }
 
-ios.pairing.approval.invalid = 이 페어링 링크는 작동하지 않습니다. 내 저널에서 새 링크를 받으세요.
+ios.pairing.approval.invalid = 이 페어링 링크는 사용할 수 없습니다. 내 저널에서 새 링크를 받으세요.
 
 ios.pairing.approval.mismatch = 표식이 일치하지 않습니다. 내 저널에서 새 페어링 링크를 받으세요.
 
@@ -2114,7 +2114,7 @@ ios.photos.action.turnoff = 사진 끄기
 
 ios.photos.action.turnon = 사진 켜기
 
-ios.photos.fact.keepswhatsin = 일시 중지하거나 이 소스를 꺼도, 이미 내 저널에 있는 것은 그대로 남습니다.
+ios.photos.fact.keepswhatsin = 이미 내 저널에 있는 것은 이 소스를 일시 중지하거나 꺼도 그대로 남습니다.
 
 ios.photos.fact.staysifdeleted = 이미 내 저널에 있는 사진은 사진 앱에서 삭제해도 내 저널에 남습니다.
 
@@ -2214,7 +2214,7 @@ ios.push.test.title = solstone
 
 ios.screencast.body = 화면 공유
 
-ios.sharedsources.also = 다른 기기에도 있음
+ios.sharedsources.also = 이 소스가 있는 다른 기기
 
 ios.sharedsources.heading = { $count ->
    *[other] 다른 기기 { $count }대에서
@@ -2578,7 +2578,7 @@ ios.webtile.bar.exitfullscreen = 전체 화면 종료
 
 ios.webtile.bar.fullscreen = 전체 화면
 
-ios.webtile.bar.more = 옵션 더 보기
+ios.webtile.bar.more = 추가 옵션
 
 ios.webtile.bar.reload = 새로 고침
 
