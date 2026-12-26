@@ -83,8 +83,8 @@ final class WebTileOpener: WebTileOpenEnvironment {
         _ = NotificationCenter.default.addObserver(
             forName: UIScene.didDisconnectNotification, object: nil, queue: .main
         ) { [weak self] notification in
+            guard let scene = notification.object as? UIScene else { return }
             MainActor.assumeIsolated {
-                guard let scene = notification.object as? UIScene else { return }
                 self?.windowClosed(scene.session.persistentIdentifier)
             }
         }

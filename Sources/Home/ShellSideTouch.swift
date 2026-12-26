@@ -127,6 +127,7 @@ final class WindowUseView: UIView {
             return
         }
         // Not every element says what holds it, but each says where it is.
+        guard window.windowScene?.activationState == .foregroundActive else { return }
         let frame = focused.accessibilityFrame
         let here = UIAccessibility.convertToScreenCoordinates(window.bounds, in: window)
         if !frame.isEmpty, here.contains(CGPoint(x: frame.midX, y: frame.midY)) { self.onUse?() }

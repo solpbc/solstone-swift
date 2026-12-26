@@ -13,6 +13,8 @@ nonisolated struct ShellWindow: Equatable, Sendable {
     /// What the system keeps clear at each side edge.
     var leadingInset: CGFloat = 0
     var trailingInset: CGFloat = 0
+    /// What the window's own buttons take of the top bar, in a window on iPad.
+    var leadingCorner: CGFloat = 0
 
     init(size: CGSize = .zero, crease: CGRect? = nil) {
         self.size = size
@@ -27,6 +29,7 @@ nonisolated struct ShellWindow: Equatable, Sendable {
         )
         self.leadingInset = insets.leading
         self.trailingInset = insets.trailing
+        self.leadingCorner = proxy.containerCornerInsets.topLeading.width
         if #available(iOS 27.1, *) {
             self.crease = proxy.reservedRegions(kind: .division, options: .includeInactive).first?.frame
                 .offsetBy(dx: insets.leading, dy: insets.top)

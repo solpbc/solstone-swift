@@ -20,18 +20,6 @@ private struct ShellTop: Equatable {
     let isOpen: Bool
 }
 
-/// Cuts a side off at its trailing edge only, because it draws under the system's bars at the others.
-private nonisolated struct SideClip: Shape {
-    private static let bleed: CGFloat = 2000
-
-    func path(in rect: CGRect) -> Path {
-        Path(CGRect(
-            x: rect.minX - Self.bleed, y: rect.minY - Self.bleed,
-            width: rect.width + Self.bleed, height: rect.height + 2 * Self.bleed
-        ))
-    }
-}
-
 struct RootShellView: View {
     @Environment(AppConfig.self) private var appConfig
     @Environment(TunnelManager.self) private var tunnelManager
@@ -530,6 +518,12 @@ struct RootShellView: View {
                 self.statusDetent = .medium
             }
         }
+        .onChange(of: self.nav.paneStack.contains(.journal)) { wasPushed, isPushed in
+            // Going back from a journal that a page opened closes it as well.
+            if wasPushed, !isPushed, self.presentedPane != .journal, !self.isJournalMounted {
+                self.journalPageKeeper.journalClosed()
+            }
+        }
         .onChange(of: self.nav.paneRoot) { previous, next in
             if previous == .journal && next != .journal && self.presentedPane != .journal && !self.isJournalMounted {
                 self.journalPageKeeper.journalClosed()
@@ -769,9 +763,10 @@ struct RootShellView: View {
         return HStack(spacing: 0) {
             self.homeSide
                 .frame(width: home)
-                // It keeps its width and its state while it is away.
+                // It keeps its width and its state while it is away, past the window's edge.
+                // ⛔ No clip: a clipped side no longer counts as being in the window's corner, and its
+                // bar then goes under the window's own buttons.
                 .frame(width: isHidden ? 0 : home, alignment: .trailing)
-                .clipShape(SideClip())
                 .opacity(isHidden ? 0 : 1)
                 .allowsHitTesting(!isHidden)
                 .accessibilityHidden(isHidden)
@@ -1055,6 +1050,7 @@ struct RootShellView: View {
             sourcesBadgeVisible: self.sourcesBadgeVisible,
             shelfOpen: self.presentedPane == .shelf,
             inSplitSidebar: !self.isPhoneShell,
+            windowCorner: self.window.leadingCorner,
             isTuckedAway: self.nav.homeHidden && !self.isPhoneShell
         )
         .overlay(alignment: .leading) {

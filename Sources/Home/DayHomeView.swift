@@ -277,6 +277,8 @@ struct DayHomeView: View {
     var shelfOpen: Bool = false
     /// Beside the right side, in a window with room for both.
     var inSplitSidebar: Bool = false
+    /// What the window's own buttons take of the bar.
+    var windowCorner: CGFloat = 0
     var isTuckedAway: Bool = false
 
     @Environment(AppConfig.self) private var appConfig
@@ -363,8 +365,9 @@ struct DayHomeView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                 }
-                if self.dynamicTypeSize.isAccessibilitySize {
+                if self.statusIsBelowTitle {
                     self.statusPill
+                        .frame(minHeight: self.dynamicTypeSize.isAccessibilitySize ? nil : 44)
                 }
                 if !self.appConfig.isPaired && self.backlogCount.knownCount > 0 && self.safariSource?.waitingIsKnown != false {
                     Button(action: self.onOpenStatus) {
@@ -467,7 +470,7 @@ struct DayHomeView: View {
                     self.shelfButton(hidden: hideHoistedChrome)
                 }
             }
-            if !self.dynamicTypeSize.isAccessibilitySize {
+            if !self.statusIsBelowTitle {
                 ToolbarItem(placement: .topBarTrailing) {
                     self.statusPill(hidden: hideHoistedChrome)
                 }
@@ -1238,11 +1241,21 @@ private extension DayHomeView {
         )
     }
 
-    /// The room the bar leaves for the pill's words, after its margins, the shelf button and, in the
-    /// split, the sidebar button. A wider item is moved into the system's overflow menu, status and all.
+    /// The room the bar leaves for the pill's words, after its margins, the shelf button, the window's
+    /// own buttons and, beside the journal, the button that hides Home. A wider item is moved into the
+    /// system's overflow menu, status and all, and it takes that button along.
+    private var statusPillRoom: CGFloat {
+        self.deckColumnWidth - (self.inSplitSidebar ? 178 : 128) - max(0, self.windowCorner - 10)
+    }
+
     private var statusPillMaxWidth: CGFloat? {
-        guard !self.dynamicTypeSize.isAccessibilitySize, self.deckColumnWidth > 0 else { return nil }
-        return max(120, self.deckColumnWidth - (self.inSplitSidebar ? 178 : 128))
+        guard !self.statusIsBelowTitle, self.deckColumnWidth > 0 else { return nil }
+        return max(120, self.statusPillRoom)
+    }
+
+    /// At the largest text sizes, and in a small window whose own buttons are in the bar.
+    private var statusIsBelowTitle: Bool {
+        self.dynamicTypeSize.isAccessibilitySize || (self.deckColumnWidth > 0 && self.statusPillRoom < 120)
     }
 
     @ViewBuilder
