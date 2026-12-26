@@ -424,6 +424,85 @@ final class JournalImportHostTests: XCTestCase {
         XCTAssertEqual(elsewhere, "refused")
     }
 
+    /// A journal page as a tile sees it: it counts how often it is told that it is in use.
+    private func pageUnderATile(_ dashboard: DashboardAdmission) async throws -> (WKWebView, JournalImportHost) {
+        let (web, host) = try makeWebView(intake: FakeImportIntake(), dashboard: dashboard)
+        try await load("<title>journal</title><script>window.used=0;window.solDashboardLock = {deviceUnlockVersion:1,deviceState: () => {},deviceScreenLocked: () => {},deviceActivity: () => window.used++}</script>",
+                       baseURL: entryURL, in: web)
+        _ = try await web.callAsyncJavaScript("""
+            await solstoneJournalHost.send({type:'dashboardLock.policy', id:'p', version:1, pinEnabled:false, timeoutSeconds:300});
+            """, contentWorld: .page)
+        return (web, host)
+    }
+
+    private func used(_ web: WKWebView) async throws -> Int? { try await web.evaluateJavaScript("window.used") as? Int }
+
+    func testUsingTheTileOnTopCountsAsUsingAnUnlockedPage() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let pref = DashboardLockPreference(directory: directory, capability: { (true, nil) }) { _ in true }
+        await pref.setEnabled(true)
+        let dashboard = DashboardAdmission(preference: pref)
+        let (web, host) = try await self.pageUnderATile(dashboard)
+        defer { host.teardown(controller: web.configuration.userContentController) }
+
+        let start = ContinuousClock.now
+        host.tileUsed(at: start)
+        let locked = try await used(web)
+        XCTAssertEqual(locked, 0, "a locked page was told of a tile")
+
+        await dashboard.unlock()
+        for later in [0, 200, 499, 500, 900] { host.tileUsed(at: start + .milliseconds(later)) }
+        let open = try await used(web)
+        XCTAssertEqual(open, 2, "twice a second at most")
+
+        dashboard.revoke()
+        host.tileUsed(at: start + .seconds(5))
+        let lockedAgain = try await used(web)
+        XCTAssertEqual(lockedAgain, 2)
+    }
+
+    func testATileTellsOnlyTheJournalInItsOwnWindow() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let pref = DashboardLockPreference(directory: directory, capability: { (true, nil) }) { _ in true }
+        await pref.setEnabled(true)
+        let opener = WebTileOpener.shared
+        let config = opener.config
+        opener.config = nil
+        let navs = [ShellNavModel(), ShellNavModel()], keepers = [JournalPageKeeper(), JournalPageKeeper()]
+        var pages: [(WKWebView, JournalImportHost)] = []
+        for (nav, keeper) in zip(navs, keepers) {
+            nav.sceneID = UUID().uuidString
+            nav.arrange(twoSides: true, isPaired: true)
+            opener.add(.init(navigation: nav, journal: keeper, openJournal: { _ in }, showRecord: { _ in }))
+            keeper.admission.preference = pref
+            pages.append(try await self.pageUnderATile(keeper.admission))
+            await keeper.admission.unlock()
+        }
+        defer {
+            for (page, nav) in zip(pages, navs) {
+                page.1.teardown(controller: page.0.configuration.userContentController)
+                opener.windowClosed(nav.sceneID)
+            }
+            opener.config = config
+        }
+        // With no journal to ask, this shows one line in the tile's place, and no tile is open.
+        await opener.open(tileId: "tl_0123456789abcdef01234567", title: "", entry: .card, in: navs[0])
+        XCTAssertTrue(opener.isShowing(in: navs[0]))
+        XCTAssertNil(opener.session)
+        let watching = Task { await opener.watchIdle() }
+        try await Task.sleep(for: .milliseconds(200))
+        watching.cancel()
+        let untouched = try await used(pages[0].0)
+        XCTAssertEqual(untouched, 0, "a tile that is gone counted as used")
+
+        opener.noteActivity()
+        let own = try await used(pages[0].0), other = try await used(pages[1].0)
+        XCTAssertEqual(own, 1)
+        XCTAssertEqual(other, 0, "the other window's journal was told")
+    }
+
     func testDashboardPolicyAndCommandsOnTheCurrentDocument() async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

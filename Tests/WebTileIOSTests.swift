@@ -61,6 +61,58 @@ struct WebTileIOSTests {
         }
     }
 
+    /// What the owner writes counts, and what the page makes look the same doesn't.
+    @Test func aTilesPageCantPassForItsOwner() async throws {
+        var inputs = 0
+        let watch = WebTileInputWatch { inputs += 1 }
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        watch.install(in: configuration.userContentController)
+        let web = WKWebView(frame: CGRect(x: 0, y: 0, width: 320, height: 480), configuration: configuration)
+        // Undo and redo go through the window.
+        let window = UIWindow(windowScene: try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first))
+        window.isHidden = false
+        window.addSubview(web)
+        defer { window.isHidden = true }
+        web.loadHTMLString("""
+        <textarea id='t'></textarea><label id='l'><input type='checkbox' id='c'></label>
+        <script>const real = []; addEventListener('beforeinput', event => { if (event.isTrusted) real.push(event.inputType); }, true);</script>
+        """, baseURL: nil)
+        for _ in 0..<300 {
+            if (try? await web.evaluateJavaScript("typeof real === 'object' && !!document.getElementById('c')")) as? Bool == true { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        /// Everything sent up to here has arrived once this has.
+        func settle() async throws { _ = try await web.callAsyncJavaScript("return true", contentWorld: WebTileInputWatch.world) }
+
+        let made = try await web.callAsyncJavaScript("""
+            const field = document.getElementById('t');
+            field.focus();
+            for (const event of [new KeyboardEvent('keydown', {key: 'a', bubbles: true}), new WheelEvent('wheel', {bubbles: true}),
+                                 new InputEvent('beforeinput', {bubbles: true})]) field.dispatchEvent(event);
+            document.getElementById('l').click();
+            field.focus();
+            document.execCommand('insertText', false, 'made');
+            const later = (...command) => new Promise(done => setTimeout(() => { document.execCommand(...command); setTimeout(done, 600); }, 600));
+            await later('insertText', false, 'later');
+            await later('undo');
+            await later('redo');
+            return [typeof window.webkit?.messageHandlers?.[name], real, field.value];
+            """, arguments: ["name": WebTileInputWatch.handlerName], contentWorld: .page) as? [Any]
+        #expect(made?.first as? String == "undefined", "the tile's page can reach the count")
+        #expect(made?[1] as? [String] == ["insertText", "insertText", "historyUndo", "historyRedo"], "the page's own text no longer looks real, so this proves nothing")
+        try await settle()
+        #expect(inputs == 0)
+
+        // A keyboard hands a swiped word, a suggestion or dictated text to the web view like this.
+        let keyboard = try #require(web.scrollView.subviews.lazy.compactMap { $0 as? any UIKeyInput }.first)
+        keyboard.insertText("word")
+        for _ in 0..<200 where inputs == 0 { try await Task.sleep(for: .milliseconds(10)) }
+        let text = try await web.evaluateJavaScript("document.getElementById('t').value") as? String
+        #expect(text == "madelaterword")
+        #expect(inputs == 1)
+    }
+
     @Test func theFirstTileObservesTimeAwayBeforeItsCoverAppears() async {
         let opener = WebTileOpener.shared
         let saved = opener.admission.preference

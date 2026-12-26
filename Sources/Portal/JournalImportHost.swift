@@ -590,6 +590,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
     private var dashboardSequence = 0
     private var navigationGeneration = 0
     private var screenLockPending = false
+    private var lastTileUse: ContinuousClock.Instant?
     private var panelCover: UIWindow?
     private var documentID: String?
     private var documentGeneration = 0
@@ -923,6 +924,20 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
             dashboard.pinHandoffAcknowledged()
             dashboard.waitingForPage = false
         }
+    }
+
+    /// The owner used the tile on top of this page, which counts as using the page. Otherwise the
+    /// page counts only what it gets itself, locks under the tile, and takes the tile along while
+    /// the owner works in it. This never unlocks: a locked page ignores it, and so does one that
+    /// has no `deviceActivity`.
+    func tileUsed(at now: ContinuousClock.Instant = .now) {
+        guard !isTornDown, let dashboard, dashboard.activeHost === self, dashboard.admitted,
+              let webView, let document = policyDocument else { return }
+        if let lastTileUse, now - lastTileUse < .milliseconds(500) { return }
+        lastTileUse = now
+        let source = "window.solstoneDashboardDocument === " + Self.json(document)
+            + " && void window.solDashboardLock?.deviceActivity?.()"
+        webView.evaluateJavaScript(source, in: nil, in: .page) { _ in }
     }
 
     private func handleDashboard(_ type: String, message: [String: Any], document: String) async -> Result<String, Refusal> {
