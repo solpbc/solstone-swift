@@ -177,13 +177,17 @@ nonisolated final class HomeStatusPillStateTests: XCTestCase {
 
     /// Its place holds from one everyday status to the next.
     func testTheEverydayStatusesShareOnePlace() {
-        func fitting(_ room: CGFloat) -> Int {
-            HomeStatusPillLabel.everyday.filter {
+        let all = HomeStatusPillLabel.everyday().count
+        func fitting(_ room: CGFloat, count: Int = 0) -> Int {
+            HomeStatusPillLabel.everyday(count: count).filter {
                 $0.fits(in: room, dynamicTypeSize: .large, bold: false)
             }.count
         }
-        XCTAssertEqual(fitting(142), HomeStatusPillLabel.everyday.count)
-        XCTAssertLessThan(fitting(86), HomeStatusPillLabel.everyday.count)
+        XCTAssertEqual(fitting(142), all)
+        XCTAssertEqual(fitting(142, count: 3), all)
+        XCTAssertLessThan(fitting(86), all)
+        // More digits count for all of them, not only for the one that shows.
+        XCTAssertLessThan(fitting(142, count: 12_345), all)
     }
 
     func testRefusedPillNamesTheActionThenTheCount() {

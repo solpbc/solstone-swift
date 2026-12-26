@@ -262,10 +262,12 @@ struct HomeStatusPillLabel: View {
         }
     }
 
-    /// What the pill says on most days, with a count of three digits.
-    static let everyday = [HomeStatusPillState.connecting, .offline, .waiting, .syncing].map {
-        HomeStatusPillLabel(state: $0, backlog: .known(888))
-    } + [HomeStatusPillLabel(state: .caughtUp, backlog: .known(0))]
+    /// What the pill says on most days, with a count of three digits or as many as there are now.
+    static func everyday(count: Int = 0) -> [HomeStatusPillLabel] {
+        [HomeStatusPillState.connecting, .offline, .waiting, .syncing].map {
+            HomeStatusPillLabel(state: $0, backlog: .known(max(888, count)))
+        } + [HomeStatusPillLabel(state: .caughtUp, backlog: .known(0))]
+    }
 
     /// `pair again · 3 waiting` as `pair again ·` and `3 waiting`.
     nonisolated static func parts(of words: String) -> [String] {

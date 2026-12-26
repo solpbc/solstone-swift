@@ -1261,7 +1261,7 @@ private extension DayHomeView {
 
     private var statusPillMaxWidth: CGFloat? {
         guard !self.statusIsBelowTitle, self.deckColumnWidth > 0 || self.sideWidth > 0 else { return nil }
-        return self.inSplitSidebar ? self.statusPillRoom : max(120, self.statusPillRoom)
+        return self.statusPillRoom
     }
 
     /// At the largest text sizes, and when the bar can't show all of it on one line. The everyday
@@ -1271,13 +1271,14 @@ private extension DayHomeView {
         if self.dynamicTypeSize.isAccessibilitySize { return true }
         guard self.deckColumnWidth > 0 || self.sideWidth > 0 else { return false }
         let room = self.statusPillRoom
-        // These wait behind a sync, and show again when it ends.
-        var waiting: [HomeStatusPillState] = []
-        if self.mobileSegmentTransferHolder.journalGapNotice.isShowing { waiting.append(.journalGap) }
+        var labels = HomeStatusPillLabel.everyday(count: self.backlogCount.knownCount) + [self.statusPillLabel]
+        // These wait behind a sync or a lost connection, and show again when it ends.
+        if self.mobileSegmentTransferHolder.journalGapNotice.isShowing {
+            labels.append(HomeStatusPillLabel(state: .journalGap, backlog: .known(0)))
+        }
         let reviews = self.importSummary.statusPillReviewCount
-        if reviews > 0 { waiting.append(.importsReadyToReview(reviews)) }
-        let labels = HomeStatusPillLabel.everyday + [self.statusPillLabel]
-            + waiting.map { HomeStatusPillLabel(state: $0, backlog: .known(0)) }
+        if reviews > 0 { labels.append(HomeStatusPillLabel(state: .importsReadyToReview(reviews), backlog: .known(0))) }
+        if self.appConfig.awaitingMarkConfirmation { labels.append(self.statusPillLabel(.awaitingMarkConfirmation)) }
         return !labels.allSatisfy {
             $0.fits(in: room, dynamicTypeSize: self.dynamicTypeSize, bold: self.legibilityWeight == .bold)
         }
@@ -1285,8 +1286,10 @@ private extension DayHomeView {
 
     private var isStatusRow: Bool { self.statusIsBelowTitle && !self.dynamicTypeSize.isAccessibilitySize }
 
-    private var statusPillLabel: HomeStatusPillLabel {
-        HomeStatusPillLabel(state: self.statusPillState, backlog: self.backlogCount, countIsKnown: self.safariSource?.waitingIsKnown != false)
+    private var statusPillLabel: HomeStatusPillLabel { self.statusPillLabel(self.statusPillState) }
+
+    private func statusPillLabel(_ state: HomeStatusPillState) -> HomeStatusPillLabel {
+        HomeStatusPillLabel(state: state, backlog: self.backlogCount, countIsKnown: self.safariSource?.waitingIsKnown != false)
     }
 
     @ViewBuilder
@@ -1294,7 +1297,7 @@ private extension DayHomeView {
         let button = Button(action: self.onOpenStatus) {
             WidthCap(width: self.statusPillMaxWidth) { self.statusPillLabel }
                 // A button centers its words, and these stand beside a dot.
-                .multilineTextAlignment(self.inSplitSidebar || self.isStatusRow ? .leading : .center)
+                .multilineTextAlignment(self.inSplitSidebar || self.statusIsBelowTitle ? .leading : .center)
                 // Under the greeting there is no bar item around it to take the tap.
                 .frame(minHeight: self.isStatusRow ? 44 : nil)
                 .contentShape(Rectangle())

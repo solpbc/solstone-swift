@@ -1050,7 +1050,9 @@ struct RootShellView: View {
             sourcesBadgeVisible: self.sourcesBadgeVisible,
             shelfOpen: self.presentedPane == .shelf,
             inSplitSidebar: !self.isPhoneShell,
-            sideWidth: self.isPhoneShell ? 0 : max(0, (self.sides?.home ?? 0) - self.window.leadingInset),
+            sideWidth: max(
+                0, (self.sides?.home ?? (self.window.size.width - self.window.trailingInset)) - self.window.leadingInset
+            ),
             windowCorner: self.window.leadingCorner,
             isTuckedAway: self.nav.homeHidden && !self.isPhoneShell
         )
