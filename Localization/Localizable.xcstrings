@@ -28074,7 +28074,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+            "value": "solstone kann nicht bestätigen, dass die Bildschirmfreigabe gestartet wurde. öffne den Dialog, um die Freigabe zu beenden, und versuch es noch einmal."
           }
         },
         "en-US": {
@@ -28086,55 +28086,55 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+            "value": "solstone no puede confirmar que empezó a compartirse la pantalla. abre el panel del sistema para detenerla y vuelve a intentarlo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+            "value": "solstone ne peut pas confirmer que le partage d’écran a démarré. ouvre le panneau système pour l’arrêter, puis réessaie."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+            "value": "solstone पुष्टि नहीं कर सका कि स्क्रीन साझा शुरू हुआ। रोकने के लिए सिस्टम पैनल खोलें, फिर कोशिश करें।"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+            "value": "solstone non può confermare l'avvio della condivisione. apri il foglio di sistema per fermarla e riprova."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+            "value": "မျက်နှာပြင် မျှဝေမှု စတင်မစတင် solstone က အတည်မပြုနိုင်ပါ။ ရပ်ရန် စနစ်အကွက်ကို ဖွင့်ပြီး ထပ်စမ်းပါ။"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+            "value": "solstone não consegue confirmar que o compartilhamento da tela começou. abra a folha do sistema para parar de compartilhar e tente novamente."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+            "value": "స్క్రీన్ షేరింగ్ మొదలైందని solstone నిర్ధారించలేకపోయింది. ఆపడానికి సిస్టమ్ షీట్ తెరిచి మళ్ళీ ప్రయత్నించండి."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+            "value": "solstone ยืนยันไม่ได้ว่าเริ่มแชร์หน้าจอแล้ว เปิดแผงของระบบเพื่อหยุดแชร์ แล้วลองอีกครั้ง"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+            "value": "solstone 无法确认屏幕分享是否已启动。打开系统面板停止分享，然后重试。"
           }
         }
       }
@@ -28144,7 +28144,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "screen sharing unconfirmed"
+            "value": "Bildschirmfreigabe unbestätigt"
           }
         },
         "en-US": {
@@ -28156,55 +28156,55 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "screen sharing unconfirmed"
+            "value": "transmisión de pantalla sin confirmar"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "screen sharing unconfirmed"
+            "value": "partage d’écran non confirmé"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "screen sharing unconfirmed"
+            "value": "स्क्रीन साझा: पुष्टि नहीं"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "screen sharing unconfirmed"
+            "value": "condivisione schermo non confermata"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "screen sharing unconfirmed"
+            "value": "မျက်နှာပြင် မျှဝေမှု အတည်မပြုရသေး"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "screen sharing unconfirmed"
+            "value": "compartilhamento da tela não confirmado"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "screen sharing unconfirmed"
+            "value": "స్క్రీన్ షేరింగ్ నిర్ధారణ కాలేదు"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "screen sharing unconfirmed"
+            "value": "ยืนยันการแชร์หน้าจอไม่ได้"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "screen sharing unconfirmed"
+            "value": "屏幕分享未确认"
           }
         }
       }

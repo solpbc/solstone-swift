@@ -4726,6 +4726,6 @@ ios.folders.overlapheading.obsidian = dieser Ordner überschneidet sich mit dein
 
 ios.pairing.markunavailablesecond = nicht verfügbar
 
-ios.app.screenretry = solstone kann den Start nicht bestätigen. beende die Bildschirmfreigabe im Dialog, versuch es noch einmal.
+ios.app.screenretry = solstone kann nicht bestätigen, dass die Bildschirmfreigabe gestartet wurde. öffne den Dialog, um die Freigabe zu beenden, und versuch es noch einmal.
 
-ios.app.screenunconfirmed = Freigabe unbestätigt
+ios.app.screenunconfirmed = Bildschirmfreigabe unbestätigt

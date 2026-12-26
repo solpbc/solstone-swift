@@ -4825,4 +4825,4 @@ ios.pairing.markunavailablesecond = no disponible
 
 ios.app.screenretry = solstone no puede confirmar que empezó a compartirse la pantalla. abre el panel del sistema para detenerla y vuelve a intentarlo.
 
-ios.app.screenunconfirmed = transmisión sin confirmar
+ios.app.screenunconfirmed = transmisión de pantalla sin confirmar
