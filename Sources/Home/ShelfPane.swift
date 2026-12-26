@@ -251,31 +251,40 @@ struct ShelfPane: View {
             Text($0)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
                 .accessibilityHidden(true)
         }
         let valueSitsBelow = self.dynamicTypeSize.isAccessibilitySize
+        let showsTrailingValue = !valueSitsBelow && valueText != nil
         return HStack(spacing: 16) {
             Image(systemName: glyph)
                 .font(.system(size: 19, weight: .medium))
                 .foregroundStyle(Color.solOrangeAdaptive)
                 .frame(width: 24, alignment: .center)
                 .accessibilityHidden(true)
-            // The name fills the row itself. A spacer after it costs a second gap, and at
-            // large text a single word needs that room, or it breaks in the middle.
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(ShellFont.tileName)
-                    .foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
-                if valueSitsBelow { valueText }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if !valueSitsBelow { valueText }
-            if self.presentation.isPhoneModal {
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-                    .accessibilityHidden(true)
+            // Keep the icon-to-title rhythm at 16 pt while grouping any trailing version
+            // value beside the disclosure chevron so narrower phone drawers keep titles whole.
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(ShellFont.tileName)
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if valueSitsBelow { valueText }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if showsTrailingValue || self.presentation.isPhoneModal {
+                    HStack(spacing: 6) {
+                        if showsTrailingValue { valueText }
+                        if self.presentation.isPhoneModal {
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .fixedSize(horizontal: true, vertical: false)
+                }
             }
         }
         .padding(.horizontal, self.presentation.isPhoneModal ? ShelfMetrics.panelPadding : 0)
