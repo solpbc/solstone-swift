@@ -225,7 +225,9 @@ struct SolstoneSwiftApp: App {
     private static func screenIsCaptured() -> Bool? {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         guard !scenes.isEmpty else { return nil }
-        return scenes.contains { $0.traitCollection.sceneCaptureState == .active }
+        let states = scenes.map { $0.traitCollection.sceneCaptureState }
+        if states.contains(.active) { return true }
+        return states.contains(.unspecified) ? nil : false
     }
 
     private static func screencastScenePhase(_ phase: ScenePhase) -> ScreencastScenePhase {
@@ -1677,7 +1679,7 @@ struct SolstoneSwiftApp: App {
             .background {
                 ScreencastCaptureStateObserver {
                     guard self.ageSignal.allowsActivity else { return }
-                    let captured = Self.screenIsCaptured() == true
+                    guard let captured = Self.screenIsCaptured() else { return }
                     Task {
                         await self.screencastManager.receiveCaptureStateChanged(captured)
                     }

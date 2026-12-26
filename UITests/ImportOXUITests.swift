@@ -261,11 +261,12 @@ final class ImportOXUITests: XCTestCase {
             "--ui-test",
             "--ui-test-journal-mark",
             "--ui-test-seed-import-ox",
+            "--ui-test-open-pane=status",
         ]
         app.launchEnvironment["UIPreferredContentSizeCategoryName"] = "UICTContentSizeCategoryL"
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
-        self.openStandaloneOnThisPhoneBrowse(in: app)
+        self.openOnThisPhoneFromStatus(in: app)
         return app
     }
 

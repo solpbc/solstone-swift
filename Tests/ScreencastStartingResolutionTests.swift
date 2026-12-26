@@ -50,7 +50,9 @@ final class ScreencastStartingResolutionTests: XCTestCase {
         func end() { self.ends += 1 }
     }
 
-    private func makeHarness(captured: Bool = false, assertion: StartAssertion = StartAssertion()) -> (engine: MobileSegmentEngine, manager: ScreencastManager) {
+    private var captured: Bool? = false
+
+    private func makeHarness(assertion: StartAssertion = StartAssertion()) -> (engine: MobileSegmentEngine, manager: ScreencastManager) {
         let store = MobileSegmentStore(rootURL: self.tempDirectory.appendingPathComponent("MobileSegment", isDirectory: true))
         let uploader = MobileSegmentUploader(store: store, clock: self.clock)
         let engine = MobileSegmentEngine(uploader: uploader, clock: self.clock)
@@ -60,7 +62,7 @@ final class ScreencastStartingResolutionTests: XCTestCase {
             clock: self.clock,
             defaults: self.defaults,
             rootURLProvider: { self.tempDirectory },
-            systemCapture: { captured },
+            systemCapture: { self.captured },
             startAssertion: assertion,
             darwin: StubScreencastDarwin()
         )
@@ -189,10 +191,11 @@ final class ScreencastStartingResolutionTests: XCTestCase {
 
     func testPriorFailureCannotConsumeNewStartAndMissedFirstFrameWakeRecovers() async throws {
         let assertion = StartAssertion()
-        let (_, manager) = self.makeHarness(captured: true, assertion: assertion)
+        let (_, manager) = self.makeHarness(assertion: assertion)
         let start = self.clock.now()
         try self.write(self.runtime(sessionID: UUID(), state: .failed, startedAt: start, lastSeenAt: start))
-        manager.beginStarting()
+        manager.notePickerWillOpen()
+        self.captured = true
         manager.receiveScenePhase(.background)
         assertion.expire?()
         XCTAssertEqual(assertion.ends, 1)
@@ -200,9 +203,9 @@ final class ScreencastStartingResolutionTests: XCTestCase {
         guard case .starting = manager.state else { return XCTFail("old failure consumed the next start") }
         self.clock.advance(by: 21)
         await manager.reconcileScreencast(reason: .startingTimeout)
-        XCTAssertEqual(manager.state, .needsAttention(.noVideo))
+        XCTAssertEqual(manager.state, .needsAttention(.unconfirmed))
         await manager.reconcileScreencast(reason: .foreground)
-        XCTAssertEqual(manager.state, .needsAttention(.noVideo))
+        XCTAssertEqual(manager.state, .needsAttention(.unconfirmed))
         XCTAssertEqual(assertion.ends, 1)
 
         let id = UUID()
@@ -718,29 +721,241 @@ final class ScreencastStartingResolutionTests: XCTestCase {
         XCTAssertNotNil(self.defaults.object(forKey: "screencast.lastAttentionAt"))
     }
 
+    private func settleStop(_ manager: ScreencastManager, reason: ScreencastReconcileReason, prompt: Bool = false) async {
+        let deadline = clock.now().addingTimeInterval(0.25)
+        let tick = Task { @MainActor in
+            if reason == .captureStateChanged {
+                await manager.receiveCaptureStateChanged(false)
+            } else {
+                await manager.reconcileScreencast(reason: reason)
+            }
+        }
+        for _ in 0..<1000 {
+            if clock.hasSleeper(at: deadline) { break }
+            await Task.yield()
+        }
+        guard clock.hasSleeper(at: deadline) else {
+            tick.cancel()
+            return XCTFail("missing stop resample")
+        }
+        if prompt { manager.receiveScenePhase(.inactive) }
+        clock.advance(by: 0.25)
+        await tick.value
+    }
+
+    func testLateWriterAfterUnconfirmedKeepsWatchingForVideo() async throws {
+        let (_, manager) = makeHarness()
+        manager.notePickerWillOpen()
+        clock.advance(by: 4)
+        captured = true
+        await manager.receiveCaptureStateChanged(true)
+        clock.advance(by: 8)
+        await manager.reconcileScreencast(reason: .startingTimeout)
+        XCTAssertEqual(manager.state, .needsAttention(.unconfirmed))
+        clock.advance(by: 1)
+        let session = UUID()
+        let segment = UUID()
+        let now = clock.now()
+        var live = runtime(sessionID: session, state: .writerOpen, startedAt: now, lastSeenAt: now, segmentID: segment)
+        live.launchedAt = now
+        try write(live)
+        try writeLiveness(root: tempDirectory, sessionID: session, segmentID: segment, lastSeenAt: now, acceptedFrameCount: 0)
+        await manager.reconcileScreencast(reason: .darwinNotification)
+        XCTAssertEqual(manager.state, .needsAttention(.noVideo))
+        try writeLiveness(root: tempDirectory, sessionID: session, segmentID: segment, lastSeenAt: now, acceptedFrameCount: 1)
+        XCTAssertTrue(manager.watchdogNeedsReconcile())
+        await manager.reconcileScreencast(reason: .livenessWatchdog)
+        guard case .active = manager.state else { return XCTFail("missed late video") }
+    }
+
+    func testMissingHandoffStopSheetAndRetryRemainInExportWithoutFiles() async {
+        let (_, manager) = makeHarness()
+        manager.receiveScenePhase(.active)
+        XCTAssertTrue(manager.diagnosticLines(captured: false).isEmpty)
+        manager.notePickerWillOpen()
+        clock.advance(by: 5)
+        captured = true
+        await manager.receiveCaptureStateChanged(true)
+        clock.advance(by: 6)
+        await manager.receiveCaptureStateChanged(true)
+        clock.advance(by: 2)
+        await manager.reconcileScreencast(reason: .foreground)
+        XCTAssertEqual(manager.state, .needsAttention(.unconfirmed))
+        manager.notePickerWillOpen()
+        await manager.reconcileScreencast(reason: .foreground)
+        XCTAssertEqual(manager.state, .needsAttention(.unconfirmed))
+        captured = false
+        await settleStop(manager, reason: .captureStateChanged)
+        XCTAssertEqual(manager.state, .off)
+        manager.notePickerWillOpen()
+        clock.advance(by: 2)
+        captured = true
+        await manager.receiveCaptureStateChanged(true)
+        clock.advance(by: 1)
+        captured = false
+        await settleStop(manager, reason: .captureStateChanged)
+        manager.notePickerWillOpen()
+        clock.advance(by: 21)
+        await manager.reconcileScreencast(reason: .foreground)
+        let (_, restored) = makeHarness()
+        XCTAssertEqual(restored.state, .off)
+        let lines = restored.diagnosticLines(captured: false)
+        XCTAssertEqual(lines.filter { $0.hasPrefix("screen attempt:") }.count, 3)
+        XCTAssertTrue(lines.contains { $0.contains("outcome=unconfirmed") && $0.contains("on=5000ms") && $0.contains("off=13000ms") })
+        XCTAssertTrue(lines.contains { $0.contains("outcome=stoppedBeforeConfirmation") })
+        for _ in 0..<8 { restored.notePickerWillOpen() }
+        XCTAssertEqual(restored.diagnosticLines(captured: false).filter { $0.hasPrefix("screen attempt:") }.count, 5)
+    }
+
+    func testLiveWriterStopSheetPreservesWarningAndLaterVideo() async throws {
+        let (_, manager) = makeHarness()
+        manager.receiveScenePhase(.active)
+        manager.notePickerWillOpen()
+        clock.advance(by: 4)
+        captured = true
+        let start = clock.now()
+        let session = UUID()
+        let segment = UUID()
+        var live = runtime(sessionID: session, state: .writerOpen, startedAt: start, lastSeenAt: start, segmentID: segment)
+        live.launchedAt = start
+        live.sessionHasVideo = false
+        try write(live)
+        try writeLiveness(root: tempDirectory, sessionID: session, segmentID: segment, lastSeenAt: start, acceptedFrameCount: 0)
+        await manager.receiveCaptureStateChanged(true)
+        clock.advance(by: 8)
+        try writeLiveness(root: tempDirectory, sessionID: session, segmentID: segment, lastSeenAt: clock.now(), acceptedFrameCount: 0)
+        await manager.reconcileScreencast(reason: .startingTimeout)
+        XCTAssertEqual(manager.state, .needsAttention(.noVideo))
+        manager.notePickerWillOpen()
+        clock.advance(by: 21)
+        try writeLiveness(root: tempDirectory, sessionID: session, segmentID: segment, lastSeenAt: clock.now(), acceptedFrameCount: 0)
+        await manager.reconcileScreencast(reason: .foreground)
+        XCTAssertEqual(manager.state, .needsAttention(.noVideo))
+        manager.receiveScenePhase(.background)
+        clock.advance(by: 2)
+        var stopped = runtime(sessionID: session, state: .finalized, startedAt: start, lastSeenAt: clock.now(), segmentID: segment, revision: 2)
+        stopped.launchedAt = start
+        stopped.sessionHasVideo = true
+        stopped.firstVideoAt = clock.now()
+        try write(stopped)
+        captured = false
+        manager.receiveScenePhase(.active)
+        await settleStop(manager, reason: .foreground)
+        XCTAssertEqual(manager.state, .off)
+        let attempts = manager.diagnosticLines(captured: false).filter { $0.hasPrefix("screen attempt:") }
+        XCTAssertEqual(attempts.count, 1)
+        XCTAssertTrue(attempts.contains { $0.contains("outcome=video") && $0.contains("video=35000ms") })
+    }
+
+    func testFirstCaptureSampleAtTimerExpiryGetsItsOwnGrace() async {
+        let (_, manager) = makeHarness()
+        manager.notePickerWillOpen()
+        clock.advance(by: 20)
+        captured = true
+        await manager.reconcileScreencast(reason: .startingTimeout)
+        guard case .starting(_, let deadline) = manager.state else { return XCTFail("skipped capture grace") }
+        XCTAssertEqual(deadline, clock.now().addingTimeInterval(8))
+        clock.advance(by: 8)
+        await manager.reconcileScreencast(reason: .startingTimeout)
+        XCTAssertEqual(manager.state, .needsAttention(.unconfirmed))
+        // The capture trait goes false just before the stop prompt makes
+        // the scene inactive. The user then cancels the prompt.
+        manager.receiveScenePhase(.active)
+        captured = false
+        await settleStop(manager, reason: .livenessWatchdog, prompt: true)
+        captured = true
+        await manager.receiveCaptureStateChanged(true)
+        manager.receiveScenePhase(.active)
+        await manager.reconcileScreencast(reason: .foreground)
+        XCTAssertEqual(manager.state, .needsAttention(.unconfirmed))
+        captured = false
+        XCTAssertTrue(manager.watchdogNeedsReconcile())
+        await settleStop(manager, reason: .livenessWatchdog)
+        XCTAssertEqual(manager.state, .off)
+    }
+
+    func testFirstDiskEvidenceAfterBackgroundBelongsOnlyToThePickerWindow() async throws {
+        let (_, manager) = makeHarness()
+        manager.receiveScenePhase(.active)
+        for late in [false, true] {
+            manager.notePickerWillOpen()
+            clock.advance(by: 4)
+            captured = true
+            await manager.receiveCaptureStateChanged(true)
+            clock.advance(by: 8)
+            await manager.reconcileScreencast(reason: .startingTimeout)
+            XCTAssertEqual(manager.state, .needsAttention(.unconfirmed))
+            manager.receiveScenePhase(.background)
+            clock.advance(by: late ? 3600 : 1)
+            let start = clock.now()
+            clock.advance(by: 10)
+            var completed = runtime(sessionID: UUID(), state: .finalized, startedAt: start, lastSeenAt: clock.now())
+            completed.launchedAt = start
+            completed.sessionHasVideo = true
+            completed.firstVideoAt = start
+            try write(completed)
+            captured = false
+            manager.receiveScenePhase(.active)
+            await settleStop(manager, reason: .foreground)
+            let attempt = try XCTUnwrap(manager.diagnosticLines(captured: false).first { $0.hasPrefix("screen attempt:") })
+            XCTAssertEqual(attempt.contains("outcome=video"), !late)
+            XCTAssertEqual(attempt.contains("video="), !late)
+        }
+    }
+
+    func testExistingCaptureAndExpiredPickerCannotClaimOtherSharing() async {
+        let (_, manager) = makeHarness()
+        captured = true
+        manager.notePickerWillOpen()
+        await manager.receiveCaptureStateChanged(true)
+        clock.advance(by: 21)
+        await manager.reconcileScreencast(reason: .foreground)
+        XCTAssertEqual(manager.state, .off)
+        captured = false
+        manager.notePickerWillOpen()
+        clock.advance(by: 21)
+        captured = true
+        await manager.receiveCaptureStateChanged(true)
+        XCTAssertEqual(manager.state, .off)
+    }
+
+    func testForegroundSampleWithoutNotificationAndExpiredRelaunchPreferRealVideo() async throws {
+        let (_, manager) = makeHarness()
+        manager.notePickerWillOpen()
+        clock.advance(by: 4)
+        captured = true
+        await manager.reconcileScreencast(reason: .foreground)
+        let launch = clock.now()
+        let url = MobileSegmentScreencastPaths.url(root: tempDirectory, relativePath: MobileSegmentScreencastPaths.launchRelativePath())
+        try MobileSegmentScreencastJSONStore.write(MobileSegmentScreencastLaunchRecord(initializedAt: launch), to: url)
+        clock.advance(by: 9)
+        var live = runtime(sessionID: UUID(), state: .writerOpen, startedAt: launch, lastSeenAt: clock.now(), segmentID: UUID())
+        live.launchedAt = launch
+        live.sessionHasVideo = true
+        live.firstVideoAt = launch.addingTimeInterval(1)
+        try write(live)
+        captured = nil
+        let (_, restored) = makeHarness()
+        await restored.reconcileScreencast(reason: .launch)
+        guard case .active = restored.state else { return XCTFail("late video missed") }
+        let lines = restored.diagnosticLines(captured: nil)
+        XCTAssertTrue(lines.contains { $0.contains("init=4000ms") && $0.contains("broadcast=4000ms") && $0.contains("video=5000ms") })
+    }
+
     func testCaptureStateGraceExtensionAssertionReleaseAndAttentionPersistence() async throws {
         let assertion = StartAssertion()
         let (_, manager) = self.makeHarness(assertion: assertion)
         let startedAt = self.clock.now()
-        manager.beginStarting()
-        let initialDeadline = startedAt.addingTimeInterval(ScreencastManager.startingTimeoutSeconds)
-
-        // With >= 8s remaining, capture state change does not shorten deadline.
-        self.clock.advance(by: 5)
-        await manager.receiveCaptureStateChanged(true)
-        XCTAssertEqual(manager.state, .starting(startedAt: startedAt, deadline: initialDeadline))
-
-        // With < 8s remaining, capture state false does NOT extend deadline.
-        self.clock.advance(by: 12) // 17s elapsed, 3s remaining
-        await manager.receiveCaptureStateChanged(false)
-        XCTAssertEqual(manager.state, .starting(startedAt: startedAt, deadline: initialDeadline))
-
-        // With < 8s remaining, capture state true extends deadline to now + 8s preserving startedAt.
+        manager.notePickerWillOpen()
+        self.clock.advance(by: 19)
+        self.captured = true
         let extendedNow = self.clock.now()
         let expectedExtended = extendedNow.addingTimeInterval(ScreencastManager.startingCaptureGraceSeconds)
         await manager.receiveCaptureStateChanged(true)
         XCTAssertEqual(manager.state, .starting(startedAt: startedAt, deadline: expectedExtended))
-        XCTAssertEqual(self.defaults.object(forKey: "screencast.startingDeadline") as? Date, expectedExtended)
+        let (_, restored) = self.makeHarness()
+        XCTAssertEqual(restored.state, manager.state)
+        restored.clearStarting()
 
         // Backgrounding acquires assertion; returning to .active releases it.
         manager.receiveScenePhase(.background)
@@ -780,6 +995,10 @@ final class ScreencastStartingResolutionTests: XCTestCase {
         XCTAssertEqual(manager.state, .active(sessionID: sessionB, segmentID: segmentB, startedAt: extendedNow))
         XCTAssertNil(self.defaults.string(forKey: "screencast.lastAttentionReason"))
         XCTAssertNil(self.defaults.object(forKey: "screencast.lastAttentionAt"))
+
+        let attempts = manager.diagnosticLines(captured: true).filter { $0.hasPrefix("screen attempt:") }
+        XCTAssertEqual(attempts.count, 1)
+        XCTAssertTrue(attempts.contains { $0.contains("outcome=finalized") })
 
         // Negative twin: finalized with sessionHasVideo == nil (e.g. early age-signal exit)
         // settles to .off without clearing previously persisted attention.

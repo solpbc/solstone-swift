@@ -1,0 +1,16 @@
+{
+  "description": "Screen detail. The button below opens the system sheet where the owner can stop sharing before retrying.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "screencastsourcepresentationswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 106,
+  "source_revision": "7515e061164fcc78c437afa2d2efbe7547f1085078029bfbc8f078570ee3c8ff",
+  "risk": "routine",
+  "auto_merge": true
+}

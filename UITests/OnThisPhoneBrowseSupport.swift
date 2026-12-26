@@ -9,8 +9,12 @@ extension XCTestCase {
         let statusPill = app.buttons["dayHome.statusPill"]
         XCTAssertTrue(statusPill.waitForExistence(timeout: 10), "status pill missing")
         statusPill.tap()
+        self.openOnThisPhoneFromStatus(in: app)
+    }
+
+    func openOnThisPhoneFromStatus(in app: XCUIApplication) {
         let statusPane = app.descendants(matching: .any)["shell.pane.status"]
-        XCTAssertTrue(statusPane.waitForExistence(timeout: 5), "status pane missing")
+        guard statusPane.waitForExistence(timeout: 5) else { return XCTFail("status pane missing") }
         let onThisDevice = app.buttons["status.onThisDeviceEntry"]
         for _ in 0..<10 {
             if onThisDevice.exists && onThisDevice.isHittable {
