@@ -722,7 +722,7 @@ ios.app.screencastprimerbodyoff = yang ada di layar Anda masuk ke jurnal Anda. k
 
 ios.app.screencastreadytext = layar siap
 
-ios.app.screencaststartbutton = mulai layar
+ios.app.screencaststartbutton = mulai berbagi layar
 
 ios.app.screencaststopbutton = hentikan layar
 
