@@ -2691,3 +2691,7 @@ ios.folders.overlapheading.folder = esta pasta se sobrepõe à sua pasta { $name
 ios.folders.overlapheading.obsidian = esta pasta se sobrepõe ao seu cofre do Obsidian ({ $name }).
 
 ios.pairing.markunavailablesecond = indisponível
+
+ios.app.screenretry = solstone não consegue confirmar que o compartilhamento da tela começou. abra a folha do sistema para parar de compartilhar e tente novamente.
+
+ios.app.screenunconfirmed = compartilhamento da tela não confirmado
