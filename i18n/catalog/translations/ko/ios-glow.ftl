@@ -1462,9 +1462,9 @@ ios.metadata.solstoneswift.nscamerausagedescription = solstone 앱은 내 저널
 
 ios.metadata.solstoneswift.nslocalnetworkusagedescription = 이 iphone 또는 ipad가 내 저널과 같은 네트워크에 있을 때 내 저널에 직접 연결합니다.
 
-ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = solstone 앱은 공유하는 것의 일부로 지금 있는 곳을 받으며, 백그라운드에서도 받습니다. 공유한 것은 들어갈 저널을 연결할 때까지 이 기기에 남습니다. 얼마나 공유할지는 직접 선택하며, 언제든지 바꿀 수 있습니다.
+ios.metadata.solstoneswift.nslocationalwaysandwheninuseusagedescription = solstone 앱은 이 앱에 공유하는 것의 일부로 지금 있는 곳을 받으며, 백그라운드에서도 받습니다. 공유한 것은 들어갈 저널을 연결할 때까지 이 기기에 남습니다. 얼마나 공유할지는 직접 선택하며, 언제든지 바꿀 수 있습니다.
 
-ios.metadata.solstoneswift.nslocationwheninuseusagedescription = solstone 앱은 공유하는 것의 일부로 지금 있는 곳을 받습니다. 공유한 것은 들어갈 저널을 연결할 때까지 이 기기에 남습니다. 얼마나 공유할지는 직접 선택하며, 언제든지 바꿀 수 있습니다.
+ios.metadata.solstoneswift.nslocationwheninuseusagedescription = solstone 앱은 이 앱에 공유하는 것의 일부로 지금 있는 곳을 받습니다. 공유한 것은 들어갈 저널을 연결할 때까지 이 기기에 남습니다. 얼마나 공유할지는 직접 선택하며, 언제든지 바꿀 수 있습니다.
 
 ios.metadata.solstoneswift.nsmicrophoneusagedescription = solstone 앱은 오디오를 켰을 때와 glow가 음성 모드인 동안 오디오를 받습니다. 공유한 것은 내 저널로 들어가거나, 저널을 연결할 때까지 이 기기에 남습니다.
 
@@ -1472,9 +1472,9 @@ ios.metadata.solstoneswift.nsphotolibraryusagedescription = solstone 앱은 켜 
 
 ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
-ios.metadata.solstonewatch.nslocationwheninuseusagedescription = solstone 앱은 워치에서 시작한 순간 동안 공유하는 것의 일부로 지금 있는 곳을 받습니다. 공유한 것은 iphone으로 갈 수 있을 때까지 워치에 남고, 거기에서 내 저널로 들어갑니다.
+ios.metadata.solstonewatch.nslocationwheninuseusagedescription = solstone 앱은 워치에서 시작한 순간 동안 이 앱에 공유하는 것의 일부로 지금 있는 곳을 받습니다. 공유한 것은 iphone으로 갈 수 있을 때까지 워치에 남고, 거기에서 내 저널로 들어갑니다.
 
-ios.metadata.solstonewatch.nsmicrophoneusagedescription = solstone 앱은 워치에서 시작한 순간과 glow가 음성 모드인 동안 오디오를 받습니다. 공유한 것은 iphone으로 갈 수 있을 때까지 워치에 남고, 거기에서 내 저널로 들어갑니다.
+ios.metadata.solstonewatch.nsmicrophoneusagedescription = solstone 앱은 워치에서 시작한 순간에 오디오를 받으며, glow가 음성 모드인 동안에도 받습니다. 공유한 것은 iphone으로 갈 수 있을 때까지 워치에 남고, 거기에서 내 저널로 들어갑니다.
 
 ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 
@@ -1766,7 +1766,7 @@ ios.problemreports.problemreportcouldnotbeshared = 문제 보고서를 공유하
 
 ios.problemreports.supportstate.native = 최근 문제 보고서 없음
 
-ios.safari.remove.title = 이 페이지를 제거하시겠습니까?
+ios.safari.remove.title = 이 페이지를 삭제하시겠습니까?
 
 ios.safari.steps.four = { $first }, 그다음 { $second }, 그다음 { $third }, 그다음 { $fourth }
 
@@ -2126,7 +2126,7 @@ ios.transfer.diagnostic5 = 모바일 구간 마무리 실패 처리 미뤄짐 se
 
 ios.transfer.diagnostic6 = 마무리하지 못한 모바일 구간 스캔 실패 stage=finalize-failure
 
-ios.transfer.diagnostic7 = 모바일 구간 소유자 제거 실패 segment={ $uuidString }
+ios.transfer.diagnostic7 = 소유자가 요청한 모바일 구간 제거 실패 segment={ $uuidString }
 
 ios.transfer.diagnostic8 = 모바일 구간 소유권 충돌 segment={ $uuidString } stage=transfer-recovery
 
@@ -2188,23 +2188,23 @@ ios.transfer.quarantineobserverresidue3.native = 짝이 없는 조각
 
 ios.transfer.rate = ~{ $bytes }/초
 
-ios.transfer.receiptshortdetail = 이 항목의 파일 하나를 읽지 못했습니다. 아직 이 기기에 있습니다.
+ios.transfer.receiptshortdetail = 이 항목의 파일 하나를 읽지 못했습니다. 여전히 이 기기에 있습니다.
 
-ios.transfer.receiptshortdetail2 = 이 항목의 파일 하나가 내 저널에 있는 것과 일치하지 않습니다. 아직 이 기기에 있습니다.
+ios.transfer.receiptshortdetail2 = 이 항목의 파일 하나가 내 저널에 있는 것과 일치하지 않습니다. 여전히 이 기기에 있습니다.
 
-ios.transfer.receiptshortdetail3 = 이 항목의 파일 하나가 내 저널에 있는 것과 크기가 다릅니다. 아직 이 기기에 있습니다.
+ios.transfer.receiptshortdetail3 = 이 항목의 파일 하나가 내 저널에 있는 것과 크기가 다릅니다. 여전히 이 기기에 있습니다.
 
-ios.transfer.receiptshortdetail4 = 이 항목에 확인이 필요합니다. 아직 이 기기에 있습니다.
+ios.transfer.receiptshortdetail4 = 이 항목에 확인이 필요합니다. 여전히 이 기기에 있습니다.
 
-ios.transfer.receiptshortdetail5 = 내 저널이 이 항목의 파일을 확인해 주지 않았습니다. 아직 이 기기에 있습니다.
+ios.transfer.receiptshortdetail5 = 내 저널이 이 항목의 파일을 확인해 주지 않았습니다. 여전히 이 기기에 있습니다.
 
-ios.transfer.receiptshortdetail6 = 내 저널에 이 항목은 있지만 파일은 보관되어 있지 않습니다. 아직 이 기기에 있습니다.
+ios.transfer.receiptshortdetail6 = 내 저널에 이 항목은 있지만 파일은 보관되어 있지 않습니다. 여전히 이 기기에 있습니다.
 
-ios.transfer.receiptshortdetail7 = 내 저널의 처리 확인 기록에 이 항목의 파일 하나가 빠져 있습니다. 아직 이 기기에 있습니다.
+ios.transfer.receiptshortdetail7 = 내 저널의 처리 확인 기록에 이 항목의 파일 하나가 빠져 있습니다. 여전히 이 기기에 있습니다.
 
-ios.transfer.receiptshortdetail8 = 내 저널의 처리 확인 기록에 이 항목이 보내지 않은 파일이 있습니다. 아직 이 기기에 있습니다.
+ios.transfer.receiptshortdetail8 = 내 저널의 처리 확인 기록에 이 항목이 보내지 않은 파일이 있습니다. 여전히 이 기기에 있습니다.
 
-ios.transfer.receiptshortdetail9 = 내 저널의 처리 확인 기록에 같은 파일이 두 번 이상 나옵니다. 아직 이 기기에 있습니다.
+ios.transfer.receiptshortdetail9 = 내 저널의 처리 확인 기록에 같은 파일이 두 번 이상 나옵니다. 여전히 이 기기에 있습니다.
 
 ios.transfer.reclassifyfailedsegments = source={ $path } reason=reclassify failed
 
@@ -2222,7 +2222,7 @@ ios.transfer.retrydetail4 = 다시 시도 중: 시간 초과
 
 ios.transfer.saverequiresonepayload = 저장하려면 페이로드가 하나 필요함
 
-ios.transfer.screencastfilesystemfailedtext = 화면 동영상을 보관하지 못했습니다
+ios.transfer.screencastfilesystemfailedtext = 화면 동영상을 저장하지 못했습니다
 
 ios.transfer.screencastfinalizefailedtext = 화면 동영상을 저장하지 못했습니다
 
@@ -2474,7 +2474,7 @@ ios.watch.relayassessmenttext7 = 진단 근거를 확인할 수 없음: { $reaso
 
 ios.watch.relayassessmenttext8 = 진단 근거의 버전을 지원하지 않음
 
-ios.watch.relayassessmenttext9 = 진단 정보 게시 실패
+ios.watch.relayassessmenttext9 = 진단 정보 반영 실패
 
 ios.watch.removedapp.action = 워치에서 solstone을 제거했습니다
 
@@ -2588,7 +2588,7 @@ ios.watch.watchsnapshotrows2 = 진단 근거
 
 ios.watch.watchsnapshotrows3 = 연결하려면 재시동한 후 iphone 잠금 해제 필요
 
-ios.watch.watchsnapshotrows4 = 받는 쪽에 대기 중인 콘텐츠 있음
+ios.watch.watchsnapshotrows4 = 받는 쪽에 대기 중인 내용 있음
 
 ios.watch.watchsnapshotrows5 = 워치 앱 빌드
 
