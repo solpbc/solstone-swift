@@ -1288,6 +1288,12 @@ private extension DayHomeView {
 
     private var statusPillLabel: HomeStatusPillLabel { self.statusPillLabel(self.statusPillState) }
 
+    private var shownStatusLabel: HomeStatusPillLabel {
+        var label = self.statusPillLabel
+        label.isOnSky = self.statusIsBelowTitle
+        return label
+    }
+
     private func statusPillLabel(_ state: HomeStatusPillState) -> HomeStatusPillLabel {
         HomeStatusPillLabel(state: state, backlog: self.backlogCount, countIsKnown: self.safariSource?.waitingIsKnown != false)
     }
@@ -1295,7 +1301,7 @@ private extension DayHomeView {
     @ViewBuilder
     private var statusPillButton: some View {
         let button = Button(action: self.onOpenStatus) {
-            WidthCap(width: self.statusPillMaxWidth) { self.statusPillLabel }
+            WidthCap(width: self.statusPillMaxWidth) { self.shownStatusLabel }
                 // A button centers its words, and these stand beside a dot.
                 .multilineTextAlignment(self.inSplitSidebar || self.statusIsBelowTitle ? .leading : .center)
                 // Under the greeting there is no bar item around it to take the tap.

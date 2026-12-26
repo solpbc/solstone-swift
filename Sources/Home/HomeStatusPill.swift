@@ -143,6 +143,9 @@ nonisolated enum HomeStatusPillState: Equatable, Sendable {
 /// is never decorative — it means material is moving right now.
 struct HomeStatusDot: View {
     let state: HomeStatusPillState
+    /// Straight on the sky, whose light grounds run from cream to a mid brown. No green or orange keeps
+    /// 3:1 on all of them, so there the shape is drawn in the label color and the hue sits inside it.
+    var isOnSky = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pulsing = false
     /// Scales with the label it sits beside; a fixed 8 pt dot beside accessibility-
@@ -160,6 +163,8 @@ struct HomeStatusDot: View {
                     : nil,
                 value: self.pulsing
             )
+            // The ring stays while the color inside it pulses.
+            .overlay { if self.isRinged { Circle().strokeBorder(Color.primary, lineWidth: self.size * 0.15) } }
             .onAppear { if self.shouldPulse { self.pulsing = true } }
             .onChange(of: self.shouldPulse) { _, should in
                 self.pulsing = should
@@ -172,16 +177,16 @@ struct HomeStatusDot: View {
         switch self.state {
         case .importsReadyToReview:
             ZStack {
-                Circle().strokeBorder(Color.solOrange, lineWidth: 1.5)
+                Circle().strokeBorder(self.tint, lineWidth: 1.5)
                 Circle()
-                    .fill(Color.solOrange)
+                    .fill(self.tint)
                     .frame(width: self.size * 0.42, height: self.size * 0.42)
             }
         case .importsNeedAttention:
             ZStack {
-                Circle().strokeBorder(Color.secondary, lineWidth: 1.5)
+                Circle().strokeBorder(self.tint, lineWidth: 1.5)
                 Capsule()
-                    .fill(Color.secondary)
+                    .fill(self.tint)
                     .frame(width: self.size * 0.65, height: 1.5)
             }
         default:
@@ -193,11 +198,16 @@ struct HomeStatusDot: View {
         self.state.shouldPulse(reduceMotion: self.reduceMotion)
     }
 
+    /// The green and the orange dot. All the others are drawn whole in the label color there.
+    private var isRinged: Bool { self.isOnSky && (self.state == .caughtUp || self.state == .syncing) }
+
     private var tint: Color {
         switch self.state {
         case .caughtUp: .solSavedGreen
-        case .syncing, .importsReadyToReview: .solOrange
-        case .waiting, .importsNeedAttention, .journalGap, .connecting, .offline, .notPaired, .stalled, .refused, .awaitingMarkConfirmation: .secondary
+        case .syncing: .solOrange
+        case .importsReadyToReview: self.isOnSky ? .primary : .solOrange
+        case .waiting, .importsNeedAttention, .journalGap, .connecting, .offline, .notPaired, .stalled, .refused, .awaitingMarkConfirmation:
+            self.isOnSky ? .primary : .secondary
         }
     }
 }
@@ -213,6 +223,8 @@ struct HomeStatusPillLabel: View {
     let state: HomeStatusPillState
     let backlog: WatchAwareBacklog
     var countIsKnown: Bool = true
+    /// Under the greeting there is no pill behind it, so nothing in it is gray there.
+    var isOnSky = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private static let spacing: CGFloat = 6
 
@@ -226,7 +238,7 @@ struct HomeStatusPillLabel: View {
         // away from its label as the text scales, and at accessibility sizes the dot
         // ended up detached below the word it belongs to.
         HStack(alignment: .center, spacing: Self.spacing) {
-            HomeStatusDot(state: self.state)
+            HomeStatusDot(state: self.state, isOnSky: self.isOnSky)
             if self.state.leadsWithAction {
                 // The count comes last here, so at the largest sizes the words wrap rather than cut it off.
                 TwoPartStatus(text: self.state.composedText(backlog: self.countIsKnown ? self.backlog : .known(0)))
@@ -254,7 +266,7 @@ struct HomeStatusPillLabel: View {
                 }
                 Text(self.state.label(hasBacklog: self.backlog.knownCount > 0))
                     .font(.subheadline.weight(.medium))
-                    .foregroundStyle(self.countText == nil || self.dynamicTypeSize.isAccessibilitySize ? .primary : .secondary)
+                    .foregroundStyle(self.isOnSky || self.countText == nil || self.dynamicTypeSize.isAccessibilitySize ? .primary : .secondary)
                     .lineLimit(self.dynamicTypeSize.isAccessibilitySize ? nil : 2)
                     .minimumScaleFactor(0.8)
                     .fixedSize(horizontal: false, vertical: true)

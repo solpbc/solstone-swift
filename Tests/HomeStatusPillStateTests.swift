@@ -190,6 +190,87 @@ nonisolated final class HomeStatusPillStateTests: XCTestCase {
         XCTAssertLessThan(fitting(142, count: 12_345), all)
     }
 
+    /// Under the greeting a status stands straight on the sky. Each part is drawn and measured there by
+    /// itself: the dot against 3:1, the count and every word against 4.5:1.
+    @MainActor
+    func testUnderTheGreetingEveryPartOfAStatusStandsOutFromTheSky() throws {
+        let light = SunArcGrounds.light, dark = SunArcGrounds.dark
+        // The last of each is the strongest glow of a sun just under the horizon.
+        let skies: [(ColorScheme, [String])] = [
+            (.light, [light.day, light.night, light.deep, "#FFCC33"]),
+            (.dark, [dark.day, dark.night, dark.deep, "#A1682F"])
+        ]
+        let states: [HomeStatusPillState] = [
+            .caughtUp, .importsReadyToReview(2), .importsNeedAttention, .journalGap, .syncing, .waiting,
+            .connecting, .offline, .notPaired, .stalled, .refused, .awaitingMarkConfirmation
+        ]
+        for (scheme, grounds) in skies {
+            for ground in grounds {
+                for state in states {
+                    for count in [0, 37] {
+                        let label = HomeStatusPillLabel(state: state, backlog: .known(count), isOnSky: true)
+                        let parts = try Self.contrastOfParts(label, on: ground, scheme)
+                        XCTAssertGreaterThan(parts.count, 1, "\(state)")
+                        XCTAssertGreaterThanOrEqual(try XCTUnwrap(parts.first), 3, "dot, \(state) on \(ground)")
+                        for part in parts.dropFirst() {
+                            XCTAssertGreaterThanOrEqual(part, 4.5, "words, \(state), \(count) on \(ground)")
+                        }
+                    }
+                }
+            }
+        }
+        // As the pill in the bar draws it, the same measurement finds the gray word and the orange dot.
+        let inTheBar = try Self.contrastOfParts(
+            HomeStatusPillLabel(state: .syncing, backlog: .known(37)), on: light.night, .light
+        )
+        XCTAssertLessThan(try XCTUnwrap(inTheBar.first), 1.5)
+        XCTAssertLessThan(try XCTUnwrap(inTheBar.last), 3)
+    }
+
+    /// The strongest contrast with the ground in each part, from the left. A gap of 2.5 points ends a part.
+    @MainActor
+    private static func contrastOfParts(_ label: HomeStatusPillLabel, on hex: String, _ scheme: ColorScheme) throws -> [Double] {
+        let value = try XCTUnwrap(Int(hex.dropFirst(), radix: 16))
+        let ground = [value >> 16 & 255, value >> 8 & 255, value & 255].map { Double($0) / 255 }
+        func luminance(_ color: [Double]) -> Double {
+            let linear = color.map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+            return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+        }
+        let scale: CGFloat = 3
+        let renderer = ImageRenderer(
+            content: label.fixedSize().padding(4)
+                .background(Color(.sRGB, red: ground[0], green: ground[1], blue: ground[2]))
+                .environment(\.colorScheme, scheme)
+        )
+        renderer.scale = scale
+        let image = try XCTUnwrap(renderer.cgImage)
+        let width = image.width, height = image.height
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+        try bytes.withUnsafeMutableBytes { buffer in
+            let context = try XCTUnwrap(CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ))
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
+        let behind = luminance(ground)
+        var parts: [Double] = [], current = 1.0, blank = 0
+        for x in 0..<width {
+            var strongest = 1.0
+            for y in 0..<height {
+                let i = (y * width + x) * 4
+                let here = luminance(bytes[i..<(i + 3)].map { Double($0) / 255 })
+                strongest = max(strongest, (max(here, behind) + 0.05) / (min(here, behind) + 0.05))
+            }
+            // Below this it is the ground itself, give or take a rounding.
+            if strongest > 1.005 { current = max(current, strongest); blank = 0 } else { blank += 1 }
+            if current > 1, Double(blank) > 2.5 * scale { parts.append(current); current = 1 }
+        }
+        if current > 1 { parts.append(current) }
+        return parts
+    }
+
     func testRefusedPillNamesTheActionThenTheCount() {
         let state = HomeStatusPillState.refused
         XCTAssertEqual(state.composedText(backlog: .known(0)), SourceVocabulary.stallPairAgainLabel)
