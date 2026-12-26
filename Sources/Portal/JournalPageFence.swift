@@ -654,7 +654,9 @@ final class JournalPageFence {
         // Only now, with the port still the app's. A request sent just before the block would be
         // refused by the app's own bridge if its cookie were gone, and a page that is refused loads
         // itself again, with all that was typed into it.
-        for await _ in self.takeCookies(during: closing) where self.hasTakenCookies { break }
+        // In a task of its own: the check that finds the journal gone gives the port up from a task it
+        // has just cancelled, where the stream would end at once, as if the time were up.
+        await Task { for await _ in self.takeCookies(during: closing) where self.hasTakenCookies { break } }.value
         // Opened again meanwhile, so the cookie is wanted.
         guard self.closing == closing else { return }
         self.retirePages(because: "cookie-unproven", decides: false) { !self.isWithoutCookie($0) }
