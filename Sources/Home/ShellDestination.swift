@@ -62,12 +62,12 @@ nonisolated enum ShellDestination: Hashable, Sendable {
 
     /// The glyph a shelf row carries. Same slot the deck tile fills for a source, so
     /// the shell's two lists are legible the same way.
-    var shelfGlyph: String {
+    @MainActor var shelfGlyph: String {
         switch self {
         case .shelfJournal:
             "book.closed"
         case .shelfThisDevice:
-            "iphone"
+            UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone"
         case .shelfNotifications:
             "bell"
         case .shelfHelp:

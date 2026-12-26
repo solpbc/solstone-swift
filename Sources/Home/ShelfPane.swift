@@ -189,6 +189,7 @@ struct ShelfPane: View {
         } else {
             List {
                 self.shelfRows
+                    .listRowBackground(Color.deckSurface)
             }
             .paneListColumn()
             .shellSurface()
@@ -210,20 +211,11 @@ struct ShelfPane: View {
             NavigationLink {
                 GlowSettings()
             } label: {
-                HStack(spacing: 16) {
-                    Image(systemName: "sparkles").foregroundStyle(Color.solOrangeAdaptive).frame(width: 24)
-                    Text(AppStrings.ios_glow_settings_title()).foregroundStyle(.primary)
-                    Spacer()
-                    if self.presentation.isPhoneModal {
-                        Image(systemName: "chevron.right").foregroundStyle(.tertiary).accessibilityHidden(true)
-                    }
-                }
-                .padding(.horizontal, self.presentation.isPhoneModal ? ShelfMetrics.panelPadding : 0)
-                .frame(minHeight: self.presentation.isPhoneModal ? ShelfMetrics.rowHeight : 48)
-                .contentShape(Rectangle())
+                self.shelfRowLabel(glyph: "sparkles", title: AppStrings.ios_glow_settings_title())
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("shell.shelf.glow")
+            .hoverEffect(.highlight)
         }
         self.shelfRow(.shelfThisDevice)
             .hoverEffect(.highlight)
@@ -237,61 +229,69 @@ struct ShelfPane: View {
             .hoverEffect(.highlight)
     }
 
-    /// A shelf row carries a glyph, its name, and — where the app already knows one —
-    /// the value an owner would otherwise have to open the row to read. The shipped
-    /// row was a bare word, which is what made the settings root read as an
-    /// unfinished list rather than the shell's second surface.
     private func shelfRow(_ destination: ShellDestination) -> some View {
-        let value = self.shelfRowValue(destination).map {
-            Text($0)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-        }
-        let valueSitsBelow = self.dynamicTypeSize.isAccessibilitySize
-        return NavigationLink(value: destination) {
-            HStack(spacing: 16) {
-                Image(systemName: destination.shelfGlyph)
-                    .font(.system(size: 19, weight: .medium))
-                    .foregroundStyle(Color.solOrangeAdaptive)
-                    .frame(width: 24, alignment: .center)
-                    .accessibilityHidden(true)
-                // The name fills the row itself. A spacer after it costs a second gap, and at
-                // large text a single word needs that room, or it breaks in the middle.
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(destination.shelfTitle)
-                        .font(ShellFont.tileName)
-                        .foregroundStyle(.primary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if valueSitsBelow { value }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if !valueSitsBelow { value }
-                if self.presentation.isPhoneModal {
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                        .accessibilityHidden(true)
-                }
-            }
-            .padding(.horizontal, self.presentation.isPhoneModal ? ShelfMetrics.panelPadding : 0)
-            // Keeps names that wrap from touching the next row. One line stays inside the
-            // minimum height, so the default list doesn't move.
-            .padding(.vertical, 6)
-            .frame(
-                maxWidth: .infinity,
-                minHeight: self.presentation.isPhoneModal ? ShelfMetrics.rowHeight : 48,
-                alignment: .leading
+        NavigationLink(value: destination) {
+            self.shelfRowLabel(
+                glyph: destination.shelfGlyph,
+                title: destination.shelfTitle,
+                value: self.shelfRowValue(destination)
             )
-            .contentShape(Rectangle())
-            .accessibilityLabel(destination.shelfTitle)
-            .accessibilityValue(self.shelfRowValue(destination) ?? "")
         }
         // Outside a `List`, a NavigationLink paints its whole label in the accent
         // colour — the drawer's rows came out system blue. `.plain` hands the colours
         // back to the row, which sets them itself.
         .buttonStyle(.plain)
         .accessibilityIdentifier(destination.shelfRowIdentifier)
+    }
+
+    /// A shelf row carries a glyph, its name, and — where the app already knows one —
+    /// the value an owner would otherwise have to open the row to read. The shipped
+    /// row was a bare word, which is what made the settings root read as an
+    /// unfinished list rather than the shell's second surface.
+    private func shelfRowLabel(glyph: String, title: String, value: String? = nil) -> some View {
+        let valueText = value.map {
+            Text($0)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+        }
+        let valueSitsBelow = self.dynamicTypeSize.isAccessibilitySize
+        return HStack(spacing: 16) {
+            Image(systemName: glyph)
+                .font(.system(size: 19, weight: .medium))
+                .foregroundStyle(Color.solOrangeAdaptive)
+                .frame(width: 24, alignment: .center)
+                .accessibilityHidden(true)
+            // The name fills the row itself. A spacer after it costs a second gap, and at
+            // large text a single word needs that room, or it breaks in the middle.
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(ShellFont.tileName)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if valueSitsBelow { valueText }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if !valueSitsBelow { valueText }
+            if self.presentation.isPhoneModal {
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.horizontal, self.presentation.isPhoneModal ? ShelfMetrics.panelPadding : 0)
+        // Keeps names that wrap from touching the next row. One line stays inside the
+        // minimum height, so the default list doesn't move.
+        .padding(.vertical, 6)
+        .frame(
+            maxWidth: .infinity,
+            minHeight: self.presentation.isPhoneModal ? ShelfMetrics.rowHeight : 48,
+            alignment: .leading
+        )
+        .contentShape(Rectangle())
+        .accessibilityLabel(title)
+        .accessibilityValue(value ?? "")
     }
 
     private func shelfRowValue(_ destination: ShellDestination) -> String? {
