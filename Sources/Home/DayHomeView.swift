@@ -255,7 +255,8 @@ private struct WidthCap: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+        // The proposal it was measured with, so that a view with a choice makes the same one again.
+        subviews.first?.place(at: bounds.origin, proposal: self.capped(proposal))
     }
 
     private func capped(_ proposal: ProposedViewSize) -> ProposedViewSize {
@@ -1264,7 +1265,14 @@ private extension DayHomeView {
         guard self.inSplitSidebar, self.deckColumnWidth > 0 || self.sideWidth > 0 else { return false }
         let room = self.statusPillRoom
         let locale = Locale(identifier: HomeTileText.language)
-        return !(HomeStatusPillLabel.everyday + [self.statusPillLabel]).allSatisfy {
+        // These wait behind a sync, and show again when it ends.
+        var waiting: [HomeStatusPillState] = []
+        if self.mobileSegmentTransferHolder.journalGapNotice.isShowing { waiting.append(.journalGap) }
+        let reviews = self.importSummary.statusPillReviewCount
+        if reviews > 0 { waiting.append(.importsReadyToReview(reviews)) }
+        let labels = HomeStatusPillLabel.everyday + [self.statusPillLabel]
+            + waiting.map { HomeStatusPillLabel(state: $0, backlog: .known(0)) }
+        return !labels.allSatisfy {
             $0.fits(in: room, dynamicTypeSize: self.dynamicTypeSize, bold: self.legibilityWeight == .bold, locale: locale)
         }
     }
