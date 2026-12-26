@@ -2134,7 +2134,7 @@ ios.photos.action.turnon = ativar as fotos
 
 ios.photos.fact.keepswhatsin = o que já está no seu diário fica quando você pausa ou desativa isto.
 
-ios.photos.fact.staysifdeleted = uma foto que já está no seu diário fica lá se você a excluir do app Fotos.
+ios.photos.fact.staysifdeleted = uma foto que já está no seu diário fica lá se você a apagar do Fotos.
 
 ios.photos.hint.scan = analisa os detalhes da sua biblioteca de fotos para você abrir o seu diário e escolher o que entra.
 
