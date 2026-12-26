@@ -1814,6 +1814,13 @@ struct InAppJournalView: View {
                     // The page runs to the bottom of the window and is told the inset, so it keeps
                     // what can be tapped clear of it. Its covers go down as far as it does.
                     .ignoresSafeArea(.container, edges: self.isOnRightSide ? .bottom : [])
+                    // Beside Home, what lies around the page has the page's own ground, so the two
+                    // meet without an edge. A cover brings its own.
+                    .background {
+                        if self.isOnRightSide, !overlay.isOpaque, !self.keeper.isCovered {
+                            SunArcGroundFill().ignoresSafeArea()
+                        }
+                    }
                 } else {
                     self.waitingView
                 }

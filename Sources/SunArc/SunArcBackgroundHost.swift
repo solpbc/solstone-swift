@@ -326,6 +326,19 @@ struct SunArcContentBackground: View {
     }
 }
 
+/// Only the ground of the shared scene, for an edge that meets a page drawing its own sky.
+struct SunArcGroundFill: View {
+    @Environment(\.sunArcBackgroundContext) private var context
+
+    var body: some View {
+        if let context {
+            Color(sunArcHex: context.moment.groundHex)
+        } else {
+            Color.clear
+        }
+    }
+}
+
 struct SunArcBackgroundContext: Sendable {
     let exposure: SunArcExposure
     let nightCache: NightSkyCache
