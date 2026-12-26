@@ -6,11 +6,13 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+## [2.0.47 (203)] - 2026-12-26
+
 ### Changed
 
 - on ipad and an open iphone duo, where there's room for both, your journal now stays on the right, with home on the left. status, settings, a source's page and other pages you open from home come up on top of your journal, with an X to close them. your journal is still there underneath, as you left it.
 - on ipad and an open iphone duo, a button at the end of home's top bar hides home, so your journal has the whole screen. the X at the top of your journal brings home back.
-- on ipad and iphone duo, with your journal on 2.0.120 or later, turning, folding or resizing keeps the journal page you have open, with the words you've typed. while your journal stays on screen, you no longer have to unlock it again. where there's only room for one side, the app shows the side you used last.
+- on ipad and iphone duo, with your journal on 2.0.120 or later, turning, folding or resizing keeps the journal page you have open, with the words you've typed. while your journal stays on screen, those changes no longer ask you to unlock it again. where there's only room for one side, the app shows the side you used last.
 - on a large iphone held on its side, home now has the whole screen, as it does when you hold it upright.
 - on iphone and ipad, the message that says the app can't reach your journal is now larger and bolder, so it's easier to read.
 
@@ -21,14 +23,14 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 - on iphone and ipad, the red indicator could come on without your screen reaching solstone. the app now tells you when it can't confirm that sharing started and how to try again.
 - on iphone and ipad, with your journal on 2.0.120 or later, when your journal stopped answering for a while, such as when its computer went to sleep, the app loaded your journal page again once it was back, and words you'd typed there and not saved were lost. now the page you had open usually comes back as you left it.
 - on iphone and ipad, a recording, photo or file that couldn't go to your journal the first time could stay waiting until something else got syncing going again, such as a new connection. the app now tries again by itself.
-- on iphone and ipad, when storage was full, the app could try the same upload over and over without a pause, and your other uploads could get stuck behind it. it now waits between tries, so the others get their turn. the one that couldn't go stays on your device, and the app tries it again by itself.
+- on iphone and ipad, when your device's storage was full, the app could try the same upload over and over without a pause, and your other uploads could get stuck behind it. it now waits between tries, so the others get their turn. the one that couldn't go stays on your device, and the app tries it again by itself.
 - on iphone and ipad, something still on its way to your journal, such as a recording or a file you shared, could say on its page that it couldn't go and that you could remove it from your device. it now says it's still on your device and that syncing continues by itself.
 - on iphone and ipad, a file you shared could be in your journal, waiting for you to review it, while its page in the app said it couldn't go to your journal and that you could remove it from your device. the page now says it's ready to review, with a button to review it in your journal. if the waiting copy in your journal has expired, the page says so, and you can send the file again.
 - on iphone, home now shows the message "there's a gap in your journal". before, in some languages, a "..." button took its place.
 - on your watch, a problem message now shows in full. before, a long one could be cut off.
 - on iphone and ipad, the home screen and lock screen widgets now make room for a longer status line. before, some lines were cut off, in English too.
-- on iphone and ipad, with larger text, names in settings and in home's "running quietly" list no longer break in the middle of a word, unless the word is wider than the screen.
-- on iphone and ipad, with larger text, the steps for adding a site on the Safari page now show as a list.
+- on iphone and ipad, with larger text, names in settings and in home's "running quietly" list no longer break in the middle of a word, unless the word is too long for its row.
+- on iphone and ipad, with larger text, the steps for adding a site on the Safari page now show as a list, so their words no longer break in two.
 
 ## [2.0.46 (202)] - 2026-12-25
 
