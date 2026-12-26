@@ -2230,6 +2230,10 @@ ios.sharedsources.triple = { $first } · { $second } · { $third }
 
 ios.shelfpane.unpaired = 未ペアリング
 
+ios.shell.hidehome = ホームを非表示にする
+
+ios.shell.showhome = ホームを表示
+
 ios.shortcuts.audio.after = { $applicationName }の音声をオン
 
 ios.shortcuts.audio.afteroff = { $applicationName }の音声をオフ
