@@ -187,11 +187,9 @@ struct ShelfPane: View {
                     .accessibilityIdentifier("shell.pane.shelf.panelWidthProbe")
             }
         } else {
-            List {
+            PaneList {
                 self.shelfRows
-                    .listRowBackground(Color.deckSurface)
             }
-            .paneListColumn()
             .shellSurface()
             .accessibilityIdentifier("shell.pane.shelf.panel")
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -209,7 +207,10 @@ struct ShelfPane: View {
             .hoverEffect(.highlight)
         if GlowFeature.enabled, self.appConfig.journalSendConfirmed, self.appConfig.glow.supported {
             NavigationLink {
+                // Opened directly, not through `ShellDestinationView`, so it asks for the surface itself.
                 GlowSettings()
+                    .tint(.solOrangeAdaptive)
+                    .shellSurface()
             } label: {
                 self.shelfRowLabel(glyph: "sparkles", title: AppStrings.ios_glow_settings_title())
             }
@@ -330,7 +331,7 @@ struct JournalSettingsPane: View {
     }
 
     var body: some View {
-        List {
+        PaneList {
             if self.appConfig.isPaired {
                 self.management
             } else {
@@ -340,7 +341,6 @@ struct JournalSettingsPane: View {
                 .listRowBackground(Color.clear)
             }
         }
-        .paneListColumn()
         .navigationTitle(ShellDestination.shelfJournal.shelfTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -496,7 +496,7 @@ struct ThisDevicePane: View {
     @AccessibilityFocusState private var headingFocused: Bool
 
     var body: some View {
-        List {
+        PaneList {
             Section {
                 LabeledContent(AppStrings.ios_home_body10(), value: DeviceRegistrationDescriptor.currentDisplayName())
             }
@@ -649,7 +649,6 @@ struct ThisDevicePane: View {
                 }
             }
         }
-        .paneListColumn()
         .navigationTitle(ShellDestination.shelfThisDevice.shelfTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -875,7 +874,7 @@ struct AboutPane: View {
             watchFacts: self.watchLink.aboutWatchFacts
         )
         GeometryReader { proxy in
-            List {
+            PaneList {
                 Section {
                     VStack(spacing: 16) {
                         Image("SolWordmark")
@@ -922,7 +921,6 @@ struct AboutPane: View {
                     }
                 }
             }
-            .paneListColumn()
         }
         .navigationTitle(ShellDestination.shelfAbout.shelfTitle)
         .navigationBarTitleDisplayMode(.inline)

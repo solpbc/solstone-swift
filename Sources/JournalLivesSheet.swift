@@ -51,7 +51,7 @@ struct JournalLivesPane: View {
     var body: some View {
         Group {
             if self.appConfig.isPaired {
-                List {
+                PaneList {
                     Section {
                         NavigationLink(value: ShellDestination.pairFlow) {
                             self.positionRow(
@@ -67,9 +67,7 @@ struct JournalLivesPane: View {
                         }
                         .accessibilityIdentifier("journalLives.ownJournal")
                     }
-                    .listRowBackground(Color.deckSurface)
                 }
-                .paneListColumn()
                 .scrollContentBackground(.hidden)
             } else {
                 // No journal yet: the setup doors, centered in a readable column on iPad.

@@ -251,6 +251,30 @@ private struct PaneBarTitle: ViewModifier {
     }
 }
 
+/// A page that is a list: its rows are the app's own cards, in the shared column.
+///
+/// SwiftUI takes a card's color from each row and has no setting for a whole list, so a page
+/// that uses a plain `List` gets the system's grey, cooler in dark than every other card. A row
+/// or section that sets its own background keeps it.
+struct PaneList<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        List { self.content.listRowBackground(Color.deckSurface) }
+            .modifier(PaneListColumn())
+    }
+}
+
+/// The same for a page of controls.
+struct PaneForm<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        Form { self.content.listRowBackground(Color.deckSurface) }
+            .modifier(PaneListColumn())
+    }
+}
+
 /// The same column for a page that is a list. Only beside Home: elsewhere a list keeps the
 /// system's own margins.
 private struct PaneListColumn: ViewModifier {
@@ -286,8 +310,6 @@ extension View {
     }
 
     func paneColumn() -> some View { self.modifier(PaneColumn()) }
-
-    func paneListColumn() -> some View { self.modifier(PaneListColumn()) }
 
     func paneBarTitle() -> some View { self.modifier(PaneBarTitle()) }
 }

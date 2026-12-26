@@ -72,7 +72,7 @@ struct NotificationsPane: View {
     }
 
     var body: some View {
-        List {
+        PaneList {
             Section {
                 Text(NoticeCopy.historyTitle())
                     .accessibilityIdentifier("shell.notifications.history")
@@ -102,7 +102,6 @@ struct NotificationsPane: View {
                 }
             }
         }
-        .paneListColumn()
         .task {
             await self.pushManager.refreshPermissionState()
         }

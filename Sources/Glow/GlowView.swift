@@ -75,7 +75,7 @@ struct GlowSettings: View {
 #endif
 
     var body: some View {
-        Form {
+        PaneForm {
             if let glowSession = self.config.glowSession, glowSession.needsAttention {
                 Section {
                     Text(glowSession.failedCount == 1

@@ -356,7 +356,7 @@ struct DashboardLockSettings: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        Form {
+        PaneForm {
             if preference.hasPasscode {
                 Section {
                     Toggle(preference.action, isOn: Binding(get: { preference.enabled }, set: { enabled in
@@ -395,7 +395,6 @@ struct DashboardLockSettings: View {
                 Text(failure)
             }
         }
-        .paneListColumn()
         .accessibilityIdentifier("dashboardLock.settings")
         .navigationTitle(AppStrings.ios_dashboard_title())
         .onAppear { preference.refresh() }

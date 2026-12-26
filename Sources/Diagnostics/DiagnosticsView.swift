@@ -54,12 +54,11 @@ struct DiagnosticsView: View {
     }
 
     var body: some View {
-        List {
+        PaneList {
             self.lifecycleSection(migration: self.lifecycleMigration)
             self.journalLinkSection
             self.eventRows
         }
-        .paneListColumn()
         .navigationTitle(AppStrings.ios_home_watchdiagnosticsblocktitle())
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
