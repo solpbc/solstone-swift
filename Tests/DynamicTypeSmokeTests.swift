@@ -6,6 +6,39 @@ import SwiftUI
 import XCTest
 
 nonisolated final class DynamicTypeSmokeTests: XCTestCase {
+    /// The link's accessibility label stays intact even when Text draws just the
+    /// first character and an ellipsis. Compare the visible title to its ideal ink,
+    /// subtracting the same row without a title to exclude the icon and chevron.
+    @MainActor
+    func testSettingsTitlesFitTheSmallPhoneDrawerAtLargestText() throws {
+        let width = ShelfMetrics.panelWidth(containerWidth: 375)
+        func ink(_ view: some View) throws -> Double {
+            let renderer = ImageRenderer(content: view.environment(\.dynamicTypeSize, .accessibility5))
+            renderer.scale = 2
+            let image = try XCTUnwrap(renderer.cgImage)
+            var bytes = [UInt8](repeating: 0, count: image.width * image.height)
+            try bytes.withUnsafeMutableBytes { buffer in
+                let context = try XCTUnwrap(CGContext(
+                    data: buffer.baseAddress, width: image.width, height: image.height,
+                    bitsPerComponent: 8, bytesPerRow: image.width, space: nil,
+                    bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue
+                ))
+                context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            }
+            return Double(bytes.reduce(0) { $0 + Int($1) })
+        }
+        func row(_ title: String) throws -> Double {
+            try ink(ShelfRowLabel(glyph: "lock", title: title, value: nil, presentation: .phoneModal)
+                .frame(width: width))
+        }
+        let accessories = try row("")
+        for title in ["Help", "သင့်ဂျာနယ်", "ဒက်ရှ်ဘုတ် လော့ခ်"] {
+            let full = try ink(Text(title).font(ShellFont.tileName).fixedSize())
+            XCTAssertGreaterThan(full, 0)
+            XCTAssertGreaterThan(try row(title) - accessories, full * 0.9, title)
+        }
+    }
+
     @MainActor
     func testOnboardingTodayMoreAndSourcesRenderAtAccessibilityXXXL() async throws {
         let confirmationStore = JournalSendConfirmationStore.memory()
