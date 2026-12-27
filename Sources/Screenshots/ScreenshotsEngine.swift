@@ -103,6 +103,7 @@ final class ScreenshotsSourceEngine {
 
     func foreground() async {
         self.refreshAccess()
+        await self.countAgainOnANewDay()
         await self.catchUp(forceFollowUp: false)
         await self.noticeDeletionsWithoutALook()
         await self.pump()
@@ -152,6 +153,15 @@ final class ScreenshotsSourceEngine {
         guard !self.isConfirming else { return }
         let document = self.store.document
         guard case .ready(let span, _) = self.snapshot.confirm, span == document.selectedSpan else { return }
+        // Midnight can pass between the count and the tap. A count older than that isn't what the
+        // owner is choosing now, so it is made again for them to see first.
+        let yesterday = CalendarWire.adding(days: -1, to: Date(), in: self.timeZone)
+        guard let countedStart = document.countedStart,
+              countedStart >= span.start(now: yesterday, timeZone: self.timeZone)
+        else {
+            await self.count()
+            return
+        }
         self.isConfirming = true
         self.catchUpEpoch &+= 1
         let epoch = self.catchUpEpoch
@@ -169,7 +179,7 @@ final class ScreenshotsSourceEngine {
         self.store.document.everOn = true
         self.store.document.enabled = true
         self.store.document.needsSpan = false
-        self.store.document.liveFloor = document.countedStart ?? span.start(now: Date(), timeZone: self.timeZone)
+        self.store.document.liveFloor = countedStart
         self.store.document.countedStart = nil
         self.store.document.progressDone = 0
         self.store.document.progressTotal = ids.count
@@ -181,6 +191,9 @@ final class ScreenshotsSourceEngine {
                     self.store.document.items[index].phase = .pending
                     self.store.document.items[index].countedInProgress = false
                     self.store.document.items[index].exportAttempts = 0
+                } else {
+                    // One that already ended, as refused or unreadable, has nothing left to bring in.
+                    self.markProgress(at: index)
                 }
             } else if let asset = fetchedByID[id] {
                 self.store.document.items.append(self.item(asset, frozen: true))
@@ -257,6 +270,7 @@ final class ScreenshotsSourceEngine {
         self.store.document.needsSpan = false
         self.store.save()
         self.publish()
+        Task { await self.putBackHeldRetries() }
     }
 
     func pause() {
@@ -265,6 +279,7 @@ final class ScreenshotsSourceEngine {
         self.store.document.pauseWindows.append(ScreenshotsPauseWindow(start: Date(), end: nil))
         self.store.save()
         self.publish()
+        Task { await self.putBackHeldRetries() }
         Task { await self.catchUp(forceFollowUp: false) }
     }
 
@@ -412,6 +427,14 @@ final class ScreenshotsSourceEngine {
     private func noticeDeletionsWithoutALook() async {
         guard !self.store.document.enabled || self.store.document.needsSpan else { return }
         await self.dropCopiesOfDeletedScreenshots()
+    }
+
+    /// The choice can stay on the page for days, and what it counts starts from today.
+    private func countAgainOnANewDay() async {
+        guard self.snapshot.view.showChooser, !self.isConfirming else { return }
+        let start = self.store.document.selectedSpan.start(now: Date(), timeZone: self.timeZone)
+        guard self.store.document.countedStart != start else { return }
+        await self.count()
     }
 
     private func count() async {
@@ -789,6 +812,9 @@ final class ScreenshotsSourceEngine {
         // Before the send, so an answer that comes back first finds every screenshot it is for.
         self.store.document.items[index].hash = hash
         await self.dropQueuedItemIfUnused(hash: replacedHash)
+        // Saved for an answer that comes after a relaunch, and only once the replaced copy is gone:
+        // the next try finds that one by the hash it replaces.
+        self.store.save()
         do {
             try await self.sender.send(upload)
             guard let index = self.store.document.items.firstIndex(where: { $0.localIdentifier == asset.localIdentifier }),

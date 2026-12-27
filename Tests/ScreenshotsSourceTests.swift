@@ -1294,6 +1294,7 @@ nonisolated final class ScreenshotsSourceTests: XCTestCase {
         let retrying = Task { await rig.source.retry("one") }
         await exporting.wait()
         rig.source.turnOff()
+        try await self.waitUntil("refused at once") { rig.source.snapshot.finals.map(\.phase) == [.journalRefused] }
         release.open()
         await retrying.value
         try await self.waitUntil("refused still") { rig.source.snapshot.finals.map(\.phase) == [.journalRefused] }
@@ -1433,10 +1434,9 @@ nonisolated final class ScreenshotsSourceTests: XCTestCase {
 
         // The same count, as if it had been made yesterday.
         let today = ScreenshotsSpan.fromToday.start(now: Date(), timeZone: zone)
-        var record = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
-        XCTAssertNotNil(record["countedStart"])
-        record["countedStart"] = today.addingTimeInterval(-86_400).timeIntervalSinceReferenceDate
-        try JSONSerialization.data(withJSONObject: record).write(to: url)
+        try Self.setCountedStart(
+            ScreenshotsSpan.fromToday.start(now: today.addingTimeInterval(-60), timeZone: zone), in: url
+        )
         photos.take("beforeMidnight", created: today.addingTimeInterval(-60))
 
         let source = ScreenshotsSourceEngine(
@@ -1445,6 +1445,88 @@ nonisolated final class ScreenshotsSourceTests: XCTestCase {
         await source.confirm()
         await source.libraryChanged()
         XCTAssertEqual(sender.sent.map(\.localIdentifier), ["beforeMidnight"])
+    }
+
+    private static func setCountedStart(_ start: Date, in url: URL) throws {
+        var record = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        record["countedStart"] = start.timeIntervalSinceReferenceDate
+        try JSONSerialization.data(withJSONObject: record).write(to: url)
+    }
+
+    /// Whether the app is looked at again first, or the tap comes before that.
+    @MainActor
+    func testACountFromDaysAgoIsMadeAgainBeforeItIsConfirmed() async throws {
+        let zone = TimeZone(identifier: "America/Denver")!
+        for lookedAtFirst in [true, false] {
+            let url = self.makeRoot().appendingPathComponent("state.json")
+            let library = FakeScreenshotsLibrary()
+            library.status = .full
+            let photos = PhotosHistory(library)
+            let sender = FakeScreenshotsSender()
+            let counting = ScreenshotsSourceEngine(
+                library: library, store: ScreenshotsStore(fileURL: url), sender: sender, timeZone: zone
+            )
+            await counting.turnOn()
+            await counting.chooseSpan(.fromToday)
+            let today = ScreenshotsSpan.fromToday.start(now: Date(), timeZone: zone)
+            try Self.setCountedStart(today.addingTimeInterval(-4 * 86_400), in: url)
+            photos.take("daysAgo", created: today.addingTimeInterval(-2 * 86_400))
+            photos.take("today")
+
+            let source = ScreenshotsSourceEngine(
+                library: library, store: ScreenshotsStore(fileURL: url), sender: sender, timeZone: zone
+            )
+            if lookedAtFirst { await source.foreground() } else { await source.confirm() }
+            XCTAssertEqual(sender.sent.count, 0)
+            guard case .ready(_, let count) = source.snapshot.confirm else { return XCTFail("count") }
+            XCTAssertEqual(count, 1)
+            await source.confirm()
+            await source.libraryChanged()
+            XCTAssertEqual(sender.sent.map(\.localIdentifier), ["today"])
+        }
+    }
+
+    @MainActor
+    func testARefusedScreenshotCountsAsDoneAtTheNextConfirm() async {
+        let rig = self.rig(assets: [])
+        let photos = PhotosHistory(rig.library)
+        await rig.engine.turnOn()
+        await rig.engine.confirm()
+        photos.take("one")
+        await rig.engine.libraryChanged()
+        guard let sent = rig.sender.sent.first else { return XCTFail("not sent") }
+        rig.engine.noteRefused(hash: sent.hash)
+
+        rig.engine.turnOff()
+        await rig.engine.turnOn()
+        await rig.engine.confirm()
+        XCTAssertEqual(rig.engine.snapshot.progressTotal, 1)
+        XCTAssertEqual(rig.engine.snapshot.progressDone, 1)
+        XCTAssertFalse(rig.engine.snapshot.backfillOpen)
+    }
+
+    @MainActor
+    func testTheBytesBeingSentAreSavedBeforeTheyGo() async {
+        let url = self.makeRoot().appendingPathComponent("state.json")
+        let library = FakeScreenshotsLibrary()
+        library.status = .full
+        library.assets = [Self.asset("one", age: -60, uti: "public.png")]
+        library.exports = ["one": .bytes(Data("one-png".utf8), uniformTypeIdentifier: "public.png")]
+        let sender = FakeScreenshotsSender()
+        let saved = OSAllocatedUnfairLock<String?>(initialState: nil)
+        sender.onSend = { _ in
+            let data = try? Data(contentsOf: url)
+            let record = data.flatMap { try? JSONDecoder().decode(ScreenshotsDocument.self, from: $0) }
+            saved.withLock { $0 = record?.items.first?.hash }
+        }
+        let engine = ScreenshotsSourceEngine(
+            library: library, store: ScreenshotsStore(fileURL: url), sender: sender,
+            timeZone: TimeZone(identifier: "America/Denver")!
+        )
+        await engine.turnOn()
+        await engine.confirm()
+        XCTAssertEqual(sender.sent.count, 1)
+        XCTAssertEqual(saved.withLock { $0 }, sender.sent.first?.hash)
     }
 
     // MARK: - A new choice after turning the source off and on
