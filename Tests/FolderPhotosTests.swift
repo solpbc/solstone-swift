@@ -378,7 +378,7 @@ final class FolderPhotosTests: XCTestCase {
 
     // MARK: - B1 / Pre-upgrade Compatibility, Store Fail-Closed, & Classifier Guards
 
-    func testPreUpgradeLedgerDecodesWithSafeDefaultsAndPhotoStoreFailsClosedOnCorruption() throws {
+    func testPreUpgradeLedgerDecodesWithSafeDefaultsAndPhotoStoreKeepsWhatItCannotUse() throws {
         let dir = try self.makeTempDir("preupgrade")
         let ledgerURL = dir.appendingPathComponent("ledger.json")
         let legacyJSON = Data("""
@@ -417,15 +417,16 @@ final class FolderPhotosTests: XCTestCase {
         XCTAssertEqual(rec.photoInterpretation, .mixed)
         XCTAssertTrue(store.ledger.pendingPhotoTurnOffs.isEmpty)
 
-        // Corrupt photos/<folder_id>.json fails closed and refuses to overwrite.
+        // Photo state that makes no sense is reported as such, and kept once it is set aside.
         let corruptURL = store.photoSyncStateURL(for: "legacy-1")
         try FileManager.default.createDirectory(at: corruptURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         let corruptPayload = Data("{not-valid-json".utf8)
         try corruptPayload.write(to: corruptURL)
-        XCTAssertNil(store.loadPhotoSyncState(folderID: "legacy-1"))
-        XCTAssertTrue(store.corruptPhotoStateFolderIDs.contains("legacy-1"))
-        XCTAssertFalse(store.savePhotoSyncState(FolderPhotoSyncState(), folderID: "legacy-1"))
+        guard case .broken = store.loadPhotoSyncState(folderID: "legacy-1") else { return XCTFail("not reported") }
         XCTAssertEqual(try Data(contentsOf: corruptURL), corruptPayload)
+        XCTAssertTrue(store.setAsidePhotoSyncState(folderID: "legacy-1"))
+        XCTAssertEqual(try Data(contentsOf: store.unreadPhotoSyncStateURL(for: "legacy-1")), corruptPayload)
+        guard case .missing = store.loadPhotoSyncState(folderID: "legacy-1") else { return XCTFail("still there") }
 
         // Valid save persists zero journal/device identity.
         var cleanState = FolderPhotoSyncState()
