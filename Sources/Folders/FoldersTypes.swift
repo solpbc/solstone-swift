@@ -600,6 +600,11 @@ nonisolated struct FolderTrackedFile: Codable, Equatable, Sendable {
         self.contentHash = nil
         self.mtimeMs = 0
     }
+
+    /// Have the next look say what kind of file this is before its bytes go. The hash stays, so that
+    /// what is waiting for the same bytes keeps its place and its time.
+    mutating func checkKindAgain() { self.mtimeMs = -1 }
+    var needsKindCheck: Bool { self.mtimeMs == -1 }
 }
 
 /// Durable record for one configured folder. Holds ZERO journal identity.
@@ -759,8 +764,13 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
         return true
     }
 
+    /// Whether this waits for the next look to say what kind of file it is.
+    func waitsForItsKind(_ event: FolderPendingEvent) -> Bool {
+        event.needsItsFile && self.files[event.relPath]?.needsKindCheck == true
+    }
+
     /// Have the next look read the files that wait as details only because their kind wasn't known, if
-    /// this list takes it. Says whether there are any.
+    /// this list takes it, and the documents that can be chats by it. Says whether there are any.
     mutating func readUnknownKindsAgain(by supported: FolderSupportedList) -> Bool {
         let paths = self.pending.filter { event in
             event.isOfUnknownKind && FoldersClassifier.couldBeContent(
@@ -771,7 +781,20 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
             )
         }.map(\.relPath)
         for path in paths { self.files[path]?.readAgain() }
-        return !paths.isEmpty
+
+        // To a list that doesn't know chats, a long one is a document.
+        let documents = Set(self.pending.filter {
+            $0.kind == .document && $0.notePayload == nil && $0.verb != .removed && $0.verb != .renamed
+        }.map(\.relPath))
+        let maybeChats = self.files.values.filter { file in
+            guard file.kind == .document, documents.contains(file.relPath) || file.pendingRevisionSaveMs != nil,
+                  let ext = FoldersClassifier.extensionLower(for: file.relPath), supported.transcriptExtensions.contains(ext),
+                  let limit = FoldersClassifier.classificationLimit(extensionLower: ext, supported: supported)
+            else { return false }
+            return file.sizeBytes <= limit
+        }.map(\.relPath)
+        for path in maybeChats { self.files[path]?.checkKindAgain() }
+        return !paths.isEmpty || !maybeChats.isEmpty
     }
 
     mutating func clearFinishedImport() {

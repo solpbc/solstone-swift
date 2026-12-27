@@ -1616,7 +1616,8 @@ final class FoldersEngine {
         }
         // Until the journal's list is here nothing can go, however long it has been due.
         for folder in self.store.ledger.folders where self.hasJournalList && folder.canDeliver && folder.attention == nil {
-            guard let dueMs = FolderSendOrder(folder.pending, nowMs: nowMs).nextDueMs else { continue }
+            let waiting = folder.pending.filter { !folder.waitsForItsKind($0) }
+            guard let dueMs = FolderSendOrder(waiting, nowMs: nowMs).nextDueMs else { continue }
             let deltaSec = Double(max(1_000, dueMs - nowMs)) / 1_000.0
             if deltaSec < delay {
                 delay = max(0.05, deltaSec)
@@ -2017,8 +2018,8 @@ final class FoldersEngine {
                 matchedDisappeared.insert(oldRel)
                 // The same file with other bytes is an edit under its new name. Until those are read,
                 // the list keeps the size and time it knows.
-                let edited = sameFile
-                    && (oldTracked.sizeBytes != cand.sizeBytes || oldTracked.mtimeMs != cand.mtimeMs)
+                let edited = oldTracked.needsKindCheck
+                    || (sameFile && (oldTracked.sizeBytes != cand.sizeBytes || oldTracked.mtimeMs != cand.mtimeMs))
                 oldTracked.fillLastNoteMs()
                 oldTracked.relPath = cand.relPath
                 oldTracked.identity = cand.identity
@@ -2227,6 +2228,7 @@ final class FoldersEngine {
             }
 
             guard var tracked = folder.files[file.relPath] else { continue }
+            let isKindCheck = tracked.needsKindCheck
             tracked.fillLastNoteMs()
             tracked.identity = file.identity
             tracked.sizeBytes = file.sizeBytes
@@ -2235,11 +2237,25 @@ final class FoldersEngine {
             tracked.delivery = delivery
             tracked.excludedBeforeSpan = false
 
-            if let newHash, newHash == tracked.contentHash {
+            if let newHash, newHash == tracked.contentHash, !(isKindCheck && kind == .note) {
+                if isKindCheck {
+                    // What waits for these bytes goes as what they are, when it would have gone.
+                    for i in folder.pending.indices
+                        where kind == .transcript && folder.pending[i].relPath == file.relPath && folder.pending[i].needsItsFile
+                    {
+                        folder.pending[i].kind = kind
+                    }
+                    changed = true
+                }
                 folder.files[file.relPath] = tracked
                 continue
             }
             tracked.contentHash = newHash
+            /// Whether a change was queued before the file's kind was known.
+            func isOfAnotherKind(_ event: FolderPendingEvent) -> Bool {
+                event.isOfUnknownKind
+                    || (isKindCheck && event.kind == .document && (event.verb == .added || event.verb == .edited))
+            }
             // Any revision waiting is of bytes the file no longer has. Details that waited because its
             // kind wasn't known give way to its content.
             let revisions = folder.pending.filter { $0.relPath == file.relPath && $0.isRevision }
@@ -2248,7 +2264,7 @@ final class FoldersEngine {
             tracked.pendingRevisionSaveMs = nil
             tracked.pendingRevisionHash = nil
             var backfill = folder.dropChanges {
-                $0.relPath == file.relPath && ($0.isRevision || (delivery == .content && $0.isOfUnknownKind))
+                $0.relPath == file.relPath && ($0.isRevision || (delivery == .content && isOfAnotherKind($0)))
             }
             let isWaiting = folder.pending.contains { $0.relPath == file.relPath && $0.delivery == .content }
 
@@ -2310,8 +2326,8 @@ final class FoldersEngine {
             case (_, .metadataOnly, _):
                 // Read again because the journal's list came, a new file is still a new one.
                 let isNew = folder.pending.contains {
-                    $0.isOfUnknownKind && $0.verb == .added
-                        && Self.isReplaced($0, relPath: file.relPath, window: evWindow)
+                    $0.relPath == file.relPath && $0.verb == .added && isOfAnotherKind($0)
+                        && ($0.window == evWindow || $0.needsItsFile)
                 }
                 let verb: FolderActivityVerb = isNew ? .added : .edited
                 // Content still waiting is of bytes the file no longer has, unless it carries its text.
@@ -2722,17 +2738,17 @@ final class FoldersEngine {
         }.value
     }
 
-    /// Whether the file a change needs is there. A removal needs none, and text a change holds goes
-    /// even when only iCloud has the file.
+    /// Whether the file a change needs is there, and known to be of its kind. A removal needs none, and
+    /// text a change holds goes even when only iCloud has the file.
     nonisolated private static func isPresent(
         _ event: FolderPendingEvent, in folder: FolderRecord, _ fileSystem: any FolderFileSystem
     ) -> Bool {
-        event.verb == .removed || fileSystem.fileExists(
+        event.verb == .removed || (!folder.waitsForItsKind(event) && fileSystem.fileExists(
             bookmarkData: folder.bookmarkData,
             fallbackPath: folder.canonicalPath,
             relPath: event.relPath,
             requireLocal: event.needsItsFile
-        )
+        ))
     }
 
     private func prepareWindow(
@@ -2847,7 +2863,7 @@ final class FoldersEngine {
         return delivery.events.allSatisfy { event in
             guard let now = waiting[event.id] else { return false }
             return now.verb == event.verb && now.kind == event.kind && now.delivery == event.delivery
-                && now.contentHash == event.contentHash
+                && now.contentHash == event.contentHash && !live.waitsForItsKind(now)
         }
     }
 

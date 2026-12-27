@@ -3477,6 +3477,88 @@ final class FoldersTests: XCTestCase {
         }
     }
 
+    /// A list that takes chats kept as plain text.
+    @MainActor private static let takesTextChats: FolderSupportedList = {
+        var rules = FolderSupportedList.default
+        rules.transcriptExtensions.insert("txt")
+        rules.fromJournal = true
+        return rules
+    }()
+
+    /// A chat long enough to be a document to the built-in list.
+    @MainActor private static let longChat = "User: when is high tide?\nAssistant: at four.\n" + NoteFolder.longNote(headings: 2)
+
+    @MainActor
+    func testALongChatFoundBeforeTheListArrivesIsNotADocument() async throws {
+        for (takesChats, takesOther) in [(true, false), (false, false), (false, true)] {
+            for hourIsUp in [false, true] {
+                let f = try await NoteFolder(in: self.makeTempDir(), "one")
+                f.transport.supported = Self.takesTextChats
+                await f.engine.refreshJournalMetadata()
+                try await f.save("kept.txt", Self.longChat)
+                let known = await f.takeWithKinds()
+                XCTAssertEqual(known, ["transcript added kept.txt"])
+                f.engine.setKinds(folderID: f.id, kinds: FolderKinds(transcripts: takesChats, other: takesOther))
+
+                // Offline after a restart, long texts are all documents.
+                f.transport.capability = nil
+                try f.reopen()
+                try await f.save("kept.txt", Self.longChat + "User: thank you.\n")
+                f.clock.advance(ms: 40 * 60 * 1_000)
+                if hourIsUp { await f.finishTheHour() }
+                try await f.save("new.txt", Self.longChat)
+                try await f.save("essay.txt", NoteFolder.longNote(headings: 2))
+                let waiting = f.engine.folder(id: f.id)?.pending ?? []
+                XCTAssertEqual(waiting.map(\.kind), [FolderFileKind](repeating: .document, count: hourIsUp ? 3 : 2))
+                XCTAssertEqual(waiting.contains(where: \.isRevision), hourIsUp)
+
+                f.transport.capability = true
+                let sent = await f.takeWithKinds()
+                let details = takesOther ? ["transcript details added new.txt", "transcript details edited kept.txt"] : []
+                let chats = ["transcript added new.txt"] + (hourIsUp ? ["transcript revised kept.txt"] : [])
+                XCTAssertEqual(sent.sorted(), ["document added essay.txt"] + (takesChats ? chats : details))
+
+                // The hour is counted from the save, and nothing goes twice.
+                f.clock.advance(ms: 15 * 60 * 1_000)
+                await f.look()
+                let later = await f.takeWithKinds()
+                XCTAssertEqual(later, takesChats && !hourIsUp ? ["transcript revised kept.txt"] : [])
+                try f.reopen()
+                await f.finishTheHour()
+                let again = await f.takeWithKinds()
+                XCTAssertEqual(again, [])
+            }
+        }
+    }
+
+    @MainActor
+    func testALongTextWaitsUntilItIsKnownNotToBeAChat() async throws {
+        for isNewJournal in [false, true] {
+            let f = try await NoteFolder(in: self.makeTempDir(), "one")
+            f.transport.capability = nil
+            try f.reopen()
+            try await f.save("new.txt", Self.longChat)
+            XCTAssertEqual(f.engine.folder(id: f.id)?.pending.map(\.kind), [.document])
+
+            // It can't be read when the list arrives, or its folder isn't set up for this journal yet.
+            if isNewJournal { f.engine.restartFirstSetup() } else { f.fs.unreadable = ["new.txt"] }
+            f.transport.capability = true
+            f.transport.supported = Self.takesTextChats
+            let early = await f.takeWithKinds()
+            XCTAssertEqual(early, [])
+
+            if isNewJournal {
+                let confirmed = await f.engine.confirmFolder(folderID: f.id, range: .fromToday)
+                XCTAssertTrue(confirmed)
+            }
+            f.fs.unreadable = []
+            try f.rename("new.txt", "talk.txt")
+            await f.look()
+            let sent = await f.takeWithKinds()
+            XCTAssertEqual(sent.filter { $0.contains(".txt") }, ["transcript added talk.txt"])
+        }
+    }
+
     @MainActor
     func testNothingInAFolderGoesUntilTheJournalSaysWhatItTakes() async throws {
         let f = try await NoteFolder(in: self.makeTempDir(), "one")
