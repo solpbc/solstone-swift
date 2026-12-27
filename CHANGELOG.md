@@ -17,6 +17,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- on smaller iphones, the largest text size could cut off the labels for "your journal" and "dashboard lock" in settings. now the labels have the full width of the row.
 - when you add or remove a site in the solstone extension, long addresses now wrap in the confirmation so you can read the whole address without scrolling sideways.
 - on iphone and ipad, if the app couldn't save your choice when you turned off a folder, your screenshots or Obsidian, it could come back on the next time the app started. now the app tells you it couldn't save, and keeps trying while it's open.
 - on iphone and ipad, if you tapped "bring in older files" for a folder, then paused the folder before confirming, confirming turned it back on. now it stays paused, and the older files come in when you resume.
