@@ -5,7 +5,7 @@ import Foundation
 import SolstoneMobile
 
 /// Deterministic file sorting, partial-download / junk filtering, text triage,
-/// note net-diff checking, overlap detection, and folder ID generation.
+/// note line comparison, overlap detection, and folder ID generation.
 nonisolated enum FoldersClassifier {
     private static let partialSuffixes: [String] = [
         ".crdownload",
@@ -349,73 +349,8 @@ nonisolated enum FoldersClassifier {
         return trimmed.isEmpty ? "folder-\(hash)" : "\(trimmed)-\(hash)"
     }
 
-    /// Bounded LCS net line diff between `before` and `after`.
-    /// Returns `nil` when lines are unchanged (e.g. an edit reverted before the window closed).
-    static func netLineDiff(before: String, after: String) -> String? {
-        if before == after { return nil }
-        let oldLines = Self.splitLines(before)
-        let newLines = Self.splitLines(after)
-
-        var prefix = 0
-        while prefix < oldLines.count && prefix < newLines.count && oldLines[prefix] == newLines[prefix] {
-            prefix += 1
-        }
-        var oldEnd = oldLines.count
-        var newEnd = newLines.count
-        while oldEnd > prefix && newEnd > prefix && oldLines[oldEnd - 1] == newLines[newEnd - 1] {
-            oldEnd -= 1
-            newEnd -= 1
-        }
-
-        let oldMid = Array(oldLines[prefix..<oldEnd])
-        let newMid = Array(newLines[prefix..<newEnd])
-        if oldMid.isEmpty && newMid.isEmpty {
-            return nil
-        }
-
-        var out = ""
-        let (lcsCells, lcsOverflow) = oldMid.count.multipliedReportingOverflow(by: newMid.count)
-        if !lcsOverflow && lcsCells <= 64_000 {
-            let m = oldMid.count
-            let n = newMid.count
-            var dp = [Int](repeating: 0, count: (m + 1) * (n + 1))
-            let rowStride = n + 1
-            for i in stride(from: m - 1, through: 0, by: -1) {
-                for j in stride(from: n - 1, through: 0, by: -1) {
-                    if oldMid[i] == newMid[j] {
-                        dp[i * rowStride + j] = dp[(i + 1) * rowStride + (j + 1)] + 1
-                    } else {
-                        dp[i * rowStride + j] = max(dp[(i + 1) * rowStride + j], dp[i * rowStride + (j + 1)])
-                    }
-                }
-            }
-            var i = 0
-            var j = 0
-            while i < m && j < n {
-                if oldMid[i] == newMid[j] {
-                    i += 1
-                    j += 1
-                } else if dp[(i + 1) * rowStride + j] >= dp[i * rowStride + (j + 1)] {
-                    out += "- \(oldMid[i])\n"
-                    i += 1
-                } else {
-                    out += "+ \(newMid[j])\n"
-                    j += 1
-                }
-            }
-            while i < m {
-                out += "- \(oldMid[i])\n"
-                i += 1
-            }
-            while j < n {
-                out += "+ \(newMid[j])\n"
-                j += 1
-            }
-        } else {
-            for line in oldMid { out += "- \(line)\n" }
-            for line in newMid { out += "+ \(line)\n" }
-        }
-        return out.isEmpty ? nil : out
+    static func sameNoteText(_ before: String, _ after: String) -> Bool {
+        before == after || splitLines(before) == splitLines(after)
     }
 
     private static func splitLines(_ text: String) -> [String] {

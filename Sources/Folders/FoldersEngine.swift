@@ -2918,7 +2918,7 @@ final class FoldersEngine {
             return nil
         }
         if !goesAgain, !mayHaveGone, let before = tracked?.lastNoteText, let after = change.text,
-           FoldersClassifier.netLineDiff(before: before, after: after) == nil
+           FoldersClassifier.sameNoteText(before, after)
         {
             if backfill { folder.clearFinishedImport() }
             return

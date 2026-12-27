@@ -682,18 +682,6 @@ final class FoldersTests: XCTestCase {
         XCTAssertEqual(FoldersClassifier.classifyTextFile(shortNote, supported: supported), .note)
     }
 
-    func testNoteNetLineDiffDetectsRealChangesAndSuppressesReverts() {
-        XCTAssertNil(FoldersClassifier.netLineDiff(before: "a\nb\n", after: "a\nb\n"))
-        let diff = FoldersClassifier.netLineDiff(
-            before: "first\nsecond\nthird\n",
-            after: "first\nsecond revised\nthird\nfourth\n"
-        )
-        XCTAssertNotNil(diff)
-        XCTAssertTrue(diff!.contains("- second\n"))
-        XCTAssertTrue(diff!.contains("+ second revised\n"))
-        XCTAssertTrue(diff!.contains("+ fourth\n"))
-    }
-
     func testOverlapLinesAreChosenByTargetAndCarryItsName() {
         let folder = FolderOverlapTarget.folder(id: "downloads-12345678", name: "Downloads")
         let vault = FolderOverlapTarget.obsidian(name: "field notes")
@@ -2442,6 +2430,48 @@ final class FoldersTests: XCTestCase {
         let newest = await f.take()
         XCTAssertEqual(newest, ["revised sent.pdf"])
         XCTAssertEqual(f.transport.payloads.last, Data("%PDF-1.4 v5".utf8))
+    }
+
+    @MainActor
+    func testNoteEditsCompareLinesAndKeepTheFullText() async throws {
+        let cases = [
+            ("", "\n", true),
+            ("a", "", true),
+            ("a", "a\n", false),
+            ("a\n", "a\n\n", true),
+            ("a\nb\n", "a\r\nb\r\n", false),
+            ("a\n", "a\r", false),
+            ("café\n", "cafe\u{301}\r\n", false),
+            ("café\n", "cafe\u{301}!\r\n", true),
+            (String(repeating: "x\n", count: 501), String(repeating: "y\n", count: 501), true)
+        ]
+        for (before, after, changed) in cases {
+            let f = try await NoteFolder(in: self.makeTempDir(), before)
+            try await f.save("a.md", after)
+            let sent = await f.take()
+            XCTAssertEqual(sent, changed ? ["edited a.md = \(after)"] : [])
+            let edits = f.transport.recordedUploads().dropFirst().flatMap(\.events)
+            XCTAssertEqual(edits.compactMap { $0.notePayload.map { Data($0.utf8) } }, changed ? [Data(after.utf8)] : [])
+        }
+    }
+
+    @MainActor
+    func testOnlyASameWindowUndoCanDropEquivalentLines() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "café\n")
+        let restored = "cafe\u{301}\r\n"
+        try await f.save("a.md", "B")
+        try await f.save("a.md", restored)
+        let nothing = await f.take()
+        XCTAssertEqual(nothing, [])
+
+        try await f.save("a.md", "B")
+        f.nextWindow()
+        try await f.save("a.md", restored)
+        try f.reopen()
+        let both = await f.take()
+        XCTAssertEqual(both, ["edited a.md = B", "edited a.md = \(restored)"])
+        let edits = f.transport.recordedUploads().dropFirst().flatMap(\.events)
+        XCTAssertEqual(edits.compactMap { $0.notePayload.map { Data($0.utf8) } }, [Data("B".utf8), Data(restored.utf8)])
     }
 
     @MainActor
