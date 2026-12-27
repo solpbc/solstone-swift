@@ -7,6 +7,21 @@ import os
 
 nonisolated private let screenshotsEngineLog = Logger(subsystem: "app.solstone.swift", category: "screenshots")
 
+/// An export stays current only until the next Photos change. Serialize that
+/// change with starting the request, including any wait for credentials.
+nonisolated struct ScreenshotsAdmission: Sendable {
+    let revision: OSAllocatedUnfairLock<UInt64>
+    let verified: UInt64
+
+    func startIfCurrent(_ start: @Sendable () -> Void) -> Bool {
+        self.revision.withLock { current in
+            guard current == self.verified else { return false }
+            start()
+            return true
+        }
+    }
+}
+
 /// What the screens say. Replaced as a whole so a change is visible.
 struct ScreenshotsSnapshot: Equatable {
     var everOn = false
@@ -60,6 +75,7 @@ final class ScreenshotsSourceEngine {
     @ObservationIgnored private var needsFollowUpPump = false
     @ObservationIgnored private var isConfirming = false
     @ObservationIgnored private var catchUpEpoch: UInt64 = 0
+    nonisolated private let photosRevision = OSAllocatedUnfairLock(initialState: UInt64(0))
     @ObservationIgnored private var catchUpTask: Task<Void, Never>?
     @ObservationIgnored private var needsFollowUpCatchUp = false
     @ObservationIgnored private var pairedWhileUnread = false
@@ -153,13 +169,23 @@ final class ScreenshotsSourceEngine {
         return true
     }
 
-    func launch() async {
+    func launch(deferCatchUp: Bool = false) async {
         self.appIsActive = true
         guard self.openList() else { return }
         self.refreshAccess()
         await self.dropCopiesLeftOut()
         await self.noteLostAnswers()
-        await self.dropCopiesOfDeletedScreenshots()
+        // Remove deletions before enabling dispatch. The admission check covers edits
+        // even when an iCloud read for catch-up is still outstanding.
+        await self.reconcileWaitingCopies(checkEdits: false)
+        if deferCatchUp {
+            Task { await self.finishLaunch() }
+        } else {
+            await self.finishLaunch()
+        }
+    }
+
+    private func finishLaunch() async {
         await self.catchUp(forceFollowUp: false)
         if self.snapshot.view.showChooser { await self.count() }
         await self.pump()
@@ -172,7 +198,7 @@ final class ScreenshotsSourceEngine {
         self.refreshAccess()
         await self.countAgainOnANewDay()
         await self.catchUp(forceFollowUp: false)
-        await self.noticeDeletionsWithoutALook()
+        await self.checkCopiesOutsideCatchUp()
         await self.pump()
         self.ensureSaveRetryLoop()
     }
@@ -343,7 +369,7 @@ final class ScreenshotsSourceEngine {
             self.save(ownersChoice: true)
             self.publish()
             await self.count()
-            await self.dropCopiesOfDeletedScreenshots()
+            await self.reconcileWaitingCopies()
             return
         }
         await self.requestFullAccess()
@@ -434,7 +460,6 @@ final class ScreenshotsSourceEngine {
         let answered = self.store.document.items.indices.filter { index in
             let item = self.store.document.items[index]
             // Edited since, a screenshot has other bytes to go, and this isn't the answer to them.
-            if item.localIdentifier == localIdentifier { return item.hash == nil || item.hash == hash }
             return item.hash == hash && item.phase != .deleted
         }
         guard !answered.isEmpty else { return }
@@ -489,7 +514,7 @@ final class ScreenshotsSourceEngine {
 
     /// The queue sends what it has whether this source is on or off, and offers what was refused
     /// again after an update. So a copy whose screenshot Photos no longer has goes from there first.
-    private func dropCopiesOfDeletedScreenshots() async {
+    private func reconcileWaitingCopies(checkEdits: Bool = true) async {
         // With the list damaged, nothing here says which copies are whose.
         guard self.store.opened != .damaged else { return }
         let copies = await self.sender.copies()
@@ -503,25 +528,31 @@ final class ScreenshotsSourceEngine {
         guard self.library.canBeRead else { return }
         let gone = asked.subtracting(existing)
         await self.apply(deleted: Array(gone))
+        if checkEdits { await self.refreshEdits(in: existing) }
         // A copy can be there with no row that needs it.
         for copy in copies where gone.contains(copy.localIdentifier) {
             await self.dropQueuedItemIfUnused(hash: copy.hash)
         }
     }
 
+    /// Called directly on the Photos callback queue before scheduling any UI work.
+    nonisolated func invalidateScreenshotChecks() {
+        self.photosRevision.withLock { $0 &+= 1 }
+    }
+
     func libraryChanged() async {
         guard self.store.opened != .notNow else { return await self.launch() }
         self.saveWhatIsOwed()
         await self.catchUp(forceFollowUp: true)
-        await self.noticeDeletionsWithoutALook()
+        await self.checkCopiesOutsideCatchUp()
         await self.pump()
     }
 
     /// Off, or still asking how far back, this source doesn't look for changes. The queue can
     /// send the copies it has all the same, so a deletion of one of those is still noticed.
-    private func noticeDeletionsWithoutALook() async {
+    private func checkCopiesOutsideCatchUp() async {
         guard !self.store.document.enabled || self.store.document.needsSpan else { return }
-        await self.dropCopiesOfDeletedScreenshots()
+        await self.reconcileWaitingCopies()
     }
 
     /// The choice can stay on the page for days, and what it counts starts from today.
@@ -607,6 +638,7 @@ final class ScreenshotsSourceEngine {
         let persistToken: Bool
         switch changes {
         case .expired:
+            self.photosRevision.withLock { $0 &+= 1 }
             let rescanned = await self.rescan(epoch: epoch)
             guard self.canApplyCatchUp(epoch: epoch) else { return }
             persistToken = rescanned
@@ -614,11 +646,13 @@ final class ScreenshotsSourceEngine {
             screenshotsEngineLog.error("screenshots change read failed: domain=\(failure.domain, privacy: .public) code=\(failure.code, privacy: .public)")
             return
         case .delta(let inserted, let updated, let deleted, let token):
+            if !updated.isEmpty || !deleted.isEmpty || !inserted.isEmpty { self.photosRevision.withLock { $0 &+= 1 } }
             let knownIDs = Set(self.store.document.items.map(\.localIdentifier))
             let candidateIDs = Array(Set(inserted + updated)).filter { !knownIDs.contains($0) }
             let fetchedAssets = candidateIDs.isEmpty ? [] : await self.library.assets(localIdentifiers: candidateIDs)
             guard self.canApplyCatchUp(epoch: epoch) else { return }
             await self.apply(deleted: deleted)
+            await self.refreshEdits(in: Set(inserted + updated))
             guard self.canApplyCatchUp(epoch: epoch) else { return }
             for asset in fetchedAssets {
                 self.considerLive(asset)
@@ -655,6 +689,8 @@ final class ScreenshotsSourceEngine {
                 guard self.canApplyCatchUp(epoch: epoch) else { return false }
             }
         }
+        await self.refreshEdits()
+        guard self.canApplyCatchUp(epoch: epoch), self.library.canBeRead else { return false }
         for asset in assets {
             if self.store.document.items.contains(where: { $0.localIdentifier == asset.localIdentifier && $0.phase != .pending }) {
                 continue
@@ -722,6 +758,77 @@ final class ScreenshotsSourceEngine {
     /// A screenshot being handed over, on its way or refused can have a copy waiting to go. So can
     /// one that couldn't be read again after it was refused.
     private static let phasesWithACopy: Set<ScreenshotsPhase> = [.pending, .queued, .journalRefused, .unreadable]
+
+    /// A Photos change may be just a favourite. Compare exactly what the journal would get.
+    /// Only waiting rows own bytes. Never reopen a screenshot already delivered.
+    @discardableResult
+    private func refreshEdits(in ids: Set<String>? = nil, matching hash: String? = nil) async -> Bool {
+        var verified = Set<String>()
+        let epoch = self.catchUpEpoch
+        let waiting = self.store.document.items.filter {
+            $0.hash != nil && Self.phasesWithACopy.contains($0.phase)
+                && (ids?.contains($0.localIdentifier) ?? true) && (hash == nil || $0.hash == hash)
+        }
+        for item in waiting {
+            guard self.library.canBeRead, self.catchUpEpoch == epoch else { return false }
+            let id = item.localIdentifier
+            let exported = await self.library.export(localIdentifier: id)
+            guard self.library.canBeRead, self.catchUpEpoch == epoch else { return false }
+            let current: String?
+            switch exported {
+            case .failed: continue
+            case .missing: current = nil
+            case .bytes(let data, let uti):
+                current = await Task.detached(priority: .utility) {
+                    ScreenshotsWire.uploadBytes(data: data, uniformTypeIdentifier: uti).map {
+                        ScreenshotsWire.sha256Hex($0.data)
+                    }
+                }.value
+                guard current != nil else { continue }
+            }
+            guard self.library.canBeRead, self.catchUpEpoch == epoch else { return false }
+            guard let index = self.store.document.items.firstIndex(where: {
+                $0.localIdentifier == id && $0.hash == item.hash && Self.phasesWithACopy.contains($0.phase)
+            }) else { continue }
+            if current == item.hash {
+                verified.insert(id)
+                continue
+            }
+            if case .missing = exported {
+                await self.finishDeleted(index)
+                continue
+            }
+            self.store.document.items[index].hash = nil
+            self.store.document.items[index].phase = .pending
+            self.store.document.items[index].exportAttempts = 0
+            self.save()
+            self.publish()
+            await self.dropQueuedItemIfUnused(hash: item.hash)
+            if hash != nil { Task { await self.pump() } }
+        }
+        guard let hash, self.library.canBeRead, self.catchUpEpoch == epoch else { return false }
+        // One receipt settles every owner of this hash. Hold it if even one twin
+        // could not be checked, so a temporary failure cannot hide that twin's edit.
+        let owners = self.store.document.items.filter { $0.hash == hash && Self.phasesWithACopy.contains($0.phase) }
+        return !owners.isEmpty && owners.allSatisfy { verified.contains($0.localIdentifier) }
+    }
+
+    /// Reconnection and individual retries can beat the Photos notification. The manifest
+    /// names the first owner, but an unchanged twin can still own the same copy.
+    func admitsCopy(_ manifest: TransferManifest) async -> ScreenshotsAdmission? {
+        guard let hash = ScreenshotsTransfer.hash(manifest), self.library.canBeRead,
+              self.store.opened != .notNow, self.store.opened != .damaged else { return nil }
+        // An older read can complete after Photos reports an edit, even if the
+        // read for that edit failed. Try once more on a racing notification.
+        for _ in 0..<2 {
+            let revision = self.photosRevision.withLock { $0 }
+            guard await self.refreshEdits(matching: hash) else { return nil }
+            if self.photosRevision.withLock({ $0 }) == revision {
+                return ScreenshotsAdmission(revision: self.photosRevision, verified: revision)
+            }
+        }
+        return nil
+    }
 
     private func dropQueuedItemIfUnused(hash: String?) async {
         guard let hash else { return }
@@ -913,7 +1020,7 @@ final class ScreenshotsSourceEngine {
         do {
             try await self.sender.send(upload)
             guard let index = self.store.document.items.firstIndex(where: { $0.localIdentifier == asset.localIdentifier }),
-                  self.store.document.items[index].phase == .pending
+                  self.store.document.items[index].phase == .pending, self.store.document.items[index].hash == hash
             else {
                 await self.dropQueuedItemIfUnused(hash: hash)
                 return

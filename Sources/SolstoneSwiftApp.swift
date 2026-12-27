@@ -683,6 +683,7 @@ struct SolstoneSwiftApp: App {
             appConfig?.isPaired ?? false
         }
         screenshotsLibrary.setOnChange { [weak screenshotsSource] in
+            screenshotsSource?.invalidateScreenshotChecks()
             Task { @MainActor in
                 await screenshotsSource?.libraryChanged()
             }
@@ -2249,6 +2250,9 @@ struct SolstoneSwiftApp: App {
         await transferEngine.registerAttentionHook(sourceKey: ObsidianTransfer.sourceKey) { [obsidianTransferHolder] _ in
             await obsidianTransferHolder.refreshNoteCounts()
         }
+        await transferEngine.registerScreenshotCheck { manifest in
+            await screenshotsSource.admitsCopy(manifest)
+        }
         await transferEngine.registerDeliveredHook(sourceKey: ScreenshotsWire.sourceKey) { [screenshotsSource] manifest, _ in
             guard let localIdentifier = ScreenshotsTransfer.localIdentifier(manifest),
                   let hash = ScreenshotsTransfer.hash(manifest) else { return }
@@ -2324,7 +2328,7 @@ struct SolstoneSwiftApp: App {
                 obsidianSource.setAppActive(isAppActive)
                 await obsidianSource.launch()
                 await obsidianTransferHolder.refreshNoteCounts()
-                await screenshotsSource.launch()
+                await screenshotsSource.launch(deferCatchUp: true)
                 if !Self.isUITest && !Self.isIntegrationMode {
                     foldersEngine.setAppActive(isAppActive)
                 }

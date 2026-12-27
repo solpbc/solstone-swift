@@ -132,6 +132,7 @@ extension XCTestCase {
         diagnosticsSink: @escaping TransferDiagnosticSink = { _ in },
         maxConcurrent: Int = 3,
         bodyBuilder: @escaping TransferBodyBuilder = DefaultTransferBodyBuilder.build,
+        beforeAdmission: @escaping @Sendable () async -> Void = {},
         appBuild: String? = nil
     ) -> (
         engine: TransferEngine,
@@ -143,7 +144,10 @@ extension XCTestCase {
         let door = TransferSessionDoor()
         let transport = TransferTransport(
             sessionConfiguration: sessionConfiguration ?? .ephemeral,
-            requestAdmission: { _, start in door.admit(start) }
+            requestAdmission: { _, start in
+                await beforeAdmission()
+                return door.admit(start)
+            }
         )
         let engine = TransferEngine(
             spool: TransferSpool(rootURL: rootURL, fileSystem: fileSystem ?? FoundationTransferFileSystem()),

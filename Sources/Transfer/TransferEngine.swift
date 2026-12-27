@@ -332,6 +332,12 @@ actor TransferEngine {
     private let glowWithdrawn: @MainActor @Sendable (TransferDispatchOwner) async -> Void
     private var deliveredHooks: [String: TransferDeliveredHook] = [:]
     private var obsidianAcknowledgementCommit: ObsidianAcknowledgementCommit?
+    private var screenshotCheck: (@Sendable (TransferManifest) async -> ScreenshotsAdmission?)?
+
+    func registerScreenshotCheck(_ check: @escaping @Sendable (TransferManifest) async -> ScreenshotsAdmission?) {
+        self.screenshotCheck = check
+    }
+
     private var attentionHooks: [String: TransferAttentionHook] = [:]
     private var workPassScheduled = false
     private var workPassRunning = false
@@ -1905,6 +1911,22 @@ actor TransferEngine {
             return
         }
 
+        // Check once, after preparing even a cached body and before the final endpoint checks.
+        // A copy we cannot verify waits in attention so later screenshots can still go.
+        let screenshotAdmission: ScreenshotsAdmission?
+        if item.manifest.sourceKey == ScreenshotsWire.sourceKey {
+            screenshotAdmission = await self.screenshotCheck?(item.manifest)
+            guard self.inFlight.contains(itemID), self.queuedItems[itemID] != nil else { return }
+            guard screenshotAdmission != nil else {
+                self.clearInFlight(itemID: itemID, sourceKey: item.manifest.sourceKey)
+                self.moveToAttention(item: item, reason: .missingPayload("payload_unreadable"), detail: "payload_unreadable")
+                self.scheduleWork()
+                return
+            }
+        } else {
+            screenshotAdmission = nil
+        }
+
         let resolution = await self.endpointResolver.resolve(item.manifest.endpoint)
         guard case .available(let endpoint) = resolution else {
             if case .unavailable(let detail) = resolution {
@@ -1964,6 +1986,7 @@ actor TransferEngine {
                 body: uploadBody,
                 endpoint: endpoint,
                 phase: phase,
+                screenshotAdmission: screenshotAdmission,
                 onBytesSent: progressHandler
             )
             await self.handleCompletion(

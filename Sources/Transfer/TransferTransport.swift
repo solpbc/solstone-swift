@@ -121,6 +121,7 @@ nonisolated final class TransferTransport: @unchecked Sendable {
         body: TransferUploadBody,
         endpoint: TransferResolvedEndpoint,
         phase: TransferEndpointPhase,
+        screenshotAdmission: ScreenshotsAdmission? = nil,
         onBytesSent: (@Sendable (Int64, Int64) -> Void)? = nil
     ) async -> TransferHTTPResult {
         guard await self.admission(endpoint) else {
@@ -146,7 +147,7 @@ nonisolated final class TransferTransport: @unchecked Sendable {
             await withCheckedContinuation { continuation in
                 guard upload.install(continuation) else { return }
                 Task {
-                    let admitted = await self.requestAdmission(endpoint) {
+                    let start: @Sendable () -> Void = {
                         var request = URLRequest(url: url)
                         request.httpMethod = "POST"
                         switch phase {
@@ -198,6 +199,12 @@ nonisolated final class TransferTransport: @unchecked Sendable {
                                 )
                                 return task
                             }
+                        }
+                    }
+                    let admitted = await self.requestAdmission(endpoint) {
+                        guard let screenshotAdmission else { return start() }
+                        if !screenshotAdmission.startIfCurrent(start) {
+                            upload.finish(TransferHTTPResult(statusCode: nil, issue: .cancelled))
                         }
                     }
                     if !admitted { upload.finish(TransferHTTPResult(statusCode: nil, issue: .cancelled)) }

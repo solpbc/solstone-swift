@@ -124,6 +124,11 @@ nonisolated final class PhotosOutboxTests: XCTestCase {
             timeZoneIdentifier: "America/Denver",
             created: Date(timeIntervalSince1970: 1_762_000_000)
         )
+        // This fixture has one immutable screenshot and no Photos observer.
+        await rig.transfer.registerScreenshotCheck { manifest in
+            guard ScreenshotsTransfer.hash(manifest) == hash else { return nil }
+            return ScreenshotsAdmission(revision: OSAllocatedUnfairLock(initialState: 0), verified: 0)
+        }
         let itemID = try await rig.transfer.enqueue(
             manifest: ScreenshotsTransfer.manifest(for: upload), payloads: [ScreenshotsTransfer.partID: png]
         )

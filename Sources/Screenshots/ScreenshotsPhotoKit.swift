@@ -181,26 +181,26 @@ nonisolated final class ScreenshotsPhotoKit: NSObject, ScreenshotsLibrary, Photo
         await Task.detached(priority: .utility) {
             let fetched = PHAsset.fetchAssets(withLocalIdentifiers: [localIdentifier], options: nil)
             guard let asset = fetched.firstObject else { return .missing }
-            let resources = PHAssetResource.assetResources(for: asset)
-            guard let resource = resources.first(where: { $0.type == .fullSizePhoto }) ?? resources.first(where: { $0.type == .photo }) else {
-                return .failed
-            }
-            let options = PHAssetResourceRequestOptions()
+            let options = PHImageRequestOptions()
+            options.version = .current
             options.isNetworkAccessAllowed = true
-            let typeIdentifier = resource.uniformTypeIdentifier
-            return await withCheckedContinuation { continuation in
-                let box = ExportBox()
-                // @Sendable: PhotoKit runs these on its own queue, not the caller's actor.
-                PHAssetResourceManager.default().requestData(for: resource, options: options) { @Sendable chunk in
-                    box.append(chunk)
-                } completionHandler: { @Sendable error in
-                    if error != nil {
-                        continuation.resume(returning: .failed)
-                    } else {
-                        continuation.resume(returning: .bytes(box.data, uniformTypeIdentifier: typeIdentifier))
-                    }
-                }
+            let (stream, result) = AsyncStream<ScreenshotsExportResult>.makeStream(bufferingPolicy: .bufferingOldest(1))
+            let request = PHImageManager.default().requestImageDataAndOrientation(for: asset, options: options) {
+                @Sendable data, uti, _, info in
+                defer { result.finish() }
+                guard let data, let uti, info?[PHImageErrorKey] == nil,
+                      info?[PHImageCancelledKey] as? Bool != true else { return }
+                result.yield(.bytes(data, uniformTypeIdentifier: uti))
             }
+            // An iCloud fetch must not hold the shared transfer queue indefinitely.
+            let deadline = Task {
+                try await Task.sleep(for: .seconds(30))
+                result.finish()
+            }
+            defer { deadline.cancel() }
+            for await value in stream { return value }
+            PHImageManager.default().cancelImageRequest(request)
+            return .failed
         }.value
     }
 
@@ -316,22 +316,5 @@ nonisolated final class ScreenshotsPhotoKit: NSObject, ScreenshotsLibrary, Photo
             pixelWidth: asset.pixelWidth,
             pixelHeight: asset.pixelHeight
         )
-    }
-}
-
-private nonisolated final class ExportBox: @unchecked Sendable {
-    private let lock = NSLock()
-    private var storage = Data()
-
-    var data: Data {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        return self.storage
-    }
-
-    func append(_ chunk: Data) {
-        self.lock.lock()
-        self.storage.append(chunk)
-        self.lock.unlock()
     }
 }

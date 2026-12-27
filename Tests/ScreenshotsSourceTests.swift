@@ -1180,6 +1180,266 @@ nonisolated final class ScreenshotsSourceTests: XCTestCase {
 
     /// Edited into something new, or into what the journal already has from another screenshot.
     @MainActor
+    func testReconnectionBeforePhotosNotificationChecksTheWaitingBytes() async throws {
+        let rig = try await self.journalRig([("one", "private-png")], online: false)
+        await rig.source.turnOn()
+        await rig.source.confirm()
+        rig.library.exports["one"] = .bytes(Data("covered-png".utf8), uniformTypeIdentifier: "public.png")
+        await rig.connect()
+        try await self.waitUntil("edited copy delivered") { rig.source.snapshot.progressDone == 1 }
+        XCTAssertEqual(TransferURLProtocol.bodies.count, 1)
+        let body = try XCTUnwrap(TransferURLProtocol.bodies.first)
+        XCTAssertNotNil(body.range(of: Data("covered-png".utf8)))
+        XCTAssertNil(body.range(of: Data("private-png".utf8)))
+    }
+
+    @MainActor
+    func testUnreadableCopyWaitsWithoutBlockingALaterScreenshot() async throws {
+        let rig = try await self.journalRig([("one", "private-png"), ("two", "other-png")], online: false)
+        await rig.source.turnOn()
+        await rig.source.confirm()
+        rig.library.exports["one"] = .failed
+        await rig.connect()
+        try await self.waitUntil("unreadable and delivered") { rig.source.snapshot.progressDone == 2 }
+        XCTAssertEqual(TransferURLProtocol.requests.compactMap(transferTestBoundaryItemID(from:)), [Self.itemID("other-png")])
+        let held = await rig.transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey)
+        XCTAssertEqual(held.map(\.state), [.attention])
+        rig.library.exports["one"] = .bytes(Data("covered-png".utf8), uniformTypeIdentifier: "public.png")
+        await rig.source.retry("one")
+        try await self.waitUntil("retry delivered") {
+            rig.source.snapshot.finals.isEmpty && rig.source.snapshot.waiting == 0
+        }
+        XCTAssertEqual(TransferURLProtocol.requests.compactMap(transferTestBoundaryItemID(from:)),
+                       [Self.itemID("other-png"), Self.itemID("covered-png")])
+    }
+
+    @MainActor
+    func testDamagedListCannotEraseOrApproveAWaitingCopy() async throws {
+        let rig = try await self.journalRig([("one", "private-png")], online: false)
+        await rig.source.turnOn()
+        await rig.source.confirm()
+        let url = rig.root.appendingPathComponent("state.json")
+        let original = try Data(contentsOf: url)
+        try Data("damaged".utf8).write(to: url)
+        _ = await self.source(rig.library, rig.transfer, root: rig.root)
+        await rig.connect()
+        try await self.waitUntil("copy held") {
+            await rig.transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey).map(\.state) == [.attention]
+        }
+        XCTAssertTrue(TransferURLProtocol.requests.isEmpty)
+        try original.write(to: url)
+        let restored = await self.source(rig.library, rig.transfer, root: rig.root)
+        await restored.launch()
+        await restored.retry("one")
+        try await self.waitUntil("recovered") { TransferURLProtocol.requests.count == 1 }
+        XCTAssertEqual(TransferURLProtocol.requests.compactMap(transferTestBoundaryItemID(from:)), [Self.itemID("private-png")])
+    }
+
+    @MainActor
+    func testFailedConversionHoldsTheCopyUntilPhotosCanBeReadAgain() async throws {
+        let rig = try await self.journalRig([("one", "private-png")], online: false)
+        await rig.source.turnOn()
+        await rig.source.confirm()
+        rig.library.exports["one"] = .bytes(Data("bad".utf8), uniformTypeIdentifier: "public.data")
+        await rig.connect()
+        try await self.waitUntil("held") { rig.source.snapshot.finals.count == 1 }
+        let held = await rig.transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey)
+        XCTAssertEqual(held.map(\.itemID), [Self.itemID("private-png")])
+        XCTAssertTrue(TransferURLProtocol.requests.isEmpty)
+        rig.library.exports["one"] = .bytes(Data("edited-png".utf8), uniformTypeIdentifier: "public.png")
+        await rig.source.retry("one")
+        try await self.waitUntil("delivered") { rig.source.snapshot.finals.isEmpty && rig.source.snapshot.waiting == 0 }
+        XCTAssertEqual(TransferURLProtocol.requests.compactMap(transferTestBoundaryItemID(from:)), [Self.itemID("edited-png")])
+    }
+
+    @MainActor
+    func testPhotosChangeWhileWaitingForRequestAdmissionCancelsTheOldUpload() async throws {
+        let ready = AsyncGate()
+        let release = AsyncGate()
+        let rig = try await self.journalRig([("one", "private-png")]) {
+            ready.open()
+            await release.wait()
+        }
+        defer { release.open() }
+        await rig.source.turnOn()
+        await rig.source.confirm()
+        try await self.waitUntil("request admission") { ready.isOpen }
+        rig.library.exports["one"] = .failed
+        rig.library.changeResult = .delta(inserted: [], updated: ["one"], deleted: [], token: Data("edit".utf8))
+        // Only the synchronous part of the Photos callback has run. The main
+        // actor has not yet reconciled the change.
+        rig.source.invalidateScreenshotChecks()
+        release.open()
+        try await self.waitUntil("old transfer cancelled") { await rig.transfer.snapshot().counters.inFlightCount == 0 }
+        XCTAssertTrue(TransferURLProtocol.requests.isEmpty)
+        let held = await rig.transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey)
+        XCTAssertEqual(held.map(\.itemID), [Self.itemID("private-png")])
+        rig.library.exports["one"] = .bytes(Data("covered-png".utf8), uniformTypeIdentifier: "public.png")
+        await rig.source.libraryChanged()
+        try await self.waitUntil("current image delivered") { TransferURLProtocol.requests.count == 1 }
+        XCTAssertEqual(TransferURLProtocol.requests.compactMap(transferTestBoundaryItemID(from:)), [Self.itemID("covered-png")])
+    }
+
+    @MainActor
+    func testPhotosChangeInvalidatesAnEarlierAdmissionRead() async throws {
+        let rig = try await self.journalRig([("one", "private-png")], online: false)
+        await rig.source.turnOn()
+        await rig.source.confirm()
+        let exporting = AsyncGate()
+        let release = AsyncGate()
+        rig.library.onExport = { _ in
+            if exporting.isOpen { return .failed }
+            exporting.open()
+            await release.wait()
+            return .bytes(Data("private-png".utf8), uniformTypeIdentifier: "public.png")
+        }
+        let connecting = Task { await rig.connect() }
+        defer { release.open() }
+        try await self.waitUntil("admission read") { exporting.isOpen }
+        rig.library.changeResult = .delta(inserted: [], updated: ["one"], deleted: [], token: Data("edit".utf8))
+        await rig.source.libraryChanged()
+        release.open()
+        await connecting.value
+        try await self.waitUntil("old read rejected") {
+            await rig.transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey).map(\.state) == [.attention]
+        }
+        XCTAssertTrue(TransferURLProtocol.requests.isEmpty)
+    }
+
+    @MainActor
+    func testVerifiedTwinDisappearsDuringTheOtherRead() async throws {
+        let rig = try await self.journalRig([("one", "same-png"), ("two", "same-png")], online: false)
+        await rig.source.turnOn()
+        await rig.source.confirm()
+        let first = OSAllocatedUnfairLock(initialState: "")
+        let exporting = AsyncGate()
+        let release = AsyncGate()
+        rig.library.onExport = { id in
+            if first.withLock({ owner in
+                if owner.isEmpty { owner = id }
+                return owner == id
+            }) { return .bytes(Data("same-png".utf8), uniformTypeIdentifier: "public.png") }
+            exporting.open()
+            await release.wait()
+            return .failed
+        }
+        let connecting = Task { await rig.connect() }
+        defer { release.open() }
+        try await self.waitUntil("twin export") { exporting.isOpen }
+        let gone = first.withLock { $0 }
+        rig.library.assets.removeAll { $0.localIdentifier == gone }
+        rig.library.changeResult = .delta(inserted: [], updated: [], deleted: [gone], token: Data("next".utf8))
+        await rig.source.libraryChanged()
+        release.open()
+        await connecting.value
+        try await self.waitUntil("unverified twin held") {
+            await rig.transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey).map(\.state) == [.attention]
+        }
+        XCTAssertTrue(TransferURLProtocol.requests.isEmpty)
+    }
+
+    @MainActor
+    func testUnreadableTwinDoesNotInheritAReceiptForTheOriginal() async throws {
+        let rig = try await self.journalRig([("one", "same-png"), ("two", "same-png")], online: false)
+        await rig.source.turnOn()
+        await rig.source.confirm()
+        rig.library.exports["two"] = .failed
+        await rig.connect()
+        try await self.waitUntil("shared copy held") { rig.source.snapshot.finals.count == 2 }
+        XCTAssertTrue(TransferURLProtocol.requests.isEmpty)
+        rig.library.exports["two"] = .bytes(Data("edited-png".utf8), uniformTypeIdentifier: "public.png")
+        await rig.source.retry("one")
+        try await self.waitUntil("both delivered") {
+            rig.source.snapshot.finals.isEmpty && rig.source.snapshot.waiting == 0
+        }
+        XCTAssertEqual(Set(TransferURLProtocol.requests.compactMap(transferTestBoundaryItemID(from:))),
+                       [Self.itemID("same-png"), Self.itemID("edited-png")])
+    }
+
+    @MainActor
+    func testAnOldAnswerDuringReplacementCannotSettleTheDetachedRow() async throws {
+        let rig = self.rig(assets: [Self.asset("one", age: -60, uti: "public.png")], exports: [
+            "one": .bytes(Data("one-png".utf8), uniformTypeIdentifier: "public.png"),
+        ])
+        await rig.engine.turnOn()
+        await rig.engine.confirm()
+        let old = try XCTUnwrap(rig.sender.sent.first).hash
+        let reads = OSAllocatedUnfairLock(initialState: 0)
+        let exporting = AsyncGate()
+        let release = AsyncGate()
+        rig.library.onExport = { _ in
+            if reads.withLock({ $0 += 1; return $0 }) == 2 {
+                exporting.open()
+                await release.wait()
+            }
+            return .bytes(Data("edited-png".utf8), uniformTypeIdentifier: "public.png")
+        }
+        rig.library.changeResult = .delta(inserted: [], updated: ["one"], deleted: [], token: Data("edit".utf8))
+        let changing = Task { await rig.engine.libraryChanged() }
+        defer { release.open() }
+        try await self.waitUntil("replacement export") { exporting.isOpen }
+        rig.engine.noteDelivered(localIdentifier: "one", hash: old)
+        release.open()
+        await changing.value
+        XCTAssertEqual(rig.sender.sent.last?.hash, ScreenshotsWire.sha256Hex(Data("edited-png".utf8)))
+    }
+
+    @MainActor
+    func testEditingFirstOwnerOfASharedCopyLeavesTheTwinAndIgnoresAnOldAnswer() async throws {
+        let rig = try await self.journalRig([("one", "same-png"), ("two", "same-png")], online: false)
+        await rig.source.turnOn()
+        await rig.source.confirm()
+        rig.library.exports["one"] = .bytes(Data("edited-png".utf8), uniformTypeIdentifier: "public.png")
+        rig.library.changeResult = .delta(inserted: [], updated: ["one"], deleted: [], token: Data("edit".utf8))
+        await rig.source.libraryChanged()
+        let copies = await rig.transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey)
+        XCTAssertEqual(Set(copies.map(\.itemID)), [Self.itemID("same-png"), Self.itemID("edited-png")])
+        await rig.connect()
+        try await self.waitUntil("both sent") { rig.source.snapshot.progressDone == 2 }
+        XCTAssertEqual(Set(TransferURLProtocol.requests.compactMap(transferTestBoundaryItemID(from:))),
+                       [Self.itemID("same-png"), Self.itemID("edited-png")])
+    }
+
+    @MainActor
+    func testPhotosEditReplacesRefusedCopyOnChange() async throws {
+        try await self.checkEdit(.delta(inserted: [], updated: ["one"], deleted: [], token: Data("next".utf8)))
+    }
+
+    @MainActor
+    func testPhotosEditReplacesRefusedCopyOnRescan() async throws {
+        try await self.checkEdit(.expired)
+    }
+
+    @MainActor
+    private func checkEdit(_ changes: ScreenshotsChanges) async throws {
+        let rig = try await self.journalRig([("one", "private-png"), ("two", "other-png")])
+        await rig.transfer.noteJournalVersion("2.0.1")
+        rig.journal.refuse(["private-png", "other-png"])
+        await rig.source.turnOn()
+        await rig.source.confirm()
+        try await self.waitUntil("both refused") { rig.source.snapshot.finals.count == 2 }
+        await rig.transfer.pause()
+        rig.library.exports["one"] = .bytes(Data("covered-png".utf8), uniformTypeIdentifier: "public.png")
+        rig.library.changeResult = changes
+        await rig.source.libraryChanged()
+
+        let items = await rig.transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey)
+        XCTAssertEqual(items.filter { $0.state == .attention }.map(\.itemID), [Self.itemID("other-png")])
+        XCTAssertEqual(items.filter { $0.state == .queued }.map(\.itemID), [Self.itemID("covered-png")])
+        XCTAssertEqual(rig.source.snapshot.progressDone, 2)
+        rig.journal.refuse([])
+        await rig.transfer.noteJournalVersion("2.0.2")
+        await rig.transfer.resume()
+        try await self.waitUntil("both delivered") {
+            rig.source.snapshot.finals.isEmpty && rig.source.snapshot.waiting == 0
+        }
+        let bodies = TransferURLProtocol.bodies.dropFirst(2)
+        XCTAssertEqual(bodies.count, 2)
+        XCTAssertTrue(bodies.contains { $0.range(of: Data("covered-png".utf8)) != nil })
+        XCTAssertFalse(bodies.contains { $0.range(of: Data("private-png".utf8)) != nil })
+    }
+
+    @MainActor
     func testARefusedScreenshotEditedBeforeTheRetryLeavesNoEarlierCopy() async throws {
         for (edited, requests) in [("one-edited", 3), ("two-png", 2)] {
             let rig = try await self.journalRig([("one", "one-png"), ("two", "two-png")])
@@ -2066,7 +2326,11 @@ nonisolated final class ScreenshotsSourceTests: XCTestCase {
     }
 
     @MainActor
-    private func journalRig(_ shots: [(id: String, bytes: String)], online: Bool = true) async throws -> JournalRig {
+    private func journalRig(
+        _ shots: [(id: String, bytes: String)],
+        online: Bool = true,
+        beforeAdmission: @escaping @Sendable () async -> Void = {}
+    ) async throws -> JournalRig {
         let root = self.makeRoot()
         let library = FakeScreenshotsLibrary()
         library.status = .full
@@ -2083,6 +2347,7 @@ nonisolated final class ScreenshotsSourceTests: XCTestCase {
             rootURL: root.appendingPathComponent("Transfers", isDirectory: true),
             sessionConfiguration: makeTransferTestURLSessionConfiguration(),
             endpointResolver: endpoint,
+            beforeAdmission: beforeAdmission,
             appBuild: "1"
         ).engine
         try await transfer.start()
@@ -2132,6 +2397,9 @@ nonisolated final class ScreenshotsSourceTests: XCTestCase {
             timeZone: TimeZone(identifier: zone)!
         )
         source.isPaired = { true }
+        await transfer.registerScreenshotCheck { manifest in
+            await source.admitsCopy(manifest)
+        }
         await transfer.registerDeliveredHook(sourceKey: ScreenshotsWire.sourceKey) { manifest, _ in
             guard let localIdentifier = ScreenshotsTransfer.localIdentifier(manifest),
                   let hash = ScreenshotsTransfer.hash(manifest) else { return }
@@ -2249,9 +2517,6 @@ nonisolated final class ScreenshotsSourceTests: XCTestCase {
             .appendingPathComponent("Sources/Screenshots/ScreenshotsPhotoKit.swift")
         let source = try String(contentsOf: photoKitURL, encoding: .utf8)
         XCTAssertTrue(source.contains("nonisolated final class ScreenshotsPhotoKit:"))
-        XCTAssertTrue(source.contains("private nonisolated final class ExportBox:"))
-        XCTAssertTrue(source.contains("{ @Sendable chunk in"))
-        XCTAssertTrue(source.contains("completionHandler: { @Sendable error in"))
         let methodOffMainMarkers: [(String, String)] = [
             ("func screenshots(onOrAfter", "Self.runOffMainThrowing"),
             ("func asset(localIdentifier", "Self.runOffMain"),
@@ -2637,6 +2902,7 @@ nonisolated final class ScreenshotsSourceTests: XCTestCase {
 }
 
 private nonisolated final class AsyncGate: @unchecked Sendable {
+    var isOpen: Bool { self.state.withLock { $0.opened } }
     private struct State {
         var opened = false
         var waiters: [CheckedContinuation<Void, Never>] = []
