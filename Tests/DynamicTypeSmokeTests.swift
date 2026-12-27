@@ -16,16 +16,16 @@ nonisolated final class DynamicTypeSmokeTests: XCTestCase {
             let renderer = ImageRenderer(content: view.environment(\.dynamicTypeSize, .accessibility5))
             renderer.scale = 2
             let image = try XCTUnwrap(renderer.cgImage)
-            var bytes = [UInt8](repeating: 0, count: image.width * image.height)
+            var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
             try bytes.withUnsafeMutableBytes { buffer in
                 let context = try XCTUnwrap(CGContext(
                     data: buffer.baseAddress, width: image.width, height: image.height,
-                    bitsPerComponent: 8, bytesPerRow: image.width, space: nil,
-                    bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue
+                    bitsPerComponent: 8, bytesPerRow: image.width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
                 ))
                 context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
             }
-            return Double(bytes.reduce(0) { $0 + Int($1) })
+            return Double(stride(from: 3, to: bytes.count, by: 4).reduce(0) { $0 + Int(bytes[$1]) })
         }
         func row(_ title: String) throws -> Double {
             try ink(ShelfRowLabel(glyph: "lock", title: title, value: nil, presentation: .phoneModal)
