@@ -2555,14 +2555,74 @@ final class FoldersTests: XCTestCase {
         let sent = await f.take()
         XCTAssertEqual(sent, ["edited a.md = three"])
 
-        // If it goes first, the journal has text this app never noted, so undoing it is news.
+        // Without a newer one, the next look reads it.
         try await f.save("a.md", "four")
         try leaveWithoutItsText()
-        let unread = await f.take()
-        XCTAssertEqual(unread, ["edited a.md"])
-        try await f.save("a.md", "three")
-        let undone = await f.take()
-        XCTAssertEqual(undone, ["added a.md = three"])
+        XCTAssertEqual(f.engine.folder(id: f.id)?.pending.count, 0)
+        await f.look()
+        let read = await f.take()
+        XCTAssertEqual(read, ["edited a.md = four"])
+    }
+
+    @MainActor
+    func testAChatAnEarlierVersionCouldNotReadGoesAsAChat() async throws {
+        let chat = "User: when is high tide?\nAssistant: at four.\n"
+        for isRenamed in [false, true] {
+            let f = try await NoteFolder(in: self.makeTempDir(), "one")
+            try await f.save("was.txt", "a note")
+            _ = await f.take()
+            f.transport.capability = nil
+            try f.reopen()
+            if isRenamed { try f.rename("was.txt", "talk.txt") }
+            try await f.save("talk.txt", chat)
+            XCTAssertEqual(f.engine.folder(id: f.id)?.pending.map(\.verb), [isRenamed ? FolderActivityVerb.renamed : .added])
+            // It was queued as a note, with nothing to say what it held.
+            try f.reopenAsLeft { folder in
+                folder.pending[0].contentHash = nil
+                folder.pending[0].notePayload = nil
+                folder.files["talk.txt"]?.contentHash = nil
+            }
+            f.transport.capability = true
+            f.transport.supported = Self.takesTextChats
+            await f.engine.refreshJournalMetadata()
+            await f.look()
+            let sent = await f.takeWithKinds()
+            XCTAssertEqual(sent, [isRenamed ? "note details renamed was.txt -> talk.txt" : "transcript added talk.txt"])
+            await f.finishTheHour()
+            let later = await f.takeWithKinds()
+            XCTAssertEqual(later, isRenamed ? ["transcript revised talk.txt"] : [])
+        }
+    }
+
+    @MainActor
+    func testAChatEditUndoneBeforeItGoesIsNotSent() async throws {
+        let chat = "User: when is high tide?\nAssistant: at four.\n"
+        for isUndoneOffline in [false, true] {
+            let f = try await NoteFolder(in: self.makeTempDir(), "one")
+            f.transport.supported = Self.takesTextChats
+            await f.engine.refreshJournalMetadata()
+            try await f.save("talk.txt", chat)
+            let known = await f.takeWithKinds()
+            XCTAssertEqual(known, ["transcript added talk.txt"])
+
+            f.engine.pause(folderID: f.id)
+            f.transport.capability = nil
+            try f.reopen()
+            try await f.save("talk.txt", chat + "User: thank you.\n")
+            XCTAssertEqual(f.engine.folder(id: f.id)?.pending.map(\.kind), [.note])
+            if isUndoneOffline { try await f.save("talk.txt", chat) }
+            f.transport.capability = true
+            await f.engine.refreshJournalMetadata()
+            if !isUndoneOffline {
+                XCTAssertEqual(f.engine.folder(id: f.id)?.pending.map(\.kind), [.transcript])
+                try await f.save("talk.txt", chat)
+            }
+            XCTAssertEqual(f.engine.folder(id: f.id)?.pending.count, 0)
+            await f.engine.resume(folderID: f.id)
+            await f.finishTheHour()
+            let sent = await f.take()
+            XCTAssertEqual(sent, [])
+        }
     }
 
     @MainActor
@@ -3557,6 +3617,18 @@ final class FoldersTests: XCTestCase {
             let sent = await f.takeWithKinds()
             XCTAssertEqual(sent.filter { $0.contains(".txt") }, ["transcript added talk.txt"])
         }
+
+        // One dated later than now comes in when its folder is set up, and is read all the same.
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        f.engine.restartFirstSetup()
+        f.transport.capability = nil
+        try f.write("ahead.txt", Self.longChat, atMs: f.clock.nowMs() + 86_400_000)
+        let confirmed = await f.engine.confirmFolder(folderID: f.id, range: .fromToday)
+        XCTAssertTrue(confirmed)
+        f.transport.capability = true
+        f.transport.supported = Self.takesTextChats
+        let sent = await f.takeWithKinds()
+        XCTAssertEqual(sent.filter { $0.contains(".txt") }, ["transcript added ahead.txt"])
     }
 
     @MainActor
@@ -3602,6 +3674,7 @@ final class FoldersTests: XCTestCase {
             var rules = FolderSupportedList.default
             rules.documentExtensions.insert("docx")
             rules.transcriptExtensions.insert("json")
+            rules.acceptedImageExtensions.insert("avif")
             rules.fromJournal = true
             return rules
         }()
@@ -3616,10 +3689,11 @@ final class FoldersTests: XCTestCase {
         try await f.save("plan.docx", "v2")
         try await f.save("new.docx", "new")
         try await f.save("table.json", "{}")
-        XCTAssertEqual(f.engine.folder(id: f.id)?.pending.map(\.isOfUnknownKind), [true, true, true])
+        try await f.save("tide.avif", "a picture")
+        XCTAssertEqual(f.engine.folder(id: f.id)?.pending.map(\.isOfUnknownKind), [true, true, true, true])
         f.transport.capability = true
         let sent = await f.takeWithKinds()
-        XCTAssertEqual(sent.sorted(), ["document added new.docx", "other details added table.json"])
+        XCTAssertEqual(sent.sorted(), ["document added new.docx", "other details added table.json", "photo added tide.avif"])
         // A document the journal has still waits its hour.
         await f.finishTheHour()
         let revised = await f.takeWithKinds()

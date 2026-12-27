@@ -529,6 +529,10 @@ nonisolated struct FolderPendingEvent: Codable, Equatable, Sendable {
     /// text then, so any still waiting at that name goes first.
     var replacesNote: Bool { self.kind.isText && self.kind != .note && self.needsItsFile && self.verb != .removed }
 
+    /// Whether an earlier version queued this as a note without having read it. It would go as one
+    /// whatever its file turns out to be.
+    var isUnreadNote: Bool { self.kind == .note && self.needsItsFile }
+
     /// Whether this says only that a file is there or was saved, because its kind wasn't known.
     var isOfUnknownKind: Bool {
         self.kind == .other && self.delivery == .metadataOnly && (self.verb == .added || self.verb == .edited)
@@ -598,7 +602,7 @@ nonisolated struct FolderTrackedFile: Codable, Equatable, Sendable {
     mutating func readAgain() {
         self.fillLastNoteMs()
         self.contentHash = nil
-        self.mtimeMs = 0
+        if !self.needsKindCheck { self.mtimeMs = 0 }
     }
 
     /// Have the next look say what kind of file this is before its bytes go. The hash stays, so that
@@ -658,11 +662,20 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
                 self.files[path]?.lastNoteText = nil
             }
         }
+        for event in self.pending where event.isUnreadNote && self.files[event.relPath]?.contentHash == event.contentHash {
+            self.files[event.relPath]?.readAgain()
+        }
         let files = self.files
-        self.pending.removeAll { event in
-            // Some were marked as notes, but a note's change carries its text.
-            guard event.needsItsFile, let hash = event.contentHash, let file = files[event.relPath] else { return false }
-            return (file.kind == .note || file.delivery != .content) && file.contentHash != hash
+        self.pending = self.pending.compactMap { event in
+            if event.isUnreadNote {
+                guard event.verb == .renamed else { return nil }
+                var plain = event
+                plain.delivery = .metadataOnly
+                plain.contentHash = nil
+                return plain
+            }
+            guard event.needsItsFile, let hash = event.contentHash, let file = files[event.relPath] else { return event }
+            return (file.kind == .note || file.delivery != .content) && file.contentHash != hash ? nil : event
         }
     }
 
@@ -760,6 +773,10 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
         }
         guard didChange else { return false }
         self.pending = sorted
+        for path in Set(sorted.lazy.filter { $0.kind != .note && $0.notePayload != nil }.map(\.relPath)) {
+            guard let file = self.files[path], file.contentHash != nil, file.contentHash == file.lastSentHash else { continue }
+            _ = self.dropUndoneText(at: path)
+        }
         self.clearFinishedImport()
         return true
     }
@@ -795,6 +812,18 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
         }.map(\.relPath)
         for path in maybeChats { self.files[path]?.checkKindAgain() }
         return !paths.isEmpty || !maybeChats.isEmpty
+    }
+
+    /// Whether the journal may have text of this file that waited as a note until the list said otherwise.
+    func hasTriedText(at relPath: String) -> Bool {
+        self.pending.contains { $0.relPath == relPath && $0.kind != .note && $0.notePayload != nil && $0.tries > 0 }
+    }
+
+    /// This file is back to what the journal has, so text like that isn't news, unless some was tried.
+    /// Says whether any was part of the first import.
+    mutating func dropUndoneText(at relPath: String) -> Bool {
+        guard !self.hasTriedText(at: relPath) else { return false }
+        return self.dropChanges { $0.relPath == relPath && $0.kind != .note && $0.notePayload != nil }
     }
 
     mutating func clearFinishedImport() {

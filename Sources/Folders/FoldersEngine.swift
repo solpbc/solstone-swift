@@ -1900,8 +1900,10 @@ final class FoldersEngine {
             } else if previouslyRequested.contains(file.relPath) {
                 arrivedFromCloud.append(file.relPath)
             }
-            // Let freshly written files settle before hashing/reading.
-            if nowMs - file.metadata.modifiedMs < FolderConstants.settleMs {
+            // Let freshly written files settle before hashing/reading. One dated later than now never
+            // would, and what waits for its kind can't go until it is read.
+            let isHeldByItsDate = file.metadata.modifiedMs > nowMs && folder.files[file.relPath]?.needsKindCheck == true
+            if nowMs - file.metadata.modifiedMs < FolderConstants.settleMs, !isHeldByItsDate {
                 if folder.files[file.relPath] == nil, let identity = file.identity { unsettledNew.append(identity) }
                 continue
             }
@@ -2261,12 +2263,14 @@ final class FoldersEngine {
             let revisions = folder.pending.filter { $0.relPath == file.relPath && $0.isRevision }
             let wasWaiting = tracked.pendingRevisionSaveMs != nil || !revisions.isEmpty
             let mayHaveGone = revisions.contains { $0.tries > 0 }
+            let isWaiting = folder.pending.contains {
+                $0.relPath == file.relPath && ($0.delivery == .content || (delivery == .content && isOfAnotherKind($0)))
+            }
             tracked.pendingRevisionSaveMs = nil
             tracked.pendingRevisionHash = nil
             var backfill = folder.dropChanges {
                 $0.relPath == file.relPath && ($0.isRevision || (delivery == .content && isOfAnotherKind($0)))
             }
-            let isWaiting = folder.pending.contains { $0.relPath == file.relPath && $0.delivery == .content }
 
             let evMs = min(file.metadata.modifiedMs, nowMs)
             let evStamp = clock.stamp(at: evMs)
@@ -2291,11 +2295,13 @@ final class FoldersEngine {
                 changed = true
 
             case (.document, .content, true), (.transcript, .content, true):
-                if newHash != tracked.lastSentHash || mayHaveGone {
+                if newHash != tracked.lastSentHash || mayHaveGone || folder.hasTriedText(at: file.relPath) {
                     tracked.pendingRevisionSaveMs = evMs
                     tracked.pendingRevisionHash = newHash
+                } else if folder.dropUndoneText(at: file.relPath) {
+                    // It is back to the last delivered bytes, and nothing waits.
+                    backfill = true
                 }
-                // Otherwise it is back to the last delivered bytes, and nothing waits.
                 if backfill { folder.clearFinishedImport() }
                 folder.files[file.relPath] = tracked
                 changed = true
@@ -2917,8 +2923,7 @@ final class FoldersEngine {
                     }
                     if ev.kind == .note { tracked.lastNoteMs = ev.eventMs }
                     if ev.delivery == .content {
-                        // Undoing is news once the journal keeps it as a document, or has note text
-                        // that an earlier version sent without noting it down.
+                        // Undoing is news once the journal keeps it as something else.
                         tracked.lastNoteText = ev.kind == .note ? ev.notePayload : nil
                     }
                     if tracked.fetchedFromCloud == true {
