@@ -174,6 +174,8 @@ final class FoldersEngine {
     private var drainRequestedAgain = false
     /// A drain is choosing what to send, sending it or recording the reply.
     private var isSending = false
+    /// Whether the last check of an upload, the final one being just before it leaves, stopped it.
+    @ObservationIgnored private var isUploadStopped = false
     /// Folders to look through between two sends, asked for while one was out.
     private var foldersToScan = Set<String>()
     /// Folders whose last look couldn't list everything.
@@ -2944,16 +2946,19 @@ final class FoldersEngine {
     }
 
     /// Whether everything in an upload still waits as it did when the upload was prepared. The same
-    /// change can since have become another kind, or details only.
+    /// change can since have become another kind or details only, or its folder's photo choices may no
+    /// longer allow it.
     private func isCurrent(_ delivery: FolderSegmentDelivery, path: String) -> Bool {
         guard let live = self.folder(id: delivery.folderID), live.canDeliver, live.attention == nil,
               live.canonicalPath == path, live.kinds == delivery.kinds, live.facet?.name == delivery.facet
         else { return false }
         let waiting = Dictionary(live.pending.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let sendsPhotoBytes = self.sendsPhotoBytes(live)
         return delivery.events.allSatisfy { event in
             guard let now = waiting[event.id] else { return false }
             return now.verb == event.verb && now.kind == event.kind && now.delivery == event.delivery
                 && now.contentHash == event.contentHash && !live.waitsForItsKind(now)
+                && (sendsPhotoBytes || !event.isPhotoContent)
         }
     }
 
@@ -3178,6 +3183,7 @@ final class FoldersEngine {
                 let supported = self.supported
 
                 self.inFlightCount = 1
+                self.isUploadStopped = false
                 self.bump()
                 let generation = self.pairingGeneration
                 let outcome = await self.transport.uploadSegment(
@@ -3194,8 +3200,11 @@ final class FoldersEngine {
                                 )
                             }
                         }.value
-                        guard stillPresent, let self, self.isPaired, self.pairingGeneration == generation else { return false }
-                        return self.isCurrent(delivery, path: fallbackPath)
+                        guard let self else { return false }
+                        let canSend = stillPresent && self.isPaired && self.pairingGeneration == generation
+                            && self.isCurrent(delivery, path: fallbackPath)
+                        self.isUploadStopped = !canSend
+                        return canSend
                     },
                     readContent: { staged in
                         try? fs.readFile(
@@ -3208,6 +3217,8 @@ final class FoldersEngine {
                 )
                 self.inFlightCount = 0
                 guard self.pairingGeneration == generation else { break }
+                // Changed while it was prepared, so nothing went. That isn't a failed try: prepare it again.
+                if outcome == .hold, self.isUploadStopped, !self.isCurrent(delivery, path: fallbackPath) { continue }
                 self.recordOutcome(delivery: delivery, outcome: outcome)
                 self.onProgressChanged?()
                 if outcome == .hold || outcome == .timeCalled {

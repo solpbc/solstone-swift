@@ -647,8 +647,10 @@ nonisolated final class AuthenticatedFoldersClient: FoldersTransport, @unchecked
         canSend: @escaping @Sendable () async -> Bool,
         readContent: @escaping @Sendable (FolderStagedContentFile) -> Data?
     ) async -> FolderDeliveryOutcome {
+        // A choice made since this was prepared can mean its files aren't to be read.
         guard await self.admitSend(),
-              let port = await self.localPortProvider()
+              let port = await self.localPortProvider(),
+              await canSend()
         else { return .hold }
 
         let capturedGen = await self.pairingGeneration()
