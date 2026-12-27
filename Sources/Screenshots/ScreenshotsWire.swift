@@ -226,6 +226,8 @@ nonisolated struct ScreenshotsViewInput: Equatable, Sendable {
     var backfillOpen: Bool
     var progressDone: Int
     var progressTotal: Int
+    /// What the owner chose can't be read at the moment, so nothing here says what it was.
+    var listUnread: Bool = false
 }
 
 nonisolated struct ScreenshotsViewState: Equatable, Sendable {
@@ -264,6 +266,9 @@ nonisolated enum ScreenshotsPresentation {
 
     private static func baseViewState(_ input: ScreenshotsViewInput) -> ScreenshotsViewState {
         let pairedLine = ScreenshotsVocabulary.activeSubtext(isJournalPaired: input.paired)
+        if input.listUnread {
+            return self.make(.checking, pairedLine, showsSubtext: false)
+        }
         // A fault needs a wish: a source the owner turned off says off, whatever Photos allows.
         if input.everOn && input.enabled && input.access != .full && input.fullAccessWasHeld {
             switch input.access {

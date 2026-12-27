@@ -200,6 +200,10 @@ private struct ScreenshotsPage: View {
                 if snapshot.everOn {
                     self.toggle(snapshot)
                 }
+                if snapshot.choiceUnsaved {
+                    SourceDetailReasonLine(message: ScreenshotsVocabulary.choiceNotSaved)
+                        .accessibilityIdentifier("screenshots.page.choiceNotSaved")
+                }
 
                 if snapshot.view.showProgress {
                     Text(ScreenshotsVocabulary.progress(done: snapshot.progressDone, total: snapshot.progressTotal, onPage: true))

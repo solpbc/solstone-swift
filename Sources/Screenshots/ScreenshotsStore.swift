@@ -66,6 +66,23 @@ final class ScreenshotsStore {
     /// What the file holds now, as last loaded or written.
     private var persisted: ScreenshotsDocument?
 
+    /// What opening the file gave. `document` is empty for all but `loaded`.
+    enum Opened: Equatable {
+        /// There was no file.
+        case new
+        case loaded
+        /// It is there and can't be read now, as before the phone's first unlock. Nothing is saved
+        /// over it, and `load()` tries again.
+        case notNow
+        /// It isn't a list this app can read. It stays as it is until the owner makes a new choice.
+        case damaged
+    }
+
+    private(set) var opened = Opened.new
+    /// The file is behind `document`: the last save didn't work.
+    private(set) var saveFailed = false
+    private var startsOver = false
+
     init(fileURL: URL, fileManager: FileManager = .default) {
         self.fileURL = fileURL
         self.fileManager = fileManager
@@ -79,13 +96,44 @@ final class ScreenshotsStore {
     }
 
     func load() {
-        guard self.fileManager.fileExists(atPath: self.fileURL.path),
-              let data = try? Data(contentsOf: self.fileURL),
-              let document = try? JSONDecoder().decode(ScreenshotsDocument.self, from: data),
+        let data: Data
+        do {
+            data = try Data(contentsOf: self.fileURL)
+        } catch {
+            self.opened = Self.isMissing(error) ? .new : .notNow
+            return
+        }
+        guard let document = try? JSONDecoder().decode(ScreenshotsDocument.self, from: data),
               document.schema == 1
-        else { return }
+        else {
+            screenshotsStoreLog.error("screenshots record is not one this app can read")
+            self.opened = .damaged
+            return
+        }
         self.document = document
         self.persisted = document
+        self.opened = .loaded
+    }
+
+    /// The owner made a new choice, so a damaged file no longer has to stay where it is.
+    func startOver() {
+        self.startsOver = true
+    }
+
+    private func setAsideDamagedFile() throws {
+        let aside = self.fileURL.deletingLastPathComponent()
+            .appendingPathComponent("state-unread-\(Int(Date().timeIntervalSince1970)).json")
+        do {
+            try self.fileManager.moveItem(at: self.fileURL, to: aside)
+        } catch where Self.isMissing(error) {
+            // Gone since it was opened. There is nothing to keep.
+        }
+        self.opened = .new
+    }
+
+    private static func isMissing(_ error: any Error) -> Bool {
+        guard let code = (error as? CocoaError)?.code else { return false }
+        return code == .fileReadNoSuchFile || code == .fileNoSuchFile
     }
 
     /// Photos reports a change for every edit, sync and new photo, and each one moves the
@@ -93,12 +141,16 @@ final class ScreenshotsStore {
     /// live library chatter does not rewrite the file; expiry rescans, large deltas, and
     /// app backgrounding pass `persistingToken: true` so the advanced token survives relaunch.
     func save(persistingToken: Bool = false) {
+        guard self.opened != .notNow, self.opened != .damaged || self.startsOver else { return }
         if var unchanged = self.persisted {
             unchanged.lastChecked = self.document.lastChecked
             if !persistingToken {
                 unchanged.changeToken = self.document.changeToken
             }
-            if unchanged == self.document { return }
+            if unchanged == self.document {
+                self.saveFailed = false
+                return
+            }
         }
         do {
             try self.fileManager.createDirectory(
@@ -106,8 +158,10 @@ final class ScreenshotsStore {
                 withIntermediateDirectories: true
             )
             let data = try JSONEncoder().encode(self.document)
+            if self.opened == .damaged { try self.setAsideDamagedFile() }
             try data.write(to: self.fileURL, options: .atomic)
             self.persisted = self.document
+            self.saveFailed = false
             try? self.fileManager.setAttributes(
                 [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
                 ofItemAtPath: self.fileURL.path
@@ -117,6 +171,7 @@ final class ScreenshotsStore {
             values.isExcludedFromBackup = true
             try? written.setResourceValues(values)
         } catch {
+            self.saveFailed = true
             screenshotsStoreLog.error("screenshots record write failed")
         }
     }

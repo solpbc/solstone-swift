@@ -25,6 +25,8 @@ struct ScreenshotsSnapshot: Equatable {
     var lastChecked: Date?
     var waiting = 0
     var finals: [ScreenshotsFinal] = []
+    /// A choice the owner made here isn't saved yet. It counts all the same.
+    var choiceUnsaved = false
     var view: ScreenshotsViewState = ScreenshotsPresentation.viewState(ScreenshotsViewInput(
         everOn: false, enabled: false, paused: false, needsSpan: false, access: .notDetermined,
         fullAccessWasHeld: false, paired: false, capabilityNotListed: false, backfillOpen: false,
@@ -60,6 +62,7 @@ final class ScreenshotsSourceEngine {
     @ObservationIgnored private var catchUpEpoch: UInt64 = 0
     @ObservationIgnored private var catchUpTask: Task<Void, Never>?
     @ObservationIgnored private var needsFollowUpCatchUp = false
+    @ObservationIgnored private var pairedWhileUnread = false
 
     private static let tokenPersistDeltaThreshold = 50
 
@@ -80,6 +83,8 @@ final class ScreenshotsSourceEngine {
     }
 
     var wantsBackgroundRefresh: Bool {
+        // What the owner chose can't be read yet, so it is worth another look.
+        guard self.store.opened != .notNow else { return true }
         let document = self.store.document
         return document.everOn && document.enabled && !document.needsSpan && self.library.access() == .full
     }
@@ -91,7 +96,33 @@ final class ScreenshotsSourceEngine {
         self.snapshot.capabilityNotListed || self.library.access() != .full ? self.snapshot.waiting : 0
     }
 
+    /// Saves what changed. When the owner's own choice can't be saved, the page says so until it is.
+    private func save(ownersChoice: Bool = false, persistingToken: Bool = false) {
+        self.store.save(persistingToken: persistingToken)
+        let unsaved = self.store.saveFailed && (ownersChoice || self.snapshot.choiceUnsaved)
+        if self.snapshot.choiceUnsaved != unsaved { self.snapshot.choiceUnsaved = unsaved }
+    }
+
+    /// For the looks that save nothing of their own while the source is off.
+    private func saveWhatIsOwed() {
+        if self.store.saveFailed { self.save(persistingToken: true) }
+    }
+
+    /// False while what the owner chose can't be read. Until it can, nothing comes in, goes or is
+    /// removed, and every look tries to read it again.
+    private func openList() -> Bool {
+        guard self.store.opened == .notNow else { return true }
+        self.store.load()
+        guard self.store.opened != .notNow else { return false }
+        if self.pairedWhileUnread {
+            self.pairedWhileUnread = false
+            self.restartFirstSetup()
+        }
+        return true
+    }
+
     func launch() async {
+        guard self.openList() else { return }
         self.refreshAccess()
         await self.dropCopiesLeftOut()
         await self.noteLostAnswers()
@@ -102,6 +133,7 @@ final class ScreenshotsSourceEngine {
     }
 
     func foreground() async {
+        guard self.store.opened != .notNow else { return await self.launch() }
         self.refreshAccess()
         await self.countAgainOnANewDay()
         await self.catchUp(forceFollowUp: false)
@@ -111,10 +143,15 @@ final class ScreenshotsSourceEngine {
 
     func background() {
         guard self.store.document.everOn else { return }
-        self.store.save(persistingToken: true)
+        self.save(persistingToken: true)
     }
 
     func backgroundRefresh() async -> Bool {
+        guard self.store.opened != .notNow else {
+            await self.launch()
+            return true
+        }
+        self.saveWhatIsOwed()
         guard self.wantsBackgroundRefresh else { return true }
         await self.catchUp(forceFollowUp: true)
         await self.pump()
@@ -129,7 +166,7 @@ final class ScreenshotsSourceEngine {
         } else {
             self.library.setObserving(false)
         }
-        self.store.save()
+        self.save()
         self.publish()
     }
 
@@ -137,7 +174,7 @@ final class ScreenshotsSourceEngine {
         let access = await self.library.requestAccess()
         if access == .full { self.store.document.fullAccessWasHeld = true }
         self.library.setObserving(access == .full)
-        self.store.save()
+        self.save()
         self.publish()
         if access == .full { await self.count() }
     }
@@ -145,7 +182,7 @@ final class ScreenshotsSourceEngine {
     func chooseSpan(_ span: ScreenshotsSpan) async {
         self.catchUpEpoch &+= 1
         self.store.document.selectedSpan = span
-        self.store.save()
+        self.save()
         await self.count()
     }
 
@@ -222,14 +259,17 @@ final class ScreenshotsSourceEngine {
             self.store.document.changeToken = document.countedToken
         }
         self.store.document.lastChecked = Date()
-        self.store.save()
+        self.store.startOver()
+        self.save(ownersChoice: true)
         self.publish()
         await self.dropCopiesLeftOut()
         await self.pump()
     }
 
     /// The copies of screenshots the owner's new choice leaves out go too, or the queue would still
-    /// send them. One being sent at that moment may still arrive. It isn't tried again.
+    /// send them. One being sent at that moment may still arrive. It isn't tried again. This doesn't
+    /// wait for the choice to be saved: Photos has the originals, and the saved list still has the
+    /// rows, so nothing is lost if it never is.
     private func dropCopiesLeftOut() async {
         guard self.store.document.turnedOnAgain == true, !self.store.document.needsSpan else { return }
         let epoch = self.catchUpEpoch
@@ -251,7 +291,7 @@ final class ScreenshotsSourceEngine {
         }
         // Turned off and on meanwhile, it is for the next choice.
         if self.catchUpEpoch == epoch { self.store.document.turnedOnAgain = nil }
-        self.store.save()
+        self.save()
     }
 
     func turnOn() async {
@@ -261,7 +301,7 @@ final class ScreenshotsSourceEngine {
             self.store.document.needsSpan = true
             self.store.document.turnedOnAgain = true
             self.store.document.paused = false
-            self.store.save()
+            self.save(ownersChoice: true)
             self.publish()
             await self.count()
             await self.dropCopiesOfDeletedScreenshots()
@@ -276,7 +316,7 @@ final class ScreenshotsSourceEngine {
         self.store.document.enabled = false
         self.store.document.paused = false
         self.store.document.needsSpan = false
-        self.store.save()
+        self.save(ownersChoice: true)
         self.publish()
         Task { await self.putBackHeldRetries() }
     }
@@ -285,7 +325,7 @@ final class ScreenshotsSourceEngine {
         guard self.store.document.enabled, !self.store.document.paused, !self.store.document.needsSpan else { return }
         self.store.document.paused = true
         self.store.document.pauseWindows.append(ScreenshotsPauseWindow(start: Date(), end: nil))
-        self.store.save()
+        self.save(ownersChoice: true)
         self.publish()
         Task { await self.putBackHeldRetries() }
         Task { await self.catchUp(forceFollowUp: false) }
@@ -295,7 +335,7 @@ final class ScreenshotsSourceEngine {
         guard self.store.document.paused else { return }
         self.closePause(at: Date())
         self.store.document.paused = false
-        self.store.save()
+        self.save(ownersChoice: true)
         self.publish()
         await self.catchUp(forceFollowUp: true)
         await self.pump()
@@ -309,7 +349,7 @@ final class ScreenshotsSourceEngine {
         guard self.canHandOver(self.store.document.items[index]) else { return }
         self.store.document.items[index].phase = .pending
         self.store.document.items[index].exportAttempts = 0
-        self.store.save()
+        self.save()
         self.publish()
         await self.pump()
     }
@@ -319,6 +359,10 @@ final class ScreenshotsSourceEngine {
     /// Photos access and a pause stay. A screenshot already waiting still goes, to the journal
     /// paired now. Saved before it returns.
     func restartFirstSetup() {
+        guard self.store.opened != .notNow else {
+            self.pairedWhileUnread = true
+            return
+        }
         self.catchUpEpoch &+= 1
         // What the earlier journal had is no record of what this one has.
         self.store.document.items.removeAll { $0.phase == .delivered }
@@ -332,7 +376,7 @@ final class ScreenshotsSourceEngine {
         if self.store.document.everOn && self.store.document.enabled {
             self.store.document.needsSpan = true
         }
-        self.store.save()
+        self.save()
         self.publish()
         guard self.snapshot.view.showChooser else { return }
         Task { await self.count() }
@@ -361,7 +405,7 @@ final class ScreenshotsSourceEngine {
             self.markProgress(at: index)
         }
         self.intake?.recordScreenshot(hash: hash, now: Date())
-        self.store.save()
+        self.save()
         self.publish()
         Task { await self.pump() }
     }
@@ -399,7 +443,7 @@ final class ScreenshotsSourceEngine {
             changed = true
         }
         if changed {
-            self.store.save()
+            self.save()
             self.publish()
         }
     }
@@ -407,6 +451,8 @@ final class ScreenshotsSourceEngine {
     /// The queue sends what it has whether this source is on or off, and offers what was refused
     /// again after an update. So a copy whose screenshot Photos no longer has goes from there first.
     private func dropCopiesOfDeletedScreenshots() async {
+        // With the list damaged, nothing here says which copies are whose.
+        guard self.store.opened != .damaged else { return }
         let copies = await self.sender.copies()
         guard !copies.isEmpty, self.library.canBeRead else { return }
         let hashes = Set(copies.map(\.hash))
@@ -425,6 +471,8 @@ final class ScreenshotsSourceEngine {
     }
 
     func libraryChanged() async {
+        guard self.store.opened != .notNow else { return await self.launch() }
+        self.saveWhatIsOwed()
         await self.catchUp(forceFollowUp: true)
         await self.noticeDeletionsWithoutALook()
         await self.pump()
@@ -446,11 +494,11 @@ final class ScreenshotsSourceEngine {
     }
 
     private func count() async {
-        guard self.library.access() == .full else { return }
+        guard self.library.access() == .full, self.store.opened != .notNow else { return }
         let span = self.store.document.selectedSpan
         self.store.document.isCounting = true
         self.store.document.countFailed = false
-        self.store.save()
+        self.save()
         self.publish()
         let start = span.start(now: Date(), timeZone: self.timeZone)
         // Read before the list, so nothing falls between the two.
@@ -475,7 +523,7 @@ final class ScreenshotsSourceEngine {
             self.store.document.countedToken = nil
             self.store.document.countedSpan = nil
         }
-        self.store.save()
+        self.save()
         self.publish()
     }
 
@@ -540,7 +588,7 @@ final class ScreenshotsSourceEngine {
             persistToken = (inserted.count + updated.count + deleted.count) >= Self.tokenPersistDeltaThreshold
         }
         self.store.document.lastChecked = Date()
-        self.store.save(persistingToken: persistToken)
+        self.save(persistingToken: persistToken)
         self.publish()
     }
 
@@ -624,7 +672,7 @@ final class ScreenshotsSourceEngine {
             changed = true
         }
         if changed {
-            self.store.save()
+            self.save()
             self.publish()
         }
         for hash in Set(hashesToDrop) {
@@ -735,7 +783,7 @@ final class ScreenshotsSourceEngine {
             if self.store.document.items[index].exportAttempts >= ScreenshotsWire.exportAttempts {
                 await self.finishUnreadable(localIdentifier)
             } else {
-                self.store.save()
+                self.save()
                 await self.export(localIdentifier)
             }
         case .bytes(let data, let uti):
@@ -794,7 +842,7 @@ final class ScreenshotsSourceEngine {
             self.store.document.items[index].hash = hash
             self.store.document.items[index].phase = .delivered
             self.markProgress(at: index)
-            self.store.save()
+            self.save()
             self.publish()
             await self.dropQueuedItemIfUnused(hash: replacedHash)
             return
@@ -822,7 +870,7 @@ final class ScreenshotsSourceEngine {
         await self.dropQueuedItemIfUnused(hash: replacedHash)
         // Saved for an answer that comes after a relaunch, and only once the replaced copy is gone:
         // the next try finds that one by the hash it replaces.
-        self.store.save()
+        self.save()
         do {
             try await self.sender.send(upload)
             guard let index = self.store.document.items.firstIndex(where: { $0.localIdentifier == asset.localIdentifier }),
@@ -833,7 +881,7 @@ final class ScreenshotsSourceEngine {
             }
             self.store.document.items[index].phase = .queued
             self.intake?.recordScreenshot(hash: hash, now: Date())
-            self.store.save()
+            self.save()
             self.publish()
         } catch {
             // A new pairing may have dropped items while the send was awaited.
@@ -842,7 +890,7 @@ final class ScreenshotsSourceEngine {
             if self.store.document.items[index].exportAttempts >= ScreenshotsWire.exportAttempts {
                 await self.finishUnreadable(asset.localIdentifier)
             } else {
-                self.store.save()
+                self.save()
             }
         }
     }
@@ -866,7 +914,7 @@ final class ScreenshotsSourceEngine {
         guard self.store.document.items.indices.contains(index) else { return }
         self.store.document.items[index].phase = phase
         self.markProgress(at: index)
-        self.store.save()
+        self.save()
         self.publish()
     }
 
@@ -916,7 +964,8 @@ final class ScreenshotsSourceEngine {
             capabilityNotListed: self.snapshot.capabilityNotListed,
             backfillOpen: backfillOpen,
             progressDone: document.progressDone,
-            progressTotal: document.progressTotal
+            progressTotal: document.progressTotal,
+            listUnread: self.store.opened == .notNow
         )
         let confirm: ScreenshotsConfirm
         if document.countFailed {
@@ -946,6 +995,7 @@ final class ScreenshotsSourceEngine {
             finals: document.items.filter { ScreenshotsVocabulary.finalMessage($0.phase) != nil }.map {
                 ScreenshotsFinal(localIdentifier: $0.localIdentifier, phase: $0.phase)
             },
+            choiceUnsaved: self.snapshot.choiceUnsaved,
             view: ScreenshotsPresentation.viewState(input)
         )
     }

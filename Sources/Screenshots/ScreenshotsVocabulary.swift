@@ -34,6 +34,8 @@ nonisolated enum ScreenshotsVocabulary {
     static let waitingLabel = AppStrings.ios_obsidian_waitingtogotoyour()
     /// S21
     static let waitingForJournalUpdate = AppStrings.ios_screenshots_waitingforajournalupdate()
+    /// While a choice the owner made here isn't saved.
+    static let choiceNotSaved = AppStrings.ios_obsidian_thischangecouldntbesaved()
     /// I1
     #if SOLSTONE_PHOTOS_LIBRARY
     static let whatItTakesIn = AppStrings.ios_screenshots_whatittakesin_withphotos()

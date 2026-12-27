@@ -1713,6 +1713,233 @@ nonisolated final class ScreenshotsSourceTests: XCTestCase {
         XCTAssertEqual(left.map(\.itemID), [Self.itemID("recent-png")])
     }
 
+    // MARK: - A list that can't be saved or read
+
+    /// A folder with something in it where the list is, so it can be neither read nor replaced.
+    private struct BlockedList {
+        let url: URL
+        let aside: URL
+
+        init(_ url: URL) throws {
+            self.url = url
+            self.aside = url.deletingLastPathComponent().appendingPathComponent("moved.json")
+            try FileManager.default.moveItem(at: url, to: self.aside)
+            try FileManager.default.createDirectory(
+                at: url.appendingPathComponent("in-the-way", isDirectory: true), withIntermediateDirectories: true
+            )
+        }
+
+        func clear() throws {
+            try FileManager.default.removeItem(at: self.url)
+            try FileManager.default.moveItem(at: self.aside, to: self.url)
+        }
+    }
+
+    private static func savedList(_ url: URL) throws -> ScreenshotsDocument {
+        try JSONDecoder().decode(ScreenshotsDocument.self, from: Data(contentsOf: url))
+    }
+
+    @MainActor
+    private func open(
+        _ url: URL, _ library: FakeScreenshotsLibrary, _ sender: FakeScreenshotsSender
+    ) -> ScreenshotsSourceEngine {
+        library.status = .full
+        let engine = ScreenshotsSourceEngine(
+            library: library, store: ScreenshotsStore(fileURL: url), sender: sender,
+            timeZone: TimeZone(identifier: "America/Denver")!
+        )
+        engine.isPaired = { true }
+        return engine
+    }
+
+    @MainActor
+    func testAnOffThatCannotBeSavedCountsAtOnceAndIsSavedAtALaterLook() async throws {
+        let url = self.makeRoot().appendingPathComponent("state.json")
+        let library = FakeScreenshotsLibrary()
+        let photos = PhotosHistory(library)
+        let sender = FakeScreenshotsSender()
+        let engine = self.open(url, library, sender)
+        await engine.turnOn()
+        await engine.confirm()
+
+        let blocked = try BlockedList(url)
+        engine.turnOff()
+        XCTAssertFalse(engine.snapshot.enabled)
+        XCTAssertTrue(engine.snapshot.choiceUnsaved)
+        photos.take("late")
+        await engine.libraryChanged()
+        XCTAssertEqual(sender.sent.count, 0)
+        XCTAssertTrue(engine.snapshot.choiceUnsaved)
+
+        try blocked.clear()
+        XCTAssertTrue(try Self.savedList(url).enabled)
+        await engine.libraryChanged()
+        XCTAssertFalse(engine.snapshot.choiceUnsaved)
+        let nextStart = self.open(url, library, sender)
+        XCTAssertTrue(nextStart.snapshot.everOn)
+        XCTAssertFalse(nextStart.snapshot.enabled)
+    }
+
+    @MainActor
+    func testAPauseThatCannotBeSavedCountsAtOnceAndIsSavedAtALaterLook() async throws {
+        let url = self.makeRoot().appendingPathComponent("state.json")
+        let library = FakeScreenshotsLibrary()
+        let photos = PhotosHistory(library)
+        let sender = FakeScreenshotsSender()
+        let engine = self.open(url, library, sender)
+        await engine.turnOn()
+        await engine.confirm()
+
+        let blocked = try BlockedList(url)
+        engine.pause()
+        photos.take("late")
+        await engine.libraryChanged()
+        XCTAssertTrue(engine.snapshot.choiceUnsaved)
+        XCTAssertEqual(sender.sent.count, 0)
+
+        try blocked.clear()
+        await engine.foreground()
+        XCTAssertFalse(engine.snapshot.choiceUnsaved)
+        XCTAssertTrue(try Self.savedList(url).paused)
+    }
+
+    @MainActor
+    func testANarrowerChoiceThatCannotBeSavedCountsAtOnceAndIsSavedAtALaterLook() async throws {
+        let rig = try await self.journalRig([("old", "old-png"), ("recent", "recent-png")], online: false)
+        rig.library.assets[0] = Self.asset("old", age: -Self.twoMonths, uti: "public.png")
+        await rig.source.turnOn()
+        await rig.source.chooseSpan(.everything)
+        await rig.source.confirm()
+        rig.source.turnOff()
+        await rig.source.turnOn()
+
+        let url = rig.root.appendingPathComponent("state.json")
+        let blocked = try BlockedList(url)
+        await rig.source.chooseSpan(.last30Days)
+        XCTAssertFalse(rig.source.snapshot.choiceUnsaved)
+        await rig.source.confirm()
+        XCTAssertTrue(rig.source.snapshot.choiceUnsaved)
+        await rig.connect()
+        try await self.waitUntil("nothing waiting") { rig.source.snapshot.waiting == 0 }
+        XCTAssertEqual(
+            TransferURLProtocol.requests.compactMap(transferTestBoundaryItemID(from:)), [Self.itemID("recent-png")]
+        )
+
+        try blocked.clear()
+        XCTAssertEqual(try Self.savedList(url).items.count, 2)
+        await rig.source.libraryChanged()
+        XCTAssertFalse(rig.source.snapshot.choiceUnsaved)
+        XCTAssertEqual(try Self.savedList(url).items.map(\.localIdentifier), ["recent"])
+    }
+
+    /// It arrives while the source is off, and it isn't a choice.
+    @MainActor
+    func testAnAnswerThatCannotBeSavedIsTriedAgainWithoutANotice() async throws {
+        let url = self.makeRoot().appendingPathComponent("state.json")
+        let library = FakeScreenshotsLibrary()
+        let photos = PhotosHistory(library)
+        let sender = FakeScreenshotsSender()
+        let engine = self.open(url, library, sender)
+        photos.take("one")
+        await engine.turnOn()
+        await engine.confirm()
+        engine.turnOff()
+
+        let blocked = try BlockedList(url)
+        engine.noteDelivered(localIdentifier: "one", hash: try XCTUnwrap(sender.sent.first).hash)
+        XCTAssertFalse(engine.snapshot.choiceUnsaved)
+        try blocked.clear()
+        XCTAssertEqual(try Self.savedList(url).items.map(\.phase), [.queued])
+        await engine.libraryChanged()
+        XCTAssertEqual(try Self.savedList(url).items.map(\.phase), [.delivered])
+    }
+
+    @MainActor
+    func testAnOffDuringASendThatDoesNotEndIsSavedWhenTheAppIsPutAway() async throws {
+        let url = self.makeRoot().appendingPathComponent("state.json")
+        let library = FakeScreenshotsLibrary()
+        let photos = PhotosHistory(library)
+        let sender = FakeScreenshotsSender()
+        let sending = AsyncGate()
+        let release = AsyncGate()
+        sender.onSend = { _ in
+            sending.open()
+            await release.wait()
+        }
+        let engine = self.open(url, library, sender)
+        photos.take("one")
+        await engine.turnOn()
+        let confirming = Task { await engine.confirm() }
+        await sending.wait()
+
+        let blocked = try BlockedList(url)
+        engine.turnOff()
+        try blocked.clear()
+        XCTAssertTrue(try Self.savedList(url).enabled)
+        engine.background()
+        XCTAssertFalse(try Self.savedList(url).enabled)
+        release.open()
+        await confirming.value
+    }
+
+    /// Also when the phone is paired again before the list can be read.
+    @MainActor
+    func testAListThatCannotBeReadComesBackAtTheNextLook() async throws {
+        for newPairing in [false, true] {
+            let url = self.makeRoot().appendingPathComponent("state.json")
+            let library = FakeScreenshotsLibrary()
+            let photos = PhotosHistory(library)
+            let sender = FakeScreenshotsSender()
+            let before = self.open(url, library, sender)
+            await before.turnOn()
+            await before.confirm()
+            let saved = try Data(contentsOf: url)
+
+            let blocked = try BlockedList(url)
+            let engine = self.open(url, library, sender)
+            await engine.launch()
+            XCTAssertEqual(engine.snapshot.view.sourceState, .checking)
+            XCTAssertFalse(engine.snapshot.view.showChooser)
+            XCTAssertFalse(engine.snapshot.view.showTurnOn)
+            XCTAssertTrue(engine.wantsBackgroundRefresh)
+            if newPairing { engine.restartFirstSetup() }
+            photos.take("late")
+            await engine.libraryChanged()
+            engine.background()
+            XCTAssertEqual(sender.sent.count, 0)
+
+            try blocked.clear()
+            XCTAssertEqual(try Data(contentsOf: url), saved)
+            await engine.foreground()
+            XCTAssertTrue(engine.snapshot.enabled)
+            XCTAssertEqual(engine.snapshot.view.showChooser, newPairing)
+            XCTAssertEqual(sender.sent.map(\.localIdentifier), newPairing ? [] : ["late"])
+        }
+    }
+
+    /// One that isn't a list at all, and one from a newer app.
+    @MainActor
+    func testADamagedListStaysUntilTheOwnerMakesANewChoice() async throws {
+        for bytes in [Data("not a list".utf8), Data(#"{"schema":2,"kept":"as it is"}"#.utf8)] {
+            let root = self.makeRoot()
+            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+            let url = root.appendingPathComponent("state.json")
+            try bytes.write(to: url)
+            let library = FakeScreenshotsLibrary()
+            let engine = self.open(url, library, FakeScreenshotsSender())
+            await engine.launch()
+            await engine.chooseSpan(.fromToday)
+            engine.background()
+            XCTAssertEqual(try Data(contentsOf: url), bytes)
+
+            await engine.confirm()
+            XCTAssertTrue(try Self.savedList(url).enabled)
+            let kept = try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
+                .filter { $0.lastPathComponent != "state.json" }
+            XCTAssertEqual(try kept.map { try Data(contentsOf: $0) }, [bytes])
+        }
+    }
+
     @MainActor
     func testRefusedScreenshotsLeaveRoomForTheOnesBehindThem() async throws {
         let rig = try await self.journalRig([("a", "a"), ("b", "b"), ("c", "c"), ("d", "d"), ("e", "e")])
