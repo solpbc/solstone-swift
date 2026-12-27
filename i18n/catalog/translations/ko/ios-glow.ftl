@@ -1802,7 +1802,7 @@ ios.safarisource.full = 이 기기에 Safari 페이지를 저장할 공간이 �
 
 ios.safarisource.fullcompact = 저장 공간이 없습니다.
 
-ios.safarisource.ifallwebsitesorother = 설정에서 모든 웹사이트(또는 기타 웹사이트)가 허용으로 되어 있으면, 제외하지 않은 모든 사이트가 내 저널로 들어갑니다. 사이트를 하나씩 추가하려면 다시 묻기로 설정하세요.
+ios.safarisource.ifallwebsitesorother = 설정에서 모든 웹사이트(또는 기타 웹사이트)가 허용으로 되어 있으면, 제외하지 않은 모든 사이트가 내 저널로 들어갑니다. 사이트를 하나씩 추가하려면 묻기로 설정하세요.
 
 ios.safarisource.insafariopenthepage = Safari에서 페이지 메뉴를 연 다음 확장 프로그램 관리를 선택하고 solstone을 켜세요.
 

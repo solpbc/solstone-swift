@@ -1796,19 +1796,19 @@ ios.safarisource.deliveryattention = Safariのページの一部をジャーナ�
 
 ios.safarisource.extensions = 機能拡張
 
-ios.safarisource.flipallowextensioninsettings = 設定で「機能拡張を許可」をオンにしてください。すべてのサイトをジャーナルに入れるには、同じページの下の方にある「すべてのWebサイト」（または「その他のWebサイト」）も「許可」にしてください。そのあと、ここに戻ってきてください。
+ios.safarisource.flipallowextensioninsettings = 設定で「機能拡張を許可」をオンにしてください。すべてのサイトをジャーナルに入れるには、同じページの下の方にある「すべてのウェブサイト」（または「ほかのウェブサイト」）も「許可」にしてください。そのあと、ここに戻ってきてください。
 
 ios.safarisource.full = このデバイスには、Safariのページを保存する空き容量がありません。空き容量を増やすと、新しいページが再びジャーナルに入ります。
 
 ios.safarisource.fullcompact = 空き容量がありません。
 
-ios.safarisource.ifallwebsitesorother = 設定で「すべてのWebサイト」（または「その他のWebサイト」）が「許可」になっていると、除外していないサイトはすべてジャーナルに入ります。サイトを1つずつ追加するには、「確認」に戻してください。
+ios.safarisource.ifallwebsitesorother = 設定で「すべてのウェブサイト」（または「ほかのウェブサイト」）が「許可」になっていると、除外していないサイトはすべてジャーナルに入ります。サイトを1つずつ追加するには、「確認」に戻してください。
 
 ios.safarisource.insafariopenthepage = Safariでページメニューを開き、「機能拡張を管理」を選んで、solstoneをオンにしてください。
 
 ios.safarisource.insafaritaptheextensions = Safariで、アドレスバーの機能拡張ボタンをタップし、solstoneをオンにしてください。
 
-ios.safarisource.insettingsgotoapps = 設定で「アプリ」、「Safari」、「機能拡張」、「solstone」の順に開いてください。「機能拡張を許可」がオンの状態で、「すべてのWebサイト」（または「その他のWebサイト」）を「許可」にしてください。これは、あとでアクセスするサイトも含めた、すべてのウェブサイトのことです。サイトを除外することもできます。
+ios.safarisource.insettingsgotoapps = 設定で「アプリ」、「Safari」、「機能拡張」、「solstone」の順に開いてください。「機能拡張を許可」がオンの状態で、「すべてのウェブサイト」（または「ほかのウェブサイト」）を「許可」にしてください。これは、あとでアクセスするサイトも含めた、すべてのウェブサイトのことです。サイトを除外することもできます。
 
 ios.safarisource.itsworking = 動作しています。
 
@@ -1848,9 +1848,9 @@ ios.safarisource.toturnitonor = オンまたはオフにするには、Safariで
 
 ios.safarisource.toturnitonor2 = オンまたはオフにするには、Safariでアドレスバーの機能拡張ボタンをタップし、「機能拡張を管理」を選んでください。
 
-ios.safarisource.turnitonoroff = オンまたはオフにするには、設定で切り替えてください。すべてのサイトをジャーナルに入れるには、そこで「すべてのWebサイト」（または「その他のWebサイト」）を「許可」にしてください。1つのサイトの設定を変更するには、そのサイトを開いてから、Safariのページメニューでsolstoneを開いてください。
+ios.safarisource.turnitonoroff = オンまたはオフにするには、設定で切り替えてください。すべてのサイトをジャーナルに入れるには、そこで「すべてのウェブサイト」（または「ほかのウェブサイト」）を「許可」にしてください。1つのサイトの設定を変更するには、そのサイトを開いてから、Safariのページメニューでsolstoneを開いてください。
 
-ios.safarisource.turnitonoroff2 = オンまたはオフにするには、設定で切り替えてください。すべてのサイトをジャーナルに入れるには、そこで「すべてのWebサイト」（または「その他のWebサイト」）を「許可」にしてください。1つのサイトの設定を変更するには、そのサイトを開いてから、Safariのアドレスバーにある機能拡張ボタンからsolstoneを開いてください。
+ios.safarisource.turnitonoroff2 = オンまたはオフにするには、設定で切り替えてください。すべてのサイトをジャーナルに入れるには、そこで「すべてのウェブサイト」（または「ほかのウェブサイト」）を「許可」にしてください。1つのサイトの設定を変更するには、そのサイトを開いてから、Safariのアドレスバーにある機能拡張ボタンからsolstoneを開いてください。
 
 ios.safarisource.turnontheextension = 拡張機能をオンにする
 
@@ -1870,7 +1870,7 @@ ios.safarisource.whichsitesdoyouwant = どのサイトをジャーナルに入�
 
 ios.safarisource.whileclosed = オンの間は、このアプリを閉じていても、solstoneの拡張機能が、許可したサイトのページを受け取り続けます。ページはこのデバイスで待機し、次にこのアプリを開いたときにジャーナルに入ります。
 
-ios.safarisource.withallowextensiononset = 設定で、「機能拡張を許可」がオンの状態で、「すべてのWebサイト」（または「その他のWebサイト」）を「許可」にしてください。これは、あとでアクセスするサイトも含めた、すべてのウェブサイトのことです。サイトを除外することもできます。
+ios.safarisource.withallowextensiononset = 設定で、「機能拡張を許可」がオンの状態で、「すべてのウェブサイト」（または「ほかのウェブサイト」）を「許可」にしてください。これは、あとでアクセスするサイトも含めた、すべてのウェブサイトのことです。サイトを除外することもできます。
 
 ios.safarisource.yourfirstpagejustcame = 最初のページがたった今入りました。ジャーナルに送信しています。
 

@@ -828,7 +828,7 @@ ios.app.watchbooleanyes = はい
 
 ios.app.watchcheckingline = スマートウォッチを確認しています…
 
-ios.app.watchcomplicationunknownheadline = solstoneアプリからまだ連絡がありません
+ios.app.watchcomplicationunknownheadline = solstoneから連絡なし
 
 ios.app.watchcomplicationunknowninline = まだ連絡がありません
 
@@ -1016,7 +1016,7 @@ ios.app.watchsetupinstalldisclosurebody = スマートウォッチには、watch
 
 ios.app.watchsetupinstalldisclosuresummary = リストにsolstoneアプリが表示されませんか？
 
-ios.app.watchsetupinstallsubline = 「マイウォッチ」で「利用可能なApp」までスクロールし、solstoneアプリの横の「インストール」をタップします。
+ios.app.watchsetupinstallsubline = 「マイウォッチ」で「利用可能なアプリ」までスクロールし、solstoneアプリの横の「インストール」をタップします。
 
 ios.app.watchsetupinstalltitle = Watchアプリからsolstoneアプリをインストール
 
