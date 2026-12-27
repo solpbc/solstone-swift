@@ -867,6 +867,32 @@ final class FolderPhotosTests: XCTestCase {
         XCTAssertEqual(transport.configures.last?.folderID, fid)
     }
 
+    func testAFoldersPhotosWaitUntilTheJournalSaysWhatItTakes() async throws {
+        let root = try self.makeTempDir("no-list")
+        let folderDir = root.appendingPathComponent("Photos", isDirectory: true)
+        try FileManager.default.createDirectory(at: folderDir, withIntermediateDirectories: true)
+        try self.makeJPEG().write(to: folderDir.appendingPathComponent("a.jpg"))
+
+        let transport = FolderPhotosStubTransport()
+        transport.supported = nil
+        let engine = FoldersEngine(
+            store: FoldersStore(fileURL: root.appendingPathComponent("ledger.json")),
+            transport: transport,
+            clock: FolderPhotosStubClock(ms: 1_796_700_000_000)
+        )
+        engine.isPairedProvider = { true }
+        await engine.refreshJournalMetadata()
+        let picked = await engine.handlePickedFolder(url: folderDir)
+        let fid = try XCTUnwrap(picked)
+        _ = await engine.confirmFolder(folderID: fid, range: .everything)
+        await engine.syncFolderPhotos(folderID: fid, allowRemote: false)
+        XCTAssertEqual(transport.scanStarts.count, 0)
+
+        transport.supported = .default
+        await engine.drainPending()
+        XCTAssertEqual(transport.scanStarts.count, 1)
+    }
+
     func test404DisablesCapability409RestartsScanAndOptionAUITestHookWorks() async throws {
         let root = try self.makeTempDir("errors-and-uitest")
         let folderDir = root.appendingPathComponent("Photos", isDirectory: true)

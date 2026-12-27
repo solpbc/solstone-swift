@@ -516,15 +516,23 @@ nonisolated struct FolderPendingEvent: Codable, Equatable, Sendable {
 
     /// Whether this has its place among the changes at its paths. The journal ignores a note change
     /// older than the one it holds, but a removal takes away whatever note is there, so any file's
-    /// has its place, and so does the rename that says which name to remove.
-    var isOrdered: Bool { self.kind == .note || self.verb == .removed || self.verb == .renamed }
+    /// has its place, and so does the rename that says which name to remove. Text queued as a note
+    /// keeps its place whatever it turns out to be.
+    var isOrdered: Bool {
+        self.kind == .note || self.notePayload != nil || self.verb == .removed || self.verb == .renamed
+    }
 
     /// Whether this reads its file when it goes, so it can only go while the file has the same bytes.
     var needsItsFile: Bool { self.delivery == .content && self.notePayload == nil }
 
     /// Whether this puts a document where a note may have been. The journal lets go of the note's
     /// text then, so any still waiting at that name goes first.
-    var replacesNote: Bool { self.kind.isText && self.kind != .note && self.delivery == .content && self.verb != .removed }
+    var replacesNote: Bool { self.kind.isText && self.kind != .note && self.needsItsFile && self.verb != .removed }
+
+    /// Whether this says only that a file is there or was saved, because its kind wasn't known.
+    var isOfUnknownKind: Bool {
+        self.kind == .other && self.delivery == .metadataOnly && (self.verb == .added || self.verb == .edited)
+    }
 }
 
 /// The text a waiting note change holds, and the file type it was read as.
@@ -610,6 +618,12 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
 
     mutating func applyKindChoices() {
         let selected = kinds
+        if !selected.other {
+            // What is dropped below is news if the owner turns its kind on again.
+            for event in pending where event.delivery == .content && !selected.isEnabled(for: event.kind) {
+                files[event.relPath]?.readAgain()
+            }
+        }
         pending = pending.compactMap { event in
             if selected.isEnabled(for: event.kind) { return event }
             guard selected.other else { return nil }
@@ -743,6 +757,21 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
         self.pending = sorted
         self.clearFinishedImport()
         return true
+    }
+
+    /// Have the next look read the files that wait as details only because their kind wasn't known, if
+    /// this list takes it. Says whether there are any.
+    mutating func readUnknownKindsAgain(by supported: FolderSupportedList) -> Bool {
+        let paths = self.pending.filter { event in
+            event.isOfUnknownKind && FoldersClassifier.couldBeContent(
+                extensionLower: event.metadata.extensionLower,
+                sizeBytes: event.metadata.sizeBytes,
+                kinds: self.kinds,
+                supported: supported
+            )
+        }.map(\.relPath)
+        for path in paths { self.files[path]?.readAgain() }
+        return !paths.isEmpty
     }
 
     mutating func clearFinishedImport() {

@@ -49,9 +49,9 @@ nonisolated struct FolderSendOrder: Sendable {
         var followedLater = Set<Int>()
         let oldestFirst = pending.indices.sorted { (pending[$0].eventMs, $0) < (pending[$1].eventMs, $1) }
         var ready = Set<Int>()
-        /// When the newest note text waiting at each name was written.
+        /// When the newest text waiting at each name was written.
         var newestText: [String: Int64] = [:]
-        for index in oldestFirst where pending[index].kind == .note && pending[index].notePayload != nil {
+        for index in oldestFirst where pending[index].notePayload != nil {
             newestText[pending[index].relPath] = pending[index].eventMs
         }
         for index in oldestFirst {
@@ -126,6 +126,9 @@ final class FoldersEngine {
     /// Monotonic counter incremented on every state mutation so SwiftUI views observe all changes.
     private(set) var revision: UInt64 = 0
     private(set) var supported: FolderSupportedList = .default
+    /// Whether the paired journal has said which kinds it takes. Until then a chat can look like a
+    /// note, so nothing in a folder is sent.
+    private var hasJournalList = false
     private(set) var facets: [FolderFacet] = []
     private(set) var facetsAvailability: FolderFacetsAvailability = .unpaired
     /// `nil` = unknown (not yet fetched / offline), `true` = listed, `false` = journal lacks `"folder"` capability.
@@ -991,6 +994,7 @@ final class FoldersEngine {
         self.previewsByFolderID.removeAll()
         self.capabilityListed = nil
         self.folderPhotosCapabilityListed = nil
+        self.hasJournalList = false
         self.facets = []
         self.facetsAvailability = self.isPaired ? .offline : .unpaired
         self.store.save()
@@ -1016,9 +1020,7 @@ final class FoldersEngine {
             self.folderPhotosCapabilityListed = photoCap
         }
         if self.capabilityListed == true {
-            if let remoteSupported = await self.transport.fetchSupported() {
-                await self.useSupportedList(remoteSupported)
-            }
+            await self.loadSupportedList()
             let (availability, list) = await self.transport.fetchFacets()
             self.facetsAvailability = availability
             if availability == .ready {
@@ -1032,11 +1034,16 @@ final class FoldersEngine {
         self.bump()
     }
 
-    /// Go by the journal's list from here on. A note found under another list can be a transcript or a
-    /// document by this one, so waiting text is sorted in the same step and never goes as what it was.
-    private func useSupportedList(_ list: FolderSupportedList) async {
-        guard list != self.supported else { return }
+    /// Ask the paired journal which kinds it takes, and go by that from here on. Without an answer, the
+    /// last one still holds. A note found under another list can be a transcript or a document by this
+    /// one, so waiting text is sorted in the same step and never goes as what it was.
+    private func loadSupportedList() async {
         let generation = self.pairingGeneration
+        guard let list = await self.transport.fetchSupported(), generation == self.pairingGeneration else { return }
+        guard list != self.supported else {
+            self.hasJournalList = true
+            return
+        }
         let waiting = Set(self.store.ledger.folders.flatMap(\.pending).compactMap { FolderWaitingText($0) })
         let kinds = await Self.runFolderWork(priority: .userInitiated) {
             var found: [FolderWaitingText: FolderFileKind] = [:]
@@ -1045,10 +1052,15 @@ final class FoldersEngine {
         }
         guard generation == self.pairingGeneration else { return }
         self.supported = list
+        self.hasJournalList = true
         var didChange = false
         for idx in self.store.ledger.folders.indices {
             // Text that began waiting meanwhile is read here.
             if self.store.ledger.folders[idx].sortWaitingText(by: { kinds[$0] ?? $0.kind(by: list) }) { didChange = true }
+            if self.store.ledger.folders[idx].readUnknownKindsAgain(by: list) {
+                self.foldersToScan.insert(self.store.ledger.folders[idx].id)
+                didChange = true
+            }
         }
         if didChange { self.store.save() }
         self.bump()
@@ -1597,7 +1609,8 @@ final class FoldersEngine {
             // Downloads finish on iCloud's schedule; look again soon so each one comes in promptly.
             delay = min(delay, FolderConstants.cloudDownloadPollSeconds)
         }
-        for folder in self.store.ledger.folders where folder.canDeliver && folder.attention == nil {
+        // Until the journal's list is here nothing can go, however long it has been due.
+        for folder in self.store.ledger.folders where self.hasJournalList && folder.canDeliver && folder.attention == nil {
             guard let dueMs = FolderSendOrder(folder.pending, nowMs: nowMs).nextDueMs else { continue }
             let deltaSec = Double(max(1_000, dueMs - nowMs)) / 1_000.0
             if deltaSec < delay {
@@ -2221,13 +2234,16 @@ final class FoldersEngine {
                 continue
             }
             tracked.contentHash = newHash
-            // Any revision waiting is of bytes the file no longer has.
+            // Any revision waiting is of bytes the file no longer has. Details that waited because its
+            // kind wasn't known give way to its content.
             let revisions = folder.pending.filter { $0.relPath == file.relPath && $0.isRevision }
             let wasWaiting = tracked.pendingRevisionSaveMs != nil || !revisions.isEmpty
             let mayHaveGone = revisions.contains { $0.tries > 0 }
             tracked.pendingRevisionSaveMs = nil
             tracked.pendingRevisionHash = nil
-            var backfill = folder.dropChanges { $0.relPath == file.relPath && $0.isRevision }
+            var backfill = folder.dropChanges {
+                $0.relPath == file.relPath && ($0.isRevision || (delivery == .content && $0.isOfUnknownKind))
+            }
             let isWaiting = folder.pending.contains { $0.relPath == file.relPath && $0.delivery == .content }
 
             let evMs = min(file.metadata.modifiedMs, nowMs)
@@ -2286,16 +2302,22 @@ final class FoldersEngine {
                 changed = true
 
             case (_, .metadataOnly, _):
+                // Read again because the journal's list came, a new file is still a new one.
+                let isNew = folder.pending.contains {
+                    $0.isOfUnknownKind && $0.verb == .added
+                        && Self.isReplaced($0, relPath: file.relPath, window: evWindow)
+                }
+                let verb: FolderActivityVerb = isNew ? .added : .edited
                 // Content still waiting is of bytes the file no longer has, unless it carries its text.
                 if folder.dropChanges(where: {
                     Self.isReplaced($0, relPath: file.relPath, window: evWindow)
                         || ($0.relPath == file.relPath && $0.needsItsFile)
                 }) { backfill = true }
                 folder.pending.append(FolderPendingEvent(
-                    id: folderEventID(folderID: folder.id, relPath: file.relPath, verb: .edited, eventMs: evMs),
+                    id: folderEventID(folderID: folder.id, relPath: file.relPath, verb: verb, eventMs: evMs),
                     relPath: file.relPath,
                     previousPath: nil,
-                    verb: .edited,
+                    verb: verb,
                     kind: kind,
                     delivery: .metadataOnly,
                     eventMs: evMs,
@@ -2324,9 +2346,7 @@ final class FoldersEngine {
         }
         for (relPath, saveMs, kind, revHash) in dueRevisions {
             if !folder.kinds.isEnabled(for: kind) && !folder.kinds.other {
-                folder.files[relPath]?.pendingRevisionSaveMs = nil
-                folder.files[relPath]?.pendingRevisionHash = nil
-                changed = true
+                if folder.stopTakingIn(relPath) { changed = true }
                 continue
             }
             guard let meta = fileSystem.fileMetadata(
@@ -2992,12 +3012,8 @@ final class FoldersEngine {
             if self.capabilityListed != true || self.folderPhotosCapabilityListed != true {
                 let caps = await self.transport.checkCapabilities()
                 if let cap = caps.folder {
-                    let becameListed = self.capabilityListed != true && cap
                     self.capabilityListed = cap
                     self.bump()
-                    if becameListed, let remoteSupported = await self.transport.fetchSupported() {
-                        await self.useSupportedList(remoteSupported)
-                    }
                 }
                 if let photoCap = caps.folderPhotos {
                     self.folderPhotosCapabilityListed = photoCap
@@ -3005,11 +3021,16 @@ final class FoldersEngine {
                 }
             }
             guard self.capabilityListed == true else { break }
+            if !self.hasJournalList { await self.loadSupportedList() }
+            guard self.hasJournalList else { break }
 
             var deliveredAny = 0
             while !Task.isCancelled && deliveredAny < 200 {
+                for id in self.foldersToScan.sorted() {
+                    await self.lookThrough(folderID: id, allowCloudFetch: allowCloudFetch)
+                }
                 guard let delivery = await self.nextDelivery() else { break }
-                guard self.isPaired, let folder = self.folder(id: delivery.folderID), folder.canDeliver else { break }
+                guard self.isPaired, self.hasJournalList, let folder = self.folder(id: delivery.folderID), folder.canDeliver else { break }
                 let bookmark = folder.bookmarkData
                 let fallbackPath = folder.canonicalPath
                 let fs = self.fileSystem
@@ -3052,9 +3073,6 @@ final class FoldersEngine {
                     break
                 }
                 deliveredAny += 1
-                for id in self.foldersToScan.sorted() {
-                    await self.lookThrough(folderID: id, allowCloudFetch: allowCloudFetch)
-                }
             }
             self.isSending = false
 
@@ -3169,6 +3187,8 @@ final class FoldersEngine {
             self.bump()
         }
         guard self.folderPhotosCapabilityListed == true else { return }
+        if !self.hasJournalList { await self.loadSupportedList() }
+        guard self.hasJournalList else { return }
         guard self.activePhotoSyncTokens[folderID] == nil else { return }
         guard let initialFolder = self.folder(id: folderID),
               initialFolder.mode == .on || initialFolder.mode == .paused,

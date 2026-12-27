@@ -360,6 +360,15 @@ private final class NoteFolder {
         return await self.drain().flatMap { $0 }
     }
 
+    /// The same, with the kind each goes as and whether that is details only.
+    func takeWithKinds() async -> [String] {
+        let before = self.transport.recordedUploads().count
+        _ = await self.take()
+        return self.transport.recordedUploads().dropFirst(before).flatMap(\.events).map {
+            "\($0.kind.rawValue)\($0.delivery == .content ? "" : " details") \(Self.line($0))"
+        }
+    }
+
     /// Enough prose to count as a document once it has two levels of heading.
     static func longNote(headings: Int) -> String {
         "# Part one\n"
@@ -3257,18 +3266,11 @@ final class FoldersTests: XCTestCase {
             XCTAssertEqual(f.engine.supported, .default)
             return f
         }
-        /// What goes, with the kind it goes as.
-        func take(_ f: NoteFolder) async -> [String] {
-            let before = f.transport.recordedUploads().count
-            _ = await f.take()
-            return f.transport.recordedUploads().dropFirst(before).flatMap(\.events)
-                .map { "\($0.kind.rawValue) \(NoteFolder.line($0))" }
-        }
         func takeOnceTheListArrives(_ f: NoteFolder) async -> [String] {
             XCTAssertEqual(Set(f.engine.folder(id: f.id)?.pending.map(\.kind) ?? []), [.note])
             f.transport.capability = true
             f.transport.supported = list
-            return await take(f)
+            return await f.takeWithKinds()
         }
 
         // A chat doesn't go with transcripts off. Its name and size do when other files are on.
@@ -3276,27 +3278,27 @@ final class FoldersTests: XCTestCase {
             let f = try await folder(FolderKinds(transcripts: false, other: takesOther))
             try await f.save("talk.txt", chat)
             let sent = await takeOnceTheListArrives(f)
-            XCTAssertEqual(sent, takesOther ? ["transcript added talk.txt"] : [])
+            XCTAssertEqual(sent, takesOther ? ["transcript details added talk.txt"] : [])
             await f.look()
-            let again = await take(f)
+            let again = await f.takeWithKinds()
             XCTAssertEqual(again, [])
             guard !takesOther else { continue }
             f.engine.setKinds(folderID: f.id, kinds: .allOn)
             await f.look()
-            let turnedOn = await take(f)
+            let turnedOn = await f.takeWithKinds()
             XCTAssertEqual(turnedOn, ["transcript added talk.txt"])
         }
 
-        // With transcripts on, each waiting version goes as one, and none goes twice.
+        // With transcripts on, each waiting version goes as one, oldest first, and none goes twice.
         let on = try await folder(.allOn)
         try await on.save("talk.txt", chat)
         on.nextWindow()
         try await on.save("talk.txt", longerChat)
         let versions = await takeOnceTheListArrives(on)
-        XCTAssertEqual(versions, ["transcript added talk.txt = \(longerChat)", "transcript added talk.txt = \(chat)"])
+        XCTAssertEqual(versions, ["transcript added talk.txt = \(chat)", "transcript added talk.txt = \(longerChat)"])
         XCTAssertEqual(on.engine.folder(id: on.id)?.files["talk.txt"]?.kind, .transcript)
         await on.look()
-        let again = await take(on)
+        let again = await on.takeWithKinds()
         XCTAssertEqual(again, [])
 
         // A note is still a note.
@@ -3320,7 +3322,7 @@ final class FoldersTests: XCTestCase {
             let sent = await takeOnceTheListArrives(f)
             XCTAssertEqual(sent, first)
             await f.look()
-            let later = await take(f)
+            let later = await f.takeWithKinds()
             XCTAssertEqual(later, next)
         }
 
@@ -3331,21 +3333,113 @@ final class FoldersTests: XCTestCase {
             try await f.save("talk.txt", chat)
             XCTAssertEqual(f.engine.folder(id: f.id)?.pending.map(\.notePayload), [chat])
             let sent = await takeOnceTheListArrives(f)
-            XCTAssertEqual(sent, ["note renamed plan.txt -> talk.txt"] + (isOn ? ["transcript edited talk.txt = \(chat)"] : []))
+            XCTAssertEqual(sent, ["note details renamed plan.txt -> talk.txt"] + (isOn ? ["transcript edited talk.txt = \(chat)"] : []))
         }
 
-        // The list can also come while the chat is being prepared as a note.
+        // A journal that learns about chats can say so while one is being prepared as a note.
         let late = try await folder(.allOn)
         try await late.save("talk.txt", chat)
         late.transport.capability = true
-        late.transport.supported = nil
         late.beforeTheNextUploadLeaves {
             late.transport.supported = list
             await late.engine.refreshJournalMetadata()
         }
-        let stopped = await take(late)
-        let sent = await take(late)
+        let stopped = await late.takeWithKinds()
+        let sent = await late.takeWithKinds()
         XCTAssertEqual(stopped + sent, ["transcript added talk.txt = \(chat)"])
+    }
+
+    @MainActor
+    func testNothingInAFolderGoesUntilTheJournalSaysWhatItTakes() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        // Asking again without an answer doesn't undo the last one.
+        f.transport.supported = nil
+        await f.engine.refreshJournalMetadata()
+        try await f.save("a.md", "two")
+        let stillGoes = await f.take()
+        XCTAssertEqual(stillGoes, ["edited a.md = two"])
+
+        // The app starts again, and the first time it asks there is no answer.
+        try f.reopen()
+        try await f.save("a.md", "three")
+        await f.engine.refreshJournalMetadata()
+        let held = await f.take()
+        XCTAssertEqual(held, [])
+        XCTAssertEqual(f.engine.folder(id: f.id)?.pending.map(\.tries), [0])
+        f.transport.supported = .default
+        let answered = await f.drain()
+        XCTAssertEqual(answered, [["edited a.md = three"]])
+
+        // Another journal has to say for itself.
+        f.transport.supported = nil
+        f.engine.restartFirstSetup()
+        _ = await f.engine.confirmFolder(folderID: f.id, range: .everything)
+        let heldAgain = await f.take()
+        XCTAssertEqual(heldAgain, [])
+        f.transport.supported = .default
+        let toTheNewOne = await f.drain()
+        XCTAssertEqual(toTheNewOne, [["added a.md = three"]])
+    }
+
+    @MainActor
+    func testAFileOfAKindOnlyTheJournalKnowsGoesWithItsContent() async throws {
+        let root = try self.makeTempDir()
+        let startMs: Int64 = 1_795_689_610_000
+        // Older than the folder's start from today, so it never comes in.
+        try self.writeFile(root.appendingPathComponent("Notes/old.docx"), data: Data("old".utf8), mtimeMs: startMs - 3 * 86_400_000)
+        let f = try await NoteFolder(in: root, "one", startMs: startMs)
+        f.transport.supported = {
+            var rules = FolderSupportedList.default
+            rules.documentExtensions.insert("docx")
+            rules.transcriptExtensions.insert("json")
+            rules.fromJournal = true
+            return rules
+        }()
+        await f.engine.refreshJournalMetadata()
+        try await f.save("plan.docx", "v1")
+        let known = await f.takeWithKinds()
+        XCTAssertEqual(known, ["document added plan.docx"])
+
+        // Offline after a restart, the app doesn't know what these are.
+        f.transport.capability = nil
+        try f.reopen()
+        try await f.save("plan.docx", "v2")
+        try await f.save("new.docx", "new")
+        try await f.save("table.json", "{}")
+        XCTAssertEqual(f.engine.folder(id: f.id)?.pending.map(\.isOfUnknownKind), [true, true, true])
+        f.transport.capability = true
+        let sent = await f.takeWithKinds()
+        XCTAssertEqual(sent.sorted(), ["document added new.docx", "other details added table.json"])
+        // A document the journal has still waits its hour.
+        await f.finishTheHour()
+        let revised = await f.takeWithKinds()
+        XCTAssertEqual(revised, ["document revised plan.docx"])
+
+        // What has gone as details stays as it is when the app starts again.
+        try f.reopen()
+        await f.look()
+        let nothing = await f.takeWithKinds()
+        XCTAssertEqual(nothing, [])
+        await f.look()
+        XCTAssertEqual(f.engine.folder(id: f.id)?.pending.count, 0)
+        XCTAssertEqual(f.engine.folder(id: f.id)?.files["old.docx"]?.excludedBeforeSpan, true)
+    }
+
+    @MainActor
+    func testWhatWaitsWhenItsKindIsTurnedOffGoesWhenItIsTurnedOnAgain() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try await f.save("plan.pdf", "%PDF-1.4 v1")
+        _ = await f.take()
+        try await f.save("plan.pdf", "%PDF-1.4 v2")
+        try await f.save("b.md", "new")
+        f.engine.setKinds(folderID: f.id, kinds: FolderKinds(notes: false, documents: false, other: false))
+        await f.finishTheHour()
+        let off = await f.take()
+        XCTAssertEqual(off, [])
+        f.engine.setKinds(folderID: f.id, kinds: .allOn)
+        await f.look()
+        let on = await f.take()
+        XCTAssertEqual(on.sorted(), ["added b.md = new", "revised plan.pdf"])
     }
 
     // MARK: - A Document Edit In Its Wait Survives A New Pairing
