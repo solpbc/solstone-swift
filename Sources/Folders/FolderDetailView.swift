@@ -317,6 +317,11 @@ struct FolderDetailView: View {
                 SourceDetailVerdictLine(state: state)
                     .accessibilityIdentifier("folders.detail.verdict")
 
+                if engine.isChoiceUnsaved {
+                    SourceDetailReasonLine(message: FoldersVocabulary.notSaved)
+                        .accessibilityIdentifier("folders.detail.notSaved")
+                }
+
                 if folder.mode != .settingUp {
                     Toggle(folder.name, isOn: Binding(
                         get: { folder.mode != .off },

@@ -1,0 +1,488 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 sol pbc
+
+import Foundation
+import XCTest
+@testable import solstone_swift
+
+/// What an owner chose for a folder while the disk can't be written.
+@MainActor
+final class FolderSavingTests: XCTestCase {
+    private func makeTempDir() throws -> URL {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("folder-saving-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        self.addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        return dir
+    }
+
+    // MARK: - Choices that can't be saved
+
+    private enum Choice: CaseIterable {
+        case off, pause, notesOff, remove
+    }
+
+    func testAChoiceCountsAtOnceAndIsSavedOnceItCanBe() async throws {
+        for choice in Choice.allCases {
+            let f = try await SavedFolders(in: self.makeTempDir())
+            try f.save("a.md")
+            f.clock.advance(ms: 5_000)
+            await f.engine.scanAll()
+            try f.blockSaving(true)
+            switch choice {
+            case .off: f.engine.turnOff(folderID: f.id)
+            case .pause: f.engine.pause(folderID: f.id)
+            case .notesOff: f.engine.setKinds(folderID: f.id, kinds: FolderKinds(notes: false, other: false))
+            case .remove: f.engine.removeFolder(folderID: f.id)
+            }
+            XCTAssertTrue(f.engine.isChoiceUnsaved, "\(choice)")
+            try f.save("b.md")
+            let sent = await f.take()
+            XCTAssertEqual(sent, [], "\(choice)")
+            XCTAssertTrue(f.engine.isChoiceUnsaved, "\(choice)")
+
+            try f.blockSaving(false)
+            await f.engine.scanAll()
+            XCTAssertFalse(f.engine.isChoiceUnsaved, "\(choice)")
+            let folder = FoldersStore(fileURL: f.list).ledger.folders.first
+            switch choice {
+            case .off: XCTAssertEqual(folder?.mode, .off)
+            case .pause: XCTAssertEqual(folder?.mode, .paused)
+            case .notesOff: XCTAssertEqual(folder?.kinds.notes, false)
+            case .remove: XCTAssertNil(folder)
+            }
+            f.reopen()
+            let later = await f.take()
+            XCTAssertEqual(later, [], "\(choice)")
+        }
+    }
+
+    func testPhotoStateStaysUntilTheChoiceThatDropsItIsSaved() async throws {
+        for isRemoved in [false, true] {
+            let f = try await SavedFolders(in: self.makeTempDir(), takesPhotos: true)
+            let state = f.photoState
+            let kept = try Data(contentsOf: state)
+            try f.lockList(true)
+            if isRemoved {
+                f.engine.removeFolder(folderID: f.id)
+            } else {
+                XCTAssertFalse(f.engine.setPhotoPath(id: f.id, enabled: false))
+            }
+            XCTAssertTrue(f.engine.isChoiceUnsaved)
+            XCTAssertEqual(try? Data(contentsOf: state), kept)
+
+            try f.lockList(false)
+            await f.engine.scanAll()
+            XCTAssertFalse(f.engine.isChoiceUnsaved)
+            XCTAssertFalse(FileManager.default.fileExists(atPath: state.path))
+            XCTAssertNotEqual(FoldersStore(fileURL: f.list).ledger.folders.first?.photoPathOptedIn, true)
+        }
+    }
+
+    func testPhotoChoicesTurnedOnAgainKeepTheirNewState() async throws {
+        let f = try await SavedFolders(in: self.makeTempDir(), takesPhotos: true)
+        try f.lockList(true)
+        f.engine.setPhotoPath(id: f.id, enabled: false)
+        f.engine.setPhotoPath(id: f.id, enabled: true)
+        try f.lockList(false)
+        await f.engine.scanAll()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: f.photoState.path))
+        XCTAssertEqual(FoldersStore(fileURL: f.list).ledger.folders.first?.photoPathOptedIn, true)
+        await f.engine.awaitPhotoSyncTasks()
+    }
+
+    func testAnOpenAppSavesAnOffLaterWithNoFolderLeftOn() async throws {
+        let f = try await SavedFolders(in: self.makeTempDir())
+        f.engine.activePollIntervalSeconds = 0.05
+        f.engine.setAppActive(true)
+        defer { f.engine.setAppActive(false) }
+        try f.blockSaving(true)
+        f.engine.turnOff(folderID: f.id)
+        XCTAssertTrue(f.engine.isChoiceUnsaved)
+        XCTAssertTrue(f.engine.wantsBackgroundRefresh)
+        XCTAssertEqual(try f.savedModes(), [.on])
+        let shown = f.engine.revision
+
+        try f.blockSaving(false)
+        try await f.until { !f.engine.isChoiceUnsaved }
+        XCTAssertGreaterThan(f.engine.revision, shown, "its page is told")
+        XCTAssertFalse(f.engine.wantsBackgroundRefresh)
+        XCTAssertEqual(try f.savedModes(), [.off])
+
+        f.reopen()
+        try f.save("b.md")
+        let sent = await f.take()
+        XCTAssertEqual(sent, [])
+    }
+
+    func testAnOffIsSavedWhenTheAppIsPutAwayOrRefreshesInTheBackground() async throws {
+        for isPutAway in [true, false] {
+            let f = try await SavedFolders(in: self.makeTempDir())
+            try f.blockSaving(true)
+            f.engine.turnOff(folderID: f.id)
+            try f.blockSaving(false)
+            if isPutAway {
+                f.engine.setAppActive(false)
+            } else {
+                let refreshed = await f.engine.backgroundRefresh()
+                XCTAssertTrue(refreshed)
+            }
+            XCTAssertEqual(try f.savedModes(), [.off])
+        }
+    }
+
+    func testAReceiptThatCannotBeSavedIsSavedLaterWithoutTheNotice() async throws {
+        let f = try await SavedFolders(in: self.makeTempDir())
+        try f.save("a.md")
+        f.clock.advance(ms: 5_000)
+        await f.engine.scanAll()
+        try f.blockSaving(true)
+        let sent = await f.take()
+        XCTAssertEqual(sent, ["a.md"])
+        XCTAssertFalse(f.engine.isChoiceUnsaved)
+
+        try f.blockSaving(false)
+        await f.engine.scanAll()
+        f.reopen()
+        let again = await f.take()
+        XCTAssertEqual(again, [])
+    }
+
+    func testADownloadedCopyStaysUntilItsReceiptIsSaved() async throws {
+        let f = try await SavedFolders(in: self.makeTempDir())
+        try f.save("c.pdf", "%PDF-1.4")
+        f.fs.placeholders = ["c.pdf"]
+        f.clock.advance(ms: 5_000)
+        await f.engine.setDownloadsFromCloud(folderID: f.id, on: true)
+        await f.engine.scanAll()
+        XCTAssertEqual(f.engine.folder(id: f.id)?.files["c.pdf"]?.fetchedFromCloud, true)
+
+        try f.blockSaving(true)
+        let sent = await f.take()
+        XCTAssertEqual(sent, ["c.pdf"])
+        await f.engine.cloudReleaseTask?.value
+        XCTAssertEqual(f.fs.released, [])
+
+        try f.blockSaving(false)
+        await f.engine.scanAll()
+        await f.engine.cloudReleaseTask?.value
+        XCTAssertEqual(f.fs.released, ["c.pdf"])
+    }
+
+    // MARK: - Choices made while something is running
+
+    private enum Work: CaseIterable {
+        case look, olderFiles, anotherSetup, send
+    }
+
+    func testAnOffChosenDuringSlowWorkIsSavedAtOnce() async throws {
+        for running in Work.allCases {
+            let f = try await SavedFolders(in: self.makeTempDir())
+            try f.save("new.md")
+            let added: String?
+            if running == .anotherSetup {
+                added = await f.add("Other")
+                try f.save("other.md", in: "Other")
+            } else {
+                added = f.id
+            }
+            let other = try XCTUnwrap(added)
+            if running == .send {
+                f.clock.advance(ms: 5_000)
+                await f.engine.scanAll()
+                f.clock.advance(ms: 310_000)
+                f.journal.answers = false
+            } else {
+                f.fs.holdNextWalk()
+            }
+            let work = Task { @MainActor in
+                switch running {
+                case .look: await f.engine.scanAll()
+                case .olderFiles, .anotherSetup: _ = await f.engine.confirmFolder(folderID: other, range: .everything)
+                case .send: await f.engine.drainPending()
+                }
+            }
+            try await f.until { f.fs.isHeld || f.journal.isAsked }
+            f.engine.turnOff(folderID: f.id)
+            XCTAssertEqual(try f.savedModes().first, .off, "\(running)")
+
+            f.fs.letGo()
+            if running == .send { work.cancel() }
+            await work.value
+            XCTAssertEqual(try f.savedModes().first, .off, "\(running)")
+            XCTAssertEqual(f.modes.first, .off, "\(running)")
+            f.journal.answers = true
+            _ = await f.take()
+            XCTAssertFalse(f.journal.sent.contains("new.md"), "\(running)")
+        }
+    }
+
+    func testAConfirmThatFinishesDuringALookKeepsWhatItBroughtIn() async throws {
+        let f = try await SavedFolders(in: self.makeTempDir(), olderFile: "old.md")
+        f.clock.advance(ms: 5_000)
+        f.fs.holdNextWalk()
+        let look = Task { @MainActor in await f.engine.scanAll() }
+        try await f.until { f.fs.isHeld }
+        let confirmed = await f.engine.confirmFolder(folderID: f.id, range: .everything)
+        XCTAssertTrue(confirmed)
+        XCTAssertEqual(f.engine.folder(id: f.id)?.pending.map(\.relPath), ["old.md"])
+        f.fs.letGo()
+        await look.value
+        _ = await f.take()
+        XCTAssertEqual(f.journal.sent, ["old.md"])
+    }
+
+    func testAConfirmStandsWhenALookFindsNothingNewMeanwhile() async throws {
+        let f = try await SavedFolders(in: self.makeTempDir(), olderFile: "old.md")
+        f.fs.holdNextWalk()
+        let confirm = Task { @MainActor in await f.engine.confirmFolder(folderID: f.id, range: .everything) }
+        try await f.until { f.fs.isHeld }
+        f.clock.advance(ms: 5_000)
+        await f.engine.scanAll()
+        f.fs.letGo()
+        let confirmed = await confirm.value
+        XCTAssertTrue(confirmed)
+        _ = await f.take()
+        XCTAssertEqual(f.journal.sent, ["old.md"])
+    }
+
+    func testAPausedFolderStaysPausedWhenOlderFilesAreConfirmed() async throws {
+        let f = try await SavedFolders(in: self.makeTempDir(), olderFile: "old.md")
+        f.engine.pause(folderID: f.id)
+        let confirmed = await f.engine.confirmFolder(folderID: f.id, range: .everything)
+        XCTAssertTrue(confirmed)
+        XCTAssertEqual(f.modes, [.paused])
+        let held = await f.take()
+        XCTAssertEqual(held, [])
+        await f.engine.resume(folderID: f.id)
+        _ = await f.take()
+        XCTAssertEqual(f.journal.sent, ["old.md"])
+
+        f.engine.turnOff(folderID: f.id)
+        let isOn = await f.engine.confirmFolder(folderID: f.id, range: .everything)
+        XCTAssertFalse(isOn)
+        XCTAssertEqual(f.modes, [.off])
+    }
+}
+
+/// A folder that is on, a clock the test moves, and a disk that can stop taking or giving anything.
+@MainActor
+private final class SavedFolders {
+    let fs = HeldFolderFS()
+    let journal = SavingJournal()
+    let clock = SavingClock(ms: 1_795_689_610_000)
+    let state: URL
+    private let root: URL
+    private var isSavingBlocked = false
+    private(set) var engine: FoldersEngine
+    private(set) var id = ""
+
+    var list: URL { self.state.appendingPathComponent("ledger.json") }
+    private var stateAside: URL { self.root.appendingPathComponent("state-aside", isDirectory: true) }
+    var photoState: URL { self.engine.store.photoSyncStateURL(for: self.id) }
+    var modes: [FolderMode] { self.engine.folders.map(\.mode) }
+
+    /// `olderFile` was there long before the folder was added.
+    init(in root: URL, takesPhotos: Bool = false, olderFile: String? = nil) async throws {
+        self.root = root
+        self.state = root.appendingPathComponent("state", isDirectory: true)
+        self.journal.takesFolderPhotos = takesPhotos
+        self.engine = Self.open(self.state.appendingPathComponent("ledger.json"), self.fs, self.journal, self.clock)
+        await self.engine.refreshJournalMetadata()
+        if let olderFile { try self.save(olderFile, atMs: self.clock.nowMs() - 40 * 86_400_000) }
+        let added = await self.add("Notes")
+        self.id = try XCTUnwrap(added)
+        let confirmed = await self.engine.confirmFolder(folderID: self.id, range: .fromToday)
+        XCTAssertTrue(confirmed)
+        await self.engine.awaitPhotoSyncTasks()
+        XCTAssertEqual(self.engine.folder(id: self.id)?.photoPathOptedIn, takesPhotos)
+    }
+
+    private static func open(
+        _ list: URL, _ fs: HeldFolderFS, _ journal: SavingJournal, _ clock: SavingClock
+    ) -> FoldersEngine {
+        let engine = FoldersEngine(store: FoldersStore(fileURL: list), fileSystem: fs, transport: journal, clock: clock)
+        engine.isPairedProvider = { true }
+        return engine
+    }
+
+    /// As after the app was stopped and started again.
+    func reopen() { self.engine = Self.open(self.list, self.fs, self.journal, self.clock) }
+
+    func add(_ name: String) async -> String? {
+        let url = self.root.appendingPathComponent(name, isDirectory: true)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return await self.engine.handlePickedFolder(url: url)
+    }
+
+    func save(_ name: String, _ text: String? = nil, in folder: String = "Notes", atMs ms: Int64? = nil) throws {
+        let url = self.root.appendingPathComponent(folder, isDirectory: true).appendingPathComponent(name)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data((text ?? name).utf8).write(to: url)
+        let date = Date(timeIntervalSince1970: Double(ms ?? self.clock.nowMs()) / 1_000)
+        try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: url.path)
+    }
+
+    /// What goes once the current window closes.
+    func take() async -> [String] {
+        self.clock.advance(ms: 310_000)
+        let before = self.journal.sent.count
+        await self.engine.scanAll()
+        await self.engine.drainPending()
+        return Array(self.journal.sent.dropFirst(before))
+    }
+
+    /// The folders as the next start would read them.
+    func savedModes() throws -> [FolderMode] {
+        let list = self.isSavingBlocked ? self.stateAside.appendingPathComponent("ledger.json") : self.list
+        return try JSONDecoder().decode(FolderLedger.self, from: Data(contentsOf: list)).folders.map(\.mode)
+    }
+
+    /// A file where the state's folder should be stops every save, whoever asks.
+    func blockSaving(_ isBlocked: Bool) throws {
+        let files = FileManager.default
+        if isBlocked {
+            try files.moveItem(at: self.state, to: self.stateAside)
+            try Data().write(to: self.state)
+        } else {
+            try files.removeItem(at: self.state)
+            try files.moveItem(at: self.stateAside, to: self.state)
+        }
+        self.isSavingBlocked = isBlocked
+    }
+
+    /// The list can be read but not replaced, and other files beside it can be saved.
+    func lockList(_ isLocked: Bool) throws {
+        try FileManager.default.setAttributes([.immutable: isLocked], ofItemAtPath: self.list.path)
+    }
+
+    func until(_ isDone: () -> Bool) async throws {
+        for _ in 0..<1_000 {
+            if isDone() { return }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTFail("it never happened")
+    }
+}
+
+private nonisolated final class SavingClock: FolderClock, @unchecked Sendable {
+    private let lock = NSLock()
+    private var ms: Int64
+    var timeZone: TimeZone { TimeZone(secondsFromGMT: 0)! }
+
+    init(ms: Int64) { self.ms = ms }
+
+    func nowMs() -> Int64 { self.lock.withLock { self.ms } }
+    func offsetSeconds(at ms: Int64) -> Int { 0 }
+    func advance(ms delta: Int64) { self.lock.withLock { self.ms += delta } }
+}
+
+/// The real file system, with a listing that can be held up and files that are only in iCloud.
+private nonisolated final class HeldFolderFS: FolderFileSystem, @unchecked Sendable {
+    private let inner = LiveFolderFileSystem()
+    private let lock = NSLock()
+    private var holdsNext = false
+    private var _isHeld = false
+    private var _placeholders: Set<String> = []
+    private var _released: [String] = []
+
+    var isHeld: Bool { self.lock.withLock { self._isHeld } }
+    var released: [String] { self.lock.withLock { self._released } }
+    var placeholders: Set<String> {
+        get { self.lock.withLock { self._placeholders } }
+        set { self.lock.withLock { self._placeholders = newValue } }
+    }
+
+    func holdNextWalk() { self.lock.withLock { self.holdsNext = true } }
+    func letGo() { self.lock.withLock { self._isHeld = false } }
+
+    func probePickedFolder(url: URL) throws -> FolderProbeResult {
+        try self.inner.probePickedFolder(url: url)
+    }
+
+    func walk(bookmarkData: Data?, fallbackPath: String, isCloudProvider: Bool) throws -> FolderWalkOutcome {
+        let holds = self.lock.withLock {
+            defer { self.holdsNext = false }
+            if self.holdsNext { self._isHeld = true }
+            return self.holdsNext
+        }
+        let longest = Date().addingTimeInterval(20)
+        while holds, self.isHeld, Date() < longest { Thread.sleep(forTimeInterval: 0.01) }
+        var outcome = try self.inner.walk(bookmarkData: bookmarkData, fallbackPath: fallbackPath, isCloudProvider: isCloudProvider)
+        let cloudOnly = self.placeholders
+        for i in outcome.files.indices where cloudOnly.contains(outcome.files[i].relPath) {
+            outcome.files[i].isPlaceholder = true
+            outcome.placeholdersSkipped += 1
+        }
+        return outcome
+    }
+
+    func readFile(bookmarkData: Data?, fallbackPath: String, relPath: String, maxBytes: UInt64) throws -> Data? {
+        if self.placeholders.contains(relPath) { return nil }
+        return try self.inner.readFile(bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: relPath, maxBytes: maxBytes)
+    }
+
+    func fileExists(bookmarkData: Data?, fallbackPath: String, relPath: String, requireLocal: Bool) -> Bool {
+        if requireLocal, self.placeholders.contains(relPath) { return false }
+        return self.inner.fileExists(bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: relPath, requireLocal: requireLocal)
+    }
+
+    func fileMetadata(bookmarkData: Data?, fallbackPath: String, relPath: String) -> FolderPlatformMetadata? {
+        self.inner.fileMetadata(bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: relPath)
+    }
+
+    func fetchFromCloud(bookmarkData: Data?, fallbackPath: String, relPath: String, timeout: TimeInterval) -> Bool {
+        self.lock.withLock { _ = self._placeholders.remove(relPath) }
+        return true
+    }
+
+    func releaseCloudDownload(bookmarkData: Data?, fallbackPath: String, relPath: String, sizeBytes: UInt64, mtimeMs: Int64) {
+        self.lock.withLock {
+            self._released.append(relPath)
+            self._placeholders.insert(relPath)
+        }
+    }
+}
+
+/// A journal that takes everything, unless it stops answering.
+private nonisolated final class SavingJournal: FoldersTransport, @unchecked Sendable {
+    private let lock = NSLock()
+    private var _sent: [String] = []
+    private var _answers = true
+    private var _isAsked = false
+    private var _takesFolderPhotos = false
+
+    var sent: [String] { self.lock.withLock { self._sent } }
+    /// An upload is waiting for an answer that isn't coming.
+    var isAsked: Bool { self.lock.withLock { self._isAsked } }
+    var answers: Bool {
+        get { self.lock.withLock { self._answers } }
+        set { self.lock.withLock { self._answers = newValue } }
+    }
+    var takesFolderPhotos: Bool {
+        get { self.lock.withLock { self._takesFolderPhotos } }
+        set { self.lock.withLock { self._takesFolderPhotos = newValue } }
+    }
+
+    func checkCapability() async -> Bool? { true }
+    func checkCapabilities() async -> (folder: Bool?, folderPhotos: Bool?) { (true, self.takesFolderPhotos) }
+    func fetchFacets() async -> (FolderFacetsAvailability, [FolderFacet]) { (.ready, []) }
+    func fetchSupported() async -> FolderSupportedList? { .default }
+    func fetchEstimate(folderID: String, items: [FolderEstimateItem]) async -> FolderBackfillEstimate? { nil }
+
+    func uploadSegment(
+        _ delivery: FolderSegmentDelivery,
+        supported: FolderSupportedList,
+        canSend: @escaping @Sendable () async -> Bool,
+        readContent: @escaping @Sendable (FolderStagedContentFile) -> Data?
+    ) async -> FolderDeliveryOutcome {
+        guard await canSend() else { return .hold }
+        guard self.answers else {
+            self.lock.withLock { self._isAsked = true }
+            try? await Task.sleep(for: .seconds(600))
+            return .hold
+        }
+        self.lock.withLock { self._sent += delivery.events.map(\.relPath) }
+        return .delivered
+    }
+}

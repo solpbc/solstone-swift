@@ -31,6 +31,7 @@ nonisolated enum FoldersVocabulary {
         AppStrings.ios_folders_waitingfoldercount(count, folder, Self.grouped(count))
     }
     static var unpaired: String { AppStrings.ios_folders_unpaired() }
+    static var notSaved: String { AppStrings.ios_obsidian_thischangecouldntbesaved() }
     static var journalUpdate: String { AppStrings.ios_folders_journalupdate() }
     static func finishSetup(folder: String) -> String { AppStrings.ios_folders_finishsetup(folder) }
     static var pausedFolder: String { AppStrings.ios_folders_pausedfolder() }

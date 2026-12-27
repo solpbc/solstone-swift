@@ -27,6 +27,11 @@ struct FoldersListView: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                // Here too, as a folder that was removed has no page of its own.
+                if engine.isChoiceUnsaved {
+                    SourceDetailReasonLine(message: FoldersVocabulary.notSaved)
+                        .accessibilityIdentifier("folders.notSaved")
+                }
                 if self.appConfig.journalSendConfirmed {
                     if let notice = engine.pickerNotice {
                         self.pickerNoticeCard(notice, engine: engine)

@@ -150,6 +150,19 @@ final class FoldersEngine {
     /// Shared I/O counters for bounded header reads vs post-selection full reads.
     let photoIOCounters = FolderPhotoIOCounters()
 
+    /// What a failed save held. Only the owner's own choice is shown to them.
+    nonisolated private enum Unsaved { case choice, record }
+    /// Set while the list on disk is behind, and by what.
+    @ObservationIgnored private var unsavedList: Unsaved?
+    /// Folders whose photo state on disk is behind, and by what.
+    @ObservationIgnored private var unsavedPhotoStates: [String: Unsaved] = [:]
+    /// Photo state to delete once the list that no longer needs it is saved.
+    @ObservationIgnored private var photoStatesToDelete = Set<String>()
+    /// iCloud downloads to remove once the list that says the journal has them is saved.
+    @ObservationIgnored private var cloudReleasesOwed: [@Sendable () -> Void] = []
+    /// Tries again while something isn't saved, even with every folder off.
+    @ObservationIgnored private var retryTask: Task<Void, Never>?
+
     private var photoStates: [String: FolderPhotoSyncState] = [:]
     private var photoSyncTasks: [String: Task<Void, Never>] = [:]
     private var activePhotoSyncTokens: [String: UUID] = [:]
@@ -257,7 +270,7 @@ final class FoldersEngine {
         for idx in self.store.ledger.folders.indices where self.store.ledger.folders[idx].sharedPhotoPathActive {
             if self.store.ledger.folders[idx].downgradePendingPhotoContentToMetadataOnly() { changed = true }
         }
-        if changed { self.store.save() }
+        if changed { self.saveList() }
     }
 
     /// An opted-in folder's photos go whole only to a journal that said it can't take folder photos.
@@ -272,6 +285,77 @@ final class FoldersEngine {
 
     private func sendable(_ folder: FolderRecord) -> [FolderPendingEvent] {
         self.sendsPhotoBytes(folder) ? folder.pending : folder.pending.filter { !$0.isPhotoContent }
+    }
+
+    // MARK: - Saving
+
+    /// Whether a choice of the owner's still isn't saved. It already counts either way.
+    var isChoiceUnsaved: Bool {
+        _ = self.revision
+        return self.unsavedList == .choice || self.unsavedPhotoStates.values.contains(.choice)
+    }
+
+    /// Whether something still has to be saved.
+    private var isCatchUpOwed: Bool {
+        self.unsavedList != nil || !self.unsavedPhotoStates.isEmpty
+    }
+
+    /// Save the list. One that can't be saved is tried again until it is.
+    @discardableResult
+    private func saveList(_ what: Unsaved = .record) -> Bool {
+        guard self.store.save() else {
+            if self.unsavedList != .choice { self.unsavedList = what }
+            self.ensureRetryLoop()
+            return false
+        }
+        self.unsavedList = nil
+        for id in self.photoStatesToDelete { self.store.deletePhotoSyncState(folderID: id) }
+        self.photoStatesToDelete.removeAll()
+        if !self.cloudReleasesOwed.isEmpty {
+            let owed = self.cloudReleasesOwed
+            self.cloudReleasesOwed.removeAll()
+            self.cloudReleaseTask = Task.detached(priority: .utility) { for release in owed { release() } }
+        }
+        return true
+    }
+
+    /// Save a folder's photo state, already in place here. One that can't be saved is tried again too.
+    @discardableResult
+    private func savePhotoState(_ state: FolderPhotoSyncState, folderID: String, _ what: Unsaved = .record) -> Bool {
+        guard self.store.savePhotoSyncState(state, folderID: folderID) else {
+            if self.unsavedPhotoStates[folderID] != .choice { self.unsavedPhotoStates[folderID] = what }
+            self.ensureRetryLoop()
+            return false
+        }
+        self.unsavedPhotoStates[folderID] = nil
+        return true
+    }
+
+    /// Save what couldn't be saved until now.
+    private func catchUp() {
+        guard self.isCatchUpOwed else { return }
+        if self.unsavedList != nil { self.saveList() }
+        for id in self.unsavedPhotoStates.keys.sorted() {
+            if let state = self.photoStates[id] { self.savePhotoState(state, folderID: id) }
+        }
+        self.bump()
+    }
+
+    private func ensureRetryLoop() {
+        guard self.appIsActive, self.isCatchUpOwed, self.retryTask == nil else { return }
+        self.retryTask = Task { [weak self] in
+            defer { if !Task.isCancelled { self?.retryTask = nil } }
+            while !Task.isCancelled {
+                guard let interval = self?.activePollIntervalSeconds else { return }
+                do {
+                    try await Task.sleep(for: .seconds(interval))
+                } catch {
+                    return
+                }
+                guard let self, self.isCatchUpOwed else { return }
+                self.catchUp()
+            }
+        }
     }
 
     var folders: [FolderRecord] {
@@ -334,6 +418,9 @@ final class FoldersEngine {
     @discardableResult
     func setPhotoPath(id: String, enabled: Bool, includeHistory: Bool = false) -> Bool {
         guard let idx = self.store.ledger.folders.firstIndex(where: { $0.id == id }) else { return false }
+        let wasOn = self.store.ledger.folders[idx].photoPathOptedIn
+        // While its state can't be read, nothing takes the place of what it keeps out.
+        if enabled, wasOn, self.ensurePhotoStateLoaded(folderID: id) == nil { return false }
         self.bumpPhotoStateEpoch(for: id)
         if enabled {
             self.store.ledger.folders[idx].photoPathOptedIn = true
@@ -341,7 +428,7 @@ final class FoldersEngine {
                 self.store.ledger.folders[idx].downgradePendingPhotoContentToMetadataOnly()
             }
             self.store.ledger.pendingPhotoTurnOffs.remove(id)
-            var state = self.savedPhotoState(folderID: id) ?? self.newPhotoState()
+            var state = (wasOn ? self.photoStates[id] : nil) ?? self.newPhotoState()
             let isConfigured = self.store.ledger.folders[idx].mode == .on || self.store.ledger.folders[idx].mode == .paused
             if isConfigured && !includeHistory {
                 state.optInExistingFolder(existing: self.store.ledger.folders[idx].knownPhotoFiles)
@@ -357,9 +444,10 @@ final class FoldersEngine {
             }
             self.store.ledger.folders[idx].photoHistoryOptedIn = false
             self.photoStates[id] = state
-            let isStateSaved = self.store.savePhotoSyncState(state, folderID: id)
+            self.photoStatesToDelete.remove(id)
+            let isStateSaved = self.savePhotoState(state, folderID: id, .choice)
             self.previewsByFolderID.removeValue(forKey: id)
-            let isSaved = self.store.save() && isStateSaved
+            let isSaved = self.saveList(.choice) && isStateSaved
             self.bump()
             if isConfigured, isSaved {
                 self.scheduleFolderPhotoSync(folderID: id)
@@ -370,14 +458,20 @@ final class FoldersEngine {
             self.store.ledger.folders[idx].photoHistoryOptedIn = false
             self.store.ledger.folders[idx].photoInventoryOwed = nil
             self.store.ledger.pendingPhotoTurnOffs.insert(id)
-            self.photoStates.removeValue(forKey: id)
-            self.store.deletePhotoSyncState(folderID: id)
+            self.letGoOfPhotoState(folderID: id)
             self.previewsByFolderID.removeValue(forKey: id)
-            let isSaved = self.store.save()
+            let isSaved = self.saveList(.choice)
             self.bump()
             self.schedulePendingPhotoTurnOffFlush()
             return isSaved
         }
+    }
+
+    /// The saved list still goes with the saved state, so that is deleted once a list without it is saved.
+    private func letGoOfPhotoState(folderID: String) {
+        self.photoStates.removeValue(forKey: folderID)
+        self.unsavedPhotoStates.removeValue(forKey: folderID)
+        self.photoStatesToDelete.insert(folderID)
     }
 
     func setPhotoInterpretation(id: String, interpretation: FolderPhotoInterpretation) {
@@ -390,9 +484,9 @@ final class FoldersEngine {
         {
             state.markPostSetupInterpretationDirty()
             self.photoStates[id] = state
-            self.store.savePhotoSyncState(state, folderID: id)
+            self.savePhotoState(state, folderID: id, .choice)
         }
-        self.store.save()
+        self.saveList(.choice)
         self.bump()
         let mode = self.store.ledger.folders[idx].mode
         if self.store.ledger.folders[idx].sharedPhotoPathActive && (mode == .on || mode == .paused) {
@@ -410,9 +504,9 @@ final class FoldersEngine {
         {
             state.markPostSetupKeepOriginalsDirty()
             self.photoStates[id] = state
-            self.store.savePhotoSyncState(state, folderID: id)
+            self.savePhotoState(state, folderID: id, .choice)
         }
-        self.store.save()
+        self.saveList(.choice)
         self.bump()
         let mode = self.store.ledger.folders[idx].mode
         if self.store.ledger.folders[idx].sharedPhotoPathActive && (mode == .on || mode == .paused) {
@@ -458,13 +552,13 @@ final class FoldersEngine {
     /// The owner asked for older photos, so which ones were there first no longer matters.
     private func letOlderPhotosIn(idx: Int, _ state: FolderPhotoSyncState) {
         let id = self.store.ledger.folders[idx].id
-        guard self.store.savePhotoSyncState(state, folderID: id) else { return }
         self.photoStates[id] = state
+        self.savePhotoState(state, folderID: id, .choice)
         guard self.store.ledger.folders[idx].photoInventoryOwed != nil else { return }
         // A look or a photo pass that is running still holds everything out.
         self.bumpPhotoStateEpoch(for: id)
         self.store.ledger.folders[idx].photoInventoryOwed = nil
-        self.store.save()
+        self.saveList(.choice)
     }
 
     /// Awaits any background tasks spawned by sync folder-photo actions (for deterministic tests).
@@ -481,7 +575,9 @@ final class FoldersEngine {
     var isPaired: Bool { self.isPairedProvider() }
     var isConnected: Bool { self.isConnectedProvider() }
 
-    var wantsBackgroundRefresh: Bool {
+    var wantsBackgroundRefresh: Bool { self.hasFolderToWatch || self.isCatchUpOwed }
+
+    private var hasFolderToWatch: Bool {
         self.store.ledger.folders.contains { $0.mode == .on || $0.mode == .paused || ($0.canDeliver && !$0.pending.isEmpty) }
     }
 
@@ -765,9 +861,10 @@ final class FoldersEngine {
             var state = self.newPhotoState()
             state.prepareNewFolderSetup()
             self.photoStates[id] = state
-            self.store.savePhotoSyncState(state, folderID: id)
+            self.photoStatesToDelete.remove(id)
+            self.savePhotoState(state, folderID: id, .choice)
         }
-        self.store.save()
+        self.saveList(.choice)
         self.bump()
         return id
     }
@@ -816,13 +913,13 @@ final class FoldersEngine {
                 state.handleScanRestart()
                 state.needsWalkBeforeFullScan = true
                 self.photoStates[folderID] = state
-                self.store.savePhotoSyncState(state, folderID: folderID)
+                self.savePhotoState(state, folderID: folderID, .choice)
             }
             self.store.ledger.folders[idx].photoHistoryOptedIn = false
         }
         self.previewsByFolderID.removeValue(forKey: folderID)
         self.transientWalkFailureCount[folderID] = 0
-        self.store.save()
+        self.saveList(.choice)
         self.bump()
 
         if self.store.ledger.folders[idx].mode == .on || self.store.ledger.folders[idx].mode == .paused {
@@ -864,7 +961,7 @@ final class FoldersEngine {
             if var state = self.ensurePhotoStateLoaded(folderID: folderID) {
                 state.requestExplicitReenable()
                 self.photoStates[folderID] = state
-                self.store.savePhotoSyncState(state, folderID: folderID)
+                self.savePhotoState(state, folderID: folderID, .choice)
             }
             let mode = self.store.ledger.folders[idx].mode
             if mode == .on || mode == .paused {
@@ -873,7 +970,7 @@ final class FoldersEngine {
         }
         self.previewsByFolderID.removeValue(forKey: folderID)
         self.transientWalkFailureCount[folderID] = 0
-        self.store.save()
+        self.saveList(.choice)
         self.bump()
     }
 
@@ -886,14 +983,14 @@ final class FoldersEngine {
             if var state = self.ensurePhotoStateLoaded(folderID: folderID) {
                 state.markPostSetupFacetDirty()
                 self.photoStates[folderID] = state
-                self.store.savePhotoSyncState(state, folderID: folderID)
+                self.savePhotoState(state, folderID: folderID, .choice)
             }
             let mode = self.store.ledger.folders[idx].mode
             if mode == .on || mode == .paused {
                 self.scheduleFolderPhotoSync(folderID: folderID)
             }
         }
-        self.store.save()
+        self.saveList(.choice)
         self.bump()
     }
 
@@ -907,11 +1004,11 @@ final class FoldersEngine {
             if var state = self.ensurePhotoStateLoaded(folderID: folderID) {
                 state.markPausedDirty()
                 self.photoStates[folderID] = state
-                self.store.savePhotoSyncState(state, folderID: folderID)
+                self.savePhotoState(state, folderID: folderID, .choice)
             }
             self.scheduleFolderPhotoSync(folderID: folderID)
         }
-        self.store.save()
+        self.saveList(.choice)
         self.bump()
     }
 
@@ -925,10 +1022,10 @@ final class FoldersEngine {
             if var state = self.ensurePhotoStateLoaded(folderID: folderID) {
                 state.markPausedDirty()
                 self.photoStates[folderID] = state
-                self.store.savePhotoSyncState(state, folderID: folderID)
+                self.savePhotoState(state, folderID: folderID, .choice)
             }
         }
-        self.store.save()
+        self.saveList(.choice)
         self.bump()
         await self.scanAll()
         await self.drainPending()
@@ -957,7 +1054,7 @@ final class FoldersEngine {
             self.photoStates[folderID]?.lastStatus = nil
             self.schedulePendingPhotoTurnOffFlush()
         }
-        self.store.save()
+        self.saveList(.choice)
         self.bump()
     }
 
@@ -971,12 +1068,12 @@ final class FoldersEngine {
             if var state = self.ensurePhotoStateLoaded(folderID: folderID) {
                 state.requestExplicitReenable()
                 self.photoStates[folderID] = state
-                self.store.savePhotoSyncState(state, folderID: folderID)
+                self.savePhotoState(state, folderID: folderID, .choice)
             }
         }
         self.previewsByFolderID.removeValue(forKey: folderID)
         self.transientWalkFailureCount[folderID] = 0
-        self.store.save()
+        self.saveList(.choice)
         self.bump()
     }
 
@@ -986,13 +1083,12 @@ final class FoldersEngine {
         self.store.ledger.folders.removeAll { $0.id == folderID }
         self.previewsByFolderID.removeValue(forKey: folderID)
         self.transientWalkFailureCount.removeValue(forKey: folderID)
-        self.photoStates.removeValue(forKey: folderID)
-        self.store.deletePhotoSyncState(folderID: folderID)
+        self.letGoOfPhotoState(folderID: folderID)
         if hadPhotoPath {
             self.store.ledger.pendingPhotoTurnOffs.insert(folderID)
             self.schedulePendingPhotoTurnOffFlush()
         }
-        self.store.save()
+        self.saveList(.choice)
         self.bump()
     }
 
@@ -1033,7 +1129,7 @@ final class FoldersEngine {
             if var state = self.ensurePhotoStateLoaded(folderID: fid) {
                 state.restartSetup()
                 self.photoStates[fid] = state
-                self.store.savePhotoSyncState(state, folderID: fid)
+                self.savePhotoState(state, folderID: fid)
             }
         }
         self.store.ledger.pendingPhotoTurnOffs.removeAll()
@@ -1044,7 +1140,7 @@ final class FoldersEngine {
         self.hasJournalList = false
         self.facets = []
         self.facetsAvailability = self.isPaired ? .offline : .unpaired
-        self.store.save()
+        self.saveList()
         self.bump()
     }
 
@@ -1112,7 +1208,7 @@ final class FoldersEngine {
                 didChange = true
             }
         }
-        if didChange { self.store.save() }
+        if didChange { self.saveList() }
         self.bump()
     }
 
@@ -1330,7 +1426,7 @@ final class FoldersEngine {
            let idx = self.store.ledger.folders.firstIndex(where: { $0.id == folderID })
         {
             self.store.ledger.folders[idx].bookmarkData = refreshed
-            self.store.save()
+            self.saveList()
         }
 
         if !summary.failed && self.isPaired {
@@ -1561,9 +1657,15 @@ final class FoldersEngine {
         }
 
         guard !Task.isCancelled, let prepared, generation == self.pairingGeneration, self.supported == supported,
-              let freshIdx = self.store.ledger.folders.firstIndex(where: { $0.id == folderID }),
-              self.store.ledger.folders[freshIdx] == initial
+              let freshIdx = self.store.ledger.folders.firstIndex(where: { $0.id == folderID })
         else { return false }
+        // A look that finished meanwhile and found nothing new changes no more than these.
+        let live = self.store.ledger.folders[freshIdx]
+        var expected = initial
+        expected.bookmarkData = live.bookmarkData
+        expected.lastCheckedMs = live.lastCheckedMs
+        expected.cantRead = live.cantRead
+        guard live == expected else { return false }
 
         if let refreshed = prepared.refreshedBookmark {
             self.store.ledger.folders[freshIdx].bookmarkData = refreshed
@@ -1602,7 +1704,7 @@ final class FoldersEngine {
             self.store.ledger.folders[freshIdx].backfillTotal = prevDone + prepared.newEvents.count
         }
 
-        self.store.save()
+        self.saveList(.choice)
         self.bump()
         self.ensureActiveLoop()
         await self.drainPending()
@@ -1630,20 +1732,25 @@ final class FoldersEngine {
     /// (for example, in iPad Split View beside Files). Stops cleanly when backgrounded.
     func setAppActive(_ active: Bool) {
         self.appIsActive = active
+        // Once put away, the app may not run again.
+        self.catchUp()
         if !active {
             self.activeLoopTask?.cancel()
             self.activeLoopTask = nil
+            self.retryTask?.cancel()
+            self.retryTask = nil
             return
         }
         self.ensureActiveLoop()
+        self.ensureRetryLoop()
     }
 
     private func ensureActiveLoop() {
-        guard self.appIsActive, self.wantsBackgroundRefresh, self.activeLoopTask == nil else { return }
+        guard self.appIsActive, self.hasFolderToWatch, self.activeLoopTask == nil else { return }
         self.activeLoopTask = Task { [weak self] in
             defer { self?.activeLoopTask = nil }
             while !Task.isCancelled {
-                guard let self, self.appIsActive, self.wantsBackgroundRefresh else { return }
+                guard let self, self.appIsActive, self.hasFolderToWatch else { return }
                 let adaptiveFloor = self.lastScanDuration > 0.6
                     ? min(900.0, self.lastScanDuration * 100.0)
                     : self.activePollIntervalSeconds
@@ -1653,7 +1760,7 @@ final class FoldersEngine {
                 } catch {
                     return
                 }
-                guard !Task.isCancelled, self.appIsActive, self.wantsBackgroundRefresh else { return }
+                guard !Task.isCancelled, self.appIsActive, self.hasFolderToWatch else { return }
                 let started = Date()
                 await self.scanAll()
                 self.lastScanDuration = Date().timeIntervalSince(started)
@@ -1708,7 +1815,8 @@ final class FoldersEngine {
     }
 
     func backgroundRefresh() async -> Bool {
-        guard self.wantsBackgroundRefresh else { return true }
+        self.catchUp()
+        guard self.hasFolderToWatch else { return true }
         await self.refreshJournalMetadata()
         // A background refresh is a few seconds long: notice changes, but leave iCloud downloads for the app.
         await self.scanAll(allowCloudFetch: false)
@@ -1727,6 +1835,7 @@ final class FoldersEngine {
         defer {
             self.isScanning = false
         }
+        self.catchUp()
         repeat {
             self.scanRequestedAgain = false
             let ids = self.store.ledger.folders
@@ -1755,7 +1864,7 @@ final class FoldersEngine {
             }
         }
         if touched {
-            self.store.save()
+            self.saveList()
             self.bump()
         }
     }
@@ -1839,7 +1948,10 @@ final class FoldersEngine {
                 // What it downloaded still has to be let go once the journal has it.
                 let fetched = Set(result.record.cloudRequested ?? []).subtracting(snapshot.cloudRequested ?? [])
                 let requested = fetched.union(live.cloudRequested ?? []).sorted()
-                if !fetched.isEmpty { self.store.ledger.folders[freshIdx].cloudRequested = requested }
+                if !fetched.isEmpty {
+                    self.store.ledger.folders[freshIdx].cloudRequested = requested
+                    self.saveList()
+                }
             }
             self.scanRequestedAgain = true
             return
@@ -1913,7 +2025,7 @@ final class FoldersEngine {
             shouldSave = true
         }
         if shouldSave {
-            self.store.save()
+            self.saveList()
         }
         self.bump()
     }
@@ -1941,6 +2053,7 @@ final class FoldersEngine {
         if state.preOptInExcluded != heldOut {
             state.preOptInExcluded = heldOut
             guard self.store.savePhotoSyncState(state, folderID: folderID) else { return false }
+            self.unsavedPhotoStates[folderID] = nil
             self.photoStates[folderID] = state
         } else if !isSettled {
             return false
@@ -3010,7 +3123,7 @@ final class FoldersEngine {
            let idx = self.store.ledger.folders.firstIndex(where: { $0.id == folder.id && $0.pending == folder.pending })
         {
             for path in checked.changedFiles { self.store.ledger.folders[idx].files[path]?.readAgain() }
-            self.store.save()
+            self.saveList()
         }
 
         guard !checked.selectedEvents.isEmpty,
@@ -3159,7 +3272,7 @@ final class FoldersEngine {
             }
         }
 
-        self.store.save()
+        self.saveList()
         self.bump()
     }
 
@@ -3172,8 +3285,8 @@ final class FoldersEngine {
         }
     }
 
-    /// Remove the local copies this app downloaded from iCloud once the journal has them and nothing
-    /// else waits on their bytes, so bringing in a large iCloud folder doesn't fill the device.
+    /// Remove the local copies this app downloaded from iCloud once the journal has them, nothing else
+    /// waits on their bytes and that is saved, so bringing in a large iCloud folder doesn't fill the device.
     private func releaseCloudCopies(folderIndex idx: Int, relPaths: [String]) {
         let folder = self.store.ledger.folders[idx]
         let waitingPaths = Set(folder.pending.map(\.relPath))
@@ -3191,7 +3304,7 @@ final class FoldersEngine {
         let fs = self.fileSystem
         let bookmark = folder.bookmarkData
         let fallbackPath = folder.canonicalPath
-        self.cloudReleaseTask = Task.detached(priority: .utility) {
+        self.cloudReleasesOwed.append {
             for item in done {
                 fs.releaseCloudDownload(
                     bookmarkData: bookmark,
@@ -3209,7 +3322,7 @@ final class FoldersEngine {
         guard let idx = self.store.ledger.folders.firstIndex(where: { $0.id == folderID }) else { return }
         // Turning it off keeps the record of files already downloaded, so their downloads are still removed.
         self.store.ledger.folders[idx].downloadsFromCloud = on
-        self.store.save()
+        self.saveList(.choice)
         self.bump()
         let mode = self.store.ledger.folders[idx].mode
         if mode == .on || mode == .paused {
@@ -3343,7 +3456,9 @@ final class FoldersEngine {
         if let existing = self.photoStates[folderID] {
             return existing
         }
-        guard case .state(let loaded) = self.store.loadPhotoSyncState(folderID: folderID) else {
+        guard !self.photoStatesToDelete.contains(folderID),
+              case .state(let loaded) = self.store.loadPhotoSyncState(folderID: folderID)
+        else {
             return nil
         }
         self.photoStates[folderID] = loaded
@@ -3389,8 +3504,8 @@ final class FoldersEngine {
         }
         self.bumpPhotoStateEpoch(for: folder.id)
         self.photoStates[folder.id] = state
-        self.store.save()
-        self.store.savePhotoSyncState(state, folderID: folder.id)
+        self.saveList()
+        self.savePhotoState(state, folderID: folder.id)
         return state
     }
 
@@ -3452,7 +3567,7 @@ final class FoldersEngine {
             onCleared: { @MainActor [weak self] fid in
                 guard let self else { return }
                 self.store.ledger.pendingPhotoTurnOffs.remove(fid)
-                self.store.save()
+                self.saveList()
                 self.bump()
             },
             onDisabled: { @MainActor [weak self] in
@@ -3606,12 +3721,13 @@ final class FoldersEngine {
         guard self.store.savePhotoSyncState(next, folderID: folderID) else {
             return false
         }
+        self.unsavedPhotoStates[folderID] = nil
         self.photoStates[folderID] = next
         if let status {
             let opted = status.isPhotoHistoryOptedIn
             if self.store.ledger.folders[idx].photoHistoryOptedIn != opted {
                 self.store.ledger.folders[idx].photoHistoryOptedIn = opted
-                self.store.save()
+                self.saveList()
             }
         }
         self.bump()
