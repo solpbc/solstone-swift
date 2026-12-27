@@ -93,7 +93,7 @@ final class ScreenshotsSourceEngine {
 
     func launch() async {
         self.refreshAccess()
-        await self.noteHeldItems()
+        await self.noteLostAnswers()
         await self.dropCopiesOfDeletedScreenshots()
         await self.catchUp(forceFollowUp: false)
         if self.snapshot.view.showChooser { await self.count() }
@@ -103,6 +103,7 @@ final class ScreenshotsSourceEngine {
     func foreground() async {
         self.refreshAccess()
         await self.catchUp(forceFollowUp: false)
+        await self.noticeDeletionsWithoutALook()
         await self.pump()
     }
 
@@ -167,12 +168,19 @@ final class ScreenshotsSourceEngine {
         self.store.document.everOn = true
         self.store.document.enabled = true
         self.store.document.needsSpan = false
-        self.store.document.liveFloor = span.start(now: Date(), timeZone: self.timeZone)
+        self.store.document.liveFloor = document.countedStart ?? span.start(now: Date(), timeZone: self.timeZone)
+        self.store.document.countedStart = nil
         self.store.document.progressDone = 0
         self.store.document.progressTotal = ids.count
         for id in ids where !currentDelivered.contains(id) {
             if let index = self.store.document.items.firstIndex(where: { $0.localIdentifier == id }) {
                 self.store.document.items[index].inFrozen = true
+                // Photos has it again, as after the owner recovers it there.
+                if self.store.document.items[index].phase == .deleted {
+                    self.store.document.items[index].phase = .pending
+                    self.store.document.items[index].countedInProgress = false
+                    self.store.document.items[index].exportAttempts = 0
+                }
             } else if let asset = fetchedByID[id] {
                 self.store.document.items.append(self.item(asset, frozen: true))
             } else {
@@ -247,6 +255,8 @@ final class ScreenshotsSourceEngine {
         guard let index = self.store.document.items.firstIndex(where: { $0.localIdentifier == localIdentifier }) else { return }
         let phase = self.store.document.items[index].phase
         guard ScreenshotsVocabulary.finalCanRetry(phase) else { return }
+        // It stays as it is while it couldn't go: it isn't waiting, and can be tried again later.
+        guard self.canHandOver(self.store.document.items[index]) else { return }
         self.store.document.items[index].phase = .pending
         self.store.document.items[index].exportAttempts = 0
         self.store.save()
@@ -267,6 +277,7 @@ final class ScreenshotsSourceEngine {
         // The last count was the earlier journal's: it is not this one's consent.
         self.store.document.countedSpan = nil
         self.store.document.countedIDs = []
+        self.store.document.countedStart = nil
         self.store.document.countedToken = nil
         if self.store.document.everOn && self.store.document.enabled {
             self.store.document.needsSpan = true
@@ -289,7 +300,9 @@ final class ScreenshotsSourceEngine {
         // Screenshots with the same bytes share one copy, and what the journal said about it.
         let answered = self.store.document.items.indices.filter { index in
             let item = self.store.document.items[index]
-            return item.localIdentifier == localIdentifier || (item.hash == hash && item.phase != .deleted)
+            // Edited since, a screenshot has other bytes to go, and this isn't the answer to them.
+            if item.localIdentifier == localIdentifier { return item.hash == nil || item.hash == hash }
+            return item.hash == hash && item.phase != .deleted
         }
         guard !answered.isEmpty else { return }
         for index in answered {
@@ -315,14 +328,29 @@ final class ScreenshotsSourceEngine {
         Task { await self.pump() }
     }
 
-    /// The app can stop after the journal turned a screenshot away and before that was saved
+    /// The app can stop after the journal answered for a screenshot and before that was saved
     /// here. Its row would wait for good, and keep one of the few places.
-    private func noteHeldItems() async {
+    private func noteLostAnswers() async {
         let copies = await self.sender.copies()
         let held = Set(copies.filter(\.held).map(\.hash))
         let queued = self.store.document.items.filter { $0.phase == .queued }.compactMap(\.hash)
         for hash in Set(queued).intersection(held) {
             self.noteRefused(hash: hash)
+        }
+        // With no copy left, the journal most likely has it. It goes again, and the journal knows
+        // a screenshot it already has by its bytes and keeps no second one.
+        let here = Set(copies.map(\.hash))
+        var changed = false
+        for index in self.store.document.items.indices where self.store.document.items[index].phase == .queued
+            && !here.contains(self.store.document.items[index].hash ?? "")
+        {
+            self.store.document.items[index].phase = .pending
+            self.store.document.items[index].exportAttempts = 0
+            changed = true
+        }
+        if changed {
+            self.store.save()
+            self.publish()
         }
     }
 
@@ -348,7 +376,15 @@ final class ScreenshotsSourceEngine {
 
     func libraryChanged() async {
         await self.catchUp(forceFollowUp: true)
+        await self.noticeDeletionsWithoutALook()
         await self.pump()
+    }
+
+    /// Off, or still asking how far back, this source doesn't look for changes. The queue can
+    /// send the copies it has all the same, so a deletion of one of those is still noticed.
+    private func noticeDeletionsWithoutALook() async {
+        guard !self.store.document.enabled || self.store.document.needsSpan else { return }
+        await self.dropCopiesOfDeletedScreenshots()
     }
 
     private func count() async {
@@ -369,6 +405,7 @@ final class ScreenshotsSourceEngine {
             guard self.store.document.selectedSpan == span else { return }
             self.store.document.countedSpan = span
             self.store.document.countedIDs = ids
+            self.store.document.countedStart = start
             self.store.document.countedToken = token
             self.store.document.isCounting = false
             self.store.document.countFailed = false
@@ -376,6 +413,7 @@ final class ScreenshotsSourceEngine {
             self.store.document.isCounting = false
             self.store.document.countFailed = true
             self.store.document.countedIDs = []
+            self.store.document.countedStart = nil
             self.store.document.countedToken = nil
             self.store.document.countedSpan = nil
         }
@@ -536,8 +574,9 @@ final class ScreenshotsSourceEngine {
         }
     }
 
-    /// A screenshot being handed over, on its way or refused can have a copy waiting to go.
-    private static let phasesWithACopy: Set<ScreenshotsPhase> = [.pending, .queued, .journalRefused]
+    /// A screenshot being handed over, on its way or refused can have a copy waiting to go. So can
+    /// one that couldn't be read again after it was refused.
+    private static let phasesWithACopy: Set<ScreenshotsPhase> = [.pending, .queued, .journalRefused, .unreadable]
 
     private func dropQueuedItemIfUnused(hash: String?) async {
         guard let hash else { return }
@@ -559,29 +598,55 @@ final class ScreenshotsSourceEngine {
         repeat {
             self.needsFollowUpPump = false
             await self.runPumpPass()
+            await self.putBackHeldRetries()
         } while self.needsFollowUpPump
     }
 
     private func runPumpPass() async {
-        let document = self.store.document
-        guard document.enabled, !document.needsSpan, self.library.access() == .full else { return }
-        let queued = document.items.filter { $0.phase == .queued }.count
+        guard self.sourceCanHandOver else { return }
+        let queued = self.store.document.items.filter { $0.phase == .queued }.count
         let room = max(0, ScreenshotsWire.copyWindow - queued)
         guard room > 0 else { return }
-        let candidates = self.store.document.items.filter { item in
-            guard item.phase == .pending else { return false }
-            if item.inFrozen { return true }
-            if self.store.document.paused { return false }
-            return !ScreenshotsWire.takenWhilePaused(created: item.created, windows: self.store.document.pauseWindows)
-        }.prefix(room)
+        let candidates = self.store.document.items.filter { $0.phase == .pending && !self.isHeldByAPause($0) }.prefix(room)
         for candidate in candidates {
             await self.export(candidate.localIdentifier)
         }
     }
 
+    private var sourceCanHandOver: Bool {
+        let document = self.store.document
+        return document.enabled && !document.needsSpan && self.library.access() == .full
+    }
+
+    private func isHeldByAPause(_ item: ScreenshotsItem) -> Bool {
+        if item.inFrozen { return false }
+        if self.store.document.paused { return true }
+        return ScreenshotsWire.takenWhilePaused(created: item.created, windows: self.store.document.pauseWindows)
+    }
+
+    private func canHandOver(_ item: ScreenshotsItem) -> Bool {
+        self.sourceCanHandOver && !self.isHeldByAPause(item)
+    }
+
+    /// A retry the source can't hand over after all, as when the owner turned it off meanwhile,
+    /// isn't on its way. Its copy is still held, so it is refused as before.
+    private func putBackHeldRetries() async {
+        let stopped = self.store.document.items.filter { $0.phase == .pending && $0.hash != nil && !self.canHandOver($0) }
+        guard !stopped.isEmpty else { return }
+        let held = Set(await self.sender.copies().filter(\.held).map(\.hash))
+        for item in stopped where held.contains(item.hash ?? "") {
+            guard let index = self.store.document.items.firstIndex(where: { $0.localIdentifier == item.localIdentifier }),
+                  self.store.document.items[index].phase == .pending,
+                  !self.canHandOver(self.store.document.items[index])
+            else { continue }
+            self.finish(index, .journalRefused)
+        }
+    }
+
     private func export(_ localIdentifier: String) async {
         guard let index = self.store.document.items.firstIndex(where: { $0.localIdentifier == localIdentifier }),
-              self.store.document.items[index].phase == .pending
+              self.store.document.items[index].phase == .pending,
+              self.canHandOver(self.store.document.items[index])
         else { return }
         let found = await self.library.asset(localIdentifier: localIdentifier)
         // A new pairing may have dropped items while Photos was asked.
@@ -610,7 +675,7 @@ final class ScreenshotsSourceEngine {
         case .failed:
             self.store.document.items[index].exportAttempts += 1
             if self.store.document.items[index].exportAttempts >= ScreenshotsWire.exportAttempts {
-                self.finish(index, .unreadable)
+                await self.finishUnreadable(localIdentifier)
             } else {
                 self.store.save()
                 await self.export(localIdentifier)
@@ -676,6 +741,8 @@ final class ScreenshotsSourceEngine {
             await self.dropQueuedItemIfUnused(hash: replacedHash)
             return
         }
+        // Photos can take a while to fetch one, and the owner can turn this off or pause it meanwhile.
+        guard self.canHandOver(self.store.document.items[index]) else { return }
         let zone = self.timeZone
         let placement = ScreenshotsWire.placement(of: asset.created, timeZone: zone)
         let upload = ScreenshotsUpload(
@@ -712,11 +779,20 @@ final class ScreenshotsSourceEngine {
             guard let index = self.store.document.items.firstIndex(where: { $0.localIdentifier == asset.localIdentifier }) else { return }
             self.store.document.items[index].exportAttempts += 1
             if self.store.document.items[index].exportAttempts >= ScreenshotsWire.exportAttempts {
-                self.finish(index, .unreadable)
+                await self.finishUnreadable(asset.localIdentifier)
             } else {
                 self.store.save()
             }
         }
+    }
+
+    /// A retry that doesn't work out leaves the screenshot refused, as its copy here still is.
+    private func finishUnreadable(_ localIdentifier: String) async {
+        let held = Set(await self.sender.copies().filter(\.held).map(\.hash))
+        guard let index = self.store.document.items.firstIndex(where: { $0.localIdentifier == localIdentifier }),
+              self.store.document.items[index].phase == .pending
+        else { return }
+        self.finish(index, held.contains(self.store.document.items[index].hash ?? "") ? .journalRefused : .unreadable)
     }
 
     private func finishDeleted(_ index: Int) async {

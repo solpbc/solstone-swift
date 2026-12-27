@@ -38,6 +38,8 @@ nonisolated struct ScreenshotsDocument: Codable, Equatable, Sendable {
     var selectedSpan: ScreenshotsSpan = .last30Days
     var countedSpan: ScreenshotsSpan?
     var countedIDs: [String] = []
+    /// Where that count began, until a confirm uses it. The day can change in between.
+    var countedStart: Date?
     /// Where Photos' changes stood just before that count, until the first confirm uses it.
     var countedToken: Data?
     var countFailed = false

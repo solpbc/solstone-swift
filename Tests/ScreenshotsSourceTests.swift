@@ -1150,7 +1150,6 @@ nonisolated final class ScreenshotsSourceTests: XCTestCase {
 
         rig.source.turnOff()
         rig.library.assets = []
-        await rig.source.libraryChanged()
         await rig.source.turnOn()
         XCTAssertTrue(rig.source.snapshot.finals.isEmpty)
         let left = await rig.transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey)
@@ -1201,6 +1200,251 @@ nonisolated final class ScreenshotsSourceTests: XCTestCase {
             }
             XCTAssertEqual(TransferURLProtocol.requests.count, requests)
         }
+    }
+
+    @MainActor
+    func testACopyBelongsToAScreenshotThatCouldNotBeReadAgain() async throws {
+        let rig = try await self.journalRig([("one", "same-png"), ("twin", "same-png")], online: false)
+        await rig.source.turnOn()
+        await rig.source.confirm()
+        rig.journal.refuse(["same-png"])
+        await rig.connect()
+        try await self.waitUntil("both refused") { rig.source.snapshot.finals.count == 2 }
+        let record = ScreenshotsStore(fileURL: rig.root.appendingPathComponent("state.json"))
+        for index in record.document.items.indices { record.document.items[index].phase = .unreadable }
+        record.save()
+
+        rig.library.assets.removeAll { $0.localIdentifier == "one" }
+        let source = await self.source(rig.library, rig.transfer, root: rig.root)
+        await source.launch()
+        XCTAssertEqual(source.snapshot.finals.map(\.localIdentifier), ["twin"])
+        let shared = await rig.transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey)
+        XCTAssertEqual(shared.count, 1)
+
+        rig.library.assets = []
+        rig.library.changeResult = .delta(inserted: [], updated: [], deleted: ["twin"], token: Data("next".utf8))
+        await source.foreground()
+        XCTAssertTrue(source.snapshot.finals.isEmpty)
+        let left = await rig.transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey)
+        XCTAssertTrue(left.isEmpty)
+    }
+
+    @MainActor
+    func testARetryThatCannotReadTheScreenshotLeavesItRefused() async throws {
+        let rig = try await self.journalRig([("one", "one-png")])
+        rig.journal.refuse(["one-png"])
+        await rig.source.turnOn()
+        await rig.source.confirm()
+        try await self.waitUntil("refused") { rig.source.snapshot.finals.count == 1 }
+
+        rig.library.exports["one"] = .failed
+        await rig.source.retry("one")
+        try await self.waitUntil("tried") { rig.source.snapshot.waiting == 0 && !rig.source.snapshot.finals.isEmpty }
+        XCTAssertEqual(rig.source.snapshot.finals.map(\.phase), [.journalRefused])
+
+        rig.library.assets = []
+        rig.library.changeResult = .delta(inserted: [], updated: [], deleted: ["one"], token: Data("next".utf8))
+        await rig.source.libraryChanged()
+        let left = await rig.transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey)
+        XCTAssertTrue(left.isEmpty)
+    }
+
+    @MainActor
+    func testARetryTheSourceCannotHandOverLeavesTheScreenshotRefused() async {
+        for reason in ["off", "asking how far back", "limited access", "paused"] {
+            let rig = self.rig(assets: [])
+            let photos = PhotosHistory(rig.library)
+            await rig.engine.turnOn()
+            await rig.engine.confirm()
+            photos.take("one")
+            await rig.engine.libraryChanged()
+            guard let sent = rig.sender.sent.first else { return XCTFail("not sent") }
+            rig.engine.noteRefused(hash: sent.hash)
+            switch reason {
+            case "off": rig.engine.turnOff()
+            case "asking how far back":
+                rig.engine.turnOff()
+                await rig.engine.turnOn()
+            case "limited access": rig.library.status = .limited
+            default: rig.engine.pause()
+            }
+
+            await rig.engine.retry("one")
+            XCTAssertEqual(rig.engine.snapshot.finals.map(\.phase), [.journalRefused], reason)
+            XCTAssertEqual(rig.engine.snapshot.waiting, 0, reason)
+            XCTAssertEqual(rig.sender.sent.count, 1, reason)
+        }
+    }
+
+    @MainActor
+    func testTurningOffDuringARetryLeavesTheScreenshotRefused() async throws {
+        let rig = try await self.journalRig([("one", "one-png")])
+        rig.journal.refuse(["one-png"])
+        await rig.source.turnOn()
+        await rig.source.confirm()
+        try await self.waitUntil("refused") { rig.source.snapshot.finals.count == 1 }
+
+        let exporting = AsyncGate()
+        let release = AsyncGate()
+        rig.library.onExport = { _ in
+            exporting.open()
+            await release.wait()
+            return .bytes(Data("one-png".utf8), uniformTypeIdentifier: "public.png")
+        }
+        let retrying = Task { await rig.source.retry("one") }
+        await exporting.wait()
+        rig.source.turnOff()
+        release.open()
+        await retrying.value
+        try await self.waitUntil("refused still") { rig.source.snapshot.finals.map(\.phase) == [.journalRefused] }
+        XCTAssertEqual(TransferURLProtocol.requests.count, 1)
+    }
+
+    @MainActor
+    func testAPauseDuringAnExportHoldsTheScreenshotUntilResume() async throws {
+        let rig = self.rig(assets: [])
+        let photos = PhotosHistory(rig.library)
+        await rig.engine.turnOn()
+        await rig.engine.confirm()
+        let exporting = AsyncGate()
+        let release = AsyncGate()
+        rig.library.onExport = { id in
+            exporting.open()
+            await release.wait()
+            return .bytes(Data(id.utf8), uniformTypeIdentifier: "public.png")
+        }
+        photos.take("one")
+        let look = Task { await rig.engine.libraryChanged() }
+        await exporting.wait()
+        try await Task.sleep(for: .milliseconds(20))
+        rig.engine.pause()
+        release.open()
+        await look.value
+        XCTAssertEqual(rig.sender.sent.count, 0)
+        XCTAssertEqual(rig.engine.snapshot.waiting, 1)
+
+        try await Task.sleep(for: .milliseconds(20))
+        await rig.engine.resume()
+        try await self.waitUntil("sent on resume") { rig.sender.sent.count == 1 }
+    }
+
+    @MainActor
+    func testADeletionIsNoticedWhileOffOrAskingHowFarBack() async throws {
+        for asking in [false, true] {
+            let rig = try await self.journalRig([("one", "one-png")])
+            rig.journal.refuse(["one-png"])
+            await rig.source.turnOn()
+            await rig.source.confirm()
+            try await self.waitUntil("refused") { rig.source.snapshot.finals.count == 1 }
+            rig.source.turnOff()
+            if asking { await rig.source.turnOn() }
+
+            rig.library.assets = []
+            if asking { await rig.source.foreground() } else { await rig.source.libraryChanged() }
+            XCTAssertTrue(rig.source.snapshot.finals.isEmpty)
+            let left = await rig.transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey)
+            XCTAssertTrue(left.isEmpty)
+        }
+    }
+
+    @MainActor
+    func testAnAnswerForTheEarlierBytesLeavesTheEditedScreenshotOnItsWay() async throws {
+        let rig = self.rig(assets: [Self.asset("one", age: -60, uti: "public.png")], exports: [
+            "one": .bytes(Data("one-png".utf8), uniformTypeIdentifier: "public.png"),
+        ])
+        await rig.engine.turnOn()
+        await rig.engine.confirm()
+        let earlier = try XCTUnwrap(rig.sender.sent.first).hash
+        rig.engine.noteRefused(hash: earlier)
+        rig.library.exports["one"] = .bytes(Data("one-edited".utf8), uniformTypeIdentifier: "public.png")
+        await rig.engine.retry("one")
+        try await self.waitUntil("sent as edited") { rig.sender.sent.count == 2 }
+
+        rig.engine.noteDelivered(localIdentifier: "one", hash: earlier)
+        XCTAssertEqual(rig.engine.snapshot.waiting, 1)
+        rig.engine.noteDelivered(localIdentifier: "one", hash: rig.sender.sent[1].hash)
+        XCTAssertEqual(rig.engine.snapshot.waiting, 0)
+    }
+
+    /// The app stopped after the journal took them and before the rows were saved.
+    @MainActor
+    func testAWaitingScreenshotWithNoCopyIsSettledAtLaunch() async throws {
+        let rig = try await self.journalRig(
+            [("kept", "same-png"), ("twin", "same-png"), ("alone", "alone-png")], online: false
+        )
+        await rig.source.turnOn()
+        await rig.source.confirm()
+        await rig.connect()
+        try await self.waitUntil("all delivered") { rig.source.snapshot.waiting == 0 }
+        XCTAssertEqual(TransferURLProtocol.requests.count, 2)
+        let record = ScreenshotsStore(fileURL: rig.root.appendingPathComponent("state.json"))
+        for index in record.document.items.indices where record.document.items[index].localIdentifier != "kept" {
+            record.document.items[index].phase = .queued
+        }
+        record.save()
+
+        let source = await self.source(rig.library, rig.transfer, root: rig.root)
+        XCTAssertEqual(source.snapshot.waiting, 2)
+        await source.launch()
+        try await self.waitUntil("nothing waiting") { source.snapshot.waiting == 0 }
+        XCTAssertTrue(source.snapshot.finals.isEmpty)
+        // Bytes this app knows are in don't go again. The others go under the same name as before.
+        let sent = TransferURLProtocol.requests.compactMap(transferTestBoundaryItemID(from:))
+        XCTAssertEqual(sent.filter { $0 == Self.itemID("same-png") }.count, 1)
+        XCTAssertEqual(sent.filter { $0 == Self.itemID("alone-png") }.count, 2)
+    }
+
+    @MainActor
+    func testAScreenshotRecoveredInPhotosComesInAtTheNextConfirm() async {
+        let shot = Self.asset("one", age: -60, uti: "public.png")
+        let rig = self.rig(assets: [shot], exports: [
+            "one": .bytes(Data("one-png".utf8), uniformTypeIdentifier: "public.png"),
+        ])
+        await rig.engine.turnOn()
+        await rig.engine.confirm()
+        rig.library.assets = []
+        rig.library.changeResult = .delta(inserted: [], updated: [], deleted: ["one"], token: Data("next".utf8))
+        await rig.engine.libraryChanged()
+        XCTAssertEqual(rig.engine.snapshot.waiting, 0)
+
+        rig.library.assets = [shot]
+        rig.library.changeResult = .delta(inserted: [], updated: [], deleted: [], token: Data("later".utf8))
+        rig.engine.turnOff()
+        await rig.engine.turnOn()
+        await rig.engine.confirm()
+        XCTAssertEqual(rig.sender.sent.map(\.localIdentifier), ["one", "one"])
+        XCTAssertEqual(rig.engine.snapshot.progressTotal, 1)
+        XCTAssertEqual(rig.engine.snapshot.progressDone, 0)
+    }
+
+    @MainActor
+    func testAScreenshotTakenBeforeMidnightComesInWhenConfirmedAfterIt() async throws {
+        let zone = TimeZone(identifier: "America/Denver")!
+        let url = self.makeRoot().appendingPathComponent("state.json")
+        let library = FakeScreenshotsLibrary()
+        library.status = .full
+        let photos = PhotosHistory(library)
+        let sender = FakeScreenshotsSender()
+        let counting = ScreenshotsSourceEngine(
+            library: library, store: ScreenshotsStore(fileURL: url), sender: sender, timeZone: zone
+        )
+        await counting.turnOn()
+        await counting.chooseSpan(.fromToday)
+
+        // The same count, as if it had been made yesterday.
+        let today = ScreenshotsSpan.fromToday.start(now: Date(), timeZone: zone)
+        var record = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        XCTAssertNotNil(record["countedStart"])
+        record["countedStart"] = today.addingTimeInterval(-86_400).timeIntervalSinceReferenceDate
+        try JSONSerialization.data(withJSONObject: record).write(to: url)
+        photos.take("beforeMidnight", created: today.addingTimeInterval(-60))
+
+        let source = ScreenshotsSourceEngine(
+            library: library, store: ScreenshotsStore(fileURL: url), sender: sender, timeZone: zone
+        )
+        await source.confirm()
+        await source.libraryChanged()
+        XCTAssertEqual(sender.sent.map(\.localIdentifier), ["beforeMidnight"])
     }
 
     @MainActor
@@ -1748,6 +1992,11 @@ nonisolated final class ScreenshotsSourceTests: XCTestCase {
             engine.restartFirstSetup()
             exportRelease.open()
             await confirmTask.value
+            // Like the others waiting, it goes once the owner says how far back again.
+            XCTAssertEqual(sender.sent.count, 0)
+            XCTAssertEqual(store.document.items.first { $0.localIdentifier == "p-1" }?.phase, .pending)
+            try await self.waitForCount(engine)
+            await engine.confirm()
             XCTAssertEqual(sender.sent.map(\.localIdentifier), ["p-1"])
             XCTAssertEqual(store.document.items.first { $0.localIdentifier == "p-1" }?.phase, .queued)
         }
@@ -1946,10 +2195,10 @@ private nonisolated final class PhotosHistory: Sendable {
         }
     }
 
-    func take(_ id: String) {
+    func take(_ id: String, created: Date = Date()) {
         self.library.exports[id] = .bytes(Data(id.utf8), uniformTypeIdentifier: "public.png")
         self.library.assets.append(ScreenshotsAsset(
-            localIdentifier: id, created: Date(), uniformTypeIdentifier: "public.png", pixelWidth: 100, pixelHeight: 100
+            localIdentifier: id, created: created, uniformTypeIdentifier: "public.png", pixelWidth: 100, pixelHeight: 100
         ))
         self.state.withLock { $0.added.append(id) }
     }
