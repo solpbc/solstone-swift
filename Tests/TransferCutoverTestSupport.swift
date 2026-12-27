@@ -131,7 +131,8 @@ extension XCTestCase {
         clock: any TransferClock = LiveTransferClock(),
         diagnosticsSink: @escaping TransferDiagnosticSink = { _ in },
         maxConcurrent: Int = 3,
-        bodyBuilder: @escaping TransferBodyBuilder = DefaultTransferBodyBuilder.build
+        bodyBuilder: @escaping TransferBodyBuilder = DefaultTransferBodyBuilder.build,
+        appBuild: String? = nil
     ) -> (
         engine: TransferEngine,
         mirror: TransferStatusMirror,
@@ -152,7 +153,8 @@ extension XCTestCase {
             diagnosticsSink: diagnosticsSink,
             statusMirror: mirror,
             maxConcurrent: maxConcurrent,
-            bodyBuilder: bodyBuilder
+            bodyBuilder: bodyBuilder,
+            appBuild: appBuild
         )
         // Own engine teardown on the harness so unpaused engines cannot leak in-flight
         // requests across tearDown() (URLProtocol reset / temp-dir cleanup) into later tests.

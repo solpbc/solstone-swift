@@ -110,6 +110,19 @@ nonisolated final class ScreenshotsPhotoKit: NSObject, ScreenshotsLibrary, Photo
         }
     }
 
+    func existing(among localIdentifiers: [String]) async -> Set<String> {
+        await Self.runOffMain {
+            var existing: Set<String> = []
+            for start in stride(from: 0, to: localIdentifiers.count, by: Self.batchFetchChunkSize) {
+                let chunk = Array(localIdentifiers[start..<min(start + Self.batchFetchChunkSize, localIdentifiers.count)])
+                PHAsset.fetchAssets(withLocalIdentifiers: chunk, options: nil).enumerateObjects { asset, _, _ in
+                    existing.insert(asset.localIdentifier)
+                }
+            }
+            return existing
+        }
+    }
+
     static func classifyChangeError(_ error: NSError) -> ScreenshotsChanges {
         PhotoKitLibrary.classifyChangeError(error)
     }

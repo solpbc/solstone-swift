@@ -874,6 +874,521 @@ nonisolated final class ScreenshotsSourceTests: XCTestCase {
         )
     }
 
+    // MARK: - Screenshots added while Photos is being read
+
+    @MainActor
+    func testScreenshotsAddedWhileAnExpiredLookReadsPhotosComeInOnce() async throws {
+        let rig = self.rig(assets: [])
+        let photos = PhotosHistory(rig.library)
+        photos.take("counted")
+        await rig.engine.turnOn()
+        await rig.engine.confirm()
+        rig.engine.noteDelivered(localIdentifier: "counted", hash: rig.sender.sent[0].hash)
+
+        rig.engine.pause()
+        try await Task.sleep(for: .milliseconds(50))
+        photos.take("whilePaused")
+        try await Task.sleep(for: .milliseconds(50))
+        await rig.engine.resume()
+        XCTAssertEqual(rig.sender.sent.map(\.localIdentifier), ["counted"])
+
+        photos.expire(thenAfterTokenRead: "afterToken", thenAfterListRead: "afterList")
+        await rig.engine.libraryChanged()
+        await rig.engine.libraryChanged()
+        XCTAssertEqual(
+            rig.sender.sent.map(\.localIdentifier).sorted(),
+            ["afterList", "afterToken", "counted"]
+        )
+        XCTAssertEqual(rig.engine.snapshot.progressTotal, 1)
+        XCTAssertEqual(rig.engine.snapshot.progressDone, 1)
+    }
+
+    @MainActor
+    func testAScreenshotTakenBetweenTheCountAndTheFirstConfirmIsFound() async {
+        for tokenIsUnreadable in [false, true] {
+            let rig = self.rig(assets: [])
+            let photos = PhotosHistory(rig.library)
+            photos.take("counted")
+            if tokenIsUnreadable { rig.library.onCurrentTokenAsync = { nil } }
+            await rig.engine.turnOn()
+            photos.take("afterCount")
+            guard case .ready(_, let count) = rig.engine.snapshot.confirm else { return XCTFail("count") }
+            XCTAssertEqual(count, 1)
+            await rig.engine.confirm()
+            XCTAssertEqual(rig.sender.sent.map(\.localIdentifier), ["counted"])
+
+            await rig.engine.libraryChanged()
+            XCTAssertEqual(rig.sender.sent.map(\.localIdentifier), ["counted", "afterCount"])
+            XCTAssertEqual(rig.engine.snapshot.progressTotal, 1)
+        }
+    }
+
+    /// Something else can count again while the first confirm is asking Photos for what it counted.
+    @MainActor
+    func testACountDuringTheFirstConfirmDoesNotHideAScreenshot() async {
+        let rig = self.rig(assets: [])
+        let photos = PhotosHistory(rig.library)
+        photos.take("counted")
+        await rig.engine.turnOn()
+
+        let asked = AsyncGate()
+        let release = AsyncGate()
+        let library = rig.library
+        library.onAssetsBatch = { ids in
+            asked.open()
+            await release.wait()
+            return library.assets.filter { ids.contains($0.localIdentifier) }
+        }
+        let confirming = Task { await rig.engine.confirm() }
+        await asked.wait()
+        photos.take("afterCount")
+        await rig.engine.requestFullAccess()
+        release.open()
+        await confirming.value
+        library.onAssetsBatch = nil
+        XCTAssertEqual(rig.sender.sent.map(\.localIdentifier), ["counted"])
+
+        await rig.engine.libraryChanged()
+        XCTAssertEqual(rig.sender.sent.map(\.localIdentifier), ["counted", "afterCount"])
+    }
+
+    @MainActor
+    func testAScreenshotTakenBeforeAPauseAndSeenDuringItGoesOnResume() async throws {
+        let rig = self.rig(assets: [])
+        let photos = PhotosHistory(rig.library)
+        photos.take("counted")
+        await rig.engine.turnOn()
+        await rig.engine.confirm()
+
+        photos.take("beforePause")
+        try await Task.sleep(for: .milliseconds(50))
+        rig.engine.pause()
+        await rig.engine.libraryChanged()
+        try await Task.sleep(for: .milliseconds(50))
+        photos.take("whilePaused")
+        await rig.engine.libraryChanged()
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(rig.sender.sent.map(\.localIdentifier), ["counted"])
+
+        await rig.engine.resume()
+        await rig.engine.libraryChanged()
+        XCTAssertEqual(rig.sender.sent.map(\.localIdentifier), ["counted", "beforePause"])
+    }
+
+    // MARK: - Screenshots the journal turned away
+
+    @MainActor
+    func testRetryingARefusedScreenshotSendsTheHeldCopy() async throws {
+        let rig = try await self.journalRig([("one", "one-png")])
+        rig.journal.refuse(["one-png"])
+        await rig.source.turnOn()
+        await rig.source.confirm()
+        try await self.waitUntil("refused") { rig.source.snapshot.finals.map(\.phase) == [.journalRefused] }
+
+        await rig.source.retry("one")
+        try await self.waitUntil("refused again") {
+            TransferURLProtocol.requests.count == 2 && rig.source.snapshot.finals.map(\.phase) == [.journalRefused]
+        }
+        XCTAssertEqual(rig.source.snapshot.waiting, 0)
+        let held = await rig.transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey)
+        XCTAssertEqual(held.map(\.state), [.attention])
+
+        rig.journal.refuse([])
+        await rig.source.retry("one")
+        try await self.waitUntil("delivered") {
+            rig.source.snapshot.finals.isEmpty && rig.source.snapshot.waiting == 0
+        }
+        XCTAssertEqual(
+            TransferURLProtocol.requests.compactMap(transferTestBoundaryItemID(from:)),
+            Array(repeating: Self.itemID("one-png"), count: 3)
+        )
+        let left = await rig.transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey)
+        XCTAssertTrue(left.isEmpty)
+    }
+
+    @MainActor
+    func testARetryInAnotherTimeZoneSendsTheSameCopy() async throws {
+        let rig = try await self.journalRig([("one", "one-png")])
+        rig.journal.refuse(["one-png"])
+        await rig.source.turnOn()
+        await rig.source.confirm()
+        try await self.waitUntil("refused") { rig.source.snapshot.finals.map(\.phase) == [.journalRefused] }
+
+        rig.journal.refuse([])
+        let abroad = await self.source(rig.library, rig.transfer, root: rig.root, zone: "Asia/Tokyo")
+        await abroad.launch()
+        await abroad.retry("one")
+        await abroad.foreground()
+        await abroad.foreground()
+        try await self.waitUntil("delivered") {
+            abroad.snapshot.finals.isEmpty && abroad.snapshot.waiting == 0
+        }
+        XCTAssertEqual(TransferURLProtocol.bodies.count, 2)
+        XCTAssertEqual(TransferURLProtocol.bodies.first, TransferURLProtocol.bodies.last)
+    }
+
+    @MainActor
+    func testTwoScreenshotsWithTheSameBytesShareOneCopyAndItsAnswer() async throws {
+        let rig = try await self.journalRig([("first", "same-png"), ("second", "same-png")], online: false)
+        await rig.source.turnOn()
+        await rig.source.confirm()
+        await rig.source.foreground()
+        await rig.source.foreground()
+        XCTAssertTrue(rig.source.snapshot.finals.isEmpty)
+        XCTAssertEqual(rig.source.snapshot.waiting, 2)
+        let copies = await rig.transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey)
+        XCTAssertEqual(copies.count, 1)
+
+        rig.journal.refuse(["same-png"])
+        await rig.connect()
+        try await self.waitUntil("both refused") {
+            rig.source.snapshot.finals.map(\.phase) == [.journalRefused, .journalRefused]
+        }
+        XCTAssertEqual(TransferURLProtocol.requests.count, 1)
+
+        rig.journal.refuse([])
+        await rig.source.retry("second")
+        try await self.waitUntil("both delivered") {
+            rig.source.snapshot.finals.isEmpty && rig.source.snapshot.waiting == 0
+        }
+        XCTAssertEqual(TransferURLProtocol.requests.count, 2)
+        XCTAssertEqual(rig.source.snapshot.progressDone, 2)
+    }
+
+    @MainActor
+    func testDeletingARefusedScreenshotInPhotosDropsItsCopy() async throws {
+        let rig = try await self.journalRig([("one", "same-png"), ("twin", "same-png")], online: false)
+        await rig.source.turnOn()
+        await rig.source.confirm()
+        rig.journal.refuse(["same-png"])
+        await rig.connect()
+        try await self.waitUntil("both refused") { rig.source.snapshot.finals.count == 2 }
+
+        // The other one can still be tried again, so the copy they share stays.
+        rig.library.assets.removeAll { $0.localIdentifier == "one" }
+        rig.library.changeResult = .delta(inserted: [], updated: [], deleted: ["one"], token: Data("next".utf8))
+        await rig.source.foreground()
+        XCTAssertEqual(rig.source.snapshot.finals.map(\.localIdentifier), ["twin"])
+        let shared = await rig.transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey)
+        XCTAssertEqual(shared.count, 1)
+
+        // This time Photos can't say what changed.
+        rig.library.assets = []
+        rig.library.changeResult = .expired
+        await rig.source.foreground()
+        XCTAssertTrue(rig.source.snapshot.finals.isEmpty)
+        let left = await rig.transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey)
+        XCTAssertTrue(left.isEmpty)
+        XCTAssertEqual(TransferURLProtocol.requests.count, 1)
+    }
+
+    /// Whether or not a row here still needs the copy.
+    @MainActor
+    func testARefusedScreenshotDeletedBeforeAnUpdateIsNotOfferedAfterIt() async throws {
+        for rowLeft in [ScreenshotsPhase.journalRefused, .deleted] {
+            let rig = try await self.journalRig([("gone", "gone-png"), ("kept", "kept-png")])
+            rig.journal.refuse(["gone-png", "kept-png"])
+            await rig.source.turnOn()
+            await rig.source.confirm()
+            try await self.waitUntil("both refused") { rig.source.snapshot.finals.count == 2 }
+            rig.library.assets.removeAll { $0.localIdentifier == "gone" }
+            let record = ScreenshotsStore(fileURL: rig.root.appendingPathComponent("state.json"))
+            let row = try XCTUnwrap(record.document.items.firstIndex { $0.localIdentifier == "gone" })
+            record.document.items[row].phase = rowLeft
+            record.save()
+
+            rig.journal.refuse([])
+            let updated = try await self.launchAfterAnUpdate(rig)
+            XCTAssertEqual(updated.copies, [Self.itemID("kept-png")])
+            // The one still in Photos is offered again, so the other could have been.
+            try await self.waitUntil("nothing left to send") {
+                await updated.transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey).isEmpty
+            }
+            let sent = TransferURLProtocol.requests.compactMap(transferTestBoundaryItemID(from:))
+            XCTAssertEqual(sent.filter { $0 == Self.itemID("gone-png") }.count, 1)
+            XCTAssertEqual(sent.filter { $0 == Self.itemID("kept-png") }.count, 2)
+            try await self.waitUntil("nothing refused") { updated.source.snapshot.finals.isEmpty }
+        }
+    }
+
+    /// Photos then answers as if nothing were there.
+    @MainActor
+    func testARefusedScreenshotKeepsItsCopyWhenPhotosCannotBeRead() async throws {
+        for problem in ["limited", "unavailable", "lost during the read"] {
+            let rig = try await self.journalRig([("one", "one-png")])
+            rig.journal.refuse(["one-png"])
+            await rig.source.turnOn()
+            await rig.source.confirm()
+            try await self.waitUntil("refused") { rig.source.snapshot.finals.count == 1 }
+
+            let library = rig.library
+            library.assets = []
+            library.changeResult = .expired
+            switch problem {
+            case "limited": library.status = .limited
+            case "unavailable": library.availability = .unavailable(code: 1)
+            default:
+                library.onAssetsBatch = { _ in
+                    library.availability = .unavailable(code: 1)
+                    return []
+                }
+            }
+            let updated = try await self.launchAfterAnUpdate(rig)
+            XCTAssertEqual(updated.copies, [Self.itemID("one-png")], problem)
+            XCTAssertEqual(updated.source.snapshot.finals.map(\.phase), [.journalRefused], problem)
+            library.onAssetsBatch = nil
+        }
+    }
+
+    @MainActor
+    func testARefusedScreenshotDeletedWhileOffLosesItsCopyWhenTurnedOn() async throws {
+        let rig = try await self.journalRig([("one", "one-png")])
+        rig.journal.refuse(["one-png"])
+        await rig.source.turnOn()
+        await rig.source.confirm()
+        try await self.waitUntil("refused") { rig.source.snapshot.finals.count == 1 }
+
+        rig.source.turnOff()
+        rig.library.assets = []
+        await rig.source.libraryChanged()
+        await rig.source.turnOn()
+        XCTAssertTrue(rig.source.snapshot.finals.isEmpty)
+        let left = await rig.transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey)
+        XCTAssertTrue(left.isEmpty)
+        XCTAssertEqual(TransferURLProtocol.requests.count, 1)
+    }
+
+    @MainActor
+    func testRetryingARefusedScreenshotThatIsGoneDropsItsCopy() async throws {
+        for goneFromTheList in [true, false] {
+            let rig = try await self.journalRig([("one", "one-png")])
+            rig.journal.refuse(["one-png"])
+            await rig.source.turnOn()
+            await rig.source.confirm()
+            try await self.waitUntil("refused") { rig.source.snapshot.finals.map(\.phase) == [.journalRefused] }
+
+            if goneFromTheList { rig.library.assets = [] } else { rig.library.exports = [:] }
+            await rig.source.retry("one")
+            try await self.waitUntil("gone") {
+                rig.source.snapshot.finals.isEmpty && rig.source.snapshot.waiting == 0
+            }
+            try await self.waitUntil("no copy left") {
+                await rig.transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey).isEmpty
+            }
+            XCTAssertEqual(TransferURLProtocol.requests.count, 1)
+        }
+    }
+
+    /// Edited into something new, or into what the journal already has from another screenshot.
+    @MainActor
+    func testARefusedScreenshotEditedBeforeTheRetryLeavesNoEarlierCopy() async throws {
+        for (edited, requests) in [("one-edited", 3), ("two-png", 2)] {
+            let rig = try await self.journalRig([("one", "one-png"), ("two", "two-png")])
+            rig.journal.refuse(["one-png"])
+            await rig.source.turnOn()
+            await rig.source.confirm()
+            try await self.waitUntil("one refused, two delivered") {
+                rig.source.snapshot.finals.map(\.localIdentifier) == ["one"] && rig.source.snapshot.waiting == 0
+            }
+
+            rig.library.exports["one"] = .bytes(Data(edited.utf8), uniformTypeIdentifier: "public.png")
+            await rig.source.retry("one")
+            try await self.waitUntil("delivered") {
+                rig.source.snapshot.finals.isEmpty && rig.source.snapshot.waiting == 0
+            }
+            try await self.waitUntil("no copy left") {
+                await rig.transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey).isEmpty
+            }
+            XCTAssertEqual(TransferURLProtocol.requests.count, requests)
+        }
+    }
+
+    @MainActor
+    func testRefusedScreenshotsLeaveRoomForTheOnesBehindThem() async throws {
+        let rig = try await self.journalRig([("a", "a"), ("b", "b"), ("c", "c"), ("d", "d"), ("e", "e")])
+        rig.journal.refuse(["a", "b", "c"])
+        await rig.source.turnOn()
+        await rig.source.confirm()
+        try await self.waitUntil("the last two delivered") { rig.source.snapshot.waiting == 0 }
+        XCTAssertEqual(rig.source.snapshot.finals.map(\.localIdentifier), ["a", "b", "c"])
+        XCTAssertEqual(TransferURLProtocol.requests.count, 5)
+    }
+
+    /// The app stopped after the journal answered and before the row was saved.
+    @MainActor
+    func testAScreenshotFoundHeldAtLaunchIsShownAndLeavesRoom() async throws {
+        let rig = try await self.journalRig([("a", "a"), ("b", "b"), ("c", "c"), ("d", "d")])
+        await rig.transfer.registerAttentionHook(sourceKey: ScreenshotsWire.sourceKey) { _ in }
+        rig.journal.refuse(["a", "b", "c"])
+        await rig.source.turnOn()
+        await rig.source.confirm()
+        try await self.waitUntil("held") { await rig.transfer.snapshot().counters.attentionCount == 3 }
+        XCTAssertEqual(rig.source.snapshot.waiting, 4)
+
+        let relaunched = await self.source(rig.library, rig.transfer, root: rig.root)
+        await relaunched.launch()
+        try await self.waitUntil("the last one delivered") { relaunched.snapshot.waiting == 0 }
+        XCTAssertEqual(relaunched.snapshot.finals.map(\.localIdentifier), ["a", "b", "c"])
+        XCTAssertEqual(TransferURLProtocol.requests.count, 4)
+    }
+
+    @MainActor
+    func testARefusalBeforeTheSendReturnsKeepsTheHeldCopy() async {
+        let rig = self.rig(assets: [Self.asset("one", age: -60, uti: "public.png")], exports: [
+            "one": .bytes(Data("one-png".utf8), uniformTypeIdentifier: "public.png"),
+        ])
+        let source = rig.engine
+        rig.sender.onSend = { upload in await source.noteRefused(hash: upload.hash) }
+        await rig.engine.turnOn()
+        await rig.engine.confirm()
+        XCTAssertEqual(rig.engine.snapshot.finals.map(\.phase), [.journalRefused])
+        XCTAssertEqual(rig.sender.dropped, [])
+    }
+
+    @MainActor
+    func testARetryDuringAnotherScreenshotsExportStillGoes() async {
+        let rig = self.rig(assets: [Self.asset("one", age: -60, uti: "public.png")], exports: [
+            "one": .bytes(Data("one-png".utf8), uniformTypeIdentifier: "public.png"),
+        ])
+        await rig.engine.turnOn()
+        await rig.engine.confirm()
+        rig.engine.noteRefused(hash: rig.sender.sent[0].hash)
+
+        rig.library.assets.append(Self.asset("slow", age: 0, uti: "public.png"))
+        rig.library.changeResult = .delta(inserted: ["slow"], updated: [], deleted: [], token: Data("next".utf8))
+        let exporting = AsyncGate()
+        let release = AsyncGate()
+        rig.library.onExport = { id in
+            if id == "slow" {
+                exporting.open()
+                await release.wait()
+            }
+            return .bytes(Data("\(id)-png".utf8), uniformTypeIdentifier: "public.png")
+        }
+        let look = Task { await rig.engine.libraryChanged() }
+        await exporting.wait()
+        await rig.engine.retry("one")
+        release.open()
+        await look.value
+        XCTAssertEqual(rig.sender.sent.map(\.localIdentifier), ["one", "slow", "one"])
+    }
+
+    /// The source on the real transfer engine, answered by a stand-in journal.
+    private struct JournalRig {
+        var root: URL
+        var library: FakeScreenshotsLibrary
+        var journal: StandInJournal
+        var endpoint: TransferEndpointResolverStub
+        var transfer: TransferEngine
+        var source: ScreenshotsSourceEngine
+
+        static let online = TransferEndpointResolution.available(
+            TransferResolvedEndpoint(baseURL: URL(string: "http://127.0.0.1:7071")!)
+        )
+
+        func connect() async {
+            self.endpoint.setResolution(Self.online)
+            await self.transfer.endpointAvailabilityChanged()
+        }
+    }
+
+    @MainActor
+    private func journalRig(_ shots: [(id: String, bytes: String)], online: Bool = true) async throws -> JournalRig {
+        let root = self.makeRoot()
+        let library = FakeScreenshotsLibrary()
+        library.status = .full
+        library.assets = shots.enumerated().map { index, shot in
+            Self.asset(shot.id, age: TimeInterval(-600 + index), uti: "public.png")
+        }
+        library.exports = Dictionary(uniqueKeysWithValues: shots.map {
+            ($0.id, ScreenshotsExportResult.bytes(Data($0.bytes.utf8), uniformTypeIdentifier: "public.png"))
+        })
+        let journal = StandInJournal()
+        self.addTeardownBlock { TransferURLProtocol.reset() }
+        let endpoint = TransferEndpointResolverStub(online ? JournalRig.online : .unavailable("offline"))
+        let transfer = self.makeTransferCutoverHarness(
+            rootURL: root.appendingPathComponent("Transfers", isDirectory: true),
+            sessionConfiguration: makeTransferTestURLSessionConfiguration(),
+            endpointResolver: endpoint,
+            appBuild: "1"
+        ).engine
+        try await transfer.start()
+        let source = await self.source(library, transfer, root: root)
+        return JournalRig(
+            root: root, library: library, journal: journal, endpoint: endpoint, transfer: transfer, source: source
+        )
+    }
+
+    /// The app started again after an update, in its own order, with the journal connected already.
+    /// `copies` is what the queue had when it was first allowed to send.
+    @MainActor
+    private func launchAfterAnUpdate(
+        _ rig: JournalRig
+    ) async throws -> (source: ScreenshotsSourceEngine, transfer: TransferEngine, copies: [UUID]) {
+        await rig.transfer.pause()
+        let transfer = self.makeTransferCutoverHarness(
+            rootURL: rig.root.appendingPathComponent("Transfers", isDirectory: true),
+            sessionConfiguration: makeTransferTestURLSessionConfiguration(),
+            endpointResolver: rig.endpoint,
+            appBuild: "2"
+        ).engine
+        try await transfer.initialize()
+        let source = await self.source(rig.library, transfer, root: rig.root)
+        await transfer.noteNewConnectionEstablished()
+        await source.launch()
+        let copies = await transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey).map(\.itemID)
+        await transfer.enableDispatch()
+        return (source, transfer, copies)
+    }
+
+    /// The source as the app puts it together, on the record and the queue that are there.
+    @MainActor
+    private func source(
+        _ library: FakeScreenshotsLibrary,
+        _ transfer: TransferEngine,
+        root: URL,
+        zone: String = "America/Denver"
+    ) async -> ScreenshotsSourceEngine {
+        let source = ScreenshotsSourceEngine(
+            library: library,
+            store: ScreenshotsStore(fileURL: root.appendingPathComponent("state.json")),
+            sender: ScreenshotsTransferDelivery(
+                engine: transfer,
+                stagingURL: root.appendingPathComponent("staging", isDirectory: true)
+            ),
+            timeZone: TimeZone(identifier: zone)!
+        )
+        source.isPaired = { true }
+        await transfer.registerDeliveredHook(sourceKey: ScreenshotsWire.sourceKey) { manifest, _ in
+            guard let localIdentifier = ScreenshotsTransfer.localIdentifier(manifest),
+                  let hash = ScreenshotsTransfer.hash(manifest) else { return }
+            await source.noteDelivered(localIdentifier: localIdentifier, hash: hash)
+        }
+        await transfer.registerAttentionHook(sourceKey: ScreenshotsWire.sourceKey) { manifest in
+            guard let hash = ScreenshotsTransfer.hash(manifest) else { return }
+            await source.noteRefused(hash: hash)
+        }
+        return source
+    }
+
+    @MainActor
+    private func waitUntil(
+        _ label: String,
+        file: StaticString = #filePath,
+        line: UInt = #line,
+        _ condition: @MainActor () async -> Bool
+    ) async throws {
+        for _ in 0..<250 {
+            if await condition() { return }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTFail("Timed out waiting for \(label)", file: file, line: line)
+    }
+
+    fileprivate static func itemID(_ bytes: String) -> UUID {
+        ScreenshotsWire.itemID(forHash: ScreenshotsWire.sha256Hex(Data(bytes.utf8)))
+    }
+
     // MARK: - Phase 1 Startup & Foreground Unblock Tests
 
     @MainActor
@@ -968,6 +1483,7 @@ nonisolated final class ScreenshotsSourceTests: XCTestCase {
             ("func screenshots(onOrAfter", "Self.runOffMainThrowing"),
             ("func asset(localIdentifier", "Self.runOffMain"),
             ("func assets(localIdentifiers", "Self.runOffMain"),
+            ("func existing(among", "Self.runOffMain"),
             ("func changes(since", "self.photoKit.changes(since:"),
             ("func currentTokenAsync()", "self.photoKit.currentTokenAsync()"),
             ("func export(localIdentifier", "Task.detached(priority: .utility)"),
@@ -1117,8 +1633,8 @@ nonisolated final class ScreenshotsSourceTests: XCTestCase {
             XCTAssertEqual(sender.sent.count, 0)
         }
 
-        // 2. turnOff() mid-catchUp .delta and between rescan's screenshots() and currentTokenAsync()
-        //    leaves store.document unmutated.
+        // 2. turnOff() mid-catchUp .delta, and a new pairing while rescan reads the token it takes
+        //    before screenshots(), leave store.document unmutated.
         do {
             let url = self.makeRoot().appendingPathComponent("delta-interrupt.json")
             let library = FakeScreenshotsLibrary()
@@ -1372,9 +1888,91 @@ private nonisolated final class AsyncGate: @unchecked Sendable {
     }
 }
 
+/// Takes every upload except the ones named here, which it turns away.
+private nonisolated final class StandInJournal: Sendable {
+    private let refused = OSAllocatedUnfairLock<Set<UUID>>(initialState: [])
+
+    init() {
+        TransferURLProtocol.reset()
+        TransferURLProtocol.handler = { [refused] request, body in
+            if let itemID = transferTestBoundaryItemID(from: request), refused.withLock({ $0.contains(itemID) }) {
+                let answer = #"{"error":"Ingest request refused","reason_code":"segment_invalid","detail":""}"#
+                return (transferTestResponse(for: request, statusCode: 400), Data(answer.utf8))
+            }
+            return (
+                transferTestResponse(for: request, statusCode: 200),
+                transferTestMatchingReceipt(body: body, contentType: request.value(forHTTPHeaderField: "Content-Type"))
+            )
+        }
+    }
+
+    func refuse(_ bytes: [String]) {
+        let itemIDs = Set(bytes.map(ScreenshotsSourceTests.itemID))
+        self.refused.withLock { $0 = itemIDs }
+    }
+}
+
+/// Photos as it keeps its changes: a token is a place in the order screenshots were added, and
+/// the changes since it are the ones after that place.
+private nonisolated final class PhotosHistory: Sendable {
+    private struct State {
+        var added: [String] = []
+        var expired = false
+        var afterTokenRead: String?
+        var afterListRead: String?
+    }
+
+    private let library: FakeScreenshotsLibrary
+    private let state = OSAllocatedUnfairLock(initialState: State())
+
+    init(_ library: FakeScreenshotsLibrary) {
+        self.library = library
+        library.onCurrentTokenAsync = {
+            let token = self.token()
+            if let id = self.state.withLock({ $0.afterTokenRead.take() }) { self.take(id) }
+            return token
+        }
+        library.onListed = {
+            if let id = self.state.withLock({ $0.afterListRead.take() }) { self.take(id) }
+        }
+        library.onChanges = { token in
+            let expired = self.state.withLock { state in
+                defer { state.expired = false }
+                return state.expired
+            }
+            guard !expired, let token, let place = Int(String(decoding: token, as: UTF8.self)) else { return .expired }
+            let added = self.state.withLock { Array($0.added.dropFirst(place)) }
+            return .delta(inserted: added, updated: [], deleted: [], token: self.token())
+        }
+    }
+
+    func take(_ id: String) {
+        self.library.exports[id] = .bytes(Data(id.utf8), uniformTypeIdentifier: "public.png")
+        self.library.assets.append(ScreenshotsAsset(
+            localIdentifier: id, created: Date(), uniformTypeIdentifier: "public.png", pixelWidth: 100, pixelHeight: 100
+        ))
+        self.state.withLock { $0.added.append(id) }
+    }
+
+    /// The next look can't read the changes. One screenshot arrives just after that look reads the
+    /// current token, and one just after it reads the list.
+    func expire(thenAfterTokenRead tokenShot: String, thenAfterListRead listShot: String) {
+        self.state.withLock {
+            $0.expired = true
+            $0.afterTokenRead = tokenShot
+            $0.afterListRead = listShot
+        }
+    }
+
+    private func token() -> Data {
+        Data(String(self.state.withLock { $0.added.count }).utf8)
+    }
+}
+
 private nonisolated final class FakeScreenshotsLibrary: ScreenshotsLibrary, @unchecked Sendable {
     private struct State {
         var status: ScreenshotsAccess = .notDetermined
+        var availability: PhotosLibraryAvailabilityState = .available
         var assets: [ScreenshotsAsset] = []
         var exports: [String: ScreenshotsExportResult] = [:]
         var changeResult: ScreenshotsChanges = .delta(inserted: [], updated: [], deleted: [], token: Data("token".utf8))
@@ -1387,6 +1985,7 @@ private nonisolated final class FakeScreenshotsLibrary: ScreenshotsLibrary, @unc
         var onChanges: (@Sendable (Data?) async -> ScreenshotsChanges)?
         var onAssetsBatch: (@Sendable ([String]) async -> [ScreenshotsAsset])?
         var onCurrentTokenAsync: (@Sendable () async -> Data?)?
+        var onListed: (@Sendable () -> Void)?
         var onExport: (@Sendable (String) async -> ScreenshotsExportResult)?
     }
 
@@ -1395,6 +1994,10 @@ private nonisolated final class FakeScreenshotsLibrary: ScreenshotsLibrary, @unc
     var status: ScreenshotsAccess {
         get { self.state.withLock { $0.status } }
         set { self.state.withLock { $0.status = newValue } }
+    }
+    var availability: PhotosLibraryAvailabilityState {
+        get { self.state.withLock { $0.availability } }
+        set { self.state.withLock { $0.availability = newValue } }
     }
     var assets: [ScreenshotsAsset] {
         get { self.state.withLock { $0.assets } }
@@ -1432,6 +2035,10 @@ private nonisolated final class FakeScreenshotsLibrary: ScreenshotsLibrary, @unc
         get { self.state.withLock { $0.onCurrentTokenAsync } }
         set { self.state.withLock { $0.onCurrentTokenAsync = newValue } }
     }
+    var onListed: (@Sendable () -> Void)? {
+        get { self.state.withLock { $0.onListed } }
+        set { self.state.withLock { $0.onListed = newValue } }
+    }
     var onExport: (@Sendable (String) async -> ScreenshotsExportResult)? {
         get { self.state.withLock { $0.onExport } }
         set { self.state.withLock { $0.onExport = newValue } }
@@ -1447,6 +2054,7 @@ private nonisolated final class FakeScreenshotsLibrary: ScreenshotsLibrary, @unc
     }
 
     func access() -> ScreenshotsAccess { self.status }
+    func libraryAvailability() -> PhotosLibraryAvailabilityState { self.availability }
     func requestAccess() async -> ScreenshotsAccess {
         self.state.withLock { state in
             if state.status == .notDetermined { state.status = .full }
@@ -1454,8 +2062,9 @@ private nonisolated final class FakeScreenshotsLibrary: ScreenshotsLibrary, @unc
         }
     }
     func screenshots(onOrAfter start: Date) async throws -> [ScreenshotsAsset] {
-        let (error, assets) = self.state.withLock { ($0.screenshotsError, $0.assets) }
+        let (error, assets, onListed) = self.state.withLock { ($0.screenshotsError, $0.assets, $0.onListed) }
         if let error { throw error }
+        onListed?()
         return assets.filter { $0.created >= start }
     }
     func asset(localIdentifier: String) async -> ScreenshotsAsset? {
@@ -1511,6 +2120,12 @@ private nonisolated final class FakeScreenshotsLibrary: ScreenshotsLibrary, @unc
 
 private nonisolated final class FakeScreenshotsSender: ScreenshotsSending, @unchecked Sendable {
     private let storage = OSAllocatedUnfairLock<([ScreenshotsUpload], [UUID])>(initialState: ([], []))
+    private let sendHook = OSAllocatedUnfairLock<(@Sendable (ScreenshotsUpload) async -> Void)?>(initialState: nil)
+
+    var onSend: (@Sendable (ScreenshotsUpload) async -> Void)? {
+        get { self.sendHook.withLock { $0 } }
+        set { self.sendHook.withLock { $0 = newValue } }
+    }
 
     var sent: [ScreenshotsUpload] {
         get { self.storage.withLock { $0.0 } }
@@ -1524,9 +2139,12 @@ private nonisolated final class FakeScreenshotsSender: ScreenshotsSending, @unch
 
     func send(_ upload: ScreenshotsUpload) async throws {
         self.storage.withLock { $0.0.append(upload) }
+        await self.onSend?(upload)
     }
 
     func drop(itemID: UUID) async {
         self.storage.withLock { $0.1.append(itemID) }
     }
+
+    func copies() async -> [ScreenshotsCopy] { [] }
 }

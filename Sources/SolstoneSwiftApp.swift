@@ -2257,9 +2257,9 @@ struct SolstoneSwiftApp: App {
             }
         }
         await transferEngine.registerAttentionHook(sourceKey: ScreenshotsWire.sourceKey) { [screenshotsSource] manifest in
-            guard let localIdentifier = ScreenshotsTransfer.localIdentifier(manifest) else { return }
+            guard let hash = ScreenshotsTransfer.hash(manifest) else { return }
             await MainActor.run {
-                screenshotsSource.noteRefused(localIdentifier: localIdentifier)
+                screenshotsSource.noteRefused(hash: hash)
             }
         }
 #if SOLSTONE_PHOTOS_LIBRARY

@@ -72,6 +72,19 @@ final class ScreenshotsTransferDelivery: ScreenshotsSending {
     }
 
     func send(_ upload: ScreenshotsUpload) async throws {
+        // An item is named by its bytes, so one that is here already is the one copy and goes again,
+        // even if it was placed in another time zone or came from another screenshot.
+        if await self.engine.itemSnapshot(itemID: upload.itemID) == nil,
+           try await self.enqueue(upload) == .enqueued
+        {
+            return
+        }
+        guard try await self.engine.retryAttention(itemID: upload.itemID) else {
+            throw TransferEnqueueIfAbsentError.unverifiedOwnership(.conflict(.ownerConflict))
+        }
+    }
+
+    private func enqueue(_ upload: ScreenshotsUpload) async throws -> TransferEnqueueIfAbsentOutcome {
         let stagingURL = self.stagingURL
         let bytes = upload.bytes
         let filename = upload.itemID.uuidString
@@ -83,7 +96,7 @@ final class ScreenshotsTransferDelivery: ScreenshotsSending {
             return destination
         }.value
         defer { try? self.fileManager.removeItem(at: url) }
-        _ = try await self.engine.enqueueIfAbsent(
+        return try await self.engine.enqueueIfAbsent(
             manifest: ScreenshotsTransfer.manifest(for: upload),
             payloadFileURLs: [ScreenshotsTransfer.partID: url]
         )
@@ -91,5 +104,13 @@ final class ScreenshotsTransferDelivery: ScreenshotsSending {
 
     func drop(itemID: UUID) async {
         await self.engine.drop(itemID: itemID)
+    }
+
+    func copies() async -> [ScreenshotsCopy] {
+        await self.engine.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey).compactMap { item in
+            guard let localIdentifier = ScreenshotsTransfer.localIdentifier(item.manifest),
+                  let hash = ScreenshotsTransfer.hash(item.manifest) else { return nil }
+            return ScreenshotsCopy(localIdentifier: localIdentifier, hash: hash, held: item.state == .attention)
+        }
     }
 }
