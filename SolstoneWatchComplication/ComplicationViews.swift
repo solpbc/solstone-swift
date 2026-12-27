@@ -87,12 +87,12 @@ private extension SolstoneWatchComplicationView {
                                 .lineLimit(3)
                                 .minimumScaleFactor(0.7)
                         }
+                    } else if !snapshot.showsElapsed,
+                              let handoffLine = snapshot.handoffLine,
+                              let handoffSubtext = snapshot.handoffSubtext {
+                        self.rectangularHandoff(for: snapshot, line: handoffLine, subtext: handoffSubtext)
                     } else {
-                        Text(snapshot.stateWord)
-                            .font(.headline)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-
+                        self.rectangularHeadline(for: snapshot)
                         self.rectangularDetail(for: snapshot)
                     }
                 } else {
@@ -124,21 +124,62 @@ private extension SolstoneWatchComplicationView {
             Text(handoffLine)
                 .font(.caption2)
                 .foregroundStyle(self.handoffColor(for: snapshot.handoffRole))
-                .lineLimit(1)
+                .lineLimit(2)
                 .minimumScaleFactor(0.75)
-            if let handoffSubtext = snapshot.handoffSubtext {
-                Text(handoffSubtext)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-            }
         } else if let trustLine = snapshot.trustLine {
             Text(trustLine)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
                 .minimumScaleFactor(0.75)
+        }
+    }
+
+    func rectangularHeadline(for snapshot: WatchComplicationSnapshot) -> some View {
+        Text(snapshot.stateWord)
+            .font(.headline)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+    }
+
+    static var detailScales: [CGFloat] { [1, 0.875, 0.75] }
+
+    /// The end of `line` can hold its meaning, such as "never reached". If it doesn't fit at the
+    /// smallest size, it wraps into the subtext's room instead of being cut off. Where a script is
+    /// too tall for that, both lines stay.
+    func rectangularHandoff(for snapshot: WatchComplicationSnapshot, line: String, subtext: String) -> some View {
+        let line = Text(line)
+            .foregroundStyle(self.handoffColor(for: snapshot.handoffRole))
+
+        func bothLines(scale: CGFloat) -> some View {
+            VStack(alignment: .leading, spacing: 2) {
+                // Only the line's own width decides, so the other two have no ideal width.
+                self.rectangularHeadline(for: snapshot)
+                    .frame(idealWidth: 0)
+                line
+                    .font(.caption2.scaled(by: scale))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75 / scale)
+                Text(subtext)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .frame(idealWidth: 0)
+            }
+        }
+
+        return ViewThatFits(in: .horizontal) {
+            ForEach(Self.detailScales, id: \.self) { bothLines(scale: $0) }
+            ViewThatFits(in: .vertical) {
+                ForEach(Self.detailScales, id: \.self) { scale in
+                    VStack(alignment: .leading, spacing: 2) {
+                        self.rectangularHeadline(for: snapshot)
+                        line.font(.caption2.scaled(by: scale))
+                    }
+                }
+                bothLines(scale: 0.75)
+            }
         }
     }
 

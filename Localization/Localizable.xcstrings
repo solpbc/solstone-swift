@@ -195874,7 +195874,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "activa Permitir extensión en Configuración. para poner cada sitio en tu diario, también pon Todos los sitios web (u Otros sitios web) en Permitir, más abajo en la misma página. después vuelve aquí."
+            "value": "activa Permitir extensión en Configuración. para poner cada sitio en tu diario, también pon \"Todos los sitios\" (u \"Otros sitios\") en Permitir, más abajo en la misma página. después vuelve aquí."
           }
         },
         "fr": {
@@ -196138,7 +196138,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "si Todos los sitios web (u Otros sitios web) está en Permitir en Configuración, cada sitio que no dejes fuera entra a tu diario. vuelve a ponerlo en Preguntar para agregar sitios uno por uno."
+            "value": "si \"Todos los sitios\" (u \"Otros sitios\") está en Permitir en Configuración, cada sitio que no dejes fuera entra a tu diario. vuelve a ponerlo en Preguntar para agregar sitios uno por uno."
           }
         },
         "fr": {
@@ -196402,7 +196402,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "en Configuración, ve a Apps, Safari, Extensiones, solstone. con Permitir extensión activado, pon Todos los sitios web (u Otros sitios web) en Permitir. eso es cada sitio, incluso los que visites después. puedes dejar sitios fuera."
+            "value": "en Configuración, ve a Apps, Safari, Extensiones, solstone. con Permitir extensión activado, pon \"Todos los sitios\" (u \"Otros sitios\") en Permitir. eso es cada sitio, incluso los que visites después. puedes dejar sitios fuera."
           }
         },
         "fr": {
@@ -198162,7 +198162,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "actívala o desactívala en Configuración. para poner cada sitio en tu diario, pon ahí Todos los sitios web (u Otros sitios web) en Permitir. para cambiar un sitio, ábrelo y luego abre solstone desde el menú de página de Safari."
+            "value": "actívala o desactívala en Configuración. para poner cada sitio en tu diario, pon ahí \"Todos los sitios\" (u \"Otros sitios\") en Permitir. para cambiar un sitio, ábrelo y luego abre solstone desde el menú de página de Safari."
           }
         },
         "fr": {
@@ -198250,7 +198250,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "actívala o desactívala en Configuración. para poner cada sitio en tu diario, pon ahí Todos los sitios web (u Otros sitios web) en Permitir. para cambiar un sitio, ábrelo y luego abre solstone desde el botón de extensiones en la barra de direcciones de Safari."
+            "value": "actívala o desactívala en Configuración. para poner cada sitio en tu diario, pon ahí \"Todos los sitios\" (u \"Otros sitios\") en Permitir. para cambiar un sitio, ábrelo y luego abre solstone desde el botón de extensiones en la barra de direcciones de Safari."
           }
         },
         "fr": {
@@ -199130,7 +199130,7 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "con Permitir extensión activado, pon Todos los sitios web (u Otros sitios web) en Permitir en Configuración. eso es cada sitio web, incluso los que visites después. puedes dejar sitios fuera."
+            "value": "con Permitir extensión activado, pon \"Todos los sitios\" (u \"Otros sitios\") en Permitir en Configuración. eso es cada sitio web, incluso los que visites después. puedes dejar sitios fuera."
           }
         },
         "fr": {

@@ -1708,19 +1708,19 @@ ios.safarisource.choosealwaysallowsoit = elige Permitir siempre para que siga fu
 
 ios.safarisource.extensions = extensiones
 
-ios.safarisource.flipallowextensioninsettings = activa Permitir extensión en Configuración. para poner cada sitio en tu diario, también pon Todos los sitios web (u Otros sitios web) en Permitir, más abajo en la misma página. después vuelve aquí.
+ios.safarisource.flipallowextensioninsettings = activa Permitir extensión en Configuración. para poner cada sitio en tu diario, también pon "Todos los sitios" (u "Otros sitios") en Permitir, más abajo en la misma página. después vuelve aquí.
 
 ios.safarisource.full = no queda espacio para páginas de Safari en este dispositivo. libera espacio para que las páginas nuevas vuelvan a llegar a tu diario.
 
 ios.safarisource.fullcompact = sin espacio.
 
-ios.safarisource.ifallwebsitesorother = si Todos los sitios web (u Otros sitios web) está en Permitir en Configuración, cada sitio que no dejes fuera entra a tu diario. vuelve a ponerlo en Preguntar para agregar sitios uno por uno.
+ios.safarisource.ifallwebsitesorother = si "Todos los sitios" (u "Otros sitios") está en Permitir en Configuración, cada sitio que no dejes fuera entra a tu diario. vuelve a ponerlo en Preguntar para agregar sitios uno por uno.
 
 ios.safarisource.insafariopenthepage = en Safari, abre el menú de página, luego Administrar extensiones, y activa solstone.
 
 ios.safarisource.insafaritaptheextensions = en la barra de direcciones de Safari, toca el botón de extensiones y activa solstone.
 
-ios.safarisource.insettingsgotoapps = en Configuración, ve a Apps, Safari, Extensiones, solstone. con Permitir extensión activado, pon Todos los sitios web (u Otros sitios web) en Permitir. eso es cada sitio, incluso los que visites después. puedes dejar sitios fuera.
+ios.safarisource.insettingsgotoapps = en Configuración, ve a Apps, Safari, Extensiones, solstone. con Permitir extensión activado, pon "Todos los sitios" (u "Otros sitios") en Permitir. eso es cada sitio, incluso los que visites después. puedes dejar sitios fuera.
 
 ios.safarisource.itsworking = está funcionando.
 
@@ -1760,9 +1760,9 @@ ios.safarisource.toturnitonor = para activar o desactivar, en Safari, abre el me
 
 ios.safarisource.toturnitonor2 = para activar o desactivar, en Safari, toca el botón de extensiones en la barra de direcciones y luego Administrar extensiones.
 
-ios.safarisource.turnitonoroff = actívala o desactívala en Configuración. para poner cada sitio en tu diario, pon ahí Todos los sitios web (u Otros sitios web) en Permitir. para cambiar un sitio, ábrelo y luego abre solstone desde el menú de página de Safari.
+ios.safarisource.turnitonoroff = actívala o desactívala en Configuración. para poner cada sitio en tu diario, pon ahí "Todos los sitios" (u "Otros sitios") en Permitir. para cambiar un sitio, ábrelo y luego abre solstone desde el menú de página de Safari.
 
-ios.safarisource.turnitonoroff2 = actívala o desactívala en Configuración. para poner cada sitio en tu diario, pon ahí Todos los sitios web (u Otros sitios web) en Permitir. para cambiar un sitio, ábrelo y luego abre solstone desde el botón de extensiones en la barra de direcciones de Safari.
+ios.safarisource.turnitonoroff2 = actívala o desactívala en Configuración. para poner cada sitio en tu diario, pon ahí "Todos los sitios" (u "Otros sitios") en Permitir. para cambiar un sitio, ábrelo y luego abre solstone desde el botón de extensiones en la barra de direcciones de Safari.
 
 ios.safarisource.turnontheextension = activar la extensión
 
@@ -1782,7 +1782,7 @@ ios.safarisource.whichsitesdoyouwant = ¿qué sitios quieres en tu diario?
 
 ios.safarisource.whileclosed = mientras esto esté activado, la extensión de solstone sigue recibiendo páginas de los sitios que permites, aunque cierres la app. las páginas quedan en espera en este dispositivo y van a tu diario la próxima vez que abras la app.
 
-ios.safarisource.withallowextensiononset = con Permitir extensión activado, pon Todos los sitios web (u Otros sitios web) en Permitir en Configuración. eso es cada sitio web, incluso los que visites después. puedes dejar sitios fuera.
+ios.safarisource.withallowextensiononset = con Permitir extensión activado, pon "Todos los sitios" (u "Otros sitios") en Permitir en Configuración. eso es cada sitio web, incluso los que visites después. puedes dejar sitios fuera.
 
 ios.safarisource.yourfirstpagejustcame = acaba de entrar tu primera página. va camino a tu diario.
 
