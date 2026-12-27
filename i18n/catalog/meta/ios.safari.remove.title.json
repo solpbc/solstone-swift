@@ -1,6 +1,6 @@
 {
-  "description": "delete these pages?",
-  "context": "Confirmation dialog title when permanently deleting held Safari page batches on this device.",
+  "description": "delete this batch of pages?",
+  "context": "Confirmation dialog title when permanently deleting one held batch of Safari pages on this device.",
   "surfaces": [
     "safarisource"
   ],
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 40,
-  "source_revision": "2e18d5ca20284e481f3ee513c7f4aaa962782b4805b0e5eb2ea81362b3e98820",
+  "source_revision": "0934a4127110f7be9f20dedf0aab84319b3cb3e6581bf8feff7477f4bec018bc",
   "risk": "routine",
   "auto_merge": true
 }

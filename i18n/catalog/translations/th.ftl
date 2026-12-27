@@ -4571,10 +4571,6 @@ ios.screenshots.pageprogresscount = { $count ->
    *[other] ภาพหน้าจอ { $done } จาก { $count } ภาพอยู่ใน journal ของคุณ
     }
 
-ios.screenshots.tileprogresscount = { $count ->
-   *[other] { $count } จาก { $total } ภาพอยู่ใน journal ของคุณ
-    }
-
 ios.share.couldntcount = { $count ->
    *[other] เก็บไม่ได้ { $count } รายการ
     }
@@ -4622,7 +4618,5 @@ ios.app.screenunconfirmed = ยืนยันการแชร์หน้า�
 ios.glow.delete.action = ลบ
 
 ios.safari.delete.action = ลบ
-
-ios.safari.delete.body = การดำเนินการนี้จะลบสำเนาบนอุปกรณ์นี้ รายการจึงจะส่งไม่ถึง journal ของคุณ
 
 ios.app.greetinglateafternoon = สวัสดีตอนบ่าย

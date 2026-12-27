@@ -34,8 +34,8 @@ nonisolated enum ScreenshotsVocabulary {
     static let waitingLabel = AppStrings.ios_obsidian_waitingtogotoyour()
     /// S21
     static let waitingForJournalUpdate = AppStrings.ios_screenshots_waitingforajournalupdate()
-    /// While a choice the owner made here isn't saved.
-    static let choiceNotSaved = AppStrings.ios_obsidian_thischangecouldntbesaved()
+    /// While a choice the owner made here isn't saved yet; the app keeps retrying.
+    static let choiceNotSaved = AppStrings.ios_app_choiceunsavedretrying()
     /// I1
     #if SOLSTONE_PHOTOS_LIBRARY
     static let whatItTakesIn = AppStrings.ios_screenshots_whatittakesin_withphotos()
@@ -91,7 +91,7 @@ nonisolated enum ScreenshotsVocabulary {
 
     /// S5 on the tile, S6 on the page.
     static func progress(done: Int, total: Int, onPage: Bool) -> String {
-        onPage ? AppStrings.ios_screenshots_pageprogresscount(total, "\(done)") : AppStrings.ios_screenshots_tileprogresscount(done, "\(total)")
+        onPage ? AppStrings.ios_screenshots_pageprogresscount(total, "\(done)") : AppStrings.ios_screenshots_tileprogress(total, "\(done)", "\(total)")
     }
 
     /// S10. `start from today` for that choice, or a count of zero.

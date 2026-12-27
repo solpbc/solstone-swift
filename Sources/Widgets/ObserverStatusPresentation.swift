@@ -10,7 +10,7 @@ nonisolated enum ObserverStatusPresentation: Equatable, Sendable {
     case waiting(count: Int)
     case awaitingMarkConfirmation(count: Int)
     case journalGap
-    case paired
+    case waitingToSync
     case caughtUp
 
     var label: String {
@@ -27,8 +27,8 @@ nonisolated enum ObserverStatusPresentation: Equatable, Sendable {
             SourceVocabulary.confirmTheMarkAction
         case .journalGap:
             SourceVocabulary.journalGapHeadline
-        case .paired:
-            AppStrings.ios_home_body54()
+        case .waitingToSync:
+            SourceVocabulary.waitingToSync
         case .caughtUp:
             SourceVocabulary.syncedHeadline
         }
@@ -48,8 +48,8 @@ nonisolated enum ObserverStatusPresentation: Equatable, Sendable {
             "hand.raised"
         case .journalGap:
             "calendar.badge.minus"
-        case .paired:
-            "link"
+        case .waitingToSync:
+            "arrow.triangle.2.circlepath"
         case .caughtUp:
             "checkmark.circle"
         }
@@ -61,7 +61,7 @@ nonisolated enum ObserverStatusPresentation: Equatable, Sendable {
             count
         case let .awaitingMarkConfirmation(count):
             count > 0 ? count : nil
-        case .unavailable, .notPaired, .needsAttention, .journalGap, .paired, .caughtUp:
+        case .unavailable, .notPaired, .needsAttention, .journalGap, .waitingToSync, .caughtUp:
             nil
         }
     }
@@ -102,7 +102,7 @@ nonisolated enum ObserverStatusPresentations {
             return .journalGap
         }
 
-        return snapshot.hasPendingFolderFiles ? .paired : .caughtUp
+        return snapshot.hasPendingFolderFiles ? .waitingToSync : .caughtUp
     }
 
     static func medium(snapshot: AppGroupMirror.Snapshot?) -> ObserverStatusPresentation {
@@ -132,7 +132,7 @@ nonisolated enum ObserverStatusPresentations {
             return .journalGap
         }
 
-        return snapshot.hasPendingFolderFiles ? .paired : .caughtUp
+        return snapshot.hasPendingFolderFiles ? .waitingToSync : .caughtUp
     }
 
     static func circular(snapshot: AppGroupMirror.Snapshot?) -> ObserverStatusPresentation {
@@ -162,6 +162,6 @@ nonisolated enum ObserverStatusPresentations {
             return .journalGap
         }
 
-        return snapshot.hasPendingFolderFiles ? .paired : .caughtUp
+        return snapshot.hasPendingFolderFiles ? .waitingToSync : .caughtUp
     }
 }

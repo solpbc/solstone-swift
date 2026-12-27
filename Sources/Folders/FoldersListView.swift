@@ -29,7 +29,7 @@ struct FoldersListView: View {
             VStack(alignment: .leading, spacing: 16) {
                 // Here too, as a folder that was removed has no page of its own.
                 if engine.isChoiceUnsaved {
-                    SourceDetailReasonLine(message: FoldersVocabulary.notSaved)
+                    SourceDetailReasonLine(message: FoldersVocabulary.choiceNotSaved)
                         .accessibilityIdentifier("folders.notSaved")
                 }
                 if self.appConfig.journalSendConfirmed {

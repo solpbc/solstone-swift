@@ -4670,11 +4670,6 @@ ios.screenshots.pageprogresscount = { $count ->
    *[other] { $count } में से { $done } स्क्रीनशॉट आपके जर्नल में
     }
 
-ios.screenshots.tileprogresscount = { $count ->
-    [one] { $total } में से { $count } आपके जर्नल में
-   *[other] { $total } में से { $count } आपके जर्नल में
-    }
-
 ios.share.couldntcount = { $count ->
     [one] { $count } नहीं हो सका
    *[other] { $count } नहीं हो सके
@@ -4729,7 +4724,5 @@ ios.app.screenunconfirmed = स्क्रीन साझा: पुष्ट�
 ios.glow.delete.action = मिटाएँ
 
 ios.safari.delete.action = मिटाएँ
-
-ios.safari.delete.body = इससे इस डिवाइस पर रखी कॉपियाँ मिट जाती हैं, इसलिए वे आपके जर्नल तक नहीं पहुँचेंगी।
 
 ios.app.greetinglateafternoon = शुभ दोपहर

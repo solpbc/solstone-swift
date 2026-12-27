@@ -1924,10 +1924,6 @@ ios.screenshots.thisscreenshotisina = このスクリーンショットはジャ
 
 ios.screenshots.thisscreenshotistoobig = このスクリーンショットは大きすぎて取り込めないため、「写真」アプリに残ります。
 
-ios.screenshots.tileprogresscount = { $count ->
-       *[other] { $total }枚中{ $count }枚がジャーナルにあります
-    }
-
 ios.screenshots.turnonscreenshots = スクリーンショットをオンにする
 
 ios.screenshots.waitingforajournalupdate = ジャーナルのアップデートを待っています。スクリーンショットはこのデバイスで待機します。
@@ -2609,5 +2605,3 @@ ios.watchhomeview.turnsthesolstoneappon = 音声を開始します
 ios.glow.delete.action = 削除
 
 ios.safari.delete.action = 削除
-
-ios.safari.delete.body = このデバイス上のコピーを削除するため、ジャーナルには届きません。

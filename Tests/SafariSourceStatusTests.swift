@@ -514,7 +514,8 @@ final class SafariSourceStatusTests: XCTestCase {
             ).mode,
             .attention
         )
-        await staleQueuedModel.discardBrowserAttention()
+        let confirmed = await staleQueuedModel.browserAttentionIDs()
+        await staleQueuedModel.discardBrowserAttention(confirmed)
         try await transferTestWaitFor("discardBrowserAttention drops browser attention") {
             let dropped = await harness.engine.snapshot().counters.droppedCount
             let attention = await MainActor.run { staleQueuedModel.browserAttentionCount }

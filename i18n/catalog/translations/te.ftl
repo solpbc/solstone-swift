@@ -4679,11 +4679,6 @@ ios.screenshots.pageprogresscount = { $count ->
    *[other] { $count } స్క్రీన్‌షాట్‌లలో { $done } మీ జర్నల్‌లో
     }
 
-ios.screenshots.tileprogresscount = { $count ->
-    [one] మొత్తం { $total } లో { $count } మీ జర్నల్‌లో ఉంది
-   *[other] మొత్తం { $total } లో { $count } మీ జర్నల్‌లో ఉన్నాయి
-    }
-
 ios.share.couldntcount = { $count ->
     [one] { $count } సేవ్ కాలేదు
    *[other] { $count } సేవ్ కాలేదు
@@ -4738,7 +4733,5 @@ ios.app.screenunconfirmed = స్క్రీన్ పంచుకోవడం
 ios.glow.delete.action = తొలగించండి
 
 ios.safari.delete.action = తొలగించండి
-
-ios.safari.delete.body = ఇది ఈ పరికరంలోని కాపీలను తొలగిస్తుంది, కాబట్టి అవి మీ జర్నల్‌కు చేరవు.
 
 ios.app.greetinglateafternoon = శుభ మధ్యాహ్నం

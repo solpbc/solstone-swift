@@ -171,6 +171,8 @@ nonisolated enum AppStrings {
     static func ios_app_buttonlabel_resource() -> LocalizedStringResource { resource("m696f732e6170702e627574746f6e6c6162656c") }
     static func ios_app_checkconnection() -> String { render("m696f732e6170702e636865636b636f6e6e656374696f6e", []) }
     static func ios_app_checkconnection_resource() -> LocalizedStringResource { resource("m696f732e6170702e636865636b636f6e6e656374696f6e") }
+    static func ios_app_choiceunsavedretrying() -> String { render("m696f732e6170702e63686f696365756e73617665647265747279696e67", []) }
+    static func ios_app_choiceunsavedretrying_resource() -> LocalizedStringResource { resource("m696f732e6170702e63686f696365756e73617665647265747279696e67") }
     static func ios_app_confirmthemarkaction() -> String { render("m696f732e6170702e636f6e6669726d7468656d61726b616374696f6e", []) }
     static func ios_app_confirmthemarkaction_resource() -> LocalizedStringResource { resource("m696f732e6170702e636f6e6669726d7468656d61726b616374696f6e") }
     static func ios_app_connectdoorownsubtitle() -> String { render("m696f732e6170702e636f6e6e656374646f6f726f776e7375627469746c65", []) }
@@ -3554,10 +3556,10 @@ nonisolated enum AppStrings {
     static func ios_push_test_title_resource() -> LocalizedStringResource { resource("m696f732e707573682e746573742e7469746c65") }
     static func ios_safari_delete_action() -> String { render("m696f732e7361666172692e64656c6574652e616374696f6e", []) }
     static func ios_safari_delete_action_resource() -> LocalizedStringResource { resource("m696f732e7361666172692e64656c6574652e616374696f6e") }
-    static func ios_safari_delete_body() -> String { render("m696f732e7361666172692e64656c6574652e626f6479", []) }
-    static func ios_safari_delete_body_resource() -> LocalizedStringResource { resource("m696f732e7361666172692e64656c6574652e626f6479") }
+    static func ios_safari_delete_body_count(_ count: Int) -> String { render("m696f732e7361666172692e64656c6574652e626f64792e636f756e74", [Int64(count), String(count)]) }
     static func ios_safari_remove_title() -> String { render("m696f732e7361666172692e72656d6f76652e7469746c65", []) }
     static func ios_safari_remove_title_resource() -> LocalizedStringResource { resource("m696f732e7361666172692e72656d6f76652e7469746c65") }
+    static func ios_safari_remove_title_count(_ count: Int, _ display: String) -> String { render("m696f732e7361666172692e72656d6f76652e7469746c652e636f756e74", [Int64(count), display, String(count)]) }
     static func ios_safari_steps_four(_ first: String, _ second: String, _ third: String, _ fourth: String) -> String { render("m696f732e7361666172692e73746570732e666f7572", [first, second, third, fourth]) }
     static func ios_safari_steps_two(_ first: String, _ second: String) -> String { render("m696f732e7361666172692e73746570732e74776f", [first, second]) }
     static func ios_safaribrowser_paused() -> String { render("m696f732e73616661726962726f777365722e706175736564", []) }
@@ -3709,7 +3711,7 @@ nonisolated enum AppStrings {
     static func ios_screenshots_thisscreenshotisina_resource() -> LocalizedStringResource { resource("m696f732e73637265656e73686f74732e7468697373637265656e73686f746973696e61") }
     static func ios_screenshots_thisscreenshotistoobig() -> String { render("m696f732e73637265656e73686f74732e7468697373637265656e73686f746973746f6f626967", []) }
     static func ios_screenshots_thisscreenshotistoobig_resource() -> LocalizedStringResource { resource("m696f732e73637265656e73686f74732e7468697373637265656e73686f746973746f6f626967") }
-    static func ios_screenshots_tileprogresscount(_ count: Int, _ total: String) -> String { render("m696f732e73637265656e73686f74732e74696c6570726f6772657373636f756e74", [Int64(count), total, String(count)]) }
+    static func ios_screenshots_tileprogress(_ count: Int, _ done: String, _ total: String) -> String { render("m696f732e73637265656e73686f74732e74696c6570726f6772657373", [Int64(count), done, total, String(count)]) }
     static func ios_screenshots_turnonscreenshots() -> String { render("m696f732e73637265656e73686f74732e7475726e6f6e73637265656e73686f7473", []) }
     static func ios_screenshots_turnonscreenshots_resource() -> LocalizedStringResource { resource("m696f732e73637265656e73686f74732e7475726e6f6e73637265656e73686f7473") }
     static func ios_screenshots_waitingforajournalupdate() -> String { render("m696f732e73637265656e73686f74732e77616974696e67666f72616a6f75726e616c757064617465", []) }

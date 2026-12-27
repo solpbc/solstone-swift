@@ -4763,12 +4763,6 @@ ios.screenshots.pageprogresscount = { $count ->
    *[other] { $done } su { $count } screenshot nel tuo diario
     }
 
-ios.screenshots.tileprogresscount = { $count ->
-    [one] { $count } su { $total } nel tuo diario
-    [many] { $count } su { $total } nel tuo diario
-   *[other] { $count } su { $total } nel tuo diario
-    }
-
 ios.share.couldntcount = { $count ->
     [one] { $count } non salvato
     [many] { $count } non salvati
@@ -4830,7 +4824,5 @@ ios.app.screenunconfirmed = condivisione schermo non confermata
 ios.glow.delete.action = elimina
 
 ios.safari.delete.action = elimina
-
-ios.safari.delete.body = questo elimina le copie su questo dispositivo, quindi non arriveranno nel tuo diario.
 
 ios.app.greetinglateafternoon = buon pomeriggio

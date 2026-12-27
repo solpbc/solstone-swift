@@ -50,8 +50,9 @@ nonisolated final class DayHomeGreetingTests: XCTestCase {
         XCTAssertEqual(GlowAttentionCopy.confirmTitle(count: 3), AppStrings.ios_glow_remove_title_count(3, "3"))
         XCTAssertEqual(GlowAttentionCopy.confirmBody(count: 2), AppStrings.ios_glow_remove_body(2))
         XCTAssertEqual(SafariAttentionCopy.deleteAction, AppStrings.ios_safari_delete_action())
-        XCTAssertEqual(SafariAttentionCopy.confirmTitle, AppStrings.ios_safari_remove_title())
-        XCTAssertEqual(SafariAttentionCopy.confirmBody, AppStrings.ios_safari_delete_body())
+        XCTAssertEqual(SafariAttentionCopy.confirmTitle(count: 1), AppStrings.ios_safari_remove_title())
+        XCTAssertEqual(SafariAttentionCopy.confirmTitle(count: 3), AppStrings.ios_safari_remove_title_count(3, "3"))
+        XCTAssertEqual(SafariAttentionCopy.confirmBody(count: 2), AppStrings.ios_safari_delete_body_count(2))
         XCTAssertEqual(ImportRemoveDialogPresentation.action, AppStrings.ios_app_importremoveaction())
 
         let localImport = ShareImportActiveItem(
@@ -69,7 +70,7 @@ nonisolated final class DayHomeGreetingTests: XCTestCase {
         )
         XCTAssertNotEqual(GlowAttentionCopy.deleteAction, ImportRemoveDialogPresentation.action)
         XCTAssertNotEqual(SafariAttentionCopy.deleteAction, ImportRemoveDialogPresentation.action)
-        XCTAssertNotEqual(SafariAttentionCopy.confirmBody, ImportRemoveDialogPresentation.body(for: localImport))
+        XCTAssertNotEqual(SafariAttentionCopy.confirmBody(count: 2), ImportRemoveDialogPresentation.body(for: localImport))
 
         let missingSentinel = "__MISSING_LOCALIZATION__"
         func localeValue(_ id: String, _ locale: String) throws -> String {

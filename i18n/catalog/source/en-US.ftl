@@ -479,7 +479,7 @@ ios.app.screencaststopbutton = stop screen
 
 ios.app.screencastsystemendedsubtext = screen sharing ended
 
-ios.app.screenretry = solstone can't confirm that screen sharing started. open the system sheet to stop sharing, then try again.
+ios.app.screenretry = the solstone app can't confirm that screen sharing started. open the system sheet to stop sharing, then try again.
 
 ios.app.screenunconfirmed = screen sharing unconfirmed
 
@@ -1943,14 +1943,14 @@ ios.screenshots.iosissharingonlythe2 = ios is sharing only the photos you picked
 
 ios.screenshots.iosletsthesolstoneapp = ios lets the solstone app look for new screenshots only while it runs, so one can take a while to reach your journal.
 
-ios.screenshots.tileprogresscount = { $count ->
-    [one] { $count } of { $total } in your journal
-   *[other] { $count } of { $total } in your journal
+ios.screenshots.tileprogress = { $count ->
+    [one] { $done } of { $total } done
+   *[other] { $done } of { $total } done
 }
 
 ios.screenshots.pageprogresscount = { $count ->
-    [one] { $done } of { $count } screenshot in your journal
-   *[other] { $done } of { $count } screenshots in your journal
+    [one] { $done } of { $count } done
+   *[other] { $done } of { $count } done
 }
 
 ios.screenshots.openscreenshots = open screenshots
@@ -4512,7 +4512,7 @@ ios.journalgap.weekday.tuesday = tuesday
 
 ios.journalgap.weekday.wednesday = wednesday
 
-ios.safari.remove.title = delete these pages?
+ios.safari.remove.title = delete this batch of pages?
 
 ios.social.join.status.needsupdate = checked just now. your journal can't open this invite.
 
@@ -4878,6 +4878,16 @@ ios.glow.delete.action = delete
 
 ios.safari.delete.action = delete
 
-ios.safari.delete.body = this deletes the copies on this device, so they won't reach your journal.
+ios.safari.remove.title.count = { $count ->
+    [one] delete { $display } batch of pages?
+   *[other] delete { $display } batches of pages?
+}
+
+ios.safari.delete.body.count = { $count ->
+    [one] this deletes it from this device, so it won't reach your journal. you can't undo this.
+   *[other] this deletes them from this device, so they won't reach your journal. you can't undo this.
+}
+
+ios.app.choiceunsavedretrying = your choice counts. the solstone app keeps trying to save it.
 
 ios.app.greetinglateafternoon = good afternoon

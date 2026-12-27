@@ -1,0 +1,31 @@
+{
+  "description": "Confirmation dialog title when permanently deleting one or more held batches of Safari pages on this device.",
+  "context": "Confirmation title in Sources/SafariSource/SafariSourceDetailView.swift when permanently deleting held Safari page batches on this device. Mirrors ios.glow.remove.title.count.",
+  "surfaces": [
+    "safarisource"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped",
+      "min": 0
+    },
+    {
+      "name": "display",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 60,
+  "source_revision": "b2a04ceb0b5da33da61f1280d1c15a0c01c60c2ce6ebe98ab36b295fc91cc254",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

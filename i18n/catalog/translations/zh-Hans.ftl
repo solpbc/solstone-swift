@@ -4584,10 +4584,6 @@ ios.screenshots.pageprogresscount = { $count ->
    *[other] 你的 journal 中已有 { $done }/{ $count } 张截图
     }
 
-ios.screenshots.tileprogresscount = { $count ->
-   *[other] 你的 journal 中已有 { $count }/{ $total } 张
-    }
-
 ios.share.couldntcount = { $count ->
    *[other] { $count } 项失败
     }
@@ -4635,7 +4631,5 @@ ios.app.screenunconfirmed = 屏幕分享未确认
 ios.glow.delete.action = 删除
 
 ios.safari.delete.action = 删除
-
-ios.safari.delete.body = 这会删除这台设备上的副本，因此它们不会送到你的 journal。
 
 ios.app.greetinglateafternoon = 下午好

@@ -1,5 +1,5 @@
 {
-  "description": "How many of the owner's screenshots are in the journal so far. The count is how many are there, and any verb agrees with it.",
+  "description": "Progress of bringing in the owner's screenshots on the home tile. Counts screenshots finished processing (delivered, deleted, refused, unreadable, or too big), not only those in the journal. The count is the total, printed as total.",
   "context": "Native app presentation. Screenshots home tile. Mac counterpart: macos.screenshot.ofinyourjournal. Keep translations consistent.",
   "surfaces": [
     "native-app"
@@ -15,13 +15,17 @@
       "min": 0
     },
     {
+      "name": "done",
+      "type": "string"
+    },
+    {
       "name": "total",
       "type": "string"
     }
   ],
   "format_intent": "cardinal",
   "max_length": 1000,
-  "source_revision": "fe452f6702cda25487793cd93a86ac3ed8f41a2c35ff5288568c272cbd275850",
+  "source_revision": "e19f232c9e51250db0401f18b45f6fb76f98dd3f8bdfc4bf28eec709b3e0f176",
   "risk": "routine",
   "auto_merge": true,
   "selector": {

@@ -124,10 +124,10 @@ nonisolated final class ScreenshotsSourceTests: XCTestCase {
         )
         XCTAssertEqual(ScreenshotsVocabulary.confirmTitle(span: .last30Days, count: 1), "bring in 1 screenshot")
         XCTAssertEqual(ScreenshotsVocabulary.confirmTitle(span: .last30Days, count: 3), "bring in 3 screenshots")
-        XCTAssertEqual(ScreenshotsVocabulary.progress(done: 1, total: 3, onPage: false), "1 of 3 in your journal")
+        XCTAssertEqual(ScreenshotsVocabulary.progress(done: 1, total: 3, onPage: false), "1 of 3 done")
         XCTAssertEqual(
             ScreenshotsVocabulary.progress(done: 1, total: 3, onPage: true),
-            "1 of 3 screenshots in your journal"
+            "1 of 3 done"
         )
     }
 
@@ -1801,6 +1801,36 @@ nonisolated final class ScreenshotsSourceTests: XCTestCase {
         await engine.foreground()
         XCTAssertFalse(engine.snapshot.choiceUnsaved)
         XCTAssertTrue(try Self.savedList(url).paused)
+    }
+
+    @MainActor
+    func testUnsavedChoiceRetriesInForegroundAndRequestsBackgroundRefresh() async throws {
+        let url = self.makeRoot().appendingPathComponent("state.json")
+        let library = FakeScreenshotsLibrary()
+        library.status = .full
+        let sender = FakeScreenshotsSender()
+        let engine = ScreenshotsSourceEngine(
+            library: library,
+            store: ScreenshotsStore(fileURL: url),
+            sender: sender,
+            timeZone: TimeZone(identifier: "America/Denver")!,
+            saveRetryInterval: 0.05
+        )
+        engine.isPaired = { true }
+        await engine.launch()
+        await engine.turnOn()
+        await engine.confirm()
+
+        let blocked = try BlockedList(url)
+        engine.turnOff()
+        XCTAssertTrue(engine.snapshot.choiceUnsaved)
+        XCTAssertTrue(engine.wantsBackgroundRefresh)
+
+        try blocked.clear()
+        try await self.waitUntil("foreground retry saves choice") { !engine.snapshot.choiceUnsaved }
+        XCTAssertFalse(engine.wantsBackgroundRefresh)
+        XCTAssertFalse(try Self.savedList(url).enabled)
+        engine.background()
     }
 
     @MainActor

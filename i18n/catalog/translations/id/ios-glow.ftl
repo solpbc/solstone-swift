@@ -1924,10 +1924,6 @@ ios.screenshots.thisscreenshotisina = tangkapan layar ini memiliki format yang t
 
 ios.screenshots.thisscreenshotistoobig = tangkapan layar ini terlalu besar untuk masuk, sehingga tetap di Foto.
 
-ios.screenshots.tileprogresscount = { $count ->
-   *[other] { $count } dari { $total } di jurnal Anda
-}
-
 ios.screenshots.turnonscreenshots = aktifkan tangkapan layar
 
 ios.screenshots.waitingforajournalupdate = menunggu pembaruan jurnal. tangkapan layar Anda menunggu di perangkat ini.

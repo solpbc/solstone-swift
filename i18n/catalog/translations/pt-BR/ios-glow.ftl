@@ -2676,12 +2676,6 @@ ios.screenshots.pageprogresscount = { $count ->
    *[other] { $done } de { $count } capturas de tela no seu diário
     }
 
-ios.screenshots.tileprogresscount = { $count ->
-    [one] { $count } de { $total } no seu diário
-    [many] { $count } de { $total } no seu diário
-   *[other] { $count } de { $total } no seu diário
-    }
-
 ios.share.couldntcount = { $count ->
     [one] { $count } não salvo
     [many] { $count } não salvos

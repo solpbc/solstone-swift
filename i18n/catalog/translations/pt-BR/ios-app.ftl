@@ -2698,6 +2698,4 @@ ios.app.screenunconfirmed = compartilhamento da tela não confirmado
 
 ios.safari.delete.action = excluir
 
-ios.safari.delete.body = isto exclui as cópias neste dispositivo, então elas não chegam ao seu diário.
-
 ios.app.greetinglateafternoon = boa tarde

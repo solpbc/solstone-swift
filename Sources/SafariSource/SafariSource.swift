@@ -299,11 +299,18 @@ final class SafariSourceModel {
         await transferEngine.kick()
     }
 
-    func discardBrowserAttention() async {
-        guard let transferEngine = self.transferEngine else { return }
+    func browserAttentionIDs() async -> Set<UUID> {
+        guard let transferEngine = self.transferEngine else { return [] }
         let items = await transferEngine.itemSnapshots(sourceKey: "browser")
-        for item in items where item.state == .attention {
-            await transferEngine.drop(itemID: item.itemID)
+        return Set(items.filter { $0.state == .attention }.map(\.itemID))
+    }
+
+    /// Deletes the stuck Safari page batches the owner confirmed. Any that got stuck since then stay.
+    func discardBrowserAttention(_ confirmed: Set<UUID>) async {
+        guard let transferEngine = self.transferEngine else { return }
+        let stuck = await self.browserAttentionIDs()
+        for itemID in stuck.intersection(confirmed) {
+            await transferEngine.drop(itemID: itemID)
         }
         if let drainHandler = self.drainHandler {
             _ = await drainHandler()

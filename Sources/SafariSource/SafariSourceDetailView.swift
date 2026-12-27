@@ -8,12 +8,14 @@ nonisolated enum SafariAttentionCopy {
         AppStrings.ios_safari_delete_action()
     }
 
-    static var confirmTitle: String {
-        AppStrings.ios_safari_remove_title()
+    static func confirmTitle(count: Int) -> String {
+        count == 1
+            ? AppStrings.ios_safari_remove_title()
+            : AppStrings.ios_safari_remove_title_count(count, String(count))
     }
 
-    static var confirmBody: String {
-        AppStrings.ios_safari_delete_body()
+    static func confirmBody(count: Int) -> String {
+        AppStrings.ios_safari_delete_body_count(count)
     }
 }
 
@@ -36,6 +38,8 @@ struct SafariSourceDetailView: View {
     @State private var settingsFailed = false
     @State private var wentToSafari = false
     @State private var showingDiscardConfirm = false
+    /// The Safari page batches the delete question was asked about.
+    @State private var discarding: Set<UUID> = []
     @FocusState private var siteFieldFocused: Bool
 
     var body: some View {
@@ -529,22 +533,26 @@ struct SafariSourceDetailView: View {
                     .buttonStyle(JournalSetupPrimaryButtonStyle())
                     .accessibilityIdentifier("safari.page.deliveryAttention.retry")
                     Button(SafariAttentionCopy.deleteAction, role: .destructive) {
-                        self.showingDiscardConfirm = true
+                        Task {
+                            self.discarding = await self.model.browserAttentionIDs()
+                            self.showingDiscardConfirm = !self.discarding.isEmpty
+                        }
                     }
                     .buttonStyle(JournalSetupSecondaryButtonStyle())
                     .accessibilityIdentifier("safari.page.deliveryAttention.remove")
                     .confirmationDialog(
-                        SafariAttentionCopy.confirmTitle,
+                        SafariAttentionCopy.confirmTitle(count: self.discarding.count),
                         isPresented: self.$showingDiscardConfirm,
                         titleVisibility: .visible
                     ) {
                         Button(SafariAttentionCopy.deleteAction, role: .destructive) {
-                            Task { await self.model.discardBrowserAttention() }
+                            let confirmed = self.discarding
+                            Task { await self.model.discardBrowserAttention(confirmed) }
                         }
                         .accessibilityIdentifier("safari.page.deliveryAttention.remove.confirm")
                         Button(AppStrings.ios_app_importremovecancel(), role: .cancel) {}
                     } message: {
-                        Text(SafariAttentionCopy.confirmBody)
+                        Text(SafariAttentionCopy.confirmBody(count: self.discarding.count))
                     }
                 }
             case .waiting:

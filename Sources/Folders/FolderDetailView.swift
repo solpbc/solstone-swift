@@ -318,7 +318,7 @@ struct FolderDetailView: View {
                     .accessibilityIdentifier("folders.detail.verdict")
 
                 if engine.isChoiceUnsaved {
-                    SourceDetailReasonLine(message: FoldersVocabulary.notSaved)
+                    SourceDetailReasonLine(message: FoldersVocabulary.choiceNotSaved)
                         .accessibilityIdentifier("folders.detail.notSaved")
                 }
 

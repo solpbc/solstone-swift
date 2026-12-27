@@ -1924,10 +1924,6 @@ ios.screenshots.thisscreenshotisina = 이 스크린샷은 내 저널이 보관�
 
 ios.screenshots.thisscreenshotistoobig = 이 스크린샷은 너무 커서 들어올 수 없으므로 사진 앱에 남습니다.
 
-ios.screenshots.tileprogresscount = { $count ->
-   *[other] { $total }장 중 { $count }장이 내 저널에 있음
-}
-
 ios.screenshots.turnonscreenshots = 스크린샷 켜기
 
 ios.screenshots.waitingforajournalupdate = 저널 업데이트 대기 중입니다. 스크린샷은 이 기기에서 대기합니다.
@@ -2609,5 +2605,3 @@ ios.watchhomeview.turnsthesolstoneappon = 오디오를 시작합니다
 ios.glow.delete.action = 삭제
 
 ios.safari.delete.action = 삭제
-
-ios.safari.delete.body = 이 기기에 있는 사본을 삭제하므로 내 저널에 전달되지 않습니다.

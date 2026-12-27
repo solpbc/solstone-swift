@@ -4674,11 +4674,6 @@ ios.screenshots.pageprogresscount = { $count ->
    *[other] { $done } von { $count } Bildschirmfotos in deinem Journal
     }
 
-ios.screenshots.tileprogresscount = { $count ->
-    [one] { $count } von { $total } in deinem Journal
-   *[other] { $count } von { $total } in deinem Journal
-    }
-
 ios.share.couldntcount = { $count ->
     [one] { $count } fehlgeschlagen
    *[other] { $count } fehlgeschlagen
@@ -4733,7 +4728,5 @@ ios.app.screenunconfirmed = Bildschirmfreigabe unbestätigt
 ios.glow.delete.action = löschen
 
 ios.safari.delete.action = löschen
-
-ios.safari.delete.body = das löscht die Kopien auf diesem Gerät, also erreichen sie dein Journal nicht.
 
 ios.app.greetinglateafternoon = guten Tag

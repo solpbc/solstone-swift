@@ -63,30 +63,39 @@ final class ScreenshotsSourceEngine {
     @ObservationIgnored private var catchUpTask: Task<Void, Never>?
     @ObservationIgnored private var needsFollowUpCatchUp = false
     @ObservationIgnored private var pairedWhileUnread = false
+    @ObservationIgnored private var appIsActive = false
+    @ObservationIgnored private var saveRetryTask: Task<Void, Never>?
 
     private static let tokenPersistDeltaThreshold = 50
+    private let saveRetryInterval: TimeInterval
 
     init(
         library: any ScreenshotsLibrary,
         store: ScreenshotsStore,
         sender: any ScreenshotsSending,
         intake: SourceIntakeStore? = nil,
-        timeZone: TimeZone = .current
+        timeZone: TimeZone = .current,
+        saveRetryInterval: TimeInterval = 60
     ) {
         self.library = library
         self.store = store
         self.sender = sender
         self.intake = intake
         self.timeZone = timeZone
+        self.saveRetryInterval = saveRetryInterval
         self.library.setObserving(false)
         self.publish()
     }
 
-    var wantsBackgroundRefresh: Bool {
-        // What the owner chose can't be read yet, so it is worth another look.
-        guard self.store.opened != .notNow else { return true }
+    private var shouldCatchUpInBackground: Bool {
         let document = self.store.document
         return document.everOn && document.enabled && !document.needsSpan && self.library.access() == .full
+    }
+
+    var wantsBackgroundRefresh: Bool {
+        // What the owner chose can't be read or saved yet, so it is worth another look.
+        guard self.store.opened != .notNow else { return true }
+        return self.store.saveFailed || self.shouldCatchUpInBackground
     }
 
     var waitingCount: Int { self.snapshot.waiting }
@@ -101,6 +110,29 @@ final class ScreenshotsSourceEngine {
         self.store.save(persistingToken: persistingToken)
         let unsaved = self.store.saveFailed && (ownersChoice || self.snapshot.choiceUnsaved)
         if self.snapshot.choiceUnsaved != unsaved { self.snapshot.choiceUnsaved = unsaved }
+        if self.store.saveFailed {
+            self.ensureSaveRetryLoop()
+        } else if let task = self.saveRetryTask {
+            task.cancel()
+            self.saveRetryTask = nil
+        }
+    }
+
+    private func ensureSaveRetryLoop() {
+        guard self.appIsActive, self.store.saveFailed, self.saveRetryTask == nil else { return }
+        let interval = self.saveRetryInterval
+        self.saveRetryTask = Task { [weak self] in
+            defer { if !Task.isCancelled { self?.saveRetryTask = nil } }
+            while !Task.isCancelled {
+                do {
+                    try await Task.sleep(for: .seconds(interval))
+                } catch {
+                    return
+                }
+                guard let self, self.appIsActive, self.store.saveFailed else { return }
+                self.saveWhatIsOwed()
+            }
+        }
     }
 
     /// For the looks that save nothing of their own while the source is off.
@@ -122,6 +154,7 @@ final class ScreenshotsSourceEngine {
     }
 
     func launch() async {
+        self.appIsActive = true
         guard self.openList() else { return }
         self.refreshAccess()
         await self.dropCopiesLeftOut()
@@ -130,18 +163,24 @@ final class ScreenshotsSourceEngine {
         await self.catchUp(forceFollowUp: false)
         if self.snapshot.view.showChooser { await self.count() }
         await self.pump()
+        self.ensureSaveRetryLoop()
     }
 
     func foreground() async {
+        self.appIsActive = true
         guard self.store.opened != .notNow else { return await self.launch() }
         self.refreshAccess()
         await self.countAgainOnANewDay()
         await self.catchUp(forceFollowUp: false)
         await self.noticeDeletionsWithoutALook()
         await self.pump()
+        self.ensureSaveRetryLoop()
     }
 
     func background() {
+        self.appIsActive = false
+        self.saveRetryTask?.cancel()
+        self.saveRetryTask = nil
         guard self.store.document.everOn else { return }
         self.save(persistingToken: true)
     }
@@ -152,7 +191,7 @@ final class ScreenshotsSourceEngine {
             return true
         }
         self.saveWhatIsOwed()
-        guard self.wantsBackgroundRefresh else { return true }
+        guard self.shouldCatchUpInBackground else { return true }
         await self.catchUp(forceFollowUp: true)
         await self.pump()
         return true

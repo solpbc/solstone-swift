@@ -4635,10 +4635,6 @@ ios.screenshots.pageprogresscount = { $count ->
    *[other] မျက်နှာပြင်ပုံ { $count } ပုံအနက် { $done } ပုံ သင့်ဂျာနယ်ထဲတွင် ရှိသည်
     }
 
-ios.screenshots.tileprogresscount = { $count ->
-   *[other] { $total } ပုံအနက် { $count } ပုံ သင့်ဂျာနယ်ထဲတွင် ရှိသည်
-    }
-
 ios.share.couldntcount = { $count ->
    *[other] { $count } ခု မသိမ်းနိုင်ခဲ့ပါ
     }
@@ -4686,7 +4682,5 @@ ios.app.screenunconfirmed = မျက်နှာပြင် မျှဝေမ
 ios.glow.delete.action = ဖျက်
 
 ios.safari.delete.action = ဖျက်
-
-ios.safari.delete.body = ဤစက်ပေါ်ရှိ မိတ္တူများကို ဖျက်မည်။ ထို့ကြောင့် သင့်ဂျာနယ်ထဲ မရောက်ပါ။
 
 ios.app.greetinglateafternoon = နေ့လယ်ခင်း မင်္ဂလာပါ

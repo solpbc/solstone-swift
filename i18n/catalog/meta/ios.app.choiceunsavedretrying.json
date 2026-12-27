@@ -1,0 +1,16 @@
+{
+  "description": "Shown when a choice the owner made could not be saved to disk yet; the choice still counts and the app keeps retrying.",
+  "context": "the solstone app, speaking to the owner on Screenshots and Folders detail/list views while an unsaved choice is automatically retried.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "7ee24dd1690d8d473f2d0584be68b6b19a18c3715b2796eba6116389f19c6c9e",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -2602,6 +2602,4 @@ ios.webtile.offline = jurnal Anda tidak dapat dijangkau saat ini. hubungkan kemb
 
 ios.safari.delete.action = hapus
 
-ios.safari.delete.body = tindakan ini menghapus salinan di perangkat ini, sehingga tidak akan sampai ke jurnal Anda.
-
 ios.app.greetinglateafternoon = selamat sore

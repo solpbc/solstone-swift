@@ -108,7 +108,7 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
             var stored = try XCTUnwrap(mirror.snapshot())
             XCTAssertTrue(stored.backlogKnown)
             XCTAssertEqual(stored.backlogCount, 0)
-            let expected: ObserverStatusPresentation = pending ? .paired : .caughtUp
+            let expected: ObserverStatusPresentation = pending ? .waitingToSync : .caughtUp
             XCTAssertEqual(ObserverStatusPresentations.small(snapshot: stored, sourceKind: .observer), expected)
             XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: stored), expected)
             XCTAssertEqual(ObserverStatusPresentations.circular(snapshot: stored), expected)
