@@ -292,6 +292,7 @@ final class PhoneJournalController {
         case opening
         case open
         case draggingDown
+        case closingLayer
         case closing
     }
 
@@ -308,6 +309,9 @@ final class PhoneJournalController {
     private(set) var containerHeight: CGFloat = 0
     private(set) var homePillBottomY: CGFloat = 0
     private(set) var isFallingClearOfHomePill = false
+    /// Observable flag true while pull-down or VoiceOver Escape is waiting on the page to close
+    /// an in-page layer, so SwiftUI blocks new pull recognizers during Escape waits too.
+    private(set) var isAwaitingLayerClose = false
     private(set) var returnTarget: PhoneJournalReturnTarget = .home
     /// Monotonically incremented on every close completion so SwiftUI cannot coalesce a
     /// `.closing -> .closed -> .opening` transition and skip `dismantleUIView` on `InAppJournalView`.
@@ -315,8 +319,16 @@ final class PhoneJournalController {
 
     @ObservationIgnored var onWillBeginAnimatedClose: ((PhoneJournalReturnTarget, Bool) -> Void)?
     @ObservationIgnored var onDidCompleteClose: ((PhoneJournalReturnTarget, Bool) -> Void)?
+    /// Returns true when the journal page currently has an open in-page `layer` (dialog, glance,
+    /// share sheet, or photo) that pull-down or VoiceOver Escape should close before Home.
+    @ObservationIgnored var isLayerOpenNow: () -> Bool = { false }
+    /// Runs the one-step page script to close an open `layer` (never undoing a `link` or stopping
+    /// a `move`). When nil, pull-down and Escape go straight to closing the journal.
+    @ObservationIgnored var onTryCloseOpenLayer: (() async -> PhoneJournalLayerCloseOutcome)?
     @ObservationIgnored private var transitionTask: Task<Void, Never>?
     @ObservationIgnored private var pillClearTask: Task<Void, Never>?
+    @ObservationIgnored private var layerCloseTask: Task<Void, Never>?
+    @ObservationIgnored private var dragBeganWithLayer = false
     @ObservationIgnored private var pendingCloseFromUserAction = false
     @ObservationIgnored private var pendingCloseTarget: PhoneJournalReturnTarget = .home
     @ObservationIgnored private var lastDragStartY: CGFloat = 0
@@ -330,7 +342,7 @@ final class PhoneJournalController {
     /// True whenever the real `InAppJournalView` should remain mounted.
     var isJournalMounted: Bool {
         switch self.phase {
-        case .opening, .open, .draggingDown, .closing: true
+        case .opening, .open, .draggingDown, .closingLayer, .closing: true
         case .closed, .peekingUp: false
         }
     }
@@ -338,7 +350,7 @@ final class PhoneJournalController {
     /// True whenever the journal logically counts as open (matching former `presentedPane == .journal`).
     var isOpen: Bool {
         switch self.phase {
-        case .opening, .open, .draggingDown: true
+        case .opening, .open, .draggingDown, .closingLayer: true
         case .closed, .peekingUp, .closing: false
         }
     }
@@ -367,7 +379,7 @@ final class PhoneJournalController {
             false
         case .peekingUp:
             !self.isUsingCrossFade
-        case .opening, .open, .draggingDown, .closing:
+        case .opening, .open, .draggingDown, .closingLayer, .closing:
             true
         }
     }
@@ -383,7 +395,7 @@ final class PhoneJournalController {
             return !self.isUsingCrossFade && !self.isFallingClearOfHomePill
         case .opening, .open:
             return true
-        case .draggingDown:
+        case .draggingDown, .closingLayer:
             if self.isUsingCrossFade || self.homePillBottomY <= 0 { return true }
             return self.offsetY < self.homePillBottomY
         case .closing:
@@ -401,7 +413,7 @@ final class PhoneJournalController {
         switch self.phase {
         case .peekingUp:
             return PhoneJournalGestureMath.raiseCornerRadius
-        case .draggingDown, .closing:
+        case .draggingDown, .closingLayer, .closing:
             return PhoneJournalGestureMath.lowerCornerRadius(offsetY: self.offsetY)
         case .opening:
             return self.offsetY > 0 ? PhoneJournalGestureMath.raiseCornerRadius : 0
@@ -416,7 +428,7 @@ final class PhoneJournalController {
             return 0
         case .peekingUp:
             return self.isUsingCrossFade ? 0 : PhoneJournalGestureMath.scrimOpacity(offsetY: self.offsetY, containerHeight: self.containerHeight)
-        case .opening, .open, .draggingDown, .closing:
+        case .opening, .open, .draggingDown, .closingLayer, .closing:
             if self.isUsingCrossFade {
                 return PhoneJournalGestureMath.maxScrimOpacity * self.fadeOpacity
             }
@@ -428,7 +440,9 @@ final class PhoneJournalController {
         guard height > 0, height.isFinite else { return }
         let changed = self.containerHeight > 0 && abs(self.containerHeight - height) > 1
         self.containerHeight = height
-        if changed, self.phase == .peekingUp || self.phase == .opening || self.phase == .draggingDown || self.phase == .closing {
+        if changed,
+           self.phase == .peekingUp || self.phase == .opening || self.phase == .draggingDown || self.phase == .closingLayer || self.phase == .closing
+        {
             self.settleForInterruption()
         }
     }
@@ -532,15 +546,31 @@ final class PhoneJournalController {
         self.finalizeCloseImmediately()
     }
 
-    /// Opens the phone journal. If it is already `.open`, preserves `returnTarget` and avoids
-    /// re-animating so deep links / notices navigate in place. If it is mid-`.closing`, finalizes
-    /// the pending close (and increments `openEpoch`) first before opening cleanly.
+    /// Opens the phone journal. If it is already `.open`, preserves `returnTarget`, cancels any
+    /// in-flight Escape layer-close wait, and avoids re-animating so deep links / notices navigate
+    /// in place. If it is `.closingLayer`, cancels the wait, preserves `returnTarget`, and settles
+    /// smoothly back from its current offset. If it is mid-`.closing`, finalizes the pending close
+    /// (and increments `openEpoch`) first before opening cleanly.
     func open(
         returnTarget: PhoneJournalReturnTarget,
         prefersCrossFade: Bool,
         animated: Bool
     ) {
         if self.phase == .open {
+            self.cancelLayerCloseTask()
+            return
+        }
+        if self.phase == .closingLayer {
+            self.cancelLayerCloseTask()
+            self.isUsingCrossFade = prefersCrossFade
+            if animated {
+                self.snapBackToOpen()
+            } else {
+                self.cancelTransitionTask()
+                self.offsetY = 0
+                self.fadeOpacity = 1
+                self.phase = .open
+            }
             return
         }
         if self.phase == .closing {
@@ -636,8 +666,9 @@ final class PhoneJournalController {
     // MARK: - Interactive pull-down close
 
     func beginDragDown(prefersCrossFade: Bool) {
-        guard self.phase == .open || self.phase == .opening else { return }
+        guard self.phase == .open || self.phase == .opening, !self.isAwaitingLayerClose else { return }
         self.cancelTransitionTask()
+        self.dragBeganWithLayer = self.isLayerOpenNow()
         self.isFallingClearOfHomePill = false
         self.isUsingCrossFade = prefersCrossFade
         self.lastDragMoveTime = self.now()
@@ -662,6 +693,8 @@ final class PhoneJournalController {
 
     func endDragDown(translationY: CGFloat, velocityY: CGFloat, cancelled: Bool) {
         guard self.phase == .draggingDown else { return }
+        let beganWithLayer = self.dragBeganWithLayer
+        self.dragBeganWithLayer = false
         let sinceMove = self.lastDragMoveTime.duration(to: self.now())
         let shouldClose = !cancelled && PhoneJournalGestureMath.shouldCommitClose(
             translationY: translationY,
@@ -669,11 +702,58 @@ final class PhoneJournalController {
             containerHeight: self.containerHeight,
             sinceLastMovement: sinceMove
         )
-        if shouldClose {
-            self.commitClose(fromUserAction: true, prefersCrossFade: self.isUsingCrossFade, animated: true)
-        } else {
+        guard shouldClose else {
             self.snapBackToOpen()
+            return
         }
+        if (beganWithLayer || self.isLayerOpenNow()), let tryClose = self.onTryCloseOpenLayer {
+            let prefersCrossFade = self.isUsingCrossFade
+            self.phase = .closingLayer
+            self.cancelLayerCloseTask()
+            self.isAwaitingLayerClose = true
+            self.layerCloseTask = Task { @MainActor [weak self] in
+                guard !Task.isCancelled, let self, self.phase == .closingLayer else { return }
+                let outcome = await tryClose()
+                guard !Task.isCancelled else { return }
+                self.layerCloseTask = nil
+                self.isAwaitingLayerClose = false
+                guard self.phase == .closingLayer else { return }
+                switch outcome {
+                case .closedLayer, .alreadyGone:
+                    self.snapBackToOpen()
+                case .timedOutOrUnavailable:
+                    self.commitClose(fromUserAction: true, prefersCrossFade: prefersCrossFade, animated: true)
+                }
+            }
+            return
+        }
+        self.commitClose(fromUserAction: true, prefersCrossFade: self.isUsingCrossFade, animated: true)
+    }
+
+    /// Handles VoiceOver's two-finger scrub (`.accessibilityAction(.escape)`). Closes an open
+    /// in-page `layer` first when one is present (never undoing a `link` or stopping a `move`),
+    /// falling back to closing the journal if the page is stuck or has no open layer.
+    func handleEscapeClose(prefersCrossFade: Bool) {
+        guard self.phase == .open || self.phase == .opening, !self.isAwaitingLayerClose else { return }
+        if self.isLayerOpenNow(), let tryClose = self.onTryCloseOpenLayer {
+            self.isAwaitingLayerClose = true
+            self.layerCloseTask = Task { @MainActor [weak self] in
+                guard !Task.isCancelled, let self, self.phase == .open || self.phase == .opening else { return }
+                let outcome = await tryClose()
+                guard !Task.isCancelled else { return }
+                self.layerCloseTask = nil
+                self.isAwaitingLayerClose = false
+                guard self.phase == .open || self.phase == .opening else { return }
+                switch outcome {
+                case .closedLayer, .alreadyGone:
+                    break
+                case .timedOutOrUnavailable:
+                    self.commitClose(fromUserAction: true, prefersCrossFade: prefersCrossFade, animated: true)
+                }
+            }
+            return
+        }
+        self.commitClose(fromUserAction: true, prefersCrossFade: prefersCrossFade, animated: true)
     }
 
     private func snapBackToOpen() {
@@ -788,7 +868,7 @@ final class PhoneJournalController {
             self.phase = .closed
             self.offsetY = 0
             self.fadeOpacity = 0
-        case .opening, .draggingDown:
+        case .opening, .draggingDown, .closingLayer:
             self.offsetY = 0
             self.fadeOpacity = 1
             self.phase = .open
@@ -848,11 +928,19 @@ final class PhoneJournalController {
         }
     }
 
+    private func cancelLayerCloseTask() {
+        self.layerCloseTask?.cancel()
+        self.layerCloseTask = nil
+        self.isAwaitingLayerClose = false
+    }
+
     private func cancelTransitionTask() {
         self.transitionTask?.cancel()
         self.transitionTask = nil
         self.pillClearTask?.cancel()
         self.pillClearTask = nil
+        self.cancelLayerCloseTask()
+        self.dragBeganWithLayer = false
     }
 }
 

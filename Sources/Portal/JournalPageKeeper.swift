@@ -154,6 +154,38 @@ final class JournalPageKeeper {
     /// A page is waiting here with no pane around it.
     var hasHiddenPage: Bool { self.page != nil && self.isPageHidden }
 
+    /// True when the active, loaded, uncovered journal page currently reports an open in-page
+    /// `layer` (such as a dialog, glance, share sheet, or photo) that iPhone pull-down or
+    /// VoiceOver Escape should close before closing the journal itself.
+    var isPageLayerOpen: Bool {
+        guard let page = self.page,
+              !self.isPageHidden,
+              !self.isClosing,
+              !self.isCovered,
+              !self.admission.covered,
+              self.container?.isBehindCover != true,
+              self.loadState == .loaded,
+              !page.coordinator.isTornDown
+        else { return false }
+        return page.coordinator.importHost?.backState == .layer
+    }
+
+    /// Asks the live journal page in one atomic script to close an open `layer` (never undoing a
+    /// `link` or cancelling a `move`). Falls back to `.timedOutOrUnavailable` if covered or stuck.
+    func tryCloseOpenPageLayer(timeout: Duration = .seconds(1)) async -> PhoneJournalLayerCloseOutcome {
+        guard let page = self.page,
+              !self.isPageHidden,
+              !self.isClosing,
+              !self.isCovered,
+              !self.admission.covered,
+              self.container?.isBehindCover != true,
+              self.loadState == .loaded,
+              !page.coordinator.isTornDown,
+              let host = page.coordinator.importHost
+        else { return .timedOutOrUnavailable }
+        return await host.closeOpenLayerIfPresent(timeout: timeout)
+    }
+
     // MARK: - Panes
 
     func present(as presenter: UUID) { self.presenter = presenter }
@@ -483,6 +515,9 @@ final class JournalPageKeeper {
         if staysPut, preparation == nil, !self.admission.covered, let left, left.identity == page.identity {
             page.coordinator.placeReader?.resume(left.place.mark)
         }
+        if staysPut {
+            page.coordinator.importHost?.refreshBackState()
+        }
         self.verify()
         return staysPut
     }
@@ -774,6 +809,7 @@ final class JournalPageKeeper {
         if let continuity = self.page?.coordinator.importHost?.continuity, continuity.visibility == .hidden {
             continuity.show(as: .visible)
         }
+        self.page?.coordinator.importHost?.refreshBackState()
     }
 
     /// Whether what the page says lets it be seen. Only an answer to this showing does, never one

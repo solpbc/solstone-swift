@@ -93,6 +93,7 @@ struct PhoneJournalOverlay<Content: View>: View {
     let keyboard: WindowKeyboardObserver
     let pullBridge: JournalPagePullBridge
     let onRequestClose: () -> Void
+    var onRequestEscapeClose: (() -> Void)? = nil
     @ViewBuilder let content: () -> Content
 
     @AccessibilityFocusState private var headingFocused: Bool
@@ -146,7 +147,11 @@ struct PhoneJournalOverlay<Content: View>: View {
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("shell.pane.journal")
                     .accessibilityAction(.escape) {
-                        self.onRequestClose()
+                        if let onRequestEscapeClose = self.onRequestEscapeClose {
+                            onRequestEscapeClose()
+                        } else {
+                            self.onRequestClose()
+                        }
                     }
             }
         }
@@ -212,7 +217,7 @@ struct PhoneJournalOverlay<Content: View>: View {
                     allowsInsideWebView: false,
                     allowsInsideScrollView: true,
                     appliesLongPressCutoff: false,
-                    isBlocked: self.isExternallyBlocked || !self.controller.isOpen,
+                    isBlocked: self.isExternallyBlocked || !self.controller.isOpen || self.controller.isAwaitingLayerClose,
                     keyboard: self.keyboard,
                     prefersCrossFade: self.prefersCrossFade,
                     controller: self.controller,
@@ -235,7 +240,7 @@ struct PhoneJournalOverlay<Content: View>: View {
                                 allowsInsideWebView: false,
                                 allowsInsideScrollView: false,
                                 appliesLongPressCutoff: true,
-                                isBlocked: self.isExternallyBlocked || !self.controller.isOpen,
+                                isBlocked: self.isExternallyBlocked || !self.controller.isOpen || self.controller.isAwaitingLayerClose,
                                 keyboard: self.keyboard,
                                 prefersCrossFade: self.prefersCrossFade,
                                 controller: self.controller,
@@ -290,7 +295,7 @@ struct PhoneJournalOverlay<Content: View>: View {
         }
         self.pullBridge.isExternallyBlocked = { [weak controller = self.controller, weak box = self.externalBlockBox] in
             guard let controller else { return true }
-            return !controller.isOpen || (box?.value ?? false)
+            return !controller.isOpen || controller.isAwaitingLayerClose || (box?.value ?? false)
         }
         self.pullBridge.onDismissKeyboard = { [weak bridge = self.pullBridge] in
             Self.resignFirstResponder()

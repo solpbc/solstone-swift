@@ -195,6 +195,7 @@ struct JournalWebView: UIViewRepresentable {
             exportTransportKind: self.exportTransportKind
         )
         importHost?.dashboard = self.admission
+        importHost?.backContract = self.isOverTile ? nil : .packaged()
         if let tilesAvailableProvider = self.tilesAvailableProvider {
             importHost?.tilesAvailable = tilesAvailableProvider
         }
@@ -998,6 +999,7 @@ struct JournalWebView: UIViewRepresentable {
                 NoticeJournalSurface.clearConfirmedVisibleNoticeID(for: webView)
                 self.importHost?.dashboardNavigationStarted()
                 self.importHost?.continuityNavigationStarted()
+                self.importHost?.backNavigationStarted()
                 self.nextDocument = nil
                 self.keeper?.loadStarted(in: webView)
                 self.existingSession?.didStart(navigation: navigation)
@@ -1016,6 +1018,7 @@ struct JournalWebView: UIViewRepresentable {
         nonisolated func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
             Task { @MainActor in
                 self.existingSession?.didCommit(navigation: navigation)
+                self.importHost?.backNavigationStarted()
                 self.arrivedNavigationToken = self.latestLoad?.navigationToken
                 self.documentArrived(in: webView)
                 self.keeper?.pageReplaced(in: webView)
@@ -1059,6 +1062,7 @@ struct JournalWebView: UIViewRepresentable {
                 self.existingSession?.didFinish(navigation: navigation)
                 self.importHost?.dashboardNavigationFinished()
                 self.importHost?.continuityNavigationFinished()
+                self.importHost?.refreshBackState()
                 self.importHost?.syncTilesAvailability()
                 self.importHost?.ensureDropInteraction()
                 self.publishNotice(in: webView, force: true)
@@ -1075,6 +1079,7 @@ struct JournalWebView: UIViewRepresentable {
                 self.existingSession?.didFail(navigation: navigation, error: error)
                 self.importHost?.dashboardNavigationFinished()
                 self.importHost?.continuityNavigationFinished()
+                self.importHost?.refreshBackState()
                 self.noteNoticePageFailed(error)
             }
         }

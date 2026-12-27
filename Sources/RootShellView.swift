@@ -260,6 +260,10 @@ struct RootShellView: View {
                         pullBridge: self.phoneJournalPullBridge,
                         onRequestClose: {
                             self.closePhoneJournal(fromUserAction: true, animated: true)
+                        },
+                        onRequestEscapeClose: {
+                            guard !self.isPhoneJournalExternallyBlocked else { return }
+                            self.phoneJournal.handleEscapeClose(prefersCrossFade: self.prefersJournalCrossFade)
                         }
                     ) {
                         InAppJournalView(
@@ -617,6 +621,13 @@ struct RootShellView: View {
     }
 
     private func configurePhoneJournalCallbacks() {
+        self.phoneJournal.isLayerOpenNow = { [weak keeper = self.journalPageKeeper] in
+            keeper?.isPageLayerOpen ?? false
+        }
+        self.phoneJournal.onTryCloseOpenLayer = { [weak keeper = self.journalPageKeeper] in
+            guard let keeper else { return .timedOutOrUnavailable }
+            return await keeper.tryCloseOpenPageLayer()
+        }
         self.phoneJournal.onWillBeginAnimatedClose = { target, fromUserAction in
             if !self.isJournalMounted {
                 self.journalPageKeeper.journalClosed()

@@ -1,0 +1,4 @@
+repository: solpbc/solstone-journal
+commit: b762b43cbe62d80b1680db0cd8764bc5a34ed692
+path: contracts/journal-web-host/back-host-contract.json
+sha256: c2c351ba1af05a26f4d22c3e3761464b013614b96c7a01b9236c8f18b17cef86

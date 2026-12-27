@@ -48,6 +48,53 @@ nonisolated struct JournalTileContract: Decodable, Equatable, Sendable {
     }
 }
 
+/// The dashboard's Back contract (version 2): the names the page and the app agree on.
+/// The bytes are pinned from the journal's repository; see `back-host-contract.provenance.txt`.
+nonisolated struct JournalBackContract: Decodable, Equatable, Sendable {
+    let version: Int
+    let capability: String
+    let messageVersion: Int
+    let state: String
+    let states: [String]
+    let read: String
+    let undo: String
+    let statusCapability: String
+    let topFrameOnly: Bool
+    let unsupported: String
+
+    static func packaged(bundle: Bundle = Bundle(for: AppDelegate.self)) -> Self? {
+        guard let url = bundle.url(forResource: "back-host-contract", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let contract = try? JSONDecoder().decode(Self.self, from: data),
+              contract.version == 2,
+              contract.messageVersion == 1,
+              !contract.state.isEmpty,
+              !contract.read.isEmpty,
+              !contract.undo.isEmpty
+        else { return nil }
+        return contract
+    }
+}
+
+/// What the journal page reports Back would undo next.
+nonisolated enum JournalBackState: String, CaseIterable, Equatable, Sendable {
+    case none
+    case link
+    case move
+    case layer
+}
+
+/// Outcome of asking the journal page in one script to close an open in-page `layer`.
+nonisolated enum PhoneJournalLayerCloseOutcome: Equatable, Sendable {
+    /// The page confirmed an open `layer` and closed it. The journal stays open.
+    case closedLayer
+    /// The layer was already gone (or the page had no `layer` function / moved to `link`/`move`/`none`).
+    /// The journal stays open without undoing a `link` or cancelling a `move`.
+    case alreadyGone
+    /// The page did not answer in time or is unavailable. Fall back to closing the journal.
+    case timedOutOrUnavailable
+}
+
 /// Where a handed-off item stands, as the page hears it.
 nonisolated enum JournalImportItemState: Equatable, Sendable {
     case waiting(
@@ -586,6 +633,17 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
     var openTileAction: @MainActor (String, DashboardAdmission?) async -> WebTileOpenResult = { tileId, page in
         await WebTileOpener.shared.openFromDashboard(tileId: tileId, page: page)
     }
+    /// Set before `install` to advertise `back.state` and track open in-page layers.
+    var backContract: JournalBackContract? = nil
+    private(set) var backState: JournalBackState = .none
+    private(set) var backDocumentID: String?
+    /// Injectable JS evaluator for `closeOpenLayerIfPresent`, overridden only in timeout tests.
+    var evaluateLayerCloseScript: @MainActor (WKWebView, String, @escaping @MainActor (Any?, (any Error)?) -> Void) -> Void = { webView, script, completion in
+        webView.evaluateJavaScript(script, completionHandler: completion)
+    }
+    private var backNavigationGeneration: UInt64 = 0
+    private var backStateSequence: UInt64 = 0
+    private var backCloseEpoch: UInt64 = 0
     private var policyDocument: String?
     private var dashboardSequence = 0
     private var navigationGeneration = 0
@@ -742,6 +800,223 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
         return .success(Self.json(reply))
     }
 
+    private func setBackState(_ state: JournalBackState, documentID: String?) {
+        self.backStateSequence &+= 1
+        self.backState = state
+        self.backDocumentID = documentID
+    }
+
+    /// Forgets any remembered Back state when a new navigation begins or a new document commits
+    /// (including back/forward cache restores). Late messages from an older document are rejected.
+    func backNavigationStarted() {
+        self.backNavigationGeneration &+= 1
+        self.setBackState(.none, documentID: nil)
+    }
+
+    /// Re-reads the live Back state from the journal's own top document without overwriting any
+    /// newer pushed `back.state` message or newer navigation.
+    func refreshBackState() {
+        guard !self.isTornDown, let contract = self.backContract, let webView = self.webView else { return }
+        guard webView.url.flatMap(JournalWebNavigationPolicy.authority(for:)) == self.origin else {
+            self.setBackState(.none, documentID: nil)
+            return
+        }
+        let generation = self.backNavigationGeneration
+        let sequence = self.backStateSequence
+        let originLiteral = Self.jsString(self.originString)
+        let readKey = Self.jsString(contract.read)
+        let script = """
+        (() => {
+          try {
+            if (window !== window.top || location.origin !== \(originLiteral)) return ['none', null];
+            const doc = typeof window.solstoneDashboardDocument === 'string' && window.solstoneDashboardDocument.length > 0
+              ? window.solstoneDashboardDocument
+              : null;
+            if (!doc) return ['none', null];
+            const state = window[\(readKey)]?.();
+            return [typeof state === 'string' ? state : 'none', doc];
+          } catch (_) {
+            return ['none', null];
+          }
+        })()
+        """
+        webView.evaluateJavaScript(script) { [weak self] value, error in
+            guard let self,
+                  !self.isTornDown,
+                  generation == self.backNavigationGeneration,
+                  sequence == self.backStateSequence
+            else { return }
+            if error == nil,
+               let pair = value as? [Any],
+               pair.count == 2,
+               let rawState = pair[0] as? String,
+               let parsed = JournalBackState(rawValue: rawState),
+               let doc = pair[1] as? String,
+               !doc.isEmpty
+            {
+                self.setBackState(parsed, documentID: doc)
+            } else {
+                self.setBackState(.none, documentID: nil)
+            }
+        }
+    }
+
+    /// One-step JS expression required on iPhone: re-checks `layer` and closes it in a single
+    /// synchronous evaluation so a layer that vanished while the finger was down can never fall
+    /// through to undoing a `link` or stopping a loading `move`. Uses `?.` so pages without the
+    /// functions (behind PIN or older journals) answer `false` without throwing.
+    static func closeLayerScript(contract: JournalBackContract, origin: String) -> String {
+        let originLiteral = Self.jsString(origin)
+        let readKey = Self.jsString(contract.read)
+        let undoKey = Self.jsString(contract.undo)
+        return """
+        (() => {
+          if (window !== window.top || location.origin !== \(originLiteral)) return [false, 'none'];
+          const closed = window[\(readKey)]?.() === 'layer' && window[\(undoKey)]?.() === true;
+          const next = window[\(readKey)]?.();
+          return [closed, typeof next === 'string' ? next : 'none'];
+        })()
+        """
+    }
+
+    /// Races the single-step close-layer script against `timeout` (default 1 s) without hanging
+    /// if the web process is unresponsive.
+    func closeOpenLayerIfPresent(timeout: Duration = .seconds(1)) async -> PhoneJournalLayerCloseOutcome {
+        guard !Task.isCancelled,
+              !self.isTornDown,
+              let contract = self.backContract,
+              let webView = self.webView,
+              webView.url.flatMap(JournalWebNavigationPolicy.authority(for:)) == self.origin
+        else { return .timedOutOrUnavailable }
+        let generation = self.backNavigationGeneration
+        let sequence = self.backStateSequence
+        self.backCloseEpoch &+= 1
+        let script = Self.closeLayerScript(contract: contract, origin: self.originString)
+        let race = LayerCloseRace()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { (continuation: CheckedContinuation<PhoneJournalLayerCloseOutcome, Never>) in
+                guard !Task.isCancelled else {
+                    race.finish(.timedOutOrUnavailable)
+                    continuation.resume(returning: .timedOutOrUnavailable)
+                    return
+                }
+                guard race.start(continuation: continuation, timeout: timeout) else { return }
+                self.evaluateLayerCloseScript(webView, script) { [weak self] value, error in
+                    guard !race.isFinished,
+                          let self,
+                          !self.isTornDown,
+                          generation == self.backNavigationGeneration
+                    else {
+                        race.finish(.timedOutOrUnavailable)
+                        return
+                    }
+                    guard error == nil,
+                          let pair = value as? [Any],
+                          pair.count == 2,
+                          let closed = pair[0] as? Bool
+                    else {
+                        race.finish(.timedOutOrUnavailable)
+                        return
+                    }
+                    let outcome: PhoneJournalLayerCloseOutcome = closed ? .closedLayer : .alreadyGone
+                    guard race.finish(outcome) else { return }
+                    self.backCloseEpoch &+= 1
+                    if sequence != self.backStateSequence {
+                        // A newer `back.state` or refresh already updated state while the script reply
+                        // was pending; never revert it with an earlier `parsedNext`, reconcile live.
+                        self.refreshBackState()
+                        return
+                    }
+                    let parsedNext = (pair[1] as? String).flatMap(JournalBackState.init(rawValue:)) ?? .none
+                    if closed {
+                        self.setBackState(parsedNext, documentID: self.backDocumentID)
+                    } else {
+                        // Layer is gone (or could not be closed); never leave `.layer` stuck so
+                        // the next pull or Escape goes home cleanly.
+                        self.setBackState(parsedNext == .layer ? .none : parsedNext, documentID: self.backDocumentID)
+                    }
+                }
+            }
+        } onCancel: {
+            Task { @MainActor in
+                race.finish(.timedOutOrUnavailable)
+            }
+        }
+    }
+
+    private func handleBackState(_ message: [String: Any], document: String) async -> Result<String, Refusal> {
+        guard let contract = self.backContract,
+              self.continuity?.visibility != .retired,
+              self.mayAsk(for: contract.state),
+              let id = message["id"] as? String, !id.isEmpty, id.utf8.count <= 128,
+              let version = message["version"] as? NSNumber,
+              CFGetTypeID(version) != CFBooleanGetTypeID(),
+              version.intValue == contract.messageVersion,
+              version.doubleValue == Double(contract.messageVersion),
+              let rawState = message["state"] as? String,
+              let state = JournalBackState(rawValue: rawState)
+        else { return .failure(Refusal(message: "unavailable")) }
+        let generation = self.backNavigationGeneration
+        let closeEpoch = self.backCloseEpoch
+        let earlier = self.documentCheck
+        let check = Task { @MainActor [weak self] in
+            _ = await earlier?.value
+            guard let self, !self.isTornDown, let webView = self.webView else { return false }
+            let script = "window.solstoneDashboardDocument === " + Self.json(document)
+            return (try? await webView.evaluateJavaScript(script)) as? Bool == true
+        }
+        self.documentCheck = check
+        guard await check.value,
+              !self.isTornDown,
+              self.continuity?.visibility != .retired,
+              generation == self.backNavigationGeneration
+        else { return .failure(Refusal(message: "unavailable")) }
+        if closeEpoch == self.backCloseEpoch {
+            self.setBackState(state, documentID: document)
+        } else {
+            // A layer-close ran while this message was queued behind `documentCheck`; re-read the
+            // live page state so an async close message is never silently lost behind `{}`.
+            self.refreshBackState()
+        }
+        return .success("{}")
+    }
+
+    @MainActor
+    private final class LayerCloseRace {
+        private var continuation: CheckedContinuation<PhoneJournalLayerCloseOutcome, Never>?
+        private var timeoutTask: Task<Void, Never>?
+        private(set) var isFinished = false
+
+        @discardableResult
+        func start(
+            continuation: CheckedContinuation<PhoneJournalLayerCloseOutcome, Never>,
+            timeout: Duration
+        ) -> Bool {
+            guard !self.isFinished else {
+                continuation.resume(returning: .timedOutOrUnavailable)
+                return false
+            }
+            self.continuation = continuation
+            self.timeoutTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: timeout)
+                self?.finish(.timedOutOrUnavailable)
+            }
+            return true
+        }
+
+        @discardableResult
+        func finish(_ outcome: PhoneJournalLayerCloseOutcome) -> Bool {
+            guard !self.isFinished else { return false }
+            self.isFinished = true
+            self.timeoutTask?.cancel()
+            self.timeoutTask = nil
+            let continuation = self.continuation
+            self.continuation = nil
+            continuation?.resume(returning: outcome)
+            return true
+        }
+    }
+
     func attach(to webView: WKWebView) {
         self.webView = webView
         dashboard?.activeHost = self
@@ -796,6 +1071,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
 
     func teardown(controller: WKUserContentController?) {
         self.isTornDown = true
+        self.backNavigationStarted()
         dismissPanelCover()
         controller?.removeScriptMessageHandler(forName: Self.handlerName, contentWorld: .page)
         self.installedController = nil
@@ -891,6 +1167,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
     /// The page's document is gone with its process: same posture as the acknowledgement at navigation start.
     func dashboardProcessTerminated() {
         self.continuity?.documentEnded()
+        self.backNavigationStarted()
         guard let dashboard, dashboard.activeHost === self else { return }
         policyDocument = nil
         dashboard.pinHandoffAcknowledged()
@@ -1009,6 +1286,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
     /// owner has closed, or left with the app, may also follow and end what it had begun.
     private func mayAsk(for type: String?) -> Bool {
         var allowed = ["dashboardLock.policy", "host.ready", "notice.selection"]
+        if let back = self.backContract { allowed.append(back.state) }
         switch self.continuity?.visibility {
         case .preparing: break
         case .hidden:
@@ -1040,6 +1318,9 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
         // page's late message must not do that.
         if let type = message["type"] as? String, type.hasPrefix("continuity.") {
             return await self.handleContinuity(message, document: documentID)
+        }
+        if let type = message["type"] as? String, let back = self.backContract, type == back.state {
+            return await self.handleBackState(message, document: documentID)
         }
         guard self.mayAsk(for: message["type"] as? String) else {
             // A page that asks for a sign-in gets the answer it knows for one that isn't opened.
@@ -1338,6 +1619,14 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
         return text
     }
 
+    private var packagedBackTypesLiteral: String {
+        guard let back = self.backContract,
+              let data = try? JSONSerialization.data(withJSONObject: [back.state]),
+              let text = String(data: data, encoding: .utf8)
+        else { return "[]" }
+        return text
+    }
+
     var adapterScript: String {
         let origin = Self.jsString(self.originString)
         let authJSON = self.authHost?.contractJSON ?? "null"
@@ -1363,10 +1652,11 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
           ] : [];
           const dashboardTypes = \(self.dashboard != nil ? "['dashboardLock.policy','dashboardLock.openSettings','dashboardLock.lock']" : "[]");
           const continuityTypes = \(self.continuity != nil ? Self.json(JournalContinuity.types) : "[]");
+          const backTypes = \(self.packagedBackTypesLiteral);
           const continuity = \(self.continuity.map { Self.json($0.state) } ?? "null");
-          if (dashboardTypes.length || continuityTypes.length) Object.defineProperty(window, 'solstoneDashboardDocument', {value:documentId});
+          if (dashboardTypes.length || continuityTypes.length || backTypes.length) Object.defineProperty(window, 'solstoneDashboardDocument', {value:documentId});
           const importTypes = \(self.intake != nil ? "[contract.pick]" : "[]");
-          const baseTypes = Object.freeze([...importTypes, ...authTypes, ...exportTypes, ...dashboardTypes, ...continuityTypes]);
+          const baseTypes = Object.freeze([...importTypes, ...authTypes, ...exportTypes, ...dashboardTypes, ...continuityTypes, ...backTypes]);
           const tileTypes = \(self.packagedTileTypesLiteral);
           const withTileTypes = Object.freeze([...baseTypes, ...tileTypes]);
           let tilesOn = \(initialTilesOn ? "true" : "false") && tileTypes.length > 0;
@@ -1438,7 +1728,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
                   if (!tilesOn) return {type:contract.unsupported, id:message.id};
                   return await post(message);
                 }
-                if (authTypes.includes(message.type) || exportTypes.includes(message.type) || dashboardTypes.includes(message.type)) return await post(message);
+                if (authTypes.includes(message.type) || exportTypes.includes(message.type) || dashboardTypes.includes(message.type) || backTypes.includes(message.type)) return await post(message);
                 if (continuityTypes.includes(message.type)) {
                   const reply = await post(message);
                   heard(reply);

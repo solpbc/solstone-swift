@@ -14,6 +14,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 ### Changed
 
 - on iphone, a closed iphone duo or a narrow ipad window, your journal now opens full screen. tap its button at the bottom of home, or swipe up from the button. to go back home, tap the X, or pull down on the top bar, or on the page when it's scrolled to the top.
+- on iphone, a closed iphone duo or a narrow ipad window, once your journal is updated, pulling down on the top bar closes only the dialog or photo you have open in your journal. pull down again to go home. the X always closes your journal.
 
 ### Fixed
 
