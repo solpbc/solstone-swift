@@ -3818,6 +3818,22 @@ final class FoldersTests: XCTestCase {
         XCTAssertEqual(on.sorted(), ["added b.md = new", "revised plan.pdf"])
     }
 
+    @MainActor
+    func testAnUnansweredEditIsUndoneAfterNotesAreTurnedOffAndOn() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try await f.save("a.md", "two")
+        f.nextWindow()
+        f.transport.nextOutcomes = [.hold]
+        let unanswered = await f.drain()
+        XCTAssertEqual(unanswered, [["edited a.md = two"]])
+        f.engine.setKinds(folderID: f.id, kinds: FolderKinds(notes: false, other: false))
+        try await f.save("a.md", "one")
+        f.engine.setKinds(folderID: f.id, kinds: .allOn)
+        await f.look()
+        let sent = await f.take()
+        XCTAssertEqual(sent, ["added a.md = one"])
+    }
+
     // MARK: - A Document Edit In Its Wait Survives A New Pairing
 
     private static let lateEveningMs: Int64 = 1_795_735_210_000 // 2026-11-26T23:20:10Z

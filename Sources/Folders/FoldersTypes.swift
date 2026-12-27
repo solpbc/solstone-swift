@@ -653,6 +653,8 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
             // What is dropped below is news if the owner turns its kind on again.
             for event in pending where event.delivery == .content && !selected.isEnabled(for: event.kind) {
                 files[event.relPath]?.readAgain()
+                // The journal may have one that was tried, so undoing it is news too.
+                if event.kind == .note && event.tries > 0 { files[event.relPath]?.lastNoteText = nil }
             }
         }
         pending = pending.compactMap { event in
