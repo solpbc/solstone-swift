@@ -1909,6 +1909,8 @@ nonisolated final class ScreenshotsSourceTests: XCTestCase {
             XCTAssertEqual(sender.sent.count, 0)
 
             try blocked.clear()
+            // This saves, and the list still counts as unread.
+            engine.refreshAccess()
             XCTAssertEqual(try Data(contentsOf: url), saved)
             await engine.foreground()
             XCTAssertTrue(engine.snapshot.enabled)
@@ -1920,7 +1922,11 @@ nonisolated final class ScreenshotsSourceTests: XCTestCase {
     /// One that isn't a list at all, and one from a newer app.
     @MainActor
     func testADamagedListStaysUntilTheOwnerMakesANewChoice() async throws {
-        for bytes in [Data("not a list".utf8), Data(#"{"schema":2,"kept":"as it is"}"#.utf8)] {
+        var newer = ScreenshotsDocument()
+        newer.schema = 2
+        newer.everOn = true
+        newer.enabled = true
+        for bytes in [Data("not a list".utf8), try JSONEncoder().encode(newer)] {
             let root = self.makeRoot()
             try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
             let url = root.appendingPathComponent("state.json")
