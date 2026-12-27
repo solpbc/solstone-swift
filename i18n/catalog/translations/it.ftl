@@ -4292,7 +4292,7 @@ ios.journalgap.weekday.wednesday = mercoledì
 ios.pairing.connecttitle = connetti il tuo diario
 ios.pairing.pasteplaceholder = incolla il link di abbinamento
 ios.pairing.scancode = scansiona un codice
-ios.safari.remove.title = eliminare queste pagine?
+ios.safari.remove.title = eliminare questo gruppo di pagine?
 ios.social.join.status.needsupdate = controllato proprio ora. il tuo diario non può aprire questo invito.
 ios.social.join.status.notready = controllato proprio ora. è in corso la configurazione iniziale o il ripristino del tuo diario.
 ios.transfer.missingpayload = un file in attesa di invio non è più su questo dispositivo.
@@ -4758,10 +4758,10 @@ ios.photos.tile.progresscount = { $count ->
     }
 
 ios.screenshots.pageprogresscount = { $count ->
-    [one] { $done } su { $count } screenshot nel tuo diario
-    [many] { $done } su { $count } di screenshot nel tuo diario
-   *[other] { $done } su { $count } screenshot nel tuo diario
-    }
+    [one] { $done } su { $count } completato
+    [many] { $done } su { $count } completati
+   *[other] { $done } su { $count } completati
+}
 
 ios.share.couldntcount = { $count ->
     [one] { $count } non salvato
@@ -4817,7 +4817,7 @@ ios.folders.overlapheading.obsidian = questa cartella si sovrappone al tuo vault
 
 ios.pairing.markunavailablesecond = non disponibile
 
-ios.app.screenretry = solstone non può confermare l'avvio della condivisione schermo. apri il foglio di sistema per fermarla e riprova.
+ios.app.screenretry = l'app di solstone non può confermare l'avvio della condivisione schermo. apri il foglio di sistema per fermarla e riprova.
 
 ios.app.screenunconfirmed = condivisione schermo non confermata
 
@@ -4826,3 +4826,23 @@ ios.glow.delete.action = elimina
 ios.safari.delete.action = elimina
 
 ios.app.greetinglateafternoon = buon pomeriggio
+
+ios.app.choiceunsavedretrying = la tua scelta vale. l'app di solstone continua a provare a salvarla.
+
+ios.safari.delete.body.count = { $count ->
+    [one] lo elimina da questo dispositivo, quindi non arriverà nel tuo diario. non puoi annullare questa azione.
+    [many] li elimina da questo dispositivo, quindi non arriveranno nel tuo diario. non puoi annullare questa azione.
+   *[other] li elimina da questo dispositivo, quindi non arriveranno nel tuo diario. non puoi annullare questa azione.
+}
+
+ios.safari.remove.title.count = { $count ->
+    [one] eliminare { $display } gruppo di pagine?
+    [many] eliminare { $display } di gruppi di pagine?
+   *[other] eliminare { $display } gruppi di pagine?
+}
+
+ios.screenshots.tileprogress = { $count ->
+    [one] { $done } su { $total } completato
+    [many] { $done } su { $total } completati
+   *[other] { $done } su { $total } completati
+}

@@ -4200,7 +4200,7 @@ ios.journalgap.weekday.wednesday = ဗုဒ္ဓဟူး
 ios.pairing.connecttitle = သင့်ဂျာနယ် ချိတ်ဆက်
 ios.pairing.pasteplaceholder = တွဲချိတ်လင့်ခ် ကူးထည့်
 ios.pairing.scancode = ကုဒ် စကင်ဖတ်
-ios.safari.remove.title = ဤစာမျက်နှာများကို ဖျက်ပါမလား။
+ios.safari.remove.title = ဤစာမျက်နှာတစ်စုကို ဖျက်ပါမလား။
 ios.social.join.status.needsupdate = ခုနက စစ်ဆေးပြီးပြီ။ သင့်ဂျာနယ်သည် ဤဖိတ်ကြားချက်ကို ဖွင့်မရပါ။
 ios.social.join.status.notready = ခုနက စစ်ဆေးပြီးပြီ။ သင့်ဂျာနယ်ကို စီစဉ်သတ်မှတ်နေသည် သို့မဟုတ် ပြန်ယူနေသည်။
 ios.transfer.missingpayload = ပို့ရန် စောင့်နေသည့် ဖိုင်သည် ဤစက်ပေါ်တွင် မရှိတော့ပါ။
@@ -4632,8 +4632,8 @@ ios.photos.tile.progresscount = { $count ->
     }
 
 ios.screenshots.pageprogresscount = { $count ->
-   *[other] မျက်နှာပြင်ပုံ { $count } ပုံအနက် { $done } ပုံ သင့်ဂျာနယ်ထဲတွင် ရှိသည်
-    }
+   *[other] မျက်နှာပြင်ပုံ { $count } ပုံအနက် { $done } ပုံ ပြီးပြီ
+}
 
 ios.share.couldntcount = { $count ->
    *[other] { $count } ခု မသိမ်းနိုင်ခဲ့ပါ
@@ -4675,7 +4675,7 @@ ios.folders.overlapheading.obsidian = ဤဖိုင်တွဲသည် သ�
 
 ios.pairing.markunavailablesecond = မရနိုင်ပါ
 
-ios.app.screenretry = မျက်နှာပြင် မျှဝေမှု စတင်မစတင် solstone က အတည်မပြုနိုင်ပါ။ ရပ်ရန် စနစ်အကွက်ကို ဖွင့်ပြီး ထပ်စမ်းပါ။
+ios.app.screenretry = မျက်နှာပြင် မျှဝေမှု စတင်မစတင် solstone အက်ပ်က အတည်မပြုနိုင်ပါ။ ရပ်ရန် စနစ်အကွက်ကို ဖွင့်ပြီး ထပ်စမ်းပါ။
 
 ios.app.screenunconfirmed = မျက်နှာပြင် မျှဝေမှု အတည်မပြုရသေး
 
@@ -4684,3 +4684,17 @@ ios.glow.delete.action = ဖျက်
 ios.safari.delete.action = ဖျက်
 
 ios.app.greetinglateafternoon = နေ့လယ်ခင်း မင်္ဂလာပါ
+
+ios.app.choiceunsavedretrying = သင်၏ ရွေးချယ်မှု အကျုံးဝင်သည်။ solstone အက်ပ်က ယင်းကို သိမ်းရန် ဆက်လက် ကြိုးစားနေသည်။
+
+ios.safari.delete.body.count = { $count ->
+   *[other] ဤစက်မှ ဖျက်မည်ဖြစ်၍ သင့်ဂျာနယ်သို့ မရောက်ပါ။ ဤလုပ်ဆောင်ချက်ကို ပြန်ရုပ်သိမ်းမရပါ။
+}
+
+ios.safari.remove.title.count = { $count ->
+   *[other] စာမျက်နှာ အစု { $display } ခုကို ဖျက်ပါမလား။
+}
+
+ios.screenshots.tileprogress = { $count ->
+   *[other] { $total } အနက် { $done } ခု ပြီးပြီ
+}

@@ -4221,7 +4221,7 @@ ios.journalgap.weekday.wednesday = Mittwoch
 ios.pairing.connecttitle = dein Journal verbinden
 ios.pairing.pasteplaceholder = Kopplungslink einfügen
 ios.pairing.scancode = Code scannen
-ios.safari.remove.title = diese Seiten löschen?
+ios.safari.remove.title = diesen Stapel Seiten löschen?
 ios.social.join.status.needsupdate = gerade eben geprüft. dein Journal kann diese Einladung nicht öffnen.
 ios.social.join.status.notready = gerade eben geprüft. dein Journal wird gerade eingerichtet oder wiederhergestellt.
 ios.transfer.missingpayload = eine Datei, die auf das Senden wartet, ist nicht mehr auf diesem Gerät.
@@ -4670,9 +4670,9 @@ ios.photos.tile.progresscount = { $count ->
     }
 
 ios.screenshots.pageprogresscount = { $count ->
-    [one] { $done } von { $count } Bildschirmfoto in deinem Journal
-   *[other] { $done } von { $count } Bildschirmfotos in deinem Journal
-    }
+    [one] { $done } von { $count } fertig
+   *[other] { $done } von { $count } fertig
+}
 
 ios.share.couldntcount = { $count ->
     [one] { $count } fehlgeschlagen
@@ -4721,7 +4721,7 @@ ios.folders.overlapheading.obsidian = dieser Ordner überschneidet sich mit dein
 
 ios.pairing.markunavailablesecond = nicht verfügbar
 
-ios.app.screenretry = solstone kann nicht bestätigen, dass die Bildschirmfreigabe gestartet wurde. öffne den Dialog, um die Freigabe zu beenden, und versuch es noch einmal.
+ios.app.screenretry = die solstone-App kann den Start der Bildschirmfreigabe nicht bestätigen. öffne den Dialog, um sie zu beenden, und versuch es noch einmal.
 
 ios.app.screenunconfirmed = Bildschirmfreigabe unbestätigt
 
@@ -4730,3 +4730,20 @@ ios.glow.delete.action = löschen
 ios.safari.delete.action = löschen
 
 ios.app.greetinglateafternoon = guten Tag
+
+ios.app.choiceunsavedretrying = deine Auswahl zählt. die solstone-App versucht weiter, sie zu speichern.
+
+ios.safari.delete.body.count = { $count ->
+    [one] damit wird er von diesem Gerät gelöscht und erreicht dein Journal nicht. das lässt sich nicht rückgängig machen.
+   *[other] damit werden sie von diesem Gerät gelöscht und erreichen dein Journal nicht. das lässt sich nicht rückgängig machen.
+}
+
+ios.safari.remove.title.count = { $count ->
+    [one] { $display } Stapel Seiten löschen?
+   *[other] { $display } Stapel Seiten löschen?
+}
+
+ios.screenshots.tileprogress = { $count ->
+    [one] { $done } von { $total } fertig
+   *[other] { $done } von { $total } fertig
+}

@@ -4217,7 +4217,7 @@ ios.journalgap.weekday.wednesday = बुधवार
 ios.pairing.connecttitle = अपने जर्नल से कनेक्ट करें
 ios.pairing.pasteplaceholder = जोड़ी बनाने का लिंक पेस्ट करें
 ios.pairing.scancode = कोड स्कैन करें
-ios.safari.remove.title = ये पेज मिटाएँ?
+ios.safari.remove.title = पेजों का यह बैच मिटाएँ?
 ios.social.join.status.needsupdate = अभी-अभी जाँचा गया। आपका जर्नल यह आमंत्रण नहीं खोल सकता।
 ios.social.join.status.notready = अभी-अभी जाँचा गया। आपके जर्नल का सेटअप या रीस्टोर चल रहा है।
 ios.transfer.missingpayload = भेजने की प्रतीक्षा में रखी एक फ़ाइल अब इस डिवाइस पर नहीं है।
@@ -4666,9 +4666,9 @@ ios.photos.tile.progresscount = { $count ->
     }
 
 ios.screenshots.pageprogresscount = { $count ->
-    [one] { $count } में से { $done } स्क्रीनशॉट आपके जर्नल में
-   *[other] { $count } में से { $done } स्क्रीनशॉट आपके जर्नल में
-    }
+    [one] पूरे हुए: { $count } में से { $done }
+   *[other] पूरे हुए: { $count } में से { $done }
+}
 
 ios.share.couldntcount = { $count ->
     [one] { $count } नहीं हो सका
@@ -4717,7 +4717,7 @@ ios.folders.overlapheading.obsidian = यह फ़ोल्डर आपके 
 
 ios.pairing.markunavailablesecond = उपलब्ध नहीं
 
-ios.app.screenretry = solstone पुष्टि नहीं कर सका कि स्क्रीन साझा करना शुरू हुआ। रोकने के लिए सिस्टम पैनल खोलें, फिर कोशिश करें।
+ios.app.screenretry = solstone ऐप पुष्टि नहीं कर सका कि स्क्रीन साझा करना शुरू हुआ। रोकने के लिए सिस्टम पैनल खोलें, फिर कोशिश करें।
 
 ios.app.screenunconfirmed = स्क्रीन साझा: पुष्टि नहीं
 
@@ -4726,3 +4726,20 @@ ios.glow.delete.action = मिटाएँ
 ios.safari.delete.action = मिटाएँ
 
 ios.app.greetinglateafternoon = शुभ दोपहर
+
+ios.app.choiceunsavedretrying = आपका चुनाव मान्य है। solstone ऐप इसे सहेजने की कोशिश करता रहता है।
+
+ios.safari.delete.body.count = { $count ->
+    [one] इससे यह इस डिवाइस से मिट जाता है, इसलिए आपके जर्नल तक नहीं पहुँचेगा। इसे पहले जैसा नहीं किया जा सकता।
+   *[other] इससे ये इस डिवाइस से मिट जाते हैं, इसलिए आपके जर्नल तक नहीं पहुँचेंगे। इसे पहले जैसा नहीं किया जा सकता।
+}
+
+ios.safari.remove.title.count = { $count ->
+    [one] पेजों का { $display } बैच मिटाएँ?
+   *[other] पेजों के { $display } बैच मिटाएँ?
+}
+
+ios.screenshots.tileprogress = { $count ->
+    [one] पूरे हुए: { $total } में से { $done }
+   *[other] पूरे हुए: { $total } में से { $done }
+}

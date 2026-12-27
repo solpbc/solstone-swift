@@ -4149,7 +4149,7 @@ ios.journalgap.weekday.wednesday = 星期三
 ios.pairing.connecttitle = 连接你的 journal
 ios.pairing.pasteplaceholder = 粘贴配对链接
 ios.pairing.scancode = 扫描配对码
-ios.safari.remove.title = 删除这些页面？
+ios.safari.remove.title = 删除这批页面？
 ios.social.join.status.needsupdate = 刚刚检查过。你的 journal 无法打开此邀请。
 ios.social.join.status.notready = 刚刚检查过。你的 journal 正在设置或恢复中。
 ios.transfer.missingpayload = 一个等待发送的文件已不在这台设备上。
@@ -4581,8 +4581,8 @@ ios.photos.tile.progresscount = { $count ->
     }
 
 ios.screenshots.pageprogresscount = { $count ->
-   *[other] 你的 journal 中已有 { $done }/{ $count } 张截图
-    }
+   *[other] 已完成 { $done }/{ $count }
+}
 
 ios.share.couldntcount = { $count ->
    *[other] { $count } 项失败
@@ -4624,7 +4624,7 @@ ios.folders.overlapheading.obsidian = 此文件夹与你的 Obsidian 仓库（{ 
 
 ios.pairing.markunavailablesecond = 不可用
 
-ios.app.screenretry = solstone 无法确认屏幕分享是否已启动。打开系统面板停止分享，然后重试。
+ios.app.screenretry = solstone 应用无法确认屏幕分享是否已启动。打开系统面板停止分享，然后重试。
 
 ios.app.screenunconfirmed = 屏幕分享未确认
 
@@ -4633,3 +4633,17 @@ ios.glow.delete.action = 删除
 ios.safari.delete.action = 删除
 
 ios.app.greetinglateafternoon = 下午好
+
+ios.app.choiceunsavedretrying = 你的选择仍然有效。solstone 应用会继续尝试保存它。
+
+ios.safari.delete.body.count = { $count ->
+   *[other] 这会从这台设备删除它们，不会送到你的 journal。此操作无法撤销。
+}
+
+ios.safari.remove.title.count = { $count ->
+   *[other] 删除 { $display } 批页面？
+}
+
+ios.screenshots.tileprogress = { $count ->
+   *[other] 已完成 { $done }/{ $total }
+}

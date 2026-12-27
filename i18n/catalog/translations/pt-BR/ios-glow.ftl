@@ -1814,7 +1814,7 @@ ios.problemreports.problemreportcouldnotbeshared = não foi possível compartilh
 
 ios.problemreports.supportstate.native = nenhum relatório de problema recente
 
-ios.safari.remove.title = excluir estas páginas?
+ios.safari.remove.title = excluir este lote de páginas?
 
 ios.safari.steps.four = { $first }, depois { $second }, depois { $third }, depois { $fourth }
 
@@ -2671,10 +2671,10 @@ ios.obsidian.notesprogresscount = { $count ->
     }
 
 ios.screenshots.pageprogresscount = { $count ->
-    [one] { $done } de { $count } captura de tela no seu diário
-    [many] { $done } de { $count } de capturas de tela no seu diário
-   *[other] { $done } de { $count } capturas de tela no seu diário
-    }
+    [one] { $done } de { $count } concluída
+    [many] { $done } de { $count } concluídas
+   *[other] { $done } de { $count } concluídas
+}
 
 ios.share.couldntcount = { $count ->
     [one] { $count } não salvo
@@ -2713,3 +2713,15 @@ ios.watch.count.waitingtocomeover = { $count ->
     }
 
 ios.glow.delete.action = excluir
+
+ios.safari.remove.title.count = { $count ->
+    [one] excluir { $display } lote de páginas?
+    [many] excluir { $display } de lotes de páginas?
+   *[other] excluir { $display } lotes de páginas?
+}
+
+ios.screenshots.tileprogress = { $count ->
+    [one] { $done } de { $total } concluída
+    [many] { $done } de { $total } concluídas
+   *[other] { $done } de { $total } concluídas
+}

@@ -4292,7 +4292,7 @@ ios.journalgap.weekday.wednesday = mercredi
 ios.pairing.connecttitle = connecter ton journal
 ios.pairing.pasteplaceholder = coller le lien d’association
 ios.pairing.scancode = scanner un code
-ios.safari.remove.title = supprimer ces pages ?
+ios.safari.remove.title = supprimer ce lot de pages ?
 ios.social.join.status.needsupdate = vérifié à l’instant. ton journal ne peut pas ouvrir cette invitation.
 ios.social.join.status.notready = vérifié à l’instant. ton journal est en cours de configuration ou de restauration.
 ios.transfer.missingpayload = un fichier en attente d’envoi n’est plus sur cet appareil.
@@ -4758,10 +4758,10 @@ ios.photos.tile.progresscount = { $count ->
     }
 
 ios.screenshots.pageprogresscount = { $count ->
-    [one] { $done } sur { $count } capture d’écran dans ton journal
-    [many] { $done } sur { $count } de captures d’écran dans ton journal
-   *[other] { $done } sur { $count } captures d’écran dans ton journal
-    }
+    [one] { $done } sur { $count } terminée
+    [many] { $done } sur { $count } terminées
+   *[other] { $done } sur { $count } terminées
+}
 
 ios.share.couldntcount = { $count ->
     [one] { $count } en échec
@@ -4817,7 +4817,7 @@ ios.folders.overlapheading.obsidian = ce dossier chevauche ton coffre Obsidian (
 
 ios.pairing.markunavailablesecond = indisponible
 
-ios.app.screenretry = solstone ne peut pas confirmer que le partage d’écran a démarré. ouvre le panneau système pour l’arrêter, puis réessaie.
+ios.app.screenretry = l’app solstone ne peut pas confirmer que le partage d’écran a démarré. ouvre le panneau système pour l’arrêter, puis réessaie.
 
 ios.app.screenunconfirmed = partage d’écran non confirmé
 
@@ -4826,3 +4826,23 @@ ios.glow.delete.action = supprimer
 ios.safari.delete.action = supprimer
 
 ios.app.greetinglateafternoon = bonjour
+
+ios.app.choiceunsavedretrying = ton choix compte. l’app solstone continue d’essayer de l’enregistrer.
+
+ios.safari.delete.body.count = { $count ->
+    [one] cette action le supprime de cet appareil. il n’arrivera donc pas dans ton journal. tu ne peux pas annuler cette opération.
+    [many] cette action les supprime de cet appareil. ils n’arriveront donc pas dans ton journal. tu ne peux pas annuler cette opération.
+   *[other] cette action les supprime de cet appareil. ils n’arriveront donc pas dans ton journal. tu ne peux pas annuler cette opération.
+}
+
+ios.safari.remove.title.count = { $count ->
+    [one] supprimer { $display } lot de pages ?
+    [many] supprimer { $display } de lots de pages ?
+   *[other] supprimer { $display } lots de pages ?
+}
+
+ios.screenshots.tileprogress = { $count ->
+    [one] { $done } sur { $total } terminée
+    [many] { $done } sur { $total } terminées
+   *[other] { $done } sur { $total } terminées
+}

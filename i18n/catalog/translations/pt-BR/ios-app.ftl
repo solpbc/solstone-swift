@@ -2692,10 +2692,18 @@ ios.folders.overlapheading.obsidian = esta pasta se sobrepõe ao seu cofre do Ob
 
 ios.pairing.markunavailablesecond = indisponível
 
-ios.app.screenretry = solstone não consegue confirmar que o compartilhamento da tela começou. abra a folha do sistema para parar de compartilhar e tente novamente.
+ios.app.screenretry = o app solstone não consegue confirmar que o compartilhamento da tela começou. abra a folha do sistema para parar de compartilhar e tente novamente.
 
 ios.app.screenunconfirmed = compartilhamento da tela não confirmado
 
 ios.safari.delete.action = excluir
 
 ios.app.greetinglateafternoon = boa tarde
+
+ios.app.choiceunsavedretrying = sua escolha continua valendo. o app solstone continua tentando salvá-la.
+
+ios.safari.delete.body.count = { $count ->
+    [one] isto exclui o lote deste dispositivo, então ele não chega ao seu diário. você não pode desfazer isto.
+    [many] isto exclui os lotes deste dispositivo, então eles não chegam ao seu diário. você não pode desfazer isto.
+   *[other] isto exclui os lotes deste dispositivo, então eles não chegam ao seu diário. você não pode desfazer isto.
+}

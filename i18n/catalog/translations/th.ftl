@@ -4136,7 +4136,7 @@ ios.journalgap.weekday.wednesday = วันพุธ
 ios.pairing.connecttitle = เชื่อมต่อกับ journal ของคุณ
 ios.pairing.pasteplaceholder = วางลิงก์จับคู่
 ios.pairing.scancode = สแกนรหัส
-ios.safari.remove.title = ลบหน้าเหล่านี้ไหม?
+ios.safari.remove.title = ลบหน้าชุดนี้ไหม?
 ios.social.join.status.needsupdate = ตรวจสอบเมื่อสักครู่ journal ของคุณเปิดคำเชิญนี้ไม่ได้
 ios.social.join.status.notready = ตรวจสอบเมื่อสักครู่ กำลังตั้งค่าหรือกู้คืน journal ของคุณอยู่
 ios.transfer.missingpayload = ไม่มีไฟล์ที่รอส่งอยู่บนอุปกรณ์นี้แล้ว
@@ -4568,8 +4568,8 @@ ios.photos.tile.progresscount = { $count ->
     }
 
 ios.screenshots.pageprogresscount = { $count ->
-   *[other] ภาพหน้าจอ { $done } จาก { $count } ภาพอยู่ใน journal ของคุณ
-    }
+   *[other] เสร็จแล้ว { $done } จาก { $count } ภาพ
+}
 
 ios.share.couldntcount = { $count ->
    *[other] เก็บไม่ได้ { $count } รายการ
@@ -4611,7 +4611,7 @@ ios.folders.overlapheading.obsidian = โฟลเดอร์นี้ทับ
 
 ios.pairing.markunavailablesecond = ใช้งานไม่ได้
 
-ios.app.screenretry = solstone ยืนยันไม่ได้ว่าเริ่มแชร์หน้าจอแล้ว เปิดแผงของระบบเพื่อหยุดแชร์ แล้วลองอีกครั้ง
+ios.app.screenretry = แอป solstone ยืนยันไม่ได้ว่าเริ่มแชร์หน้าจอแล้ว เปิดแผงของระบบเพื่อหยุดแชร์ แล้วลองอีกครั้ง
 
 ios.app.screenunconfirmed = ยืนยันการแชร์หน้าจอไม่ได้
 
@@ -4620,3 +4620,17 @@ ios.glow.delete.action = ลบ
 ios.safari.delete.action = ลบ
 
 ios.app.greetinglateafternoon = สวัสดีตอนบ่าย
+
+ios.app.choiceunsavedretrying = ตัวเลือกของคุณยังมีผล แอป solstone กำลังลองบันทึกต่อ
+
+ios.safari.delete.body.count = { $count ->
+   *[other] การดำเนินการนี้จะลบออกจากอุปกรณ์นี้ จึงจะส่งไม่ถึง journal ของคุณ และเลิกทำไม่ได้
+}
+
+ios.safari.remove.title.count = { $count ->
+   *[other] ลบหน้า { $display } ชุดไหม?
+}
+
+ios.screenshots.tileprogress = { $count ->
+   *[other] เสร็จแล้ว { $done } จาก { $total } ภาพ
+}

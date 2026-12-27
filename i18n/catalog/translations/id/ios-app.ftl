@@ -728,7 +728,7 @@ ios.app.screencaststopbutton = hentikan layar
 
 ios.app.screencastsystemendedsubtext = berbagi layar berakhir
 
-ios.app.screenretry = solstone tidak dapat mengonfirmasi bahwa berbagi layar sudah dimulai. buka lembar sistem untuk berhenti berbagi, lalu coba lagi.
+ios.app.screenretry = aplikasi solstone tidak dapat mengonfirmasi bahwa berbagi layar sudah dimulai. buka lembar sistem untuk berhenti berbagi, lalu coba lagi.
 
 ios.app.screenunconfirmed = berbagi layar belum terkonfirmasi
 
@@ -2603,3 +2603,9 @@ ios.webtile.offline = jurnal Anda tidak dapat dijangkau saat ini. hubungkan kemb
 ios.safari.delete.action = hapus
 
 ios.app.greetinglateafternoon = selamat sore
+
+ios.app.choiceunsavedretrying = pilihan Anda tetap berlaku. aplikasi solstone terus mencoba menyimpannya.
+
+ios.safari.delete.body.count = { $count ->
+   *[other] tindakan ini menghapusnya dari perangkat ini, sehingga tidak akan sampai ke jurnal Anda. tindakan ini tidak dapat diurungkan.
+}

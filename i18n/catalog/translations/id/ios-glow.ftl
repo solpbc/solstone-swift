@@ -1766,7 +1766,7 @@ ios.problemreports.problemreportcouldnotbeshared = laporan masalah tidak dapat d
 
 ios.problemreports.supportstate.native = tidak ada laporan masalah terbaru
 
-ios.safari.remove.title = hapus halaman-halaman ini?
+ios.safari.remove.title = hapus batch halaman ini?
 
 ios.safari.steps.four = { $first }, lalu { $second }, lalu { $third }, lalu { $fourth }
 
@@ -1893,7 +1893,7 @@ ios.screenshots.iosletsthesolstoneapp = ios mengizinkan aplikasi solstone memeri
 ios.screenshots.openscreenshots = buka tangkapan layar
 
 ios.screenshots.pageprogresscount = { $count ->
-   *[other] { $done } dari { $count } tangkapan layar di jurnal Anda
+   *[other] { $done } dari { $count } selesai
 }
 
 ios.screenshots.photoaccessislimitedto = akses foto dibatasi pada foto yang Anda pilih.
@@ -2603,3 +2603,11 @@ ios.watchelapsedduration.s = { $value0 } dtk
 ios.watchhomeview.turnsthesolstoneappon = memulai audio
 
 ios.glow.delete.action = hapus
+
+ios.safari.remove.title.count = { $count ->
+   *[other] hapus { $display } batch halaman?
+}
+
+ios.screenshots.tileprogress = { $count ->
+   *[other] { $done } dari { $total } selesai
+}

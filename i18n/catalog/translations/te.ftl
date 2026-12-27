@@ -4226,7 +4226,7 @@ ios.journalgap.weekday.wednesday = బుధవారం
 ios.pairing.connecttitle = మీ జర్నల్‌ను కనెక్ట్ చేయండి
 ios.pairing.pasteplaceholder = పెయిరింగ్ లింక్ పేస్ట్ చేయండి
 ios.pairing.scancode = కోడ్ స్కాన్ చేయండి
-ios.safari.remove.title = ఈ పేజీలను తొలగించాలా?
+ios.safari.remove.title = ఈ పేజీల బ్యాచ్‌ను తొలగించాలా?
 ios.social.join.status.needsupdate = ఇప్పుడే తనిఖీ చేసింది. మీ జర్నల్ ఈ ఆహ్వానాన్ని తెరవలేదు.
 ios.social.join.status.notready = ఇప్పుడే తనిఖీ చేసింది. మీ జర్నల్ సెటప్ లేదా రీస్టోర్ అవుతోంది.
 ios.transfer.missingpayload = పంపడానికి వేచి ఉన్న ఒక ఫైల్ ఇక ఈ పరికరంలో లేదు.
@@ -4675,9 +4675,9 @@ ios.photos.tile.progresscount = { $count ->
     }
 
 ios.screenshots.pageprogresscount = { $count ->
-    [one] { $count } స్క్రీన్‌షాట్‌లో { $done } మీ జర్నల్‌లో
-   *[other] { $count } స్క్రీన్‌షాట్‌లలో { $done } మీ జర్నల్‌లో
-    }
+    [one] { $count } స్క్రీన్‌షాట్‌లో { $done } పూర్తి
+   *[other] { $count } స్క్రీన్‌షాట్‌లలో { $done } పూర్తి
+}
 
 ios.share.couldntcount = { $count ->
     [one] { $count } సేవ్ కాలేదు
@@ -4726,7 +4726,7 @@ ios.folders.overlapheading.obsidian = ఈ ఫోల్డర్ మీ Obsidian 
 
 ios.pairing.markunavailablesecond = అందుబాటులో లేదు
 
-ios.app.screenretry = స్క్రీన్ పంచుకోవడం మొదలైందని solstone నిర్ధారించలేకపోయింది. ఆపడానికి సిస్టమ్ షీట్ తెరిచి మళ్ళీ ప్రయత్నించండి.
+ios.app.screenretry = స్క్రీన్ పంచుకోవడం మొదలైందని solstone యాప్ నిర్ధారించలేకపోయింది. ఆపడానికి సిస్టమ్ షీట్ తెరిచి మళ్ళీ ప్రయత్నించండి.
 
 ios.app.screenunconfirmed = స్క్రీన్ పంచుకోవడం నిర్ధారణ కాలేదు
 
@@ -4735,3 +4735,20 @@ ios.glow.delete.action = తొలగించండి
 ios.safari.delete.action = తొలగించండి
 
 ios.app.greetinglateafternoon = శుభ మధ్యాహ్నం
+
+ios.app.choiceunsavedretrying = మీ ఎంపిక అమలులోనే ఉంది. solstone యాప్ దాన్ని సేవ్ చేయడానికి ప్రయత్నిస్తూనే ఉంది.
+
+ios.safari.delete.body.count = { $count ->
+    [one] ఇది దీన్ని ఈ పరికరం నుండి తొలగిస్తుంది, కాబట్టి ఇది మీ జర్నల్‌కు చేరదు. దీన్ని అన్‌డూ చేయడం సాధ్యం కాదు.
+   *[other] ఇది వీటిని ఈ పరికరం నుండి తొలగిస్తుంది, కాబట్టి ఇవి మీ జర్నల్‌కు చేరవు. దీన్ని అన్‌డూ చేయడం సాధ్యం కాదు.
+}
+
+ios.safari.remove.title.count = { $count ->
+    [one] { $display } పేజీల బ్యాచ్‌ను తొలగించాలా?
+   *[other] { $display } పేజీల బ్యాచ్‌లను తొలగించాలా?
+}
+
+ios.screenshots.tileprogress = { $count ->
+    [one] { $total } స్క్రీన్‌షాట్‌లో { $done } పూర్తి
+   *[other] { $total } స్క్రీన్‌షాట్‌లలో { $done } పూర్తి
+}

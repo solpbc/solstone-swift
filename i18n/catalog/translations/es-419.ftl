@@ -4292,7 +4292,7 @@ ios.journalgap.weekday.wednesday = miércoles
 ios.pairing.connecttitle = conecta tu diario
 ios.pairing.pasteplaceholder = pega el enlace de vinculación
 ios.pairing.scancode = escanear un código
-ios.safari.remove.title = ¿eliminar estas páginas?
+ios.safari.remove.title = ¿eliminar este lote de páginas?
 ios.social.join.status.needsupdate = revisado justo ahora. tu diario no puede abrir esta invitación.
 ios.social.join.status.notready = revisado justo ahora. tu diario se está configurando o restaurando.
 ios.transfer.missingpayload = un archivo en espera de envío ya no está en este dispositivo.
@@ -4758,10 +4758,10 @@ ios.photos.tile.progresscount = { $count ->
     }
 
 ios.screenshots.pageprogresscount = { $count ->
-    [one] { $done } de { $count } captura de pantalla en tu diario
-    [many] { $done } de { $count } de capturas de pantalla en tu diario
-   *[other] { $done } de { $count } capturas de pantalla en tu diario
-    }
+    [one] { $done } de { $count } completada
+    [many] { $done } de { $count } completadas
+   *[other] { $done } de { $count } completadas
+}
 
 ios.share.couldntcount = { $count ->
     [one] { $count } no se pudo
@@ -4817,7 +4817,7 @@ ios.folders.overlapheading.obsidian = esta carpeta se superpone con tu bóveda d
 
 ios.pairing.markunavailablesecond = no disponible
 
-ios.app.screenretry = solstone no puede confirmar que empezó a compartirse la pantalla. abre el panel del sistema para dejar de compartir y vuelve a intentarlo.
+ios.app.screenretry = la app de solstone no puede confirmar que empezó a compartirse la pantalla. abre el panel del sistema para dejar de compartir y vuelve a intentarlo.
 
 ios.app.screenunconfirmed = transmisión de pantalla sin confirmar
 
@@ -4826,3 +4826,23 @@ ios.glow.delete.action = eliminar
 ios.safari.delete.action = eliminar
 
 ios.app.greetinglateafternoon = buenas tardes
+
+ios.app.choiceunsavedretrying = tu elección cuenta. la app de solstone sigue intentando guardarla.
+
+ios.safari.delete.body.count = { $count ->
+    [one] esto lo elimina de este dispositivo, así que no llegará a tu diario. no se puede deshacer.
+    [many] esto los elimina de este dispositivo, así que no llegarán a tu diario. no se puede deshacer.
+   *[other] esto los elimina de este dispositivo, así que no llegarán a tu diario. no se puede deshacer.
+}
+
+ios.safari.remove.title.count = { $count ->
+    [one] ¿eliminar { $display } lote de páginas?
+    [many] ¿eliminar { $display } de lotes de páginas?
+   *[other] ¿eliminar { $display } lotes de páginas?
+}
+
+ios.screenshots.tileprogress = { $count ->
+    [one] { $done } de { $total } completada
+    [many] { $done } de { $total } completadas
+   *[other] { $done } de { $total } completadas
+}
