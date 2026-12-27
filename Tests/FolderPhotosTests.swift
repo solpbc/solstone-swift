@@ -876,7 +876,7 @@ final class FolderPhotosTests: XCTestCase {
         let transport = FolderPhotosStubTransport()
         transport.supported = nil
         let engine = FoldersEngine(
-            store: FoldersStore(fileURL: root.appendingPathComponent("ledger.json")),
+            store: FoldersStore(fileURL: root.appendingPathComponent("store/ledger.json")),
             transport: transport,
             clock: FolderPhotosStubClock(ms: 1_796_700_000_000)
         )
