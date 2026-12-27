@@ -2540,16 +2540,69 @@ final class FoldersTests: XCTestCase {
     @MainActor
     func testAWaitingEditWithoutItsTextGivesWayToANewerOne() async throws {
         let f = try await NoteFolder(in: self.makeTempDir(), "one")
-        f.fs.unreadable = ["a.md"]
+        /// An earlier version queued an edit it couldn't read.
+        func leaveWithoutItsText() throws {
+            try f.reopenAsLeft { folder in
+                folder.pending[0].contentHash = nil
+                folder.pending[0].notePayload = nil
+                folder.files["a.md"]?.contentHash = nil
+            }
+        }
         try await f.save("a.md", "two")
-        let waiting = try XCTUnwrap(f.engine.folder(id: f.id)).pending
-        XCTAssertEqual(waiting.count, 1)
-        XCTAssertNil(waiting.first?.notePayload)
-        f.fs.unreadable = []
+        try leaveWithoutItsText()
         f.nextWindow()
         try await f.save("a.md", "three")
         let sent = await f.take()
         XCTAssertEqual(sent, ["edited a.md = three"])
+
+        // If it goes first, the journal has text this app never noted, so undoing it is news.
+        try await f.save("a.md", "four")
+        try leaveWithoutItsText()
+        let unread = await f.take()
+        XCTAssertEqual(unread, ["edited a.md"])
+        try await f.save("a.md", "three")
+        let undone = await f.take()
+        XCTAssertEqual(undone, ["added a.md = three"])
+    }
+
+    @MainActor
+    func testAFileThatCantBeReadIsLeftForTheNextLook() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        let files = f.engine.folder(id: f.id)?.files
+        f.fs.unreadable = ["a.md", "b.md", "c.pdf"]
+        try f.write("b.md", "new")
+        try f.write("c.pdf", "%PDF-1.4")
+        try await f.save("a.md", "two")
+        XCTAssertEqual(f.engine.folder(id: f.id)?.pending.count, 0)
+        XCTAssertEqual(f.engine.folder(id: f.id)?.files, files)
+        XCTAssertEqual(f.engine.folder(id: f.id)?.cantRead, 3)
+
+        f.fs.unreadable = []
+        await f.look()
+        XCTAssertEqual(f.engine.folder(id: f.id)?.cantRead, 0)
+        let sent = await f.take()
+        XCTAssertEqual(sent.sorted(), ["added b.md = new", "added c.pdf", "edited a.md = two"])
+
+        // The same when a folder is set up.
+        f.engine.restartFirstSetup()
+        f.fs.unreadable = ["b.md", "c.pdf"]
+        _ = await f.engine.confirmFolder(folderID: f.id, range: .everything)
+        XCTAssertEqual(f.engine.folder(id: f.id)?.files.keys.sorted(), ["a.md"])
+        XCTAssertEqual(f.engine.folder(id: f.id)?.cantRead, 2)
+        f.fs.unreadable = []
+        await f.look()
+        let later = await f.take()
+        XCTAssertEqual(later.sorted(), ["added a.md = two", "added b.md = new", "added c.pdf"])
+    }
+
+    @MainActor
+    func testTextAChangeHoldsGoesWhenOnlyICloudHasItsFile() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try await f.save("a.md", "two")
+        f.fs.markPlaceholders(["a.md"])
+        try await f.save("b.md", "beside")
+        let sent = await f.take()
+        XCTAssertEqual(sent, ["edited a.md = two", "added b.md = beside"])
     }
 
     @MainActor
@@ -3160,6 +3213,41 @@ final class FoldersTests: XCTestCase {
     }
 
     @MainActor
+    func testAnUnansweredChangeIsUndoneAfterARenameOrAnotherEdit() async throws {
+        // The journal may have "two", so what replaces it has to go even when it undoes it.
+        for isRenamed in [true, false] {
+            let f = try await NoteFolder(in: self.makeTempDir(), "one")
+            try await f.save("a.md", "two")
+            let later = f.clock.nowMs() + 1_000
+            f.nextWindow()
+            f.transport.nextOutcomes = [.hold]
+            let unanswered = await f.drain()
+            XCTAssertEqual(unanswered, [["edited a.md = two"]])
+            if isRenamed {
+                try f.rename("a.md", "b.md")
+                await f.look()
+                try await f.save("b.md", "one")
+            } else {
+                try await f.save("a.md", "three", atMs: later)
+                try await f.save("a.md", "one", atMs: later + 1_000)
+            }
+            let sent = await f.take()
+            XCTAssertEqual(sent.last, "edited \(isRenamed ? "b.md" : "a.md") = one")
+        }
+    }
+
+    @MainActor
+    func testImportProgressFinishesWhenAWaitingEditIsUndone() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try await f.save("a.md", "two")
+        f.engine.store.ledger.folders[0].pending[0].backfill = true
+        f.engine.store.ledger.folders[0].backfillTotal = 1
+        try await f.save("a.md", "one")
+        XCTAssertEqual(f.engine.folder(id: f.id)?.pending.count, 0)
+        XCTAssertEqual(f.engine.folder(id: f.id)?.backfillTotal, 0)
+    }
+
+    @MainActor
     func testImportProgressFinishesWhenAWaitingNoteIsRenamed() async throws {
         let f = try await NoteFolder(in: self.makeTempDir(), "one")
         try f.write("old.md", "old", atMs: f.clock.nowMs() - 86_400_000)
@@ -3506,6 +3594,23 @@ final class FoldersTests: XCTestCase {
             await f.look()
             let after = await f.take()
             XCTAssertEqual(after, [])
+        }
+    }
+
+    @MainActor
+    func testADocumentEditInAFolderThatWasOffStaysBehind() async throws {
+        for isOnAgain in [false, true] {
+            let f = try await self.documentEditedBeforeANewPairing()
+            f.engine.turnOff(folderID: f.id)
+            // Turned on again, it still has to be confirmed.
+            if isOnAgain { f.engine.turnOn(folderID: f.id) }
+            f.engine.restartFirstSetup()
+            if !isOnAgain { f.engine.turnOn(folderID: f.id) }
+            f.clock.advance(ms: 70 * 60 * 1_000)
+            _ = await f.engine.confirmFolder(folderID: f.id, range: .fromToday)
+            await f.look()
+            let sent = await f.take()
+            XCTAssertEqual(sent, [])
         }
     }
 

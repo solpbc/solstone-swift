@@ -349,12 +349,12 @@ nonisolated enum FoldersWire {
                 continue
             }
 
-            guard let liveBytes = readContent(staged) else { throw CocoaError(.fileReadUnknown) }
             let rawBytes: Data?
-            // Text a change holds goes as it was then, whichever kind it is.
+            // Text a change holds goes as it was then, whichever kind it is. Its file may be only in iCloud.
             if let noteText = staged.notePayload {
                 rawBytes = Data(noteText.utf8)
             } else {
+                guard let liveBytes = readContent(staged) else { throw CocoaError(.fileReadUnknown) }
                 if let expected = staged.contentHash, folderSHA256Hex(liveBytes) != expected {
                     throw CocoaError(.fileReadUnknown)
                 }

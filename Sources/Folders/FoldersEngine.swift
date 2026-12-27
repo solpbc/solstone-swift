@@ -956,7 +956,7 @@ final class FoldersEngine {
     /// Pairing principle 9: a new journal pairing returns active/paused folders to first setup
     /// while preserving the owner's folder bookmarks, kind switches, and facet choices.
     /// The confirmed outbox follows the new pairing once its mark is confirmed, and so does a
-    /// document edit still in its one-hour wait.
+    /// document edit still in its one-hour wait, unless the folder was off.
     func restartFirstSetup() {
         self.pairingGeneration &+= 1
         self.transientWalkFailureCount.removeAll()
@@ -979,6 +979,10 @@ final class FoldersEngine {
                 self.store.ledger.folders[idx].files[key]?.lastSentHash = nil
                 self.store.ledger.folders[idx].files[key]?.lastNoteText = nil
                 self.store.ledger.folders[idx].files[key]?.lastNoteMs = nil
+                if self.store.ledger.folders[idx].pausedBeforeSetup == nil {
+                    self.store.ledger.folders[idx].files[key]?.pendingRevisionSaveMs = nil
+                    self.store.ledger.folders[idx].files[key]?.pendingRevisionHash = nil
+                }
             }
             self.store.ledger.folders[idx].leftNames = nil
             let fid = self.store.ledger.folders[idx].id
@@ -1351,6 +1355,7 @@ final class FoldersEngine {
                 return nil
             }
             var updatedFiles = existingFiles
+            var cantRead = walk.unreadable
             var newEvents: [FolderPendingEvent] = []
             var cloudCandidates: [FolderWalkedFile] = []
 
@@ -1390,17 +1395,15 @@ final class FoldersEngine {
                 }
 
                 let noteBytes: Data?
-                if let limit = FoldersClassifier.classificationLimit(extensionLower: file.metadata.extensionLower, supported: supported),
-                   file.sizeBytes <= limit
-                {
-                    noteBytes = try? fs.readFile(
-                        bookmarkData: bookmark,
-                        fallbackPath: fallbackPath,
-                        relPath: file.relPath,
-                        maxBytes: limit
+                do {
+                    noteBytes = try Self.bytesToClassify(
+                        file, bookmarkData: bookmark, fallbackPath: fallbackPath, supported: supported, fileSystem: fs
                     )
-                } else {
-                    noteBytes = nil
+                } catch {
+                    // The next look finds it new.
+                    updatedFiles[file.relPath] = nil
+                    cantRead += 1
+                    continue
                 }
 
                 guard let (kind, delivery) = FoldersClassifier.classifyFile(
@@ -1428,7 +1431,9 @@ final class FoldersEngine {
                     ) {
                         contentHash = folderSHA256Hex(raw)
                     } else {
-                        contentHash = nil
+                        updatedFiles[file.relPath] = nil
+                        cantRead += 1
+                        continue
                     }
                 } else {
                     contentHash = nil
@@ -1492,7 +1497,7 @@ final class FoldersEngine {
             return ConfirmPrepared(
                 nowMs: stamp.ms,
                 fromMs: fromMs,
-                unreadable: walk.unreadable,
+                unreadable: cantRead,
                 placeholdersSkipped: walk.placeholdersSkipped,
                 refreshedBookmark: walk.refreshedBookmark,
                 newEvents: newEvents,
@@ -2084,17 +2089,15 @@ final class FoldersEngine {
         for file in remainingNew {
             if Task.isCancelled { return (nowMs, input, 0, false, false, nil, nil, .cancelled, false) }
             let noteBytes: Data?
-            if let limit = FoldersClassifier.classificationLimit(extensionLower: file.metadata.extensionLower, supported: supported),
-               file.sizeBytes <= limit
-            {
-                noteBytes = try? fileSystem.readFile(
-                    bookmarkData: folder.bookmarkData,
-                    fallbackPath: folder.canonicalPath,
-                    relPath: file.relPath,
-                    maxBytes: limit
+            do {
+                noteBytes = try Self.bytesToClassify(
+                    file, bookmarkData: folder.bookmarkData, fallbackPath: folder.canonicalPath,
+                    supported: supported, fileSystem: fileSystem
                 )
-            } else {
-                noteBytes = nil
+            } catch {
+                // Nothing is noted down, so the next look tries again.
+                folder.cantRead += 1
+                continue
             }
             guard let (kind, delivery) = FoldersClassifier.classifyFile(
                 extensionLower: file.metadata.extensionLower,
@@ -2122,7 +2125,8 @@ final class FoldersEngine {
                 ) {
                     contentHash = folderSHA256Hex(raw)
                 } else {
-                    contentHash = nil
+                    folder.cantRead += 1
+                    continue
                 }
             } else {
                 contentHash = nil
@@ -2173,17 +2177,15 @@ final class FoldersEngine {
         for file in modifiedCandidates {
             if Task.isCancelled { return (nowMs, input, 0, false, false, nil, nil, .cancelled, false) }
             let noteBytes: Data?
-            if let limit = FoldersClassifier.classificationLimit(extensionLower: file.metadata.extensionLower, supported: supported),
-               file.sizeBytes <= limit
-            {
-                noteBytes = try? fileSystem.readFile(
-                    bookmarkData: folder.bookmarkData,
-                    fallbackPath: folder.canonicalPath,
-                    relPath: file.relPath,
-                    maxBytes: limit
+            do {
+                noteBytes = try Self.bytesToClassify(
+                    file, bookmarkData: folder.bookmarkData, fallbackPath: folder.canonicalPath,
+                    supported: supported, fileSystem: fileSystem
                 )
-            } else {
-                noteBytes = nil
+            } catch {
+                // Nothing is noted down, so the next look tries again.
+                folder.cantRead += 1
+                continue
             }
             guard let (kind, delivery) = FoldersClassifier.classifyFile(
                 extensionLower: file.metadata.extensionLower,
@@ -2214,7 +2216,8 @@ final class FoldersEngine {
                 ) {
                     newHash = folderSHA256Hex(raw)
                 } else {
-                    newHash = nil
+                    folder.cantRead += 1
+                    continue
                 }
             } else {
                 newHash = nil
@@ -2409,6 +2412,25 @@ final class FoldersEngine {
         return (nowMs, folder, walk.placeholdersSkipped, changed, cloud.failed, cloud.failedPath, nil, .succeeded, walk.complete)
     }
 
+    /// The bytes that say what kind of file this is, or `nil` when its name and size are enough or only
+    /// iCloud has them. Fails when they can't be read now: without them a chat would look like a note.
+    nonisolated private static func bytesToClassify(
+        _ file: FolderWalkedFile,
+        bookmarkData: Data?,
+        fallbackPath: String,
+        supported: FolderSupportedList,
+        fileSystem: any FolderFileSystem
+    ) throws -> Data? {
+        guard !file.isPlaceholder,
+              let limit = FoldersClassifier.classificationLimit(extensionLower: file.metadata.extensionLower, supported: supported),
+              file.sizeBytes <= limit
+        else { return nil }
+        guard let bytes = try fileSystem.readFile(
+            bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: file.relPath, maxBytes: limit
+        ) else { throw CocoaError(.fileReadUnknown) }
+        return bytes
+    }
+
     /// Whether a newer change to `relPath` in `window` takes this one's place. A rename and a
     /// removal say something else, so they stay.
     nonisolated private static func isReplaced(_ event: FolderPendingEvent, relPath: String, window: FolderWindow) -> Bool {
@@ -2510,7 +2532,8 @@ final class FoldersEngine {
 
         // Older text can still be waiting when the file is a document. Its own change is newer.
         let isDocument = tracked.map { $0.kind != .note } ?? false
-        var goesAgain = change.mayHaveGone
+        var goesAgain = false
+        var mayHaveGone = change.mayHaveGone
         var backfill = change.backfill
         folder.pending = folder.pending.compactMap { event in
             guard event.relPath == relPath, !(isDocument && event.replacesNote) else { return event }
@@ -2531,13 +2554,17 @@ final class FoldersEngine {
             }
             guard event.verb != .renamed, event.verb != .removed else { return event }
             backfill = backfill || event.backfill
+            if hasContent && event.tries > 0 { mayHaveGone = true }
             return nil
         }
-        if !goesAgain, let before = tracked?.lastNoteText, let after = change.text,
+        if !goesAgain, !mayHaveGone, let before = tracked?.lastNoteText, let after = change.text,
            FoldersClassifier.netLineDiff(before: before, after: after) == nil
         {
+            if backfill { folder.clearFinishedImport() }
             return
         }
+        // What takes the place of one that was tried counts as tried, so undoing it is sent too.
+        let tries = mayHaveGone ? 1 : 0
 
         // A rename in the same window takes the text in its own line, unless it was tried already or
         // something else has happened at this name since.
@@ -2558,6 +2585,7 @@ final class FoldersEngine {
             folder.pending[at].contentHash = change.contentHash
             folder.pending[at].notePayload = change.text
             folder.pending[at].backfill = folder.pending[at].backfill || backfill
+            folder.pending[at].tries = tries
             return
         }
         let isNew = tracked?.lastNoteText == nil && (change.text != nil || tracked?.deliveredToJournal != true)
@@ -2577,7 +2605,8 @@ final class FoldersEngine {
             metadata: change.metadata,
             contentHash: change.contentHash,
             notePayload: change.text,
-            backfill: backfill
+            backfill: backfill,
+            tries: tries
         ))
     }
 
@@ -2688,7 +2717,8 @@ final class FoldersEngine {
         }.value
     }
 
-    /// Whether the file a change needs is there. A removal needs none.
+    /// Whether the file a change needs is there. A removal needs none, and text a change holds goes
+    /// even when only iCloud has the file.
     nonisolated private static func isPresent(
         _ event: FolderPendingEvent, in folder: FolderRecord, _ fileSystem: any FolderFileSystem
     ) -> Bool {
@@ -2696,7 +2726,7 @@ final class FoldersEngine {
             bookmarkData: folder.bookmarkData,
             fallbackPath: folder.canonicalPath,
             relPath: event.relPath,
-            requireLocal: event.delivery == .content
+            requireLocal: event.needsItsFile
         )
     }
 
@@ -2865,11 +2895,10 @@ final class FoldersEngine {
                         tracked.lastSentHash = hash
                     }
                     if ev.kind == .note { tracked.lastNoteMs = ev.eventMs }
-                    if ev.kind == .note && ev.delivery == .content, let noteText = ev.notePayload {
-                        tracked.lastNoteText = noteText
-                    } else if ev.kind != .note && ev.delivery == .content {
-                        // The journal keeps it as a document now, so undoing back to a note is news.
-                        tracked.lastNoteText = nil
+                    if ev.delivery == .content {
+                        // Undoing is news once the journal keeps it as a document, or has note text
+                        // that an earlier version sent without noting it down.
+                        tracked.lastNoteText = ev.kind == .note ? ev.notePayload : nil
                     }
                     if tracked.fetchedFromCloud == true {
                         cloudCopiesDone.append(ev.relPath)
@@ -3049,7 +3078,7 @@ final class FoldersEngine {
                                     bookmarkData: bookmark,
                                     fallbackPath: fallbackPath,
                                     relPath: event.relPath,
-                                    requireLocal: event.delivery == .content
+                                    requireLocal: event.needsItsFile
                                 )
                             }
                         }.value
