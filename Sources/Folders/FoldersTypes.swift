@@ -525,6 +525,8 @@ nonisolated struct FolderPendingEvent: Codable, Equatable, Sendable {
     /// Whether this reads its file when it goes, so it can only go while the file has the same bytes.
     var needsItsFile: Bool { self.delivery == .content && self.notePayload == nil }
 
+    var isPhotoContent: Bool { self.kind == .photo && self.delivery == .content }
+
     /// Whether this puts a document where a note may have been. The journal lets go of the note's
     /// text then, so any still waiting at that name goes first.
     var replacesNote: Bool { self.kind.isText && self.kind != .note && self.needsItsFile && self.verb != .removed }
@@ -897,12 +899,18 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
         self.leftNames = names.isEmpty ? nil : names
     }
 
-    mutating func downgradePendingPhotoContentToMetadataOnly() {
-        for i in self.pending.indices where self.pending[i].kind == .photo && self.pending[i].delivery == .content {
+    /// Leave only the details of waiting photos to send, except for the changes in `kept`. Says
+    /// whether there were any.
+    @discardableResult
+    mutating func downgradePendingPhotoContentToMetadataOnly(except kept: Set<String> = []) -> Bool {
+        var changed = false
+        for i in self.pending.indices where self.pending[i].isPhotoContent && !kept.contains(self.pending[i].id) {
             self.pending[i].delivery = .metadataOnly
             self.pending[i].contentHash = nil
             self.pending[i].notePayload = nil
+            changed = true
         }
+        return changed
     }
 
     init(

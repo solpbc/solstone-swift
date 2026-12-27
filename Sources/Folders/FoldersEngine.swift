@@ -165,6 +165,9 @@ final class FoldersEngine {
         self.photoConfigGen[folderID, default: 0] &+= 1
     }
 
+    /// Photos each folder's last look left unread until the journal says how they may go.
+    private var photosWaitingForAnswer: [String: Int] = [:]
+
     private var isScanning = false
     private var scanRequestedAgain = false
     private var isDraining = false
@@ -240,10 +243,33 @@ final class FoldersEngine {
             store.ledger.folders[index].dropStaleChanges()
             store.ledger.folders[index].dateAfterRemovals(clock: clock)
             store.ledger.folders[index].applyKindChoices()
-            if store.ledger.folders[index].sharedPhotoPathActive {
-                store.ledger.folders[index].downgradePendingPhotoContentToMetadataOnly()
-            }
         }
+    }
+
+    /// Take in whether the journal has folder photos. Once it does, only the details of an opted-in
+    /// folder's waiting photos go.
+    private func recordFolderPhotosAnswer(_ isListed: Bool) {
+        self.folderPhotosCapabilityListed = isListed
+        guard isListed else { return }
+        var changed = false
+        for idx in self.store.ledger.folders.indices where self.store.ledger.folders[idx].sharedPhotoPathActive {
+            if self.store.ledger.folders[idx].downgradePendingPhotoContentToMetadataOnly() { changed = true }
+        }
+        if changed { self.store.save() }
+    }
+
+    /// An opted-in folder's photos go whole only to a journal that said it can't take folder photos.
+    private func sendsPhotoBytes(_ folder: FolderRecord) -> Bool {
+        !folder.sharedPhotoPathActive || self.folderPhotosCapabilityListed == false
+    }
+
+    /// Until the journal says whether it takes folder photos, an opted-in folder's photos wait unread.
+    private func holdsPhotos(_ folder: FolderRecord) -> Bool {
+        folder.sharedPhotoPathActive && self.folderPhotosCapabilityListed == nil
+    }
+
+    private func sendable(_ folder: FolderRecord) -> [FolderPendingEvent] {
+        self.sendsPhotoBytes(folder) ? folder.pending : folder.pending.filter { !$0.isPhotoContent }
     }
 
     var folders: [FolderRecord] {
@@ -300,13 +326,15 @@ final class FoldersEngine {
 
     /// Opt an existing or setting-up folder into or out of the shared journal-guided photo path.
     /// Existing folders opting in with `includeHistory == false` hold out all pre-existing files
-    /// (for future arrivals only) and downgrade any unsent queued photo content events to metadata-only.
+    /// (for future arrivals only). Photos already queued go as details once the journal takes folder photos.
     func setPhotoPath(id: String, enabled: Bool, includeHistory: Bool = false) {
         guard let idx = self.store.ledger.folders.firstIndex(where: { $0.id == id }) else { return }
         self.bumpPhotoStateEpoch(for: id)
         if enabled {
             self.store.ledger.folders[idx].photoPathOptedIn = true
-            self.store.ledger.folders[idx].downgradePendingPhotoContentToMetadataOnly()
+            if self.folderPhotosCapabilityListed == true {
+                self.store.ledger.folders[idx].downgradePendingPhotoContentToMetadataOnly()
+            }
             self.store.ledger.pendingPhotoTurnOffs.remove(id)
             var state = self.ensurePhotoStateLoaded(folderID: id) ?? FolderPhotoSyncState()
             let isConfigured = self.store.ledger.folders[idx].mode == .on || self.store.ledger.folders[idx].mode == .paused
@@ -449,7 +477,7 @@ final class FoldersEngine {
         _ = self.revision
         return self.store.ledger.folders
             .filter(\.canDeliver)
-            .reduce(0) { $0 + $1.pending.count }
+            .reduce(0) { $0 + $1.pending.count + (self.holdsPhotos($1) ? self.photosWaitingForAnswer[$1.id] ?? 0 : 0) }
     }
 
     /// Pending events currently blocked by missing journal capability or folder attention faults.
@@ -807,7 +835,7 @@ final class FoldersEngine {
         self.store.ledger.folders[idx].kinds = kinds
         self.store.ledger.folders[idx].applyKindChoices()
         let nowSharedActive = self.store.ledger.folders[idx].sharedPhotoPathActive
-        if nowSharedActive {
+        if nowSharedActive, self.folderPhotosCapabilityListed == true {
             self.store.ledger.folders[idx].downgradePendingPhotoContentToMetadataOnly()
         }
         if wasSharedActive && !nowSharedActive {
@@ -1016,12 +1044,15 @@ final class FoldersEngine {
             self.bump()
             return
         }
+        let generation = self.pairingGeneration
         let caps = await self.transport.checkCapabilities()
+        // What the journal before this pairing takes says nothing about the new one.
+        guard self.pairingGeneration == generation else { return }
         if let cap = caps.folder {
             self.capabilityListed = cap
         }
         if let photoCap = caps.folderPhotos {
-            self.folderPhotosCapabilityListed = photoCap
+            self.recordFolderPhotosAnswer(photoCap)
         }
         if self.capabilityListed == true {
             await self.loadSupportedList()
@@ -1327,6 +1358,7 @@ final class FoldersEngine {
         let kinds = self.store.ledger.folders[idx].kinds
         let sharedPhotoPath = self.store.ledger.folders[idx].sharedPhotoPathActive
             && self.folderPhotosCapabilityListed == true
+        let holdsPhotos = self.holdsPhotos(self.store.ledger.folders[idx])
         let existingFiles = self.store.ledger.folders[idx].files
         // A removal, or a rename with no content, doesn't bring the journal the file at that path.
         let waitingPaths = Set(self.store.ledger.folders[idx].pending.filter {
@@ -1380,6 +1412,11 @@ final class FoldersEngine {
                         deliveredToJournal: false,
                         excludedBeforeSpan: true
                     )
+                    continue
+                }
+                if holdsPhotos, Self.mayBePhoto(file, supported: supported) {
+                    // Left unread and out of the list, so the look after the journal's answer finds it new.
+                    updatedFiles[file.relPath] = nil
                     continue
                 }
                 if file.isPlaceholder && FoldersClassifier.couldBeContent(
@@ -1539,6 +1576,9 @@ final class FoldersEngine {
             newPaths.contains($0.relPath) && !($0.verb == .removed && newNotes.contains($0.relPath))
         }
         self.store.ledger.folders[freshIdx].pending.append(contentsOf: prepared.newEvents)
+        if self.store.ledger.folders[freshIdx].sharedPhotoPathActive, self.folderPhotosCapabilityListed == true {
+            self.store.ledger.folders[freshIdx].downgradePendingPhotoContentToMetadataOnly()
+        }
         if !prepared.newEvents.isEmpty {
             let prevDone = self.store.ledger.folders[freshIdx].backfillDone
             self.store.ledger.folders[freshIdx].backfillTotal = prevDone + prepared.newEvents.count
@@ -1616,7 +1656,7 @@ final class FoldersEngine {
         }
         // Until the journal's list is here nothing can go, however long it has been due.
         for folder in self.store.ledger.folders where self.hasJournalList && folder.canDeliver && folder.attention == nil {
-            let waiting = folder.pending.filter { !folder.waitsForItsKind($0) }
+            let waiting = self.sendable(folder).filter { !folder.waitsForItsKind($0) }
             guard let dueMs = FolderSendOrder(waiting, nowMs: nowMs).nextDueMs else { continue }
             let deltaSec = Double(max(1_000, dueMs - nowMs)) / 1_000.0
             if deltaSec < delay {
@@ -1730,6 +1770,7 @@ final class FoldersEngine {
 
         let supported = self.supported
         let sharedPhotoPath = snapshot.sharedPhotoPathActive && self.folderPhotosCapabilityListed == true
+        let holdsPhotos = self.holdsPhotos(snapshot)
         let clock = self.clock
         let fs = self.fileSystem
         let fetchBudget: TimeInterval = allowCloudFetch && Date() >= self.cloudFetchPausedUntil
@@ -1746,6 +1787,7 @@ final class FoldersEngine {
                 folder: snapshot,
                 supported: supported,
                 sharedPhotoPath: sharedPhotoPath,
+                holdsPhotos: holdsPhotos,
                 clock: clock,
                 fileSystem: fs,
                 cloudFetchBudget: fetchBudget,
@@ -1753,6 +1795,7 @@ final class FoldersEngine {
             )
         }
         guard !Task.isCancelled, self.supported == supported else { return }
+        self.photosWaitingForAnswer[folderID] = result.photosWaiting
         self.walkErrors[folderID] = result.walkError
         if result.listedAll {
             self.partlyListed.remove(folderID)
@@ -1819,8 +1862,12 @@ final class FoldersEngine {
                 merged.attention = live.attention
             }
         }
-        if merged.sharedPhotoPathActive {
-            merged.downgradePendingPhotoContentToMetadataOnly()
+        if merged.sharedPhotoPathActive, let takesPhotos = self.folderPhotosCapabilityListed {
+            // A photo this look found goes as details whatever the answer. One that was already waiting
+            // still goes whole to a journal that can't take folder photos.
+            merged.downgradePendingPhotoContentToMetadataOnly(
+                except: takesPhotos ? [] : Set(snapshot.pending.map(\.id))
+            )
         }
         self.store.ledger.folders[freshIdx] = merged
         self.lastPlaceholdersSkipped = result.placeholdersSkipped
@@ -1830,15 +1877,29 @@ final class FoldersEngine {
         self.bump()
     }
 
+    /// What one look through a folder came to.
+    nonisolated private struct FolderLook: Sendable {
+        var record: FolderRecord
+        var walkOutcome: OffMainWalkOutcome
+        var changed = false
+        var walkError: String? = nil
+        var placeholdersSkipped = 0
+        var cloudFailed = false
+        var cloudFailedPath: String? = nil
+        var listedAll = false
+        var photosWaiting = 0
+    }
+
     nonisolated private static func performScanOffMain(
         folder input: FolderRecord,
         supported: FolderSupportedList,
         sharedPhotoPath: Bool,
+        holdsPhotos: Bool,
         clock: any FolderClock,
         fileSystem: any FolderFileSystem,
         cloudFetchBudget: TimeInterval,
         cloudSkipPaths: Set<String> = []
-    ) -> (nowMs: Int64, record: FolderRecord, placeholdersSkipped: Int, changed: Bool, cloudFailed: Bool, cloudFailedPath: String?, walkError: String?, walkOutcome: OffMainWalkOutcome, listedAll: Bool) {
+    ) -> FolderLook {
         var folder = input
         let nowStamp = clock.now()
         let nowMs = nowStamp.ms
@@ -1861,17 +1922,17 @@ final class FoldersEngine {
             switch error {
             case .bookmarkInvalid, .missing:
                 folder.attention = .bookmarkInvalid
-                return (nowMs, folder, 0, true, false, nil, "\(error)", .failed(.bookmarkInvalid), false)
+                return FolderLook(record: folder, walkOutcome: .failed(.bookmarkInvalid), changed: true, walkError: "\(error)")
             case .refusedProvider:
-                return (nowMs, folder, 0, false, false, nil, "\(error)", .failed(.providerRefused), false)
+                return FolderLook(record: folder, walkOutcome: .failed(.providerRefused), walkError: "\(error)")
             case .refusedLocal:
-                return (nowMs, folder, 0, false, false, nil, "\(error)", .failed(.unreadable), false)
+                return FolderLook(record: folder, walkOutcome: .failed(.unreadable), walkError: "\(error)")
             case .cancelled:
-                return (nowMs, folder, 0, false, false, nil, nil, .cancelled, false)
+                return FolderLook(record: folder, walkOutcome: .cancelled)
             }
         } catch {
             folder.lastCheckedMs = nowMs
-            return (nowMs, folder, 0, false, false, nil, DiagnosticErrorCode.describe(error), .failed(.unreadable), false)
+            return FolderLook(record: folder, walkOutcome: .failed(.unreadable), walkError: DiagnosticErrorCode.describe(error))
         }
 
         var changed = walk.refreshedBookmark != nil || input.attention != folder.attention
@@ -1882,16 +1943,28 @@ final class FoldersEngine {
         let previouslyRequested = Set(folder.cloudRequested ?? [])
         var arrivedFromCloud: [String] = []
         var unsettledNew: [FolderFileIdentity] = []
+        var heldRequested: [String] = []
+        var photosWaiting = 0
 
         for file in walk.files {
             seenPaths.insert(file.relPath)
+            if holdsPhotos, Self.mayBePhoto(file, supported: supported) {
+                // A new or changed photo waits unread until the journal says how it may go.
+                let known = folder.files[file.relPath]
+                if known?.sizeBytes != file.sizeBytes || known?.mtimeMs != file.mtimeMs {
+                    if known == nil, let identity = file.identity { unsettledNew.append(identity) }
+                    if previouslyRequested.contains(file.relPath) { heldRequested.append(file.relPath) }
+                    photosWaiting += 1
+                    continue
+                }
+            }
             if file.isPlaceholder {
                 if FoldersClassifier.couldBeContent(
                     extensionLower: file.metadata.extensionLower,
                     sizeBytes: file.sizeBytes,
                     kinds: folder.kinds,
                     supported: supported,
-                    sharedPhotoPath: sharedPhotoPath
+                    sharedPhotoPath: sharedPhotoPath || holdsPhotos
                 ) {
                     // Its bytes are only in iCloud: never read here; downloaded below when the owner chose that.
                     cloudCandidates.append(file)
@@ -1917,7 +1990,7 @@ final class FoldersEngine {
         }
 
         // Only a complete listing may treat disappeared paths as renames or deletions. A file now at
-        // a path that hasn't settled waits for the look that can match the two.
+        // a path that hasn't settled, or a photo that is held, waits for the look that can match the two.
         let disappearedPaths: [String] = walk.complete
             ? folder.files.filter { path, tracked in
                 !seenPaths.contains(path)
@@ -2093,7 +2166,7 @@ final class FoldersEngine {
         // 3. Newly appeared files.
         let leftMs = folder.timesLeft
         for file in remainingNew {
-            if Task.isCancelled { return (nowMs, input, 0, false, false, nil, nil, .cancelled, false) }
+            if Task.isCancelled { return FolderLook(record: input, walkOutcome: .cancelled) }
             let noteBytes: Data?
             do {
                 noteBytes = try Self.bytesToClassify(
@@ -2181,7 +2254,7 @@ final class FoldersEngine {
 
         // 4. Modified files: note edits coalesce within 5-minute window; already-delivered docs/transcripts cool down 1 hour.
         for file in modifiedCandidates {
-            if Task.isCancelled { return (nowMs, input, 0, false, false, nil, nil, .cancelled, false) }
+            if Task.isCancelled { return FolderLook(record: input, walkOutcome: .cancelled) }
             let noteBytes: Data?
             do {
                 noteBytes = try Self.bytesToClassify(
@@ -2427,14 +2500,24 @@ final class FoldersEngine {
             fetchBudget: cloudFetchBudget,
             skipPaths: cloudSkipPaths
         )
-        let requested: [String]? = cloud.requested.isEmpty ? nil : cloud.requested
+        let allRequested = (cloud.requested + heldRequested).sorted()
+        let requested: [String]? = allRequested.isEmpty ? nil : allRequested
         if folder.cloudRequested != requested || folder.cloudWaiting != cloud.waiting {
             folder.cloudRequested = requested
             folder.cloudWaiting = cloud.waiting
             changed = true
         }
 
-        return (nowMs, folder, walk.placeholdersSkipped, changed, cloud.failed, cloud.failedPath, nil, .succeeded, walk.complete)
+        return FolderLook(
+            record: folder,
+            walkOutcome: .succeeded,
+            changed: changed,
+            placeholdersSkipped: walk.placeholdersSkipped,
+            cloudFailed: cloud.failed,
+            cloudFailedPath: cloud.failedPath,
+            listedAll: walk.complete,
+            photosWaiting: photosWaiting
+        )
     }
 
     /// The bytes that say what kind of file this is, or `nil` when its name and size are enough or only
@@ -2729,8 +2812,9 @@ final class FoldersEngine {
     private func sendOrder(for folder: FolderRecord, nowMs: Int64) async -> FolderSendOrder {
         let fs = self.fileSystem
         let partlyListed = self.partlyListed.contains(folder.id)
+        let sendable = self.sendable(folder)
         return await Task.detached(priority: .utility) {
-            var pending = folder.pending
+            var pending = sendable
             var order = FolderSendOrder(pending, nowMs: nowMs)
             // Until the whole folder can be listed, nothing will say where a missing note went, so
             // newer changes don't wait for it.
@@ -3065,13 +3149,15 @@ final class FoldersEngine {
             self.isSending = true
             guard self.isPaired else { break }
             if self.capabilityListed != true || self.folderPhotosCapabilityListed != true {
+                let generation = self.pairingGeneration
                 let caps = await self.transport.checkCapabilities()
+                guard self.pairingGeneration == generation else { break }
                 if let cap = caps.folder {
                     self.capabilityListed = cap
                     self.bump()
                 }
                 if let photoCap = caps.folderPhotos {
-                    self.folderPhotosCapabilityListed = photoCap
+                    self.recordFolderPhotosAnswer(photoCap)
                     self.bump()
                 }
             }
@@ -3153,6 +3239,12 @@ final class FoldersEngine {
             || supported.convertibleImageExtensions.contains(lower)
     }
 
+    /// Whether a file would come in as a photo. One that is only in iCloud may still turn out to be a
+    /// screenshot.
+    nonisolated private static func mayBePhoto(_ file: FolderWalkedFile, supported: FolderSupportedList) -> Bool {
+        !file.isScreenshot && Self.isStillImageExtension(file.metadata.extensionLower, supported: supported)
+    }
+
     private func ensurePhotoStateLoaded(folderID: String) -> FolderPhotoSyncState? {
         if let existing = self.photoStates[folderID] {
             return existing
@@ -3187,17 +3279,18 @@ final class FoldersEngine {
 
     func flushPendingPhotoTurnOffs() async {
         guard self.isPaired, !self.store.ledger.pendingPhotoTurnOffs.isEmpty else { return }
+        let generation = self.pairingGeneration
         if self.folderPhotosCapabilityListed != true {
             let caps = await self.transport.checkCapabilities()
+            guard self.pairingGeneration == generation else { return }
             if let photoCap = caps.folderPhotos {
-                self.folderPhotosCapabilityListed = photoCap
+                self.recordFolderPhotosAnswer(photoCap)
                 self.bump()
             }
         }
         guard self.folderPhotosCapabilityListed == true else { return }
 
         let ids = self.store.ledger.pendingPhotoTurnOffs.sorted()
-        let generation = self.pairingGeneration
         let adapter = IOSFolderPhotoTransportAdapter(transport: self.transport)
         await FolderPhotoSyncRunner.flushPendingTurnOffs(
             folderIDs: ids,
@@ -3213,9 +3306,7 @@ final class FoldersEngine {
                 self.bump()
             },
             onDisabled: { @MainActor [weak self] in
-                guard let self else { return }
-                self.folderPhotosCapabilityListed = false
-                self.bump()
+                self?.markFolderPhotosDisabled(generation: generation)
             }
         )
     }
@@ -3236,9 +3327,11 @@ final class FoldersEngine {
         await self.flushPendingPhotoTurnOffs()
         guard self.isPaired else { return }
         if self.folderPhotosCapabilityListed != true {
+            let generation = self.pairingGeneration
             let caps = await self.transport.checkCapabilities()
+            guard self.pairingGeneration == generation else { return }
             if let cap = caps.folder { self.capabilityListed = cap }
-            if let photoCap = caps.folderPhotos { self.folderPhotosCapabilityListed = photoCap }
+            if let photoCap = caps.folderPhotos { self.recordFolderPhotosAnswer(photoCap) }
             self.bump()
         }
         guard self.folderPhotosCapabilityListed == true else { return }
@@ -3377,9 +3470,9 @@ final class FoldersEngine {
         return true
     }
 
-    fileprivate func markFolderPhotosDisabledFromRunner(generation: UInt64) {
+    fileprivate func markFolderPhotosDisabled(generation: UInt64) {
         guard self.pairingGeneration == generation else { return }
-        self.folderPhotosCapabilityListed = false
+        self.recordFolderPhotosAnswer(false)
         self.bump()
     }
 
@@ -3734,7 +3827,7 @@ private nonisolated struct IOSFolderPhotoSyncHost: FolderPhotoSyncHost, @uncheck
 
     func markFolderPhotosDisabled() async {
         await MainActor.run {
-            self.engine?.markFolderPhotosDisabledFromRunner(generation: self.generation)
+            self.engine?.markFolderPhotosDisabled(generation: self.generation)
         }
     }
 
