@@ -16,9 +16,10 @@ struct OnThisPhoneItemDetailView: View {
     let onRequestDrop: @MainActor (OnThisPhoneItem) -> Void
     @State private var followedItem: OnThisPhoneItem?
     @State private var showingDropConfirm = false
-    @State private var showingJournal = false
+    @State private var awaitingJournalReturn = false
     @State private var isRetrying = false
     @State private var retryFailed = false
+    @AccessibilityFocusState private var openJournalFocused: Bool
 
     init(
         item: OnThisPhoneItem,
@@ -181,18 +182,20 @@ private extension OnThisPhoneItemDetailView {
 
     func openJournalButton(enabled: Bool) -> some View {
         Button(SourceVocabulary.openJournalLink) {
-            self.showingJournal = true
+            self.awaitingJournalReturn = true
+            self.pendingJournalOpen?.open(path: OnThisPhoneItemDetailPresentation.journalPath(for: self.item))
         }
         .buttonStyle(BrandQuietButtonStyle())
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .disabled(!enabled)
         .accessibilityLabel(SourceVocabulary.openJournalLink)
         .accessibilityHint(AppStrings.ios_home_opensyourjournalinsidethesolstoneapp())
-        .sheet(isPresented: self.$showingJournal) {
-            InAppJournalView(
-                mark: RootShellView.storedJournalMark(),
-                path: OnThisPhoneItemDetailPresentation.journalPath(for: self.item)
-            )
+        .accessibilityIdentifier("onThisPhone.openJournal")
+        .accessibilityFocused(self.$openJournalFocused)
+        .onChange(of: self.pendingJournalOpen?.dismissCount) { _, _ in
+            guard self.awaitingJournalReturn else { return }
+            self.awaitingJournalReturn = false
+            self.openJournalFocused = true
         }
     }
 

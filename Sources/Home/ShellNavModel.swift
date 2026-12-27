@@ -65,6 +65,10 @@ final class ShellNavModel {
     /// The scene this window belongs to, once it is on screen.
     @ObservationIgnored var sceneID = ""
 
+    /// Window-scoped hook used by `ShellMenuCommands` (`Cmd+2`) when the focused window is in
+    /// one-side mode so the shortcut opens the full-screen phone journal instead of pushing.
+    @ObservationIgnored var openPhoneJournalFromShortcut: (@MainActor () -> Void)? = nil
+
     /// Latched while the unpaired shell rests at its default pane (`paneRoot == nil`,
     /// `paneStack.isEmpty`, no active pairing flow) once local memories are waiting.
     private(set) var unpairedDefaultedToStatus: Bool = false

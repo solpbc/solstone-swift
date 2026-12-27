@@ -189,6 +189,39 @@ final class PadSplitShellUITests: XCTestCase {
     }
 
     @MainActor
+    func testItemOpenJournalOnTwoSidesClosesTopAndRevealsRestingJournal() throws {
+        let app = try self.launchPad(["--ui-test-journal-mark", "--ui-test-seed-on-this-phone"])
+        XCTAssertTrue(self.restingJournal(in: app).waitForExistence(timeout: 20))
+
+        self.tapDeck("dayHome.statusPill", in: app)
+        self.tapStatusRow("status.onThisDeviceEntry", in: app)
+
+        let surface = app.descendants(matching: .any)["onThisPhone.surface"]
+        XCTAssertTrue(surface.waitForExistence(timeout: 10))
+        // The seeded file that is already in the journal (`seed-share.pdf`): its page has the button that
+        // opens the journal through the shell, which replaced its former sheet.
+        let row = app.descendants(matching: .any)["onThisPhone.row.11111111-1111-1111-1111-111111111111"].firstMatch
+        for _ in 0..<8 where !(row.exists && row.isHittable) {
+            surface.swipeUp()
+        }
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+
+        let openJournal = app.buttons["onThisPhone.openJournal"]
+        XCTAssertTrue(openJournal.waitForExistence(timeout: 10))
+        XCTAssertTrue(openJournal.isEnabled)
+        openJournal.tap()
+
+        // What was on top closes and the resting journal takes the right side without stacking a modal sheet.
+        XCTAssertTrue(self.close(in: app).waitForNonExistence(timeout: 10))
+        XCTAssertTrue(self.deck(in: app).exists)
+        XCTAssertTrue(self.restingJournal(in: app).waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["done"].exists)
+        XCTAssertFalse(app.buttons["shell.journal.close"].exists)
+        XCTAssertFalse(app.buttons["shell.showHome"].exists)
+    }
+
+    @MainActor
     func testHomeIsTuckedAwayAndBroughtBack() throws {
         let app = try self.launchPad()
         XCTAssertTrue(self.restingJournal(in: app).waitForExistence(timeout: 20))

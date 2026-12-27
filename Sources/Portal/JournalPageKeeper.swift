@@ -413,6 +413,28 @@ final class JournalPageKeeper {
         return true
     }
 
+    /// Synchronously finishes putting away a visible phone journal page when a phone close
+    /// completes (including mid-`.closing` re-entry before SwiftUI dismantles the outgoing view).
+    /// Keeps the page in the fence and revokes device-lock admission immediately so a synchronous
+    /// re-open sees `isPageHidden == true`, runs lock verification, and never inherits an unlock.
+    func finishVisiblePhoneClose() {
+        if let page = self.page, !self.isPageHidden {
+            let webView = page.webView
+            let coordinator = page.coordinator
+            if !self.keep(webView, canReturn: coordinator.isKeepable) {
+                if !coordinator.isTornDown {
+                    self.end(page, because: "phone-close")
+                } else {
+                    self.fence.finish(webView)
+                }
+            }
+            return
+        }
+        if !self.admission.isMoving {
+            self.admission.revoke()
+        }
+    }
+
     /// Closing the journal used to end the page and with it whatever it played. Now it has to stop,
     /// and nothing may start it meanwhile. That holds for sounds the page never put into its document
     /// as well.
@@ -1170,8 +1192,21 @@ final class JournalWebContainer: UIView {
         return false
     }
 
+    /// Optional pull-down bridge kept attached to whichever `WKWebView` this container currently shows.
+    weak var pullBridge: JournalPagePullBridge? {
+        didSet {
+            if let old = oldValue, old !== self.pullBridge {
+                old.detach(owner: self)
+            }
+            if let webView = self.webView, !self.hasPageEnded {
+                self.pullBridge?.attach(to: webView, owner: self)
+            }
+        }
+    }
+
     /// Another view shows the page now, or nobody does.
     func letGoOfPage() {
+        self.pullBridge?.detach(owner: self)
         self.pageOutside = nil
         self.loadingObservation = nil
     }
@@ -1179,6 +1214,7 @@ final class JournalWebContainer: UIView {
     /// The page is still this view's to clear away, and is never put back into the window. Ending
     /// it loads an empty document, which would look like a page that has to be there to load.
     func pageEnded() {
+        self.pullBridge?.detach(owner: self)
         self.hasPageEnded = true
         self.loadingObservation = nil
     }
@@ -1207,6 +1243,7 @@ final class JournalWebContainer: UIView {
         self.pageOutside = nil
         self.hasPageEnded = false
         self.insertSubview(webView, belowSubview: self.cover)
+        self.pullBridge?.attach(to: webView, owner: self)
         // A load can begin and end without this view being drawn again.
         self.loadingObservation = webView.observe(\.isLoading) { [weak self] _, _ in
             Task { @MainActor in self?.placePage() }

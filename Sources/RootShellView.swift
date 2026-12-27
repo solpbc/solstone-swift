@@ -90,6 +90,11 @@ struct RootShellView: View {
     @State private var observerSourcePauseState = ObserverSourcePauseState()
     @State private var crossFadePreference = AccessibilityCrossFadePreference()
     @State private var glowCurtain = GlowCurtainCoordinator()
+    @State private var phoneJournal = PhoneJournalController()
+    @State private var phoneJournalKeyboard = WindowKeyboardObserver()
+    @State private var phoneJournalPullBridge = JournalPagePullBridge()
+    @State private var homeScrollBox = HomeScrollViewBox()
+    @State private var homeJournalPillFrame: CGRect = .zero
     /// Measured rather than read from a `GeometryReader`: wrapping the whole shell in
     /// one disturbed layout and presentation across surfaces that have nothing to do
     /// with the shelf.
@@ -111,6 +116,50 @@ struct RootShellView: View {
 #endif
 
     private var prefersCrossFade: Bool { self.crossFadePreference.prefersCrossFadeTransitions }
+    private var prefersJournalCrossFade: Bool { self.reduceMotion || self.prefersCrossFade }
+
+    private var phoneJournalReturnTarget: PhoneJournalReturnTarget {
+        self.presentedPane == nil && (self.nav.isTopParked || !self.nav.hasTop) ? .home : .underlay
+    }
+
+    private var phoneJournalIdentity: JournalIdentity {
+        JournalIdentity.select(
+            isPaired: self.appConfig.isPaired,
+            sendConfirmed: self.appConfig.journalSendConfirmed,
+            mark: self.journalMark
+        )
+    }
+
+    private var phoneJournalUsesSunArcHeaderGround: Bool {
+        self.appConfig.isPaired
+            && self.appConfig.journalSendConfirmed
+            && self.journalPageKeeper.loadState == .loaded
+            && !self.journalPageKeeper.isCovered
+            && !self.journalPageKeeper.admission.covered
+    }
+
+    private var isPhoneJournalSwipeUpAllowed: Bool {
+        self.isPhoneShell
+            && self.isPhoneShellAtRest
+            && self.presentedPane == nil
+            && !self.showingSources
+            && !self.showingJournalLives
+            && self.noticeLimitation == nil
+            && !self.glowCurtain.isActive
+            && !self.phoneJournal.isActive
+            && !self.hasWebTile
+            && !self.journalOpenBlockedByPairing
+            && self.appConfig.isPaired
+    }
+
+    private var isPhoneJournalExternallyBlocked: Bool {
+        self.hasWebTile
+            || self.journalOpenBlockedByPairing
+            || self.showingSources
+            || self.showingJournalLives
+            || self.noticeLimitation != nil
+            || self.presentedPane == .status
+    }
 
     /// Whether the shelf takes the whole window instead of being a drawer.
     ///
@@ -144,25 +193,33 @@ struct RootShellView: View {
 
         return ZStack(alignment: .leading) {
             self.shellBehindShelf
-                .environment(\.sunArcCovered, (isOpen && fillsWindow) || self.glowCurtain.isHomeHiddenOffscreen)
+                .environment(\.sunArcCovered, (isOpen && fillsWindow) || self.glowCurtain.isHomeHiddenOffscreen || self.phoneJournal.isSettledOpen)
                 // The scrim rides ON the shell, so it translates with it.
                 .overlay {
-                    Color.black
-                        .opacity(isOpen && !fillsWindow ? ShelfMetrics.scrimOpacity : 0)
-                        .ignoresSafeArea()
-                        .allowsHitTesting(isOpen && !fillsWindow)
-                        .onTapGesture { self.presentedPane = nil }
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityLabel(SourceVocabulary.shelfDismissLabel)
-                        .accessibilityHidden(!isOpen || fillsWindow)
+                    if isOpen && !fillsWindow {
+                        Color.black
+                            .opacity(ShelfMetrics.scrimOpacity)
+                            .ignoresSafeArea()
+                            .onTapGesture { self.presentedPane = nil }
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityLabel(SourceVocabulary.shelfDismissLabel)
+                            .transition(.opacity)
+                    }
                 }
                 .offset(x: pushes ? panelWidth : 0)
+                // Hide the entire underlying shell without animation once the full-screen phone
+                // journal is settled open so VoiceOver cannot reach Home controls or navigation
+                // bars behind it, and so Home returns immediately on frame 0 of a pull or close.
+                .animation(nil) { $0.opacity(self.isPhoneShell && self.phoneJournal.isSettledOpen ? 0 : 1) }
 
             if isOpen {
                 ShelfPane(
                     presentation: .phoneModal,
                     journalMark: self.journalMark,
-                    onOpenJournal: { self.openJournal() },
+                    onOpenJournal: {
+                        self.presentedPane = nil
+                        self.openJournal()
+                    },
                     onDismiss: { self.presentedPane = nil }
                 )
                 .frame(width: fillsWindow ? nil : panelWidth)
@@ -186,10 +243,55 @@ struct RootShellView: View {
         }
     }
 
-    /// The phone shell's four presentations. Split from `body` for the same reason
+    /// The phone shell's presentations. Split from `body` for the same reason
     /// as `shellLayers`: one chain of this length does not type-check.
     private var shellWithSheets: some View {
         self.shellLayers
+            .overlay {
+                if self.isPhoneShell {
+                    PhoneJournalOverlay(
+                        controller: self.phoneJournal,
+                        journalIdentity: self.phoneJournalIdentity,
+                        usesSunArcHeaderGround: self.phoneJournalUsesSunArcHeaderGround,
+                        isDeviceLockEnabled: self.journalPageKeeper.admission.enabled,
+                        prefersCrossFade: self.prefersJournalCrossFade,
+                        isExternallyBlocked: self.isPhoneJournalExternallyBlocked,
+                        keyboard: self.phoneJournalKeyboard,
+                        pullBridge: self.phoneJournalPullBridge,
+                        onRequestClose: {
+                            self.closePhoneJournal(fromUserAction: true, animated: true)
+                        }
+                    ) {
+                        InAppJournalView(
+                            mark: self.journalMark,
+                            presentation: .detail,
+                            path: self.journalInitialPath,
+                            socialJoinRequest: self.journalSocialJoinRequest,
+                            openID: self.journalOpenID,
+                            sharedReconnectLocation: self.journalReconnectLocation,
+                            sharedPageKeeper: self.journalPageKeeper,
+                            onInviteSettled: self.inviteSettled
+                        )
+                        .environment(\.dismissPhoneJournalHost, {
+                            self.closePhoneJournal(fromUserAction: false, animated: false)
+                        })
+                    }
+                }
+            }
+        .background {
+            if self.isPhoneShell {
+                PhoneJournalOpenGestureHost(
+                    isAllowed: self.isPhoneJournalSwipeUpAllowed,
+                    pillFrameInWindow: self.homeJournalPillFrame,
+                    prefersCrossFade: self.prefersJournalCrossFade,
+                    homeScrollBox: self.homeScrollBox,
+                    controller: self.phoneJournal,
+                    onCommitOpen: { self.openJournalFromHome() }
+                )
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+        }
         .modifier(WebTileCoverHost())
         .modifier(KeptJournalPageGuard(keeper: self.journalPageKeeper))
         .background {
@@ -198,25 +300,6 @@ struct RootShellView: View {
                 sharedPageKeeper: self.journalPageKeeper,
                 preparation: JournalPreparation(isQuiet: self.isHomeQuiet)
             )
-        }
-        .sheet(isPresented: self.isJournalPresented, onDismiss: {
-            self.resumePendingJournalHandoffIfNeeded()
-        }) {
-            InAppJournalView(
-                mark: self.journalMark,
-                presentation: .phoneModal,
-                path: self.journalInitialPath,
-                socialJoinRequest: self.journalSocialJoinRequest,
-                openID: self.journalOpenID,
-                sharedReconnectLocation: self.journalReconnectLocation,
-                sharedPageKeeper: self.journalPageKeeper,
-                onInviteSettled: self.inviteSettled
-            )
-                // Full height — the largest system detent, so the pane's top reaches
-                // the top of the screen instead of leaving the deck readable above it.
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
-                .containerShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .sheet(isPresented: self.$showingSources, onDismiss: {
             self.resumePendingJournalHandoffIfNeeded()
@@ -242,7 +325,7 @@ struct RootShellView: View {
             palette: DeckSunArcPalette.value,
             presentationCoordinate: self.locationManager.sunArcPresentationCoordinate,
             debugOverride: self.sunArcDebugOverride,
-            rootCovered: (self.presentedPane == .shelf && self.shelfFillsWindow) || self.glowCurtain.isHomeHiddenOffscreen
+            rootCovered: (self.presentedPane == .shelf && self.shelfFillsWindow) || self.glowCurtain.isHomeHiddenOffscreen || self.phoneJournal.isSettledOpen
         ) {
             self.shellWithSheets
         }
@@ -250,7 +333,7 @@ struct RootShellView: View {
         SunArcBackgroundHost(
             palette: DeckSunArcPalette.value,
             presentationCoordinate: self.locationManager.sunArcPresentationCoordinate,
-            rootCovered: (self.presentedPane == .shelf && self.shelfFillsWindow) || self.glowCurtain.isHomeHiddenOffscreen
+            rootCovered: (self.presentedPane == .shelf && self.shelfFillsWindow) || self.glowCurtain.isHomeHiddenOffscreen || self.phoneJournal.isSettledOpen
         ) {
             self.shellWithSheets
         }
@@ -262,7 +345,7 @@ struct RootShellView: View {
         .modifier(DeviceMigrationInitialPrompt(
             presentationBlocked: self.pendingJournalOpen.request != nil
                 || self.pendingSocialJoin.pendingOpen != nil
-                || self.presentedPane == .journal
+                || self.phoneJournal.isActive
                 || self.pendingGlowOpen.request != nil
                 || self.pendingGlowOpen.isCoverPresented
                 || self.glowCurtain.isActive
@@ -337,6 +420,8 @@ struct RootShellView: View {
         }
         .environment(\.noticeSceneID, self.noticeSceneID)
         .onAppear {
+            self.configurePhoneJournalCallbacks()
+            self.nav.openPhoneJournalFromShortcut = { self.openJournalFromHome() }
             self.nav.arrange(twoSides: !self.isPhoneShell, isPaired: self.appConfig.isPaired)
             if let route = self.pendingRoute.route {
                 self.apply(route)
@@ -364,6 +449,9 @@ struct RootShellView: View {
         }
         .onChange(of: self.nav.homeHidden) { _, isHidden in if isHidden { self.showHomeFocused = true } }
         .onChange(of: self.scenePhase) { _, phase in
+            if phase != .active {
+                self.phoneJournal.settleForInterruption()
+            }
             // The window may have changed while the app was away.
             self.reshape()
             guard phase == .active else {
@@ -375,6 +463,9 @@ struct RootShellView: View {
             self.pendingRoute.recheckHeldOpen()
             self.openPendingNotice()
             Task { await self.beginJournalGapVisit() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataWillBecomeUnavailableNotification)) { _ in
+            self.phoneJournal.settleForInterruption()
         }
         .task(id: self.scenePhase) {
             await self.recomputeJournalGapAtDayBoundary()
@@ -496,6 +587,7 @@ struct RootShellView: View {
             self.showingSources = false
             self.showingJournalLives = false
             self.presentedPane = nil
+            self.closePhoneJournal(fromUserAction: false, animated: false)
             self.nav.selectFromDeck(.source(.watch))
         }
         .onChange(of: self.journalOpenBlockedByPairing) { _, _ in
@@ -504,11 +596,7 @@ struct RootShellView: View {
         .onChange(of: self.statusPath.count) { _, count in
             self.statusDetent = count > 0 ? .large : .medium
         }
-        .onChange(of: self.presentedPane) { previous, pane in
-            if previous == .journal && pane != .journal && !self.isJournalMounted {
-                self.journalWasClosed()
-                self.pendingJournalOpen.noteDismissal()
-            }
+        .onChange(of: self.presentedPane) { _, pane in
             if pane != .status {
                 self.statusPath = []
                 self.statusDetent = .medium
@@ -516,16 +604,52 @@ struct RootShellView: View {
         }
         .onChange(of: self.nav.paneStack.contains(.journal)) { wasPushed, isPushed in
             // Going back from a journal that a page opened closes it as well.
-            if wasPushed, !isPushed, self.presentedPane != .journal, !self.isJournalMounted {
+            if wasPushed, !isPushed, !self.phoneJournal.isOpen, !self.isJournalMounted {
                 self.journalWasClosed()
             }
         }
         .onChange(of: self.nav.paneRoot) { previous, next in
-            if previous == .journal && next != .journal && self.presentedPane != .journal && !self.isJournalMounted {
+            if previous == .journal && next != .journal && !self.phoneJournal.isOpen && !self.isJournalMounted {
                 self.journalWasClosed()
                 self.pendingJournalOpen.noteDismissal()
             }
         }
+    }
+
+    private func configurePhoneJournalCallbacks() {
+        self.phoneJournal.onWillBeginAnimatedClose = { target, fromUserAction in
+            if !self.isJournalMounted {
+                self.journalPageKeeper.journalClosed()
+            }
+            // Start Glow's quiet as soon as the close begins so a quick second pull during the
+            // falling slide cannot open Glow above the falling edge.
+            if fromUserAction, target == .home {
+                self.glowCurtain.suppressPull(for: PhoneJournalGestureMath.glowCooldownDuration)
+            }
+        }
+        self.phoneJournal.onDidCompleteClose = { target, fromUserAction in
+            if !self.isJournalMounted {
+                self.journalPageKeeper.finishVisiblePhoneClose()
+                self.journalWasClosed()
+                self.pendingJournalOpen.noteDismissal()
+            }
+            if fromUserAction, target == .home {
+                self.glowCurtain.suppressPull(for: PhoneJournalGestureMath.glowCooldownDuration)
+            }
+            if self.pendingJournalHandoff != nil {
+                Task { @MainActor in
+                    self.resumePendingJournalHandoffIfNeeded()
+                }
+            }
+        }
+    }
+
+    private func closePhoneJournal(fromUserAction: Bool, animated: Bool) {
+        self.phoneJournal.commitClose(
+            fromUserAction: fromUserAction,
+            prefersCrossFade: self.prefersJournalCrossFade,
+            animated: animated
+        )
     }
 
     private func journalWasClosed() {
@@ -595,7 +719,7 @@ struct RootShellView: View {
 
     /// Nothing is open over Home, so work the owner didn't ask for can't get in their way.
     private var isHomeQuiet: Bool {
-        self.presentedPane == nil && !self.showingSources && !self.showingJournalLives && self.noticeLimitation == nil
+        self.presentedPane == nil && !self.phoneJournal.isActive && !self.showingSources && !self.showingJournalLives && self.noticeLimitation == nil
             && !self.isJournalMounted && !self.glowCurtain.isOpen && self.pairFlowRouter.request == nil
             && !self.hasWebTile
     }
@@ -610,7 +734,7 @@ struct RootShellView: View {
 
     private var isJournalShowing: Bool {
         if self.nav.journalRests { return !self.nav.hasTop }
-        return self.presentedPane == .journal || self.isJournalMounted
+        return self.phoneJournal.isOpen || self.isJournalMounted
     }
 
     // MARK: - From one shape to the other
@@ -621,12 +745,13 @@ struct RootShellView: View {
             from: self.sides, window: self.window, dynamicTypeSize: self.dynamicTypeSize, scenePhase: self.scenePhase
         )
         guard next != self.sides else { return }
+        self.phoneJournal.settleForReshape()
         if (self.sides == nil) != (next == nil) {
             self.endSettledInvite()
             if self.hasWebTile { WebTileOpener.shared.beginMove() }
             if next == nil { self.keepOneSide() } else { self.returnToTwoSides() }
             // Behind Home or another page it is put away, as when it closes on a phone.
-            if next != nil || self.presentedPane == .journal {
+            if next != nil || self.phoneJournal.isOpen {
                 self.journalPageKeeper.beginMove()
             } else {
                 self.journalPageKeeper.breakMove()
@@ -666,7 +791,11 @@ struct RootShellView: View {
         case .home:
             break
         case .journal:
-            self.presentedPane = .journal
+            self.phoneJournal.open(
+                returnTarget: .home,
+                prefersCrossFade: self.prefersJournalCrossFade,
+                animated: false
+            )
         case .status:
             self.nav.selectFromDeck(nil)
             self.presentedPane = .status
@@ -685,7 +814,8 @@ struct RootShellView: View {
         let presented = Self.phonePresentationToSplitRoot(
             presentedPane: self.presentedPane,
             showingSources: self.showingSources,
-            showingJournalLives: self.showingJournalLives
+            showingJournalLives: self.showingJournalLives,
+            isPhoneJournalOpen: self.phoneJournal.isOpen
         )
         let wasRight = presented != nil || (self.nav.hasTop && !self.nav.isTopParked)
         self.nav.promotePairFlowRootForSplit()
@@ -701,6 +831,7 @@ struct RootShellView: View {
         self.nav.restAgain(on: ShellNavModel.defaultPane(
             isPaired: isPaired, hasWaitingMemories: self.unpairedHasWaitingMemories
         ))
+        self.phoneJournal.resetForTwoSides()
         self.presentedPane = nil
         self.showingSources = false
         self.showingJournalLives = false
@@ -736,8 +867,12 @@ struct RootShellView: View {
     static func phonePresentationToSplitRoot(
         presentedPane: PresentedShellPane?,
         showingSources: Bool,
-        showingJournalLives: Bool
+        showingJournalLives: Bool,
+        isPhoneJournalOpen: Bool = false
     ) -> ShellDestination? {
+        if isPhoneJournalOpen {
+            return .journal
+        }
         if let presentedPane {
             switch presentedPane {
             case .journal: return .journal
@@ -945,10 +1080,15 @@ struct RootShellView: View {
                 // reach the deck — which is why this once used
                 // `.accessibilityChildren { EmptyView() }`, the modifier that also
                 // stopped the shell rendering. Applied to the content it simply works.
-                .accessibilityHidden(self.presentedPane == .shelf || self.glowCurtain.isFullyOpen)
+                .accessibilityHidden(self.presentedPane == .shelf || self.glowCurtain.isFullyOpen || self.phoneJournal.hidesUnderlyingFromAccessibility)
+                .background {
+                    NavigationBarAccessibilityHider(hidden: self.phoneJournal.hidesUnderlyingFromAccessibility)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
                 .navigationDestination(for: ShellDestination.self) { destination in
                     self.destinationView(destination)
-                        .accessibilityHidden(self.glowCurtain.isFullyOpen)
+                        .accessibilityHidden(self.glowCurtain.isFullyOpen || self.phoneJournal.hidesUnderlyingFromAccessibility)
                 }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -1054,7 +1194,14 @@ struct RootShellView: View {
                 0, (self.sides?.home ?? (self.window.size.width - self.window.trailingInset)) - self.window.leadingInset
             ),
             windowCorner: self.window.leadingCorner,
-            isTuckedAway: self.nav.homeHidden && !self.isPhoneShell
+            isTuckedAway: self.nav.homeHidden && !self.isPhoneShell,
+            journalHidesHomePill: self.isPhoneShell && self.phoneJournal.hidesHomePill,
+            journalCoversHome: self.isPhoneShell && self.phoneJournal.hidesUnderlyingFromAccessibility,
+            homeScrollBox: self.isPhoneShell ? self.homeScrollBox : nil,
+            onJournalPillFrameChange: self.isPhoneShell ? { frame in
+                self.homeJournalPillFrame = frame
+                self.phoneJournal.updateHomePillBottomY(frame.maxY)
+            } : nil
         )
         .overlay(alignment: .leading) {
             if self.isPhoneShellAtRest {
@@ -1134,6 +1281,9 @@ struct RootShellView: View {
             self.deferredJournalOpenTask = nil
             return self.nav.goToJournal()
         }
+        // Finish any in-flight animated phone close BEFORE writing the new open's path/keeper state
+        // so `onDidCompleteClose` -> `journalWasClosed()` cannot clobber the new open.
+        self.phoneJournal.finalizeClosingIfNeeded()
         self.journalPageKeeper.journalOpened()
         self.deferredJournalOpenTask?.cancel()
         self.deferredJournalOpenTask = nil
@@ -1150,13 +1300,20 @@ struct RootShellView: View {
             showingSources: self.showingSources,
             showingJournalLives: self.showingJournalLives,
             showingNoticeRecovery: self.noticeLimitation != nil,
-            presentedPaneIsJournal: self.presentedPane == .journal
+            presentedPaneIsJournal: self.phoneJournal.isOpen
         )
         switch PhoneJournalSheetHandoff.decision(isPhoneShell: self.isPhoneShell, activeSheet: active) {
         case .presentJournalNow:
             self.pendingJournalHandoff = nil
             if self.isPhoneShell {
-                self.presentedPane = .journal
+                if self.presentedPane == .shelf {
+                    self.presentedPane = nil
+                }
+                self.phoneJournal.open(
+                    returnTarget: self.phoneJournalReturnTarget,
+                    prefersCrossFade: self.prefersJournalCrossFade,
+                    animated: true
+                )
             } else {
                 self.nav.selectFromDeck(.journal)
             }
@@ -1180,6 +1337,7 @@ struct RootShellView: View {
     }
 
     private func openSocialJoin(_ request: PendingSocialJoinState.OpenRequest) {
+        self.phoneJournal.finalizeClosingIfNeeded()
         self.journalPageKeeper.journalOpened()
         self.deferredJournalOpenTask?.cancel()
         self.deferredJournalOpenTask = nil
@@ -1196,13 +1354,20 @@ struct RootShellView: View {
             showingSources: self.showingSources,
             showingJournalLives: self.showingJournalLives,
             showingNoticeRecovery: self.noticeLimitation != nil,
-            presentedPaneIsJournal: self.presentedPane == .journal
+            presentedPaneIsJournal: self.phoneJournal.isOpen
         )
         switch PhoneJournalSheetHandoff.decision(isPhoneShell: self.isPhoneShell, activeSheet: active) {
         case .presentJournalNow:
             self.pendingJournalHandoff = nil
             if self.isPhoneShell {
-                self.presentedPane = .journal
+                if self.presentedPane == .shelf {
+                    self.presentedPane = nil
+                }
+                self.phoneJournal.open(
+                    returnTarget: self.phoneJournalReturnTarget,
+                    prefersCrossFade: self.prefersJournalCrossFade,
+                    animated: true
+                )
             } else {
                 self.nav.selectFromDeck(.journal)
             }
@@ -1215,9 +1380,10 @@ struct RootShellView: View {
     private func dismissSheetForJournalHandoff(_ sheet: PhoneJournalSheetHandoff.ActiveSheet) {
         switch sheet {
         case .journal:
-            if self.presentedPane == .journal {
+            if self.pendingJournalHandoff == .noticeRecovery || self.pendingJournalHandoff == .sources {
                 self.presentedPane = nil
             }
+            self.closePhoneJournal(fromUserAction: false, animated: false)
         case .noticeRecovery:
             self.noticeLimitation = nil
         case .status:
@@ -1302,8 +1468,8 @@ struct RootShellView: View {
             path: request.path,
             preserveIfVisible: request.preserveIfVisible,
             isPhoneShell: self.isPhoneShell,
-            presentedPaneIsJournal: self.presentedPane == .journal,
-            presentedPaneIsNil: self.presentedPane == nil,
+            presentedPaneIsJournal: self.phoneJournal.isOpen,
+            presentedPaneIsNil: self.presentedPane == nil && !self.phoneJournal.isOpen,
             showingSources: self.showingSources,
             showingJournalLives: self.showingJournalLives,
             paneRoot: self.nav.paneRoot,
@@ -1359,7 +1525,7 @@ struct RootShellView: View {
             return true
         }
         guard self.isPhoneShell else { return false }
-        return self.presentedPane == .journal
+        return self.phoneJournal.isActive
             || self.presentedPane == .status
             || self.showingSources
             || self.showingJournalLives
@@ -1371,6 +1537,7 @@ struct RootShellView: View {
         self.deferredJournalOpenTask?.cancel()
         self.deferredJournalOpenTask = nil
         self.pendingJournalOpen.request = nil
+        self.closePhoneJournal(fromUserAction: false, animated: false)
         self.presentedPane = nil
         self.showingSources = false
         self.showingJournalLives = false
@@ -1385,6 +1552,7 @@ struct RootShellView: View {
 
     private func openJournalSetup() {
         if self.isPhoneShell {
+            self.closePhoneJournal(fromUserAction: false, animated: false)
             if self.showingSources {
                 self.pendingJournalHandoff = .journalSetup
                 self.showingSources = false
@@ -1401,6 +1569,7 @@ struct RootShellView: View {
 
     private func openSources() {
         if self.isPhoneShell {
+            self.closePhoneJournal(fromUserAction: false, animated: false)
             self.showingSources = true
         } else {
             self.nav.selectFromDeck(.addMore)
@@ -1409,6 +1578,7 @@ struct RootShellView: View {
 
     private func openYourSolstone() {
         if self.isPhoneShell {
+            self.closePhoneJournal(fromUserAction: false, animated: false)
             self.presentedPane = .shelf
         } else {
             self.nav.selectFromDeck(.shelf)
@@ -1423,6 +1593,7 @@ struct RootShellView: View {
             Task { await self.beginJournalGapVisit() }
         }
         if self.isPhoneShell {
+            self.closePhoneJournal(fromUserAction: false, animated: false)
             self.presentedPane = .status
         } else {
             self.nav.selectFromDeck(.status)
@@ -1495,13 +1666,6 @@ struct RootShellView: View {
             guard !Task.isCancelled, self.scenePhase == .active else { return }
             await self.mobileSegmentTransferHolder.refreshJournalGapNotice()
         }
-    }
-
-    private var isJournalPresented: Binding<Bool> {
-        Binding(
-            get: { self.presentedPane == .journal },
-            set: { if !$0, self.presentedPane == .journal { self.presentedPane = nil } }
-        )
     }
 
     private var isStatusPresented: Binding<Bool> {
@@ -1926,7 +2090,7 @@ struct RootShellView: View {
             showingSources: self.showingSources,
             showingJournalLives: self.showingJournalLives,
             showingNoticeRecovery: self.noticeLimitation != nil,
-            presentedPaneIsJournal: self.presentedPane == .journal
+            presentedPaneIsJournal: self.phoneJournal.isOpen
         )
         switch PhoneJournalSheetHandoff.recoveryDecision(isPhoneShell: self.isPhoneShell, activeSheet: active) {
         case .presentJournalNow:
@@ -1978,6 +2142,7 @@ struct RootShellView: View {
             self.pendingJournalHandoff = nil
             self.showingSources = false
             self.showingJournalLives = false
+            self.closePhoneJournal(fromUserAction: false, animated: false)
             self.presentedPane = nil
             self.noticeLimitation = nil
             self.pendingRoute.route = nil
@@ -1993,7 +2158,7 @@ struct RootShellView: View {
                 showingSources: self.showingSources,
                 showingJournalLives: self.showingJournalLives,
                 showingNoticeRecovery: self.noticeLimitation != nil,
-                presentedPaneIsJournal: self.presentedPane == .journal
+                presentedPaneIsJournal: self.phoneJournal.isOpen
             )
             switch PhoneJournalSheetHandoff.sourcesDecision(isPhoneShell: self.isPhoneShell, activeSheet: active) {
             case .presentJournalNow:
@@ -2010,6 +2175,7 @@ struct RootShellView: View {
             self.pendingJournalHandoff = nil
             self.showingSources = false
             self.showingJournalLives = false
+            self.closePhoneJournal(fromUserAction: false, animated: false)
             self.presentedPane = nil
             self.noticeLimitation = nil
             self.pendingRoute.route = nil

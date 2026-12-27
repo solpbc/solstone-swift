@@ -99,6 +99,11 @@ struct JournalWebView: UIViewRepresentable {
         container.isBehindCover = context.environment.isBehindCover
         container.isUnderPage = context.environment.isUnderPage
         container.isBehindLock = context.environment.isBehindLock
+        let pullBridge = context.environment.phoneJournalPullBridge
+        pullBridge?.isDocumentFile = { [weak coordinator = context.coordinator] in
+            coordinator?.documentIsFile == true
+        }
+        container.pullBridge = pullBridge
         if self.showKeptPage(in: container, coordinator: context.coordinator) { return container }
         // The page before this one may have ended by no doing of the owner's.
         let place = self.keeper?.takeLeftPlace(for: self.identity, url: self.url)
@@ -280,6 +285,11 @@ struct JournalWebView: UIViewRepresentable {
         if context.environment.isUnderPage, !container.isUnderPage { context.coordinator.panels.dismiss() }
         container.isUnderPage = context.environment.isUnderPage
         container.isBehindLock = context.environment.isBehindLock
+        let pullBridge = context.environment.phoneJournalPullBridge
+        pullBridge?.isDocumentFile = { [weak coordinator = context.coordinator] in
+            coordinator?.documentIsFile == true
+        }
+        container.pullBridge = pullBridge
         if self.keeper?.isClosing == true { return }
         if container.webView == nil, self.keeper?.hasHiddenPage == true {
             _ = self.showKeptPage(in: container, coordinator: context.coordinator)
@@ -1354,6 +1364,8 @@ struct InAppJournalView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.paneBesideDeck) private var paneBesideDeck
     @Environment(\.isOnRightSide) private var isOnRightSide
+    @Environment(\.phoneJournalBarOwnedByHost) private var phoneJournalBarOwnedByHost
+    @Environment(\.dismissPhoneJournalHost) private var dismissPhoneJournalHost
     /// The owner has opened something on top of it.
     @Environment(\.isBehindCover) private var isBehindCover
     @Environment(ShellNavModel.self) private var nav: ShellNavModel?
@@ -1557,13 +1569,13 @@ struct InAppJournalView: View {
             // pane that must stay opaque under the shared SunArc background, because the
             // `WKWebView` beneath it has no ground of its own to fall back on.
             .background(Color.deckGround.ignoresSafeArea())
-            .navigationTitle(self.headingString)
+            .navigationTitle(self.phoneJournalBarOwnedByHost ? "" : self.headingString)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar(self.hidesBar ? .hidden : .automatic, for: .navigationBar)
+            .toolbar((self.hidesBar || self.phoneJournalBarOwnedByHost) ? .hidden : .automatic, for: .navigationBar)
             .overlay(alignment: .top) {
                 // The pane keeps its standing heading for assistive tech when the bar
-                // that draws it is hidden.
-                if self.hidesBar {
+                // that draws it is hidden (unless the full-screen phone host owns the bar).
+                if self.hidesBar, !self.phoneJournalBarOwnedByHost {
                     Color.clear
                         .frame(height: 1)
                         .accessibilityElement(children: .ignore)
@@ -1574,33 +1586,37 @@ struct InAppJournalView: View {
                 }
             }
             .toolbar {
-                if self.presentation.isPhoneModal {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button(AppStrings.ios_home_done()) {
-                            self.dismiss()
+                if !self.phoneJournalBarOwnedByHost {
+                    if self.presentation.isPhoneModal {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button(AppStrings.ios_home_done()) {
+                                self.dismiss()
+                            }
                         }
                     }
-                }
-                ToolbarItem(placement: .principal) {
-                    HStack(spacing: 8) {
-                        JournalMarkCompactChips(identity: self.journalIdentity)
-                        JournalMarkInlineWords(words: self.journalIdentity.words)
+                    ToolbarItem(placement: .principal) {
+                        HStack(spacing: 8) {
+                            JournalMarkCompactChips(identity: self.journalIdentity)
+                            JournalMarkInlineWords(words: self.journalIdentity.words)
+                        }
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(self.journalIdentity.spokenValue)
+                            .accessibilityAddTraits(.isHeader)
+                            .accessibilityIdentifier("shell.pane.journal.heading")
+                            .accessibilityFocused(self.$headingFocused)
                     }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(self.journalIdentity.spokenValue)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier("shell.pane.journal.heading")
-                        .accessibilityFocused(self.$headingFocused)
                 }
             }
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("shell.pane.journal")
+        .accessibilityIdentifier(self.phoneJournalBarOwnedByHost ? "" : "shell.pane.journal")
         .onChange(of: self.nav?.journalVisits) { _, _ in
             // At rest the journal leaves the focus alone until the owner goes to it.
             if self.rests, self.nav?.takeJournalFocus() == true { self.headingFocused = true }
         }
         .onAppear {
-            if !self.rests || self.nav?.takeJournalFocus() == true { self.headingFocused = true }
+            if !self.phoneJournalBarOwnedByHost, (!self.rests || self.nav?.takeJournalFocus() == true) {
+                self.headingFocused = true
+            }
             self.appConfig.tilePins.setJournalVisible(true, id: self.journalVisibilityID)
             self.keeper.present(as: self.presenterID)
         }
@@ -1703,11 +1719,15 @@ struct InAppJournalView: View {
                 // The pane's title is already the mark, so the doors don't draw it again.
                 JournalSetupRoute(showsMark: false, createIdentifier: "journal.createJournal") {
                     Button {
-                        if self.presentation.isPhoneModal {
+                        if self.presentation.isPhoneModal || self.dismissPhoneJournalHost != nil {
                             let spaceRef = self.activeExplicitJoinSpaceRef
                             let socialJoin = self.pendingSocialJoin
                             let router = self.pairFlowRouter
-                            self.dismiss()
+                            if let dismissHost = self.dismissPhoneJournalHost {
+                                dismissHost()
+                            } else {
+                                self.dismiss()
+                            }
                             Task { @MainActor in
                                 router.present(.ceremony)
                                 if let spaceRef {
@@ -1818,11 +1838,11 @@ struct InAppJournalView: View {
                     }
                     // The page runs to the bottom of the window and is told the inset, so it keeps
                     // what can be tapped clear of it. Its covers go down as far as it does.
-                    .ignoresSafeArea(.container, edges: self.isOnRightSide ? .bottom : [])
-                    // Beside Home, what lies around the page has the page's own ground, so the two
-                    // meet without an edge. A cover brings its own.
+                    .ignoresSafeArea(.container, edges: (self.isOnRightSide || self.phoneJournalBarOwnedByHost) ? .bottom : [])
+                    // Beside Home or in the full-screen phone journal, what lies around the page
+                    // has the page's own ground, so the two meet without an edge. A cover brings its own.
                     .background {
-                        if self.isOnRightSide, !overlay.isOpaque, !self.keeper.isCovered {
+                        if (self.isOnRightSide || self.phoneJournalBarOwnedByHost), !overlay.isOpaque, !self.keeper.isCovered {
                             SunArcGroundFill().ignoresSafeArea()
                         }
                     }
@@ -1930,11 +1950,15 @@ struct InAppJournalView: View {
             self.journalSendRelease?.kickConfirmedSend()
         }
         guard decision.present else { return }
-        if self.presentation.isPhoneModal {
+        if self.presentation.isPhoneModal || self.dismissPhoneJournalHost != nil {
             let spaceRef = self.activeExplicitJoinSpaceRef
             let socialJoin = self.pendingSocialJoin
             let router = self.pairFlowRouter
-            self.dismiss()
+            if let dismissHost = self.dismissPhoneJournalHost {
+                dismissHost()
+            } else {
+                self.dismiss()
+            }
             Task { @MainActor in
                 router.present(.confirmHeldJournal)
                 if let spaceRef {
@@ -1946,13 +1970,17 @@ struct InAppJournalView: View {
         }
     }
 
-    /// The pair flow is the root's sheet, so the phone's journal sheet leaves first. A held
+    /// The pair flow is the root's sheet, so the phone's journal leaves first. A held
     /// shared-space invite is not requeued: this device still counts as paired and confirmed, so
     /// cancelling would reopen the journal. The invite stays saved for the next ordinary open.
     private func pairAgainTapped() {
-        if self.presentation.isPhoneModal {
+        if self.presentation.isPhoneModal || self.dismissPhoneJournalHost != nil {
             let router = self.pairFlowRouter
-            self.dismiss()
+            if let dismissHost = self.dismissPhoneJournalHost {
+                dismissHost()
+            } else {
+                self.dismiss()
+            }
             Task { @MainActor in router.present(.ceremony) }
         } else {
             self.pairFlowRouter.present(.ceremony)

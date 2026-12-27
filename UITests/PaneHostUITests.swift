@@ -334,32 +334,47 @@ nonisolated final class PaneHostUITests: XCTestCase {
         opener.tap()
         XCTAssertTrue(app.descendants(matching: .any)["shell.pane.journal"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any)["shell.pane.journal.heading"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["done"].waitForExistence(timeout: 5))
+        let closeButton = app.buttons["shell.showHome"]
+        XCTAssertTrue(closeButton.waitForExistence(timeout: 5))
+        XCTAssertEqual(closeButton.label, "show home")
+        XCTAssertGreaterThanOrEqual(closeButton.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(closeButton.frame.height, 44)
     }
 
-    /// Renamed from `testJournalPaneRestsAboveDeck`: the pane used to rest at
-    /// `.fraction(0.93)`, deliberately leaving a sliver of the deck readable above
-    /// it. It now presents at `.large`, reaching the top of the screen — an owner
-    /// could still read "good afternoon" through the old gap, which is the defect
-    /// this fixed. What still matters, and what this asserts: the pane opens below
-    /// the status bar (never literally at y=0) and the deck underneath survives in
-    /// the render tree rather than being torn out (`RootShellView.shellBehindShelf`
-    /// history) — not that a visible sliver of it remains.
+    /// The phone journal fills the window edge to edge, hides Home from assistive tech while
+    /// open, and leaves Home's scroll position intact when closed.
     @MainActor
     func testJournalPaneOpensBelowStatusBarWithDeckIntact() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-test"]
+        app.launchArguments = [
+            "--ui-test",
+            "--ui-test-glow",
+            "--ui-test-tiles=on",
+            "--ui-test-active-sources=audio:off,screencast:off,folders:attention,calendar:active,obsidian:active,screenshots:active,photos:active,location:active",
+        ]
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
         try XCTSkipIf(self.isPadShapedWindow(app), "the phone shell's presentation; iPad routes this opener to the pane root")
 
         let window = app.windows.firstMatch
         XCTAssertTrue(window.waitForExistence(timeout: 5))
+        let surface = app.scrollViews["dayHome.surface"].firstMatch
+        XCTAssertTrue(surface.waitForExistence(timeout: 10))
         let tile = app.descendants(matching: .any)["dayHome.tile.audio"]
         XCTAssertTrue(tile.waitForExistence(timeout: 10))
-        let windowFrame = window.frame
-        let tileFrame = tile.frame
+        let tileBeforeScroll = tile.frame.minY
+        var tileAfterScroll = tileBeforeScroll
+        for _ in 0..<3 where abs(tileBeforeScroll - tileAfterScroll) < 40 {
+            surface.swipeUp()
+            tileAfterScroll = tile.frame.minY
+        }
+        XCTAssertGreaterThanOrEqual(
+            abs(tileBeforeScroll - tileAfterScroll),
+            40,
+            "Home must scroll before opening the journal so scroll preservation is actually tested"
+        )
 
+        let windowFrame = window.frame
         let opener = app.buttons["dayHome.openInJournal"]
         XCTAssertTrue(opener.waitForExistence(timeout: 5))
         opener.tap()
@@ -367,25 +382,59 @@ nonisolated final class PaneHostUITests: XCTestCase {
         let pane = app.descendants(matching: .any)["shell.pane.journal"]
         XCTAssertTrue(pane.waitForExistence(timeout: 10))
         let paneFrame = pane.frame
-        let margin = paneFrame.minY - windowFrame.minY
-        let sliver = paneFrame.minY - tileFrame.minY
-        let pill = app.buttons["dayHome.statusPill"]
-        let shelf = app.buttons["dayHome.yourSolstoneEntry"]
-        let tileAfter = app.descendants(matching: .any)["dayHome.tile.audio"]
         XCTContext.runActivity(
-            named: "journal-rest window=\(Self.pt(windowFrame)) tile=\(Self.pt(tileFrame)) pane=\(Self.pt(paneFrame)) margin=\(Self.pt(margin)) sliver=\(Self.pt(sliver)) pill.exists=\(pill.exists) pill.hittable=\(pill.isHittable) shelf.exists=\(shelf.exists) shelf.hittable=\(shelf.isHittable) tile.exists=\(tileAfter.exists) tile.hittable=\(tileAfter.isHittable)"
+            named: "journal-full-screen window=\(Self.pt(windowFrame)) pane=\(Self.pt(paneFrame))"
         ) { _ in }
 
-        XCTAssertGreaterThanOrEqual(margin, 24, "journal minY margin \(margin)")
-        // The regression this test now guards: `.large` keeps the margin to
-        // status-bar scale. The retired `.fraction(0.93)` gap ran to ~60pt+ on top
-        // of that same status-bar inset — comfortably past this bound.
-        XCTAssertLessThan(margin, 100, "journal pane left a deck-revealing gap: minY margin \(margin)")
-        XCTAssertTrue(
-            app.descendants(matching: .any)["dayHome.surface"].exists
-                || pill.exists
-                || shelf.exists
-        )
+        XCTAssertEqual(paneFrame.minX, windowFrame.minX, accuracy: 2)
+        XCTAssertEqual(paneFrame.minY, windowFrame.minY, accuracy: 2)
+        XCTAssertEqual(paneFrame.width, windowFrame.width, accuracy: 2)
+        XCTAssertEqual(paneFrame.height, windowFrame.height, accuracy: 2)
+
+        // Nothing outside shell.pane.journal may be reachable in assistive tech while settled open
+        // (drawer, close settings, status, menu button, tiles, dayHome.surface contents, navigation
+        // bar buttons/text, Glow, or any alert).
+        XCTAssertTrue(app.buttons["dayHome.openInJournal"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars.buttons.firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["dayHome.statusPill"].exists)
+        XCTAssertFalse(app.buttons["dayHome.yourSolstoneEntry"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["dayHome.tile.audio"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["shell.pane.shelf"].exists)
+        XCTAssertFalse(app.buttons["close settings"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["glow.surface"].exists)
+        XCTAssertFalse(app.alerts.firstMatch.exists)
+        // Every control Home has, whatever it is. Counting all buttons and texts under it doesn't work: this
+        // tree also lists what is hidden from assistive tech, like the system's broadcast picker and large
+        // title. That VoiceOver is kept out is checked in `JournalPagePullBridgeRuntimeTests`.
+        let homeControls = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'dayHome.' AND identifier != 'dayHome.surface'"))
+        if homeControls.count > 0 || app.navigationBars.buttons.count > 0 || app.navigationBars.staticTexts.count > 0 {
+            print(app.debugDescription)
+        }
+        XCTAssertEqual(homeControls.count, 0, "no control of Home may remain while journal is open")
+        XCTAssertEqual(app.navigationBars.buttons.count, 0, "no navigation bar button may remain while journal is open")
+        XCTAssertEqual(app.navigationBars.staticTexts.count, 0, "no navigation bar text may remain while journal is open")
+
+        let closeButton = app.buttons["shell.showHome"]
+        XCTAssertTrue(closeButton.waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(closeButton.frame.height, 60, "close button must stay compact in the header bar")
+        let heading = app.descendants(matching: .any)["shell.pane.journal.heading"]
+        XCTAssertTrue(heading.waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(heading.frame.maxY, windowFrame.minY + 140, "header bar must stay compact at the top")
+        closeButton.tap()
+        XCTAssertTrue(pane.waitForNonExistence(timeout: 5))
+        let settingsButton = app.buttons["dayHome.yourSolstoneEntry"]
+        let statusPill = app.buttons["dayHome.statusPill"]
+        XCTAssertTrue(settingsButton.waitForExistence(timeout: 5))
+        XCTAssertTrue(settingsButton.isHittable)
+        XCTAssertTrue(statusPill.waitForExistence(timeout: 5))
+        XCTAssertTrue(statusPill.isHittable)
+        XCTAssertTrue(opener.waitForExistence(timeout: 5))
+        XCTAssertTrue(opener.isHittable)
+        XCTAssertGreaterThan(homeControls.count, 0, "Home has its controls back")
+        XCTAssertFalse(app.buttons["close settings"].exists)
+        XCTAssertTrue(tile.waitForExistence(timeout: 5))
+        XCTAssertEqual(tile.frame.minY, tileAfterScroll, accuracy: 4)
     }
 
     @MainActor

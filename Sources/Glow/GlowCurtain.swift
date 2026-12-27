@@ -357,6 +357,8 @@ final class GlowCurtainCoordinator {
     @ObservationIgnored private let openFallbackDelay: Duration
     @ObservationIgnored private let dismissFallbackDelay: Duration
     @ObservationIgnored private let waitForCommit: @MainActor () async -> Void
+    @ObservationIgnored private let now: @MainActor () -> ContinuousClock.Instant
+    @ObservationIgnored private var suppressPullUntil: ContinuousClock.Instant?
 
     @ObservationIgnored private var lastSafeArea: UIEdgeInsets = .zero
     @ObservationIgnored private var lastPeekPillFrame: CGRect?
@@ -431,6 +433,19 @@ final class GlowCurtainCoordinator {
         )
     }
 
+    var isPullSuppressed: Bool {
+        guard let until = self.suppressPullUntil else { return false }
+        return self.now() < until
+    }
+
+    /// Ignores downward Home pulls until `duration` has elapsed (for example right after the
+    /// full-screen phone journal closes, so a double pull does not fall into Glow).
+    func suppressPull(for duration: Duration) {
+        let deadline = self.now().advanced(by: duration)
+        if let existing = self.suppressPullUntil, existing >= deadline { return }
+        self.suppressPullUntil = deadline
+    }
+
     init(
         stage: GlowStage = GlowStage(),
         recordPermission: @escaping @MainActor () -> AVAudioApplication.recordPermission = { AVAudioApplication.shared.recordPermission },
@@ -440,7 +455,8 @@ final class GlowCurtainCoordinator {
         sceneRewarmDebounce: Duration = .milliseconds(350),
         openFallbackDelay: Duration = .milliseconds(650),
         dismissFallbackDelay: Duration = .milliseconds(650),
-        waitForCommit: (@MainActor () async -> Void)? = nil
+        waitForCommit: (@MainActor () async -> Void)? = nil,
+        now: @escaping @MainActor () -> ContinuousClock.Instant = { ContinuousClock.now }
     ) {
         self.stage = stage
         self.recordPermission = recordPermission
@@ -451,6 +467,7 @@ final class GlowCurtainCoordinator {
         self.openFallbackDelay = openFallbackDelay
         self.dismissFallbackDelay = dismissFallbackDelay
         self.waitForCommit = waitForCommit ?? Self.defaultWaitForCommit
+        self.now = now
         let initial = loadPreferences()
         self.peekPreferences = initial
         self.targetMode = initial.preferredMode
@@ -1507,6 +1524,7 @@ struct GlowPullDownBridge: UIViewRepresentable {
                   window.rootViewController?.presentedViewController == nil,
                   GlowController.current == nil,
                   !self.curtain.isPullBlocked,
+                  !self.curtain.isPullSuppressed,
                   self.curtain.phase == .closed || (self.curtain.phase == .peeking && self.curtain.isCancellingPeek) else {
                 return false
             }

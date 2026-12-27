@@ -133,7 +133,32 @@ struct ShellMenuCommands: Commands {
         )
     }
 
+    /// Routes `Cmd+2` on a one-side window through the full-screen phone journal shortcut hook
+    /// rather than pushing `.journal` onto the navigation stack. Returns `true` when handled.
+    static func performOneSideJournalShortcutIfApplicable(
+        target: ShellMenuTarget,
+        journalState: DayHomeJournalState,
+        nav: ShellNavModel?
+    ) -> Bool {
+        guard target == .journal,
+              journalState.opensJournal,
+              let nav,
+              !nav.hasTwoSides,
+              let openPhoneJournal = nav.openPhoneJournalFromShortcut else {
+            return false
+        }
+        openPhoneJournal()
+        return true
+    }
+
     private func perform(_ target: ShellMenuTarget) {
+        if Self.performOneSideJournalShortcutIfApplicable(
+            target: target,
+            journalState: self.journalState,
+            nav: self.nav
+        ) {
+            return
+        }
         if target == .journal, self.journalState.opensJournal {
             Task { await self.tunnelManager.wakeForOpen() }
         }

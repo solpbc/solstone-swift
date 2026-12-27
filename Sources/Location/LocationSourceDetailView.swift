@@ -33,9 +33,11 @@ struct LocationSourceDetailView: View {
     @Environment(LocationManager.self) private var locationManager
     @Environment(MobileSegmentTransferHolder.self) private var mobileSegmentTransferHolder
     @Environment(TunnelManager.self) private var tunnelManager
+    @Environment(PendingJournalOpenState.self) private var pendingJournalOpen: PendingJournalOpenState?
     @State private var recentResult: LocationRecentResult?
     @State private var recentPort: Int?
-    @State private var showingJournal = false
+    @State private var awaitingJournalReturn = false
+    @AccessibilityFocusState private var openJournalFocused: Bool
 
     var body: some View {
         ScrollView {
@@ -59,6 +61,11 @@ struct LocationSourceDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task(id: self.recentKey) {
             await self.loadRecent()
+        }
+        .onChange(of: self.pendingJournalOpen?.dismissCount) { _, _ in
+            guard self.awaitingJournalReturn else { return }
+            self.awaitingJournalReturn = false
+            self.openJournalFocused = true
         }
     }
 }
@@ -246,16 +253,15 @@ private extension LocationSourceDetailView {
     private var journalControls: some View {
         VStack(alignment: .leading, spacing: 8) {
             Button(SourceVocabulary.openJournalLink) {
-                self.showingJournal = true
+                self.awaitingJournalReturn = true
+                self.pendingJournalOpen?.open(path: "/")
             }
             .buttonStyle(BrandQuietButtonStyle())
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .disabled(self.journalURL == nil)
             .accessibilityLabel(SourceVocabulary.openJournalLink)
             .accessibilityHint(AppStrings.ios_home_opensyourjournalinsidethesolstoneapp())
-            .sheet(isPresented: self.$showingJournal) {
-                InAppJournalView(mark: RootShellView.storedJournalMark())
-            }
+            .accessibilityFocused(self.$openJournalFocused)
 
             if self.journalURL == nil {
                 Text(SourceVocabulary.notConnectedRowAffordance(isJournalPaired: self.appConfig.isPaired))

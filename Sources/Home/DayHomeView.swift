@@ -314,6 +314,13 @@ struct DayHomeView: View {
     /// What the window's own buttons take of the bar.
     var windowCorner: CGFloat = 0
     var isTuckedAway: Bool = false
+    /// True from the first frame the full-screen phone journal is visible on screen until settled
+    /// closed, so Home's journal button hides immediately and the mark never shows twice.
+    var journalHidesHomePill: Bool = false
+    /// True while the full-screen phone journal is settled open covering Home.
+    var journalCoversHome: Bool = false
+    var homeScrollBox: HomeScrollViewBox? = nil
+    var onJournalPillFrameChange: ((CGRect) -> Void)? = nil
 
     @Environment(AppConfig.self) private var appConfig
     @Environment(AppGroupMirror.self) private var appGroupMirror
@@ -390,7 +397,7 @@ struct DayHomeView: View {
     }
 
     var body: some View {
-        let hideHoistedChrome = self.hidesHoistedChromeFromAccessibility
+        let hideHoistedChrome = self.hidesHoistedChromeFromAccessibility || self.journalCoversHome
         let homeHiddenOffscreen = self.glowCurtain?.isHomeHiddenOffscreen == true
         let bundle = self.bundle
         ScrollView {
@@ -465,6 +472,11 @@ struct DayHomeView: View {
                 GlowPullDownAnchor()
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
+                if let homeScrollBox = self.homeScrollBox {
+                    HomeScrollViewAnchor(box: homeScrollBox)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
             }
         }
         .modifier(GlowEntry())
@@ -488,7 +500,9 @@ struct DayHomeView: View {
         .safeAreaBar(edge: .bottom) {
             if self.appConfig.isPaired {
                 // Hiding the pill from assistive tech doesn't take it out of this bar, so it goes.
-                if homeHiddenOffscreen || self.isTuckedAway {
+                // Also removed from the first frame the phone journal moves on screen so the mark
+                // never appears twice while rising or falling.
+                if homeHiddenOffscreen || self.isTuckedAway || self.journalCoversHome || self.journalHidesHomePill {
                     Color.clear
                         .frame(maxWidth: self.journalPillLimit, minHeight: 58)
                         .frame(maxWidth: .infinity)
@@ -497,6 +511,11 @@ struct DayHomeView: View {
                 } else {
                     self.journalPill(hidden: hideHoistedChrome)
                         .frame(maxWidth: self.journalPillLimit)
+                        .onGeometryChange(for: CGRect.self) { proxy in
+                            proxy.frame(in: .global)
+                        } action: { frame in
+                            self.onJournalPillFrameChange?(frame)
+                        }
                         .frame(maxWidth: .infinity)
                         .accessibilityHidden(hideHoistedChrome)
                 }
@@ -544,7 +563,7 @@ struct DayHomeView: View {
         }
         .onDisappear { self.appConfig.tilePins.setHomeVisible(false) }
         .onChange(of: self.pendingJournalOpen?.dismissCount) { _, _ in
-            if self.nav?.paneRoot == nil && (self.nav?.paneStack.isEmpty ?? true) {
+            if !self.shelfOpen && (self.nav?.isTopParked == true || !(self.nav?.hasTop ?? false)) {
                 self.journalPillFocused = true
             }
         }

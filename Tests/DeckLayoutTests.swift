@@ -126,6 +126,26 @@ final class ShellShapeTests: XCTestCase {
         )
         XCTAssertEqual(
             RootShellView.phonePresentationToSplitRoot(
+                presentedPane: nil,
+                showingSources: false,
+                showingJournalLives: false,
+                isPhoneJournalOpen: true
+            ),
+            .journal
+        )
+        // When the full-screen phone journal is open over the shelf drawer, unfolding hands
+        // the live journal (not the shelf) to the right side.
+        XCTAssertEqual(
+            RootShellView.phonePresentationToSplitRoot(
+                presentedPane: .shelf,
+                showingSources: false,
+                showingJournalLives: false,
+                isPhoneJournalOpen: true
+            ),
+            .journal
+        )
+        XCTAssertEqual(
+            RootShellView.phonePresentationToSplitRoot(
                 presentedPane: .status,
                 showingSources: false,
                 showingJournalLives: false
