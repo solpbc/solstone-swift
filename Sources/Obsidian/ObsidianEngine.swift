@@ -119,9 +119,17 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
         didSet { if !self.incompleteScanOccurred { self.incompleteScanError = nil } }
     }
     private var accessLostOccurred = false
+    /// Something here isn't saved. Nothing is looked for or sent until it is.
     private var persistenceFailed = false {
         didSet { if !self.persistenceFailed { self.persistenceError = nil } }
     }
+    /// What isn't saved is the owner's own choice, which the page says. The rest is saved quietly.
+    private var isChoiceUnsaved = false
+    /// Whether a new pairing's return to first setup isn't all saved.
+    private var isSetupOwed = false
+    /// Tries again while something isn't saved or the store can't be read, even while off.
+    private var retryTask: Task<Void, Never>?
+    var retryIntervalSeconds: TimeInterval = 60
     /// The system's error code behind `incompleteScan` and `privateSaveFault`, for the diagnostics
     /// export. Cleared with the flag it explains.
     private(set) var incompleteScanError: String?
@@ -144,12 +152,45 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
         self.store = store
         self.intakeStore = intakeStore
         self.delivery = delivery
+        self.isSetupOwed = store.isSetupOwed
+        self.startOwedSetup()
         self.replayOnLaunch()
         self.refreshStatus()
     }
 
     var wantsBackgroundRefresh: Bool {
-        self.store.isLoaded && !self.persistenceFailed && self.store.document.enabled && self.store.document.selectedVaultID != nil
+        self.isCatchUpOwed
+            || (self.store.isLoaded && self.store.document.enabled && self.store.document.selectedVaultID != nil)
+    }
+
+    private var isCatchUpOwed: Bool { self.store.isUnreadable || self.persistenceFailed }
+
+    /// Read or save what couldn't be until now.
+    private func catchUp() {
+        guard self.isCatchUpOwed else { return }
+        if self.store.isUnreadable {
+            self.store.load()
+            self.startOwedSetup()
+            self.replayOnLaunch()
+            self.pruneOrphanOutboxFiles()
+        }
+        if self.persistenceFailed { self.saveControlState() }
+        self.refreshStatus()
+        if !self.isCatchUpOwed { self.ensureActiveLoop() }
+    }
+
+    private func ensureRetryLoop() {
+        guard self.appIsActive, self.isCatchUpOwed, self.retryTask == nil else { return }
+        self.retryTask = Task { [weak self] in
+            defer { self?.retryTask = nil }
+            while !Task.isCancelled {
+                guard let interval = self?.retryIntervalSeconds else { return }
+                do { try await Task.sleep(for: .seconds(interval)) }
+                catch { return }
+                guard let self, self.isCatchUpOwed else { return }
+                self.catchUp()
+            }
+        }
     }
 
     var canDeliver: Bool { self.store.isLoaded && !self.persistenceFailed && self.store.document.enabled }
@@ -222,7 +263,7 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
         self.isResolvingBookmark = false
 
         do {
-            try self.store.save()
+            try self.save()
         } catch {
             self.store.document = prevDoc
             obsidianEngineLog.error("failed saving chosen vault: \(String(describing: error), privacy: .public)")
@@ -266,7 +307,7 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
         self.store.document.enabled = true
         self.store.document.paused = false
         self.store.document.generation &+= 1
-        self.saveControlState()
+        self.saveControlState(ownerChose: true)
         self.refreshStatus()
         await self.scanIfPossible()
         self.ensureActiveLoop()
@@ -280,14 +321,14 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
         guard self.store.isLoaded else { return }
         self.store.document.enabled = false
         self.store.document.generation &+= 1
-        self.saveControlState()
+        self.saveControlState(ownerChose: true)
         self.refreshStatus()
     }
 
     func pause() {
         guard self.store.isLoaded, self.store.document.enabled else { return }
         self.store.document.paused = true
-        self.saveControlState()
+        self.saveControlState(ownerChose: true)
         self.refreshStatus()
     }
 
@@ -295,7 +336,7 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
         guard self.store.isLoaded, self.store.document.enabled else { return }
         self.store.document.paused = false
         self.lastScanEndedAt = nil
-        self.saveControlState()
+        self.saveControlState(ownerChose: true)
         self.refreshStatus()
         Task {
             defer { self.testAfterResumeTask?() }
@@ -307,9 +348,8 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
     }
 
     func checkNow() async {
-        guard self.store.isLoaded, self.store.document.enabled else { return }
-        if self.persistenceFailed { self.saveControlState() }
-        guard !self.persistenceFailed else { return }
+        self.catchUp()
+        guard self.store.isLoaded, self.store.document.enabled, !self.persistenceFailed else { return }
         self.replayOnLaunch()
         await self.scanIfPossible()
     }
@@ -317,12 +357,14 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
     func retryStoreLoad() async {
         if !self.store.isLoaded {
             self.store.load()
+            self.startOwedSetup()
         }
         guard self.store.isLoaded, !self.store.hasFault else {
             self.refreshStatus()
+            self.ensureRetryLoop()
             return
         }
-        self.persistenceFailed = false
+        if self.persistenceFailed { self.saveControlState() }
         self.replayOnLaunch()
         self.pruneOrphanOutboxFiles()
         self.refreshStatus()
@@ -351,12 +393,14 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
     }
 
     func backgroundRefresh() async -> Bool {
+        self.catchUp()
         guard self.wantsBackgroundRefresh else { return true }
         await self.scanIfPossible()
         return !self.incompleteScanOccurred && !Task.isCancelled
     }
 
     func launch() async {
+        self.catchUp()
         self.replayOnLaunch()
         self.pruneOrphanOutboxFiles()
         if self.store.document.enabled {
@@ -371,7 +415,17 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
     /// check, with nothing chosen again. On, off and paused stay as the owner left them, and the
     /// outbox and open windows still go, to the journal paired now. Saved before it returns.
     func restartFirstSetup() {
-        guard self.store.isLoaded else { return }
+        self.isSetupOwed = true
+        self.store.isSetupOwed = true
+        self.startOwedSetup()
+        self.refreshStatus()
+        guard self.store.isLoaded, self.store.document.enabled else { return }
+        Task { await self.scanIfPossible() }
+    }
+
+    /// A store that can't be read has to wait for this until it is.
+    private func startOwedSetup() {
+        guard self.isSetupOwed, self.store.isLoaded else { return }
         // Saved ahead of store.json: after a crash between the two, progress reads low.
         self.store.clearDelivered()
         for vaultID in self.store.document.vaults.keys {
@@ -380,21 +434,20 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
         // Fences any walk, packing or checkpoint that started against the earlier record.
         self.store.document.generation &+= 1
         self.saveControlState()
-        self.refreshStatus()
-        guard self.store.document.enabled else { return }
-        Task { await self.scanIfPossible() }
     }
 
     private func notePersistenceFailure(_ error: any Error) {
         self.persistenceFailed = true
         self.persistenceError = DiagnosticErrorCode.describe(error)
+        self.ensureRetryLoop()
         obsidianEngineLog.error("obsidian private save failed: \(DiagnosticErrorCode.describe(error), privacy: .public)")
     }
 
     /// What the export says about the vault when it needs attention or hit a scan failure.
     var diagnosticLines: [String] {
         SourceDiagnosticLines.obsidian(
-            attention: self.status.attention ?? (self.incompleteScanOccurred ? .incompleteScan : nil),
+            attention: self.status.attention
+                ?? (self.persistenceFailed ? .privateSaveFault : self.incompleteScanOccurred ? .incompleteScan : nil),
             incompleteScanError: self.incompleteScanError,
             persistenceError: self.persistenceError
         )
@@ -424,8 +477,20 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
         return false
     }
 
-    private func saveControlState() {
-        do { try self.store.save(); self.persistenceFailed = false }
+    private func save() throws {
+        try self.store.save(evenWithoutDelivered: self.isChoiceUnsaved)
+        self.isChoiceUnsaved = false
+        self.persistenceFailed = self.store.deliveredUnsaved
+        self.ensureRetryLoop()
+        if self.isSetupOwed, !self.persistenceFailed {
+            self.isSetupOwed = false
+            self.store.isSetupOwed = false
+        }
+    }
+
+    private func saveControlState(ownerChose: Bool = false) {
+        if ownerChose { self.isChoiceUnsaved = true }
+        do { try self.save() }
         catch {
             self.notePersistenceFailure(error)
             self.currentWalk?.cancel()
@@ -437,7 +502,11 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
     func setAppActive(_ active: Bool) {
         let wasActive = self.appIsActive
         self.appIsActive = active
+        // Once put away, the app may not run again.
+        self.catchUp()
         if !active {
+            self.retryTask?.cancel()
+            self.retryTask = nil
             // Also fences a manual check whose worker completed just before
             // cancellation, while allowing a later system background scan.
             self.store.document.generation &+= 1
@@ -451,6 +520,7 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
             self.lastScanEndedAt = nil
         }
         self.ensureActiveLoop()
+        self.ensureRetryLoop()
     }
 
     var shouldPackDueInActiveLoop: Bool {
@@ -502,9 +572,10 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
         let previous = vault
         vault.sameNameChecked = true
         self.store.document.vaults[vaultID] = vault
-        do { try self.store.save(); return true }
+        do { try self.save(); return true }
         catch {
             self.store.document.vaults[vaultID] = previous
+            self.isChoiceUnsaved = true
             self.notePersistenceFailure(error); self.refreshStatus()
             return false
         }
@@ -587,7 +658,6 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
         if let bookmark = scopedWalk.refreshedBookmark { planned.bookmarkData = bookmark }
         guard await self.commitPlannedVault(planned, vaultID: vaultID, generation: generation) else { return false }
         self.accessLostOccurred = false
-        self.persistenceFailed = false
         self.incompleteScanOccurred = false
         self.lastScanDuration = walkSnapshot.duration
         self.lastScanEndedAt = self.clock()
@@ -651,7 +721,7 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
             guard applied > 0 else { continue }
             vault.unappliedIntakeOps.removeFirst(applied)
             self.store.document.vaults[vaultID] = vault
-            do { try self.store.save() }
+            do { try self.save() }
             catch { self.store.document.vaults[vaultID] = previous; self.notePersistenceFailure(error) }
         }
     }
@@ -671,7 +741,6 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
         guard self.store.isLoaded, self.store.document.vaults[vaultID] != nil else { throw CocoaError(.fileWriteUnknown) }
         // The delivered file only: an acknowledgement does not rewrite every note's text.
         guard try self.store.recordDelivered(Set(identities), vaultID: vaultID) else { return }
-        self.persistenceFailed = false
         self.refreshStatus()
     }
 
@@ -802,7 +871,7 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
 
         if self.store.hasFault {
             status.attention = .privateStoreFault
-        } else if self.persistenceFailed {
+        } else if self.isChoiceUnsaved {
             status.attention = .privateSaveFault
         } else if self.accessLostOccurred {
             status.attention = .accessLost

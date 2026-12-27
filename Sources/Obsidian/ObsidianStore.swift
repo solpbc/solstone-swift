@@ -176,13 +176,15 @@ final class ObsidianStore {
     }
     private(set) var isLoaded: Bool = false
     private(set) var hasFault: Bool = false
+    /// store.json couldn't be read, which says nothing of what is in it. It is read again later.
+    private(set) var isUnreadable: Bool = false
     private(set) var revision: UInt64 = 0
     /// Notes the journal paired now acknowledged, by vault. A new pairing clears it.
     private(set) var deliveredNotes: [String: Set<String>] = [:]
     /// The delivered file is behind `deliveredNotes`. It is written before store.json is, so
     /// after a crash between the two, progress can read low (a resend, which the journal
     /// answers as already held) but never high.
-    private var deliveredUnsaved = false
+    private(set) var deliveredUnsaved = false
     /// store.json still holds progress from before the delivered file.
     private var legacyProgressInStore = false
 
@@ -216,16 +218,23 @@ final class ObsidianStore {
 
     func load() {
         guard !self.isLoaded else { return }
-        let url = self.storeFileURL
-        guard self.fileManager.fileExists(atPath: url.path) else {
+        self.isUnreadable = false
+        let data: Data
+        do {
+            data = try Data(contentsOf: self.storeFileURL)
+        } catch CocoaError.fileReadNoSuchFile {
             self.document = ObsidianStoreDocument()
             self.isLoaded = true
             self.hasFault = false
             return
+        } catch {
+            self.hasFault = true
+            self.isUnreadable = true
+            obsidianStoreLog.error("store.json read failed: \(DiagnosticErrorCode.describe(error), privacy: .public)")
+            return
         }
 
         do {
-            let data = try Data(contentsOf: url)
             guard !data.isEmpty else {
                 self.isLoaded = false
                 self.hasFault = true
@@ -313,6 +322,24 @@ final class ObsidianStore {
         self.deliveredUnsaved = true
     }
 
+    /// Beside store.json while a new pairing's return to first setup isn't all saved, in case the
+    /// app stops first.
+    private var setupOwedURL: URL {
+        self.rootURL.appendingPathComponent("setup-owed")
+    }
+
+    var isSetupOwed: Bool {
+        get { self.fileManager.fileExists(atPath: self.setupOwedURL.path) }
+        set {
+            guard newValue else {
+                try? self.fileManager.removeItem(at: self.setupOwedURL)
+                return
+            }
+            try? self.ensureDirectories()
+            try? Data().write(to: self.setupOwedURL)
+        }
+    }
+
     private func flushDeliveredIfNeeded() throws {
         guard self.deliveredUnsaved else { return }
         try self.writeDelivered(self.deliveredNotes)
@@ -335,11 +362,17 @@ final class ObsidianStore {
         try? fileURL.setResourceValues(values)
     }
 
-    func save() throws {
+    /// `evenWithoutDelivered`: an Off has to hold although the delivered file can't be written.
+    /// `deliveredUnsaved` then still says so.
+    func save(evenWithoutDelivered: Bool = false) throws {
         guard self.isLoaded, !self.hasFault else {
             throw CocoaError(.fileWriteUnknown)
         }
-        try self.flushDeliveredIfNeeded()
+        do {
+            try self.flushDeliveredIfNeeded()
+        } catch {
+            guard evenWithoutDelivered else { throw error }
+        }
         if self.testFailNextSave {
             self.testFailNextSave = false
             throw CocoaError(.fileWriteUnknown)

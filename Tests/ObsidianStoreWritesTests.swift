@@ -154,11 +154,16 @@ final class ObsidianStoreWritesTests: XCTestCase {
         store.testFailNextSave = true
         engine.restartFirstSetup()
 
-        let reopened = ObsidianSourceEngine(store: ObsidianStore(rootURL: self.root))
-        reopened.isPairedProvider = { true }
+        let left = ObsidianStore(rootURL: self.root)
         // store.json is still the earlier pairing's...
-        XCTAssertTrue(reopened.isAcceptedForSameName(vaultID: "vault"))
+        XCTAssertEqual(left.document.vaults["vault"]?.sameNameChecked, true)
         // ...and the earlier journal's progress does not count for the new one.
+        XCTAssertEqual(left.deliveredNotes, [:])
+
+        // The next start finishes what the new pairing asked for.
+        let reopened = ObsidianSourceEngine(store: left)
+        reopened.isPairedProvider = { true }
+        XCTAssertFalse(reopened.isAcceptedForSameName(vaultID: "vault"))
         XCTAssertEqual(reopened.status.deliveredNotesCount, 0)
     }
 
@@ -172,7 +177,7 @@ final class ObsidianStoreWritesTests: XCTestCase {
         engine.restartFirstSetup()
         XCTAssertEqual(try Data(contentsOf: store.storeFileURL), before)
         XCTAssertEqual(engine.status.deliveredNotesCount, 0)
-        XCTAssertEqual(engine.status.attention, .privateSaveFault)
+        XCTAssertNil(engine.status.attention, "the owner chose nothing here")
 
         // The next save writes both, the progress first.
         try store.save()
@@ -273,10 +278,9 @@ final class ObsidianStoreWritesTests: XCTestCase {
         XCTAssertEqual(delivery.delivered.map(\.itemID), [packedItem.itemID])
 
         // 2. privateSaveFault clears via retrySave even when the source is turned off.
+        store.testFailNextSave = true
         engine.turnOff()
         XCTAssertFalse(engine.status.isEnabled)
-        store.testFailNextSave = true
-        engine.restartFirstSetup()
         XCTAssertEqual(engine.status.attention, .privateSaveFault)
         XCTAssertTrue(engine.status.showsRetrySave)
 
