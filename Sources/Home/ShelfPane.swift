@@ -146,10 +146,10 @@ struct ShelfPane: View {
                         self.panelHeading
                     }
                     LazyVGrid(
-                        columns: [
-                            GridItem(.flexible(), spacing: 12),
-                            GridItem(.flexible(), spacing: 12),
-                        ],
+                        columns: Array(
+                            repeating: GridItem(.flexible(), spacing: 12),
+                            count: self.dynamicTypeSize.isAccessibilitySize ? 1 : 2
+                        ),
                         spacing: 12
                     ) {
                         self.shelfRows
@@ -242,63 +242,8 @@ struct ShelfPane: View {
         .accessibilityIdentifier(destination.shelfRowIdentifier)
     }
 
-    /// A shelf row carries a glyph, its name, and — where the app already knows one —
-    /// the value an owner would otherwise have to open the row to read. The shipped
-    /// row was a bare word, which is what made the settings root read as an
-    /// unfinished list rather than the shell's second surface.
     private func shelfRowLabel(glyph: String, title: String, value: String? = nil) -> some View {
-        let valueText = value.map {
-            Text($0)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .accessibilityHidden(true)
-        }
-        let valueSitsBelow = self.dynamicTypeSize.isAccessibilitySize
-        let showsTrailingValue = !valueSitsBelow && valueText != nil
-        return HStack(spacing: 16) {
-            Image(systemName: glyph)
-                .font(.system(size: 19, weight: .medium))
-                .foregroundStyle(Color.solOrangeAdaptive)
-                .frame(width: 24, alignment: .center)
-                .accessibilityHidden(true)
-            // Keep the icon-to-title rhythm at 16 pt while grouping any trailing version
-            // value beside the disclosure chevron so narrower phone drawers keep titles whole.
-            HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(ShellFont.tileName)
-                        .foregroundStyle(.primary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if valueSitsBelow { valueText }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if showsTrailingValue || self.presentation.isPhoneModal {
-                    HStack(spacing: 6) {
-                        if showsTrailingValue { valueText }
-                        if self.presentation.isPhoneModal {
-                            Image(systemName: "chevron.right")
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(.tertiary)
-                                .accessibilityHidden(true)
-                        }
-                    }
-                    .fixedSize(horizontal: true, vertical: false)
-                }
-            }
-        }
-        .padding(.horizontal, self.presentation.isPhoneModal ? ShelfMetrics.panelPadding : 0)
-        // Keeps names that wrap from touching the next row. One line stays inside the
-        // minimum height, so the default list doesn't move.
-        .padding(.vertical, 6)
-        .frame(
-            maxWidth: .infinity,
-            minHeight: self.presentation.isPhoneModal ? ShelfMetrics.rowHeight : 48,
-            alignment: .leading
-        )
-        .contentShape(Rectangle())
-        .accessibilityLabel(title)
-        .accessibilityValue(value ?? "")
+        ShelfRowLabel(glyph: glyph, title: title, value: value, presentation: self.presentation)
     }
 
     private func shelfRowValue(_ destination: ShellDestination) -> String? {
@@ -316,6 +261,77 @@ struct ShelfPane: View {
         } else {
             self.onDismiss?()
         }
+    }
+}
+
+struct ShelfRowLabel: View {
+    let glyph: String
+    let title: String
+    let value: String?
+    let presentation: ShellPanePresentation
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        let icon = Image(systemName: self.glyph)
+            .font(.system(size: 19, weight: .medium))
+            .foregroundStyle(Color.solOrangeAdaptive)
+            .frame(width: 24)
+            .accessibilityHidden(true)
+        let name = Text(self.title)
+            .font(ShellFont.tileName)
+            .foregroundStyle(.primary)
+            .lineLimit(nil)
+            .fixedSize(horizontal: false, vertical: true)
+        let version = self.value.map {
+            Text($0)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .accessibilityHidden(true)
+        }
+        let chevron = Image(systemName: "chevron.right")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(.tertiary)
+            .accessibilityHidden(true)
+        Group {
+            if self.dynamicTypeSize.isAccessibilitySize {
+                // Keep the whole line for the name. Even a single syllable can
+                // be too wide between the icon and chevron at the largest sizes.
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        icon
+                        Spacer()
+                        if self.presentation.isPhoneModal { chevron }
+                    }
+                    name
+                    version
+                }
+            } else {
+                HStack(spacing: 16) {
+                    icon
+                    HStack(spacing: 8) {
+                        name.frame(maxWidth: .infinity, alignment: .leading)
+                        if version != nil || self.presentation.isPhoneModal {
+                            HStack(spacing: 6) {
+                                version
+                                if self.presentation.isPhoneModal { chevron }
+                            }
+                            .fixedSize(horizontal: true, vertical: false)
+                        }
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, self.presentation.isPhoneModal ? ShelfMetrics.panelPadding : 0)
+        .padding(.vertical, 6)
+        .frame(
+            maxWidth: .infinity,
+            minHeight: self.presentation.isPhoneModal ? ShelfMetrics.rowHeight : 48,
+            alignment: .leading
+        )
+        .contentShape(Rectangle())
+        .accessibilityLabel(self.title)
+        .accessibilityValue(self.value ?? "")
     }
 }
 
