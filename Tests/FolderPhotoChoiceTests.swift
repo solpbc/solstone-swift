@@ -372,6 +372,16 @@ final class FolderPhotoChoiceTests: XCTestCase {
         try only.save("later.jpg")
         await only.tick()
         XCTAssertEqual(only.journal.photos, ["later.jpg"])
+
+        // The journal has that one. Renamed there, it hasn't gone, and says so once it is downloaded.
+        only.journal.forget()
+        try only.rename("hidden.jpg", "renamed.jpg")
+        only.fs.foundInICloud = ["renamed.jpg"]
+        await only.tick()
+        only.fs.foundInICloud = []
+        await only.tick()
+        await only.tick()
+        XCTAssertEqual(only.journal.deliveries.flatMap(\.events).map(\.verb), [.renamed])
     }
 
     func testOlderPhotosCanBeChosenWhileTheInventoryIsOwed() async throws {

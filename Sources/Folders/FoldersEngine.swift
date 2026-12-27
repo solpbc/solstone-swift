@@ -1991,7 +1991,7 @@ final class FoldersEngine {
         var cloudCandidates: [FolderWalkedFile] = []
         let previouslyRequested = Set(folder.cloudRequested ?? [])
         var arrivedFromCloud: [String] = []
-        var unsettledNew: [FolderFileIdentity] = []
+        var unsettledNew = Array(walk.deferredIdentities.values)
         var heldRequested: [String] = []
         var photosWaiting = 0
         var isInventorySettled = false
