@@ -65,6 +65,8 @@ private nonisolated final class StubFoldersTransport: FoldersTransport, @uncheck
     }
 
     var onEstimate: (@Sendable () async -> Void)?
+    /// Runs once an upload is prepared, before the last check that it can go.
+    var onPrepared: (@Sendable () async -> Void)?
     /// Runs while an upload is out: its bytes are read and its reply hasn't come.
     var onUpload: (@Sendable () async -> Void)?
     /// Prepare each upload as the live client does, so a change that could never be sent isn't taken.
@@ -95,6 +97,7 @@ private nonisolated final class StubFoldersTransport: FoldersTransport, @uncheck
                 return .hold
             }
         }
+        await self.onPrepared?()
         guard await canSend() else { return .hold }
         // Exercise content reading just like the live client does.
         for staged in delivery.contentFiles {
@@ -330,6 +333,15 @@ private final class NoteFolder {
         let transport = self.transport
         transport.onUpload = {
             transport.onUpload = nil
+            await change()
+        }
+    }
+
+    /// Do something once, when the next upload is prepared but hasn't left.
+    func beforeTheNextUploadLeaves(_ change: @escaping @MainActor () async -> Void) {
+        let transport = self.transport
+        transport.onPrepared = {
+            transport.onPrepared = nil
             await change()
         }
     }
@@ -3219,6 +3231,121 @@ final class FoldersTests: XCTestCase {
         let sent = await f.take()
         let removed = await f.take()
         XCTAssertEqual(sent + removed, ["added d.md = new", "removed d.md"])
+    }
+
+    // MARK: - Waiting Text Goes By The Journal's List
+
+    @MainActor
+    func testWaitingTextGoesByTheJournalsListOnceItArrives() async throws {
+        let chat = "User: when is high tide?\nAssistant: at four.\n"
+        let longerChat = chat + "User: thank you.\n"
+        let list: FolderSupportedList = {
+            var rules = FolderSupportedList.default
+            rules.transcriptExtensions.insert("txt")
+            rules.fromJournal = true
+            return rules
+        }()
+
+        /// A folder whose journal has plan.txt but can't be reached, so only the built-in list is known.
+        func folder(_ kinds: FolderKinds) async throws -> NoteFolder {
+            let f = try await NoteFolder(in: self.makeTempDir(), "one")
+            try await f.save("plan.txt", "plan")
+            _ = await f.take()
+            f.engine.setKinds(folderID: f.id, kinds: kinds)
+            f.transport.capability = nil
+            try f.reopen()
+            XCTAssertEqual(f.engine.supported, .default)
+            return f
+        }
+        /// What goes, with the kind it goes as.
+        func take(_ f: NoteFolder) async -> [String] {
+            let before = f.transport.recordedUploads().count
+            _ = await f.take()
+            return f.transport.recordedUploads().dropFirst(before).flatMap(\.events)
+                .map { "\($0.kind.rawValue) \(NoteFolder.line($0))" }
+        }
+        func takeOnceTheListArrives(_ f: NoteFolder) async -> [String] {
+            XCTAssertEqual(Set(f.engine.folder(id: f.id)?.pending.map(\.kind) ?? []), [.note])
+            f.transport.capability = true
+            f.transport.supported = list
+            return await take(f)
+        }
+
+        // A chat doesn't go with transcripts off. Its name and size do when other files are on.
+        for takesOther in [false, true] {
+            let f = try await folder(FolderKinds(transcripts: false, other: takesOther))
+            try await f.save("talk.txt", chat)
+            let sent = await takeOnceTheListArrives(f)
+            XCTAssertEqual(sent, takesOther ? ["transcript added talk.txt"] : [])
+            await f.look()
+            let again = await take(f)
+            XCTAssertEqual(again, [])
+            guard !takesOther else { continue }
+            f.engine.setKinds(folderID: f.id, kinds: .allOn)
+            await f.look()
+            let turnedOn = await take(f)
+            XCTAssertEqual(turnedOn, ["transcript added talk.txt"])
+        }
+
+        // With transcripts on, each waiting version goes as one, and none goes twice.
+        let on = try await folder(.allOn)
+        try await on.save("talk.txt", chat)
+        on.nextWindow()
+        try await on.save("talk.txt", longerChat)
+        let versions = await takeOnceTheListArrives(on)
+        XCTAssertEqual(versions, ["transcript added talk.txt = \(longerChat)", "transcript added talk.txt = \(chat)"])
+        XCTAssertEqual(on.engine.folder(id: on.id)?.files["talk.txt"]?.kind, .transcript)
+        await on.look()
+        let again = await take(on)
+        XCTAssertEqual(again, [])
+
+        // A note is still a note.
+        let note = try await folder(FolderKinds(transcripts: false, other: false))
+        try await note.save("shop.txt", "milk")
+        note.nextWindow()
+        try await note.save("shop.txt", "milk\neggs")
+        let notes = await takeOnceTheListArrives(note)
+        XCTAssertEqual(notes, ["note added shop.txt = milk", "note added shop.txt = milk\neggs"])
+
+        // Each is judged by the text it holds, whatever its file has become.
+        let cases: [(waiting: String, inTheFile: String, first: [String], next: [String])] = [
+            (chat, "plain", [], ["note added talk.txt = plain"]),
+            ("plain", chat, ["note added talk.txt = plain"], []),
+        ]
+        for (waiting, inTheFile, first, next) in cases {
+            let f = try await folder(FolderKinds(transcripts: false, other: false))
+            try await f.save("talk.txt", waiting)
+            f.nextWindow()
+            try f.write("talk.txt", inTheFile)
+            let sent = await takeOnceTheListArrives(f)
+            XCTAssertEqual(sent, first)
+            await f.look()
+            let later = await take(f)
+            XCTAssertEqual(later, next)
+        }
+
+        // A rename that carries a chat still goes.
+        for isOn in [false, true] {
+            let f = try await folder(FolderKinds(transcripts: isOn, other: false))
+            try f.rename("plan.txt", "talk.txt")
+            try await f.save("talk.txt", chat)
+            XCTAssertEqual(f.engine.folder(id: f.id)?.pending.map(\.notePayload), [chat])
+            let sent = await takeOnceTheListArrives(f)
+            XCTAssertEqual(sent, ["note renamed plan.txt -> talk.txt"] + (isOn ? ["transcript edited talk.txt = \(chat)"] : []))
+        }
+
+        // The list can also come while the chat is being prepared as a note.
+        let late = try await folder(.allOn)
+        try await late.save("talk.txt", chat)
+        late.transport.capability = true
+        late.transport.supported = nil
+        late.beforeTheNextUploadLeaves {
+            late.transport.supported = list
+            await late.engine.refreshJournalMetadata()
+        }
+        let stopped = await take(late)
+        let sent = await take(late)
+        XCTAssertEqual(stopped + sent, ["transcript added talk.txt = \(chat)"])
     }
 
     // MARK: - A Document Edit In Its Wait Survives A New Pairing

@@ -351,7 +351,8 @@ nonisolated enum FoldersWire {
 
             guard let liveBytes = readContent(staged) else { throw CocoaError(.fileReadUnknown) }
             let rawBytes: Data?
-            if staged.kind == .note, let noteText = staged.notePayload {
+            // Text a change holds goes as it was then, whichever kind it is.
+            if let noteText = staged.notePayload {
                 rawBytes = Data(noteText.utf8)
             } else {
                 if let expected = staged.contentHash, folderSHA256Hex(liveBytes) != expected {

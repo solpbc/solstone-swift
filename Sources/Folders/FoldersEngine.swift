@@ -1017,7 +1017,7 @@ final class FoldersEngine {
         }
         if self.capabilityListed == true {
             if let remoteSupported = await self.transport.fetchSupported() {
-                self.supported = remoteSupported
+                await self.useSupportedList(remoteSupported)
             }
             let (availability, list) = await self.transport.fetchFacets()
             self.facetsAvailability = availability
@@ -1029,6 +1029,28 @@ final class FoldersEngine {
         } else {
             self.facetsAvailability = .offline
         }
+        self.bump()
+    }
+
+    /// Go by the journal's list from here on. A note found under another list can be a transcript or a
+    /// document by this one, so waiting text is sorted in the same step and never goes as what it was.
+    private func useSupportedList(_ list: FolderSupportedList) async {
+        guard list != self.supported else { return }
+        let generation = self.pairingGeneration
+        let waiting = Set(self.store.ledger.folders.flatMap(\.pending).compactMap { FolderWaitingText($0) })
+        let kinds = await Self.runFolderWork(priority: .userInitiated) {
+            var found: [FolderWaitingText: FolderFileKind] = [:]
+            for text in waiting { found[text] = text.kind(by: list) }
+            return found
+        }
+        guard generation == self.pairingGeneration else { return }
+        self.supported = list
+        var didChange = false
+        for idx in self.store.ledger.folders.indices {
+            // Text that began waiting meanwhile is read here.
+            if self.store.ledger.folders[idx].sortWaitingText(by: { kinds[$0] ?? $0.kind(by: list) }) { didChange = true }
+        }
+        if didChange { self.store.save() }
         self.bump()
     }
 
@@ -2760,6 +2782,20 @@ final class FoldersEngine {
         )
     }
 
+    /// Whether everything in an upload still waits as it did when the upload was prepared. The same
+    /// change can since have become another kind, or details only.
+    private func isCurrent(_ delivery: FolderSegmentDelivery, path: String) -> Bool {
+        guard let live = self.folder(id: delivery.folderID), live.canDeliver, live.attention == nil,
+              live.canonicalPath == path, live.kinds == delivery.kinds, live.facet?.name == delivery.facet
+        else { return false }
+        let waiting = Dictionary(live.pending.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return delivery.events.allSatisfy { event in
+            guard let now = waiting[event.id] else { return false }
+            return now.verb == event.verb && now.kind == event.kind && now.delivery == event.delivery
+                && now.contentHash == event.contentHash
+        }
+    }
+
     /// Record the journal's reply for a delivered five-minute segment.
     func recordOutcome(delivery: FolderSegmentDelivery, outcome: FolderDeliveryOutcome) {
         let nowMs = self.clock.nowMs()
@@ -2960,7 +2996,7 @@ final class FoldersEngine {
                     self.capabilityListed = cap
                     self.bump()
                     if becameListed, let remoteSupported = await self.transport.fetchSupported() {
-                        self.supported = remoteSupported
+                        await self.useSupportedList(remoteSupported)
                     }
                 }
                 if let photoCap = caps.folderPhotos {
@@ -2996,12 +3032,8 @@ final class FoldersEngine {
                                 )
                             }
                         }.value
-                        guard stillPresent, let self, self.isPaired, self.pairingGeneration == generation,
-                              let live = self.folder(id: delivery.folderID), live.canDeliver,
-                              live.attention == nil, live.canonicalPath == fallbackPath,
-                              live.kinds == delivery.kinds, live.facet?.name == delivery.facet else { return false }
-                        let ids = Set(live.pending.map(\.id))
-                        return delivery.events.allSatisfy { ids.contains($0.id) }
+                        guard stillPresent, let self, self.isPaired, self.pairingGeneration == generation else { return false }
+                        return self.isCurrent(delivery, path: fallbackPath)
                     },
                     readContent: { staged in
                         try? fs.readFile(

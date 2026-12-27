@@ -527,6 +527,31 @@ nonisolated struct FolderPendingEvent: Codable, Equatable, Sendable {
     var replacesNote: Bool { self.kind.isText && self.kind != .note && self.delivery == .content && self.verb != .removed }
 }
 
+/// The text a waiting note change holds, and the file type it was read as.
+nonisolated struct FolderWaitingText: Hashable, Sendable {
+    var extensionLower: String?
+    var text: String
+
+    init?(_ event: FolderPendingEvent) {
+        guard event.kind == .note, event.delivery == .content, let text = event.notePayload else { return nil }
+        self.extensionLower = event.metadata.extensionLower
+        self.text = text
+    }
+
+    /// What this list says it is, or `nil` when that can't be told.
+    func kind(by supported: FolderSupportedList) -> FolderFileKind? {
+        let bytes = Data(self.text.utf8)
+        return FoldersClassifier.classifyFile(
+            extensionLower: self.extensionLower,
+            sizeBytes: UInt64(bytes.count),
+            isScreenshot: false,
+            noteBytes: bytes,
+            kinds: .allOn,
+            supported: supported
+        )?.0
+    }
+}
+
 /// Durable per-file record held per configured folder.
 nonisolated struct FolderTrackedFile: Codable, Equatable, Sendable {
     var relPath: String
@@ -665,6 +690,57 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
         self.files[relPath]?.pendingRevisionHash = nil
         // The same bytes are news if they come back.
         self.files[relPath]?.readAgain()
+        self.clearFinishedImport()
+        return true
+    }
+
+    /// Waiting note text that turns out to be a transcript or a document goes by the owner's choice
+    /// for that kind. Every rename keeps its place. Says whether anything changed.
+    mutating func sortWaitingText(by kindOf: (FolderWaitingText) -> FolderFileKind?) -> Bool {
+        var sorted: [FolderPendingEvent] = []
+        var didChange = false
+        for var event in self.pending {
+            guard let text = FolderWaitingText(event), let kind = kindOf(text),
+                  kind == .transcript || kind == .document
+            else {
+                sorted.append(event)
+                continue
+            }
+            didChange = true
+            // An older change says nothing about the file as it is now.
+            var file = self.files[event.relPath]
+            if file?.contentHash != event.contentHash { file = nil }
+            if event.verb == .renamed {
+                // The journal still has the note at its old name. The text goes in a line of its own.
+                var rename = event
+                rename.delivery = .metadataOnly
+                rename.contentHash = nil
+                rename.notePayload = nil
+                rename.backfill = false
+                sorted.append(rename)
+                event.id = folderEventID(folderID: self.id, relPath: event.relPath, verb: .edited, eventMs: event.eventMs)
+                event.verb = .edited
+                event.previousPath = nil
+            }
+            event.kind = kind
+            if self.kinds.isEnabled(for: kind) {
+                sorted.append(event)
+            } else if self.kinds.other {
+                event.delivery = .metadataOnly
+                event.contentHash = nil
+                event.notePayload = nil
+                sorted.append(event)
+                file?.delivery = .metadataOnly
+                file?.contentHash = nil
+            } else {
+                // The same bytes are news if the owner turns that kind on.
+                file?.readAgain()
+            }
+            file?.kind = kind
+            if let file { self.files[event.relPath] = file }
+        }
+        guard didChange else { return false }
+        self.pending = sorted
         self.clearFinishedImport()
         return true
     }
