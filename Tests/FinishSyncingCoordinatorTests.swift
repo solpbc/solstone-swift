@@ -359,6 +359,52 @@ nonisolated final class FinishSyncingCoordinatorTests: XCTestCase {
         XCTAssertEqual(handle.titleUpdates.last?.subtitle, SourceVocabulary.finishSyncingSystemDoneSubtitle)
     }
 
+    @MainActor
+    func testBlockedFolderDoesNotHideAnotherUploadFromFinishSyncing() async {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let h = self.makeTransferCutoverHarness(rootURL: root.appendingPathComponent("transfer"))
+        let uploader = MobileSegmentUploader(
+            transferEngine: h.engine,
+            store: MobileSegmentStore(rootURL: root.appendingPathComponent("mobile")),
+            clock: MockObserverClock()
+        )
+        let mobile = MobileSegmentTransferHolder(transferEngine: h.engine, mirror: h.mirror, uploader: uploader)
+        let share = ShareTransferHolder(
+            transferEngine: h.engine, mirror: h.mirror,
+            store: ShareImportStore(cacheRootURL: root.appendingPathComponent("share"))
+        )
+        for blocked in [1, 0] {
+            let glow = FinishSyncingTotalsBox(failed: 0, pending: 1)
+            let handle = SpyFinishSyncingTaskHandle()
+            let coordinator = FinishSyncingCoordinator(
+                totals: {
+                    sendableUploadTotals(
+                        mobileSegment: mobile, watch: h.watch, share: share,
+                        foldersPending: blocked, foldersUnsendable: blocked, glowPending: glow.pending
+                    )
+                },
+                heldTotals: {
+                    uploadTotals(
+                        mobileSegment: mobile, watch: h.watch, share: share,
+                        foldersPending: blocked, glowPending: glow.pending
+                    )
+                },
+                inFlight: { 0 },
+                backoff: { TransferBackoffStatus(backoffPendingCount: 0, endpointHeld: false) },
+                drive: { glow.pending = 0 },
+                setPacingMode: { _ in },
+                isConnected: { true },
+                disconnect: {},
+                scheduling: SpyFinishSyncingScheduling(),
+                clock: MockObserverClock()
+            )
+            await coordinator.runTask(handle)
+            XCTAssertEqual(glow.pending, 0)
+            XCTAssertEqual(coordinator.lastOutcome, blocked == 1 ? .paused : .completed)
+        }
+    }
+
     /// A run whose items the journal turns away has nothing left to send, but they are still on
     /// this device: it stops as `.paused` and never reads as finished.
     @MainActor

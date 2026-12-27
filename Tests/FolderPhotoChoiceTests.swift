@@ -38,6 +38,7 @@ final class FolderPhotoChoiceTests: XCTestCase {
             XCTAssertEqual(f.fs.photosRead, [])
             XCTAssertEqual(f.fs.fetched, [], "a photo isn't downloaded either")
             XCTAssertEqual(f.engine.waitingCount, 2)
+            XCTAssertEqual(f.engine.displayWaitingCount, 0)
 
             f.journal.takesFolderPhotos = takesFolderPhotos
             await f.tick()
@@ -156,6 +157,7 @@ final class FolderPhotoChoiceTests: XCTestCase {
             await f.tick()
             XCTAssertEqual(f.journal.uploads, [])
             XCTAssertEqual(f.engine.waitingCount, 1)
+            XCTAssertEqual(f.engine.displayWaitingCount, 0)
             XCTAssertEqual(f.fs.photosRead, read)
 
             f.journal.takesFolderPhotos = takesFolderPhotos

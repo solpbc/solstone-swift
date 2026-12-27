@@ -314,6 +314,13 @@ nonisolated final class StatusPaneTests: XCTestCase {
         XCTAssertFalse(stalledLead.showsStandingSyncFootnote)
     }
 
+    func testPendingFolderWithNoSealedWorkShowsConnected() {
+        let lead = StatusPaneLead.resolve(
+            pillState: .caughtUp, waitingTotal: 0, showsConnectionDetails: true, hasPendingFolderFiles: true
+        )
+        XCTAssertEqual(lead.headline, SourceVocabulary.connectedLabel)
+    }
+
     func testStatusPaneLeadSeparatesActiveSyncingFromCalmWaiting() {
         let syncingLead = StatusPaneLead.resolve(
             pillState: .syncing,

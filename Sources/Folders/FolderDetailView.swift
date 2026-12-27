@@ -393,6 +393,7 @@ struct FolderDetailView: View {
                                 .accessibilityIdentifier("folders.detail.capabilityHold")
                         }
 
+                        let waiting = engine.displayWaitingCount(for: folder)
                         if folder.backfillTotal > 0 && folder.backfillDone < folder.backfillTotal {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(FoldersVocabulary.pageProgress(done: folder.backfillDone, total: folder.backfillTotal))
@@ -404,8 +405,8 @@ struct FolderDetailView: View {
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                             .accessibilityIdentifier("folders.detail.progress")
-                        } else if !folder.pending.isEmpty {
-                            Text(FoldersVocabulary.waiting(folder.pending.count))
+                        } else if waiting > 0 {
+                            Text(FoldersVocabulary.waiting(waiting))
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                                 .accessibilityIdentifier("folders.detail.waiting")

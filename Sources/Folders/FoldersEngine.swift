@@ -618,12 +618,32 @@ final class FoldersEngine {
         self.store.ledger.folders.contains { $0.mode == .on || $0.mode == .paused || ($0.canDeliver && !$0.pending.isEmpty) }
     }
 
-    /// Pending events waiting to reach the journal across active (`on`) folders.
+    /// The full inventory for transfers, including open windows and blocked work.
     var waitingCount: Int {
         _ = self.revision
         return self.store.ledger.folders
             .filter(\.canDeliver)
             .reduce(0) { $0 + $1.pending.count + (self.holdsPhotos($1) ? self.photosWaitingForAnswer[$1.id] ?? 0 : 0) }
+    }
+
+    /// Before pairing the count opens the local inventory. After pairing show only closed
+    /// windows. A retry changes the next attempt, never the number waiting.
+    var displayWaitingCount: Int {
+        _ = self.revision
+        guard self.isPaired else { return self.waitingCount }
+        let nowMs = self.clock.nowMs()
+        return self.store.ledger.folders.reduce(0) { $0 + self.sealedWaiting(in: $1, nowMs: nowMs) }
+    }
+
+    func displayWaitingCount(for folder: FolderRecord) -> Int {
+        guard self.isPaired else { return folder.pending.count }
+        return self.sealedWaiting(in: folder, nowMs: self.clock.nowMs())
+    }
+
+    private func sealedWaiting(in folder: FolderRecord, nowMs: Int64) -> Int {
+        guard folder.canDeliver, folder.attention == nil, self.capabilityListed != false else { return 0 }
+        let sendsPhotoBytes = self.sendsPhotoBytes(folder)
+        return folder.pending.count { $0.windowEndMs <= nowMs && (sendsPhotoBytes || !$0.isPhotoContent) }
     }
 
     /// Pending events currently blocked by missing journal capability or folder attention faults.
@@ -663,14 +683,16 @@ final class FoldersEngine {
         return Self.computeTileRollup(
             folders: self.store.ledger.folders,
             isPaired: self.isPaired,
-            capabilityListed: self.capabilityListed
+            capabilityListed: self.capabilityListed,
+            waitingCount: self.displayWaitingCount
         )
     }
 
     nonisolated static func computeTileRollup(
         folders: [FolderRecord],
         isPaired: Bool,
-        capabilityListed: Bool?
+        capabilityListed: Bool?,
+        waitingCount: @autoclosure () -> Int
     ) -> FoldersTileRollup {
         guard !folders.isEmpty else {
             return FoldersTileRollup(state: .readyToSetUp, subtext: nil, showsSubtext: false)
@@ -715,7 +737,7 @@ final class FoldersEngine {
                     showsSubtext: true
                 )
             }
-            let totalWaiting = onFolders.reduce(0) { $0 + $1.pending.count }
+            let totalWaiting = waitingCount()
             if totalWaiting > 0 {
                 let sub = onFolders.count == 1
                     ? FoldersVocabulary.waitingFolder(onFolders[0].name, count: totalWaiting)
@@ -1155,8 +1177,8 @@ final class FoldersEngine {
                 self.store.ledger.folders[idx].pending[event].retryAtMs = nil
                 self.store.ledger.folders[idx].pending[event].tries = 0
             }
-            self.store.ledger.folders[idx].backfillTotal = 0
             self.store.ledger.folders[idx].backfillDone = 0
+            self.store.ledger.folders[idx].refreshBackfillProgress()
             self.store.ledger.folders[idx].spanFromMs = nil
             self.store.ledger.folders[idx].photoHistoryOptedIn = false
             for key in self.store.ledger.folders[idx].files.keys {
@@ -1748,10 +1770,7 @@ final class FoldersEngine {
         if self.store.ledger.folders[freshIdx].sharedPhotoPathActive, self.folderPhotosCapabilityListed == true {
             self.store.ledger.folders[freshIdx].downgradePendingPhotoContentToMetadataOnly()
         }
-        if !prepared.newEvents.isEmpty {
-            let prevDone = self.store.ledger.folders[freshIdx].backfillDone
-            self.store.ledger.folders[freshIdx].backfillTotal = prevDone + prepared.newEvents.count
-        }
+        self.store.ledger.folders[freshIdx].refreshBackfillProgress()
 
         self.saveList(.choice)
         self.bump()
@@ -1890,6 +1909,8 @@ final class FoldersEngine {
             let ids = self.store.ledger.folders
                 .filter { $0.mode == .on || $0.mode == .paused }
                 .map(\.id)
+            // A returning folder has no scan to publish the close of a pending window.
+            if ids.isEmpty && self.hasFolderToWatch { self.bump() }
             for id in ids {
                 if Task.isCancelled { break }
                 await self.lookThrough(folderID: id, allowCloudFetch: allowCloudFetch)
@@ -2067,6 +2088,7 @@ final class FoldersEngine {
                 except: takesPhotos ? [] : Set(snapshot.pending.map(\.id))
             )
         }
+        merged.refreshBackfillProgress()
         self.store.ledger.folders[freshIdx] = merged
         self.lastPlaceholdersSkipped = result.placeholdersSkipped
         // What a look says about older photos counts only for the choice it began with.
@@ -2280,7 +2302,6 @@ final class FoldersEngine {
                     in: &folder, clock: clock, nowMs: nowMs
                 )
             }
-            if left.contains(where: \.backfill) { folder.clearFinishedImport() }
         }
 
         var matchedDisappeared = Set<String>()
@@ -2617,11 +2638,9 @@ final class FoldersEngine {
                 if newHash != tracked.lastSentHash || mayHaveGone || folder.hasTriedText(at: file.relPath) {
                     tracked.pendingRevisionSaveMs = evMs
                     tracked.pendingRevisionHash = newHash
-                } else if folder.dropUndoneText(at: file.relPath) {
-                    // It is back to the last delivered bytes, and nothing waits.
-                    backfill = true
+                } else {
+                    _ = folder.dropUndoneText(at: file.relPath)
                 }
-                if backfill { folder.clearFinishedImport() }
                 folder.files[file.relPath] = tracked
                 changed = true
 
@@ -2730,9 +2749,7 @@ final class FoldersEngine {
             folder.files[relPath]?.fetchedFromCloud = true
             // It was waiting on its download, so it counts toward bringing in older files.
             for i in folder.pending.indices where folder.pending[i].relPath == relPath && !folder.pending[i].backfill {
-                if folder.backfillTotal == 0 { folder.backfillDone = 0 }
                 folder.pending[i].backfill = true
-                folder.backfillTotal += 1
             }
             changed = true
         }
@@ -2920,7 +2937,6 @@ final class FoldersEngine {
         if !goesAgain, !mayHaveGone, let before = tracked?.lastNoteText, let after = change.text,
            FoldersClassifier.sameNoteText(before, after)
         {
-            if backfill { folder.clearFinishedImport() }
             return
         }
         // What takes the place of one that was tried counts as tried, so undoing it is sent too.
@@ -3277,14 +3293,7 @@ final class FoldersEngine {
             self.store.ledger.folders[idx].pending.removeAll { ids.contains($0.id) }
             self.store.ledger.folders[idx].pending.append(contentsOf: fallbackEvents)
             self.releaseCloudCopies(folderIndex: idx, relPaths: cloudCopiesDone)
-            if completedBackfill > 0 {
-                self.store.ledger.folders[idx].backfillDone += completedBackfill
-                let remainingBackfill = self.store.ledger.folders[idx].pending.contains { $0.backfill }
-                if !remainingBackfill {
-                    self.store.ledger.folders[idx].backfillTotal = 0
-                    self.store.ledger.folders[idx].backfillDone = 0
-                }
-            }
+            self.store.ledger.folders[idx].backfillDone += completedBackfill
 
         case .allFilesRefused(let paths):
             let refusedSet = Set(paths)
@@ -3324,6 +3333,7 @@ final class FoldersEngine {
             }
         }
 
+        self.store.ledger.folders[idx].refreshBackfillProgress()
         self.saveList()
         self.bump()
     }

@@ -661,7 +661,12 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
             if selected.isEnabled(for: event.kind) { return event }
             return selected.other ? event.asDetails : nil
         }
-        let remaining = pending.filter(\.backfill).count
+        refreshBackfillProgress()
+    }
+
+    /// Count what is still marked for this import, including any details waiting after a refusal.
+    mutating func refreshBackfillProgress() {
+        let remaining = pending.count(where: \.backfill)
         backfillTotal = remaining > 0 ? backfillDone + remaining : 0
         if remaining == 0 { backfillDone = 0 }
     }
@@ -747,7 +752,6 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
         self.files[relPath]?.pendingRevisionHash = nil
         // The same bytes are news if they come back.
         self.files[relPath]?.readAgain()
-        self.clearFinishedImport()
         return true
     }
 
@@ -793,7 +797,7 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
             guard let file = self.files[path], file.contentHash != nil, file.contentHash == file.lastSentHash else { continue }
             _ = self.dropUndoneText(at: path)
         }
-        self.clearFinishedImport()
+        self.refreshBackfillProgress()
         return true
     }
 
@@ -846,12 +850,6 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
             self.pending[i] = self.pending[i].asDetails
         }
         return self.dropChanges { $0.relPath == relPath && $0.notePayload != nil }
-    }
-
-    mutating func clearFinishedImport() {
-        guard !self.pending.contains(where: \.backfill) else { return }
-        self.backfillTotal = 0
-        self.backfillDone = 0
     }
 
     var returning: Bool = false

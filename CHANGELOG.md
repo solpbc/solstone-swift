@@ -42,6 +42,8 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 - on ipad with two windows open and dashboard lock on, your journal could lock by itself in one window and close a tile you were using in the other. that no longer closes the tile.
 - on iphone and ipad, with dashboard lock on, a tile could close while you were using a page of your journal that you'd opened from it. touching or typing on that page now counts as using the tile.
 - on iphone and ipad, links, notes and group titles on the settings pages are now easier to read. on ipad, the icon next to "this device" is now an ipad instead of an iphone.
+- after you paired your journal, the app could count a file as waiting to sync before its five-minute segment ended, or while its folder needed attention. now the count leaves those files out.
+- the progress count for older files could stay on screen after the import finished. that message now clears.
 
 ## [2.0.47 (203)] - 2026-12-26
 

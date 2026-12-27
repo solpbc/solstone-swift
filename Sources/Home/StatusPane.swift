@@ -236,7 +236,8 @@ nonisolated struct StatusPaneLead: Equatable, Sendable {
         waitingTotal: Int,
         showsConnectionDetails: Bool,
         gapDayLine: String? = nil,
-        waitingIsKnown: Bool = true
+        waitingIsKnown: Bool = true,
+        hasPendingFolderFiles: Bool = false
     ) -> StatusPaneLead {
         var resolved = Self.resolveLead(
             pillState: pillState,
@@ -244,6 +245,9 @@ nonisolated struct StatusPaneLead: Equatable, Sendable {
             showsConnectionDetails: showsConnectionDetails,
             gapDayLine: gapDayLine
         )
+        if hasPendingFolderFiles && waitingTotal == 0 && pillState == .caughtUp {
+            resolved.lead = .headline(SourceVocabulary.connectedLabel)
+        }
         if !waitingIsKnown {
             if case .count(_, _, let statusLine) = resolved.lead {
                 resolved.lead = .headline(statusLine)
@@ -507,7 +511,8 @@ struct StatusPane: View {
             waitingTotal: self.waitingTotal,
             showsConnectionDetails: self.showsConnectionDetails,
             gapDayLine: self.displayedJournalGap.dayLine,
-            waitingIsKnown: self.safariSource?.waitingIsKnown != false
+            waitingIsKnown: self.safariSource?.waitingIsKnown != false,
+            hasPendingFolderFiles: (self.foldersSourceHandle?.source.waitingCount ?? 0) > 0
         )
     }
 
@@ -880,7 +885,7 @@ struct StatusPane: View {
             obsidianCount: self.obsidianTransferHolder?.pendingCount ?? 0,
             screenshotsCount: self.screenshotsSource?.waitingCount ?? 0,
             photosCount: self.photosWaitingCount,
-            foldersCount: self.foldersSourceHandle?.source.waitingCount ?? 0,
+            foldersCount: self.foldersSourceHandle?.source.displayWaitingCount ?? 0,
             safariCount: self.safariSource?.waitingCount ?? 0,
             glowCount: self.appConfig.glowSession?.pendingCount ?? 0,
             // Import failures and ready-to-review items are never lumped into "waiting to sync".

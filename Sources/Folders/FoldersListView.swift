@@ -222,7 +222,10 @@ struct FoldersListView: View {
             return FoldersVocabulary.pageProgress(done: folder.backfillDone, total: folder.backfillTotal)
         }
         if folder.mode == .on && !folder.pending.isEmpty {
-            return FoldersVocabulary.waiting(folder.pending.count)
+            let engine = self.handle.source
+            if engine.isPaired && engine.capabilityListed == false { return FoldersVocabulary.journalUpdate }
+            let waiting = engine.displayWaitingCount(for: folder)
+            if waiting > 0 { return FoldersVocabulary.waiting(waiting) }
         }
         let itemsText = folder.itemsTakenIn > 0
             ? FoldersVocabulary.itemCount(folder.itemsTakenIn)

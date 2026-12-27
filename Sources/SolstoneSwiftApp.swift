@@ -1038,7 +1038,7 @@ struct SolstoneSwiftApp: App {
                 obsidian: obsidianTransferHolder,
                 screenshotsPending: screenshotsSource.waitingCount,
                 photosPending: photosOutboxPending(),
-                foldersPending: foldersEngine.waitingCount,
+                foldersPending: foldersEngine.displayWaitingCount,
                 glowPending: appConfig.glowSession?.pendingCount ?? 0
             )
             return ConnectionSyncInputs(

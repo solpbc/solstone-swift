@@ -97,6 +97,31 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
     }
 
     @MainActor
+    func testPendingFolderKeepsKnownZeroWithoutClaimingCaughtUp() throws {
+        let mirror = self.makeMirror()
+        for pending in [false, true, false] {
+            self.assertSuccess(mirror.updateSessionAndSources(
+                pairing: self.pairedPairing, microphonePermission: .granted,
+                session: .notLive, sourceStates: [.observer: .active], backlogCount: 0,
+                awaitingMarkConfirmation: false, journalGap: false, hasPendingFolderFiles: pending
+            ))
+            var stored = try XCTUnwrap(mirror.snapshot())
+            XCTAssertTrue(stored.backlogKnown)
+            XCTAssertEqual(stored.backlogCount, 0)
+            let expected: ObserverStatusPresentation = pending ? .paired : .caughtUp
+            XCTAssertEqual(ObserverStatusPresentations.small(snapshot: stored, sourceKind: .observer), expected)
+            XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: stored), expected)
+            XCTAssertEqual(ObserverStatusPresentations.circular(snapshot: stored), expected)
+            stored.journalGap = true
+            XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: stored), .journalGap)
+            stored.awaitingMarkConfirmation = true
+            XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: stored), .awaitingMarkConfirmation(count: 0))
+            stored.backlogKnown = false
+            XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: stored), .unavailable)
+        }
+    }
+
+    @MainActor
     func testBacklogReadabilityChangesPersistWithTheSameZeroCount() throws {
         let mirror = self.makeMirror()
         for known in [false, true] {

@@ -80,7 +80,8 @@ nonisolated final class ObserverCaptureControlMirrorWriterTests: XCTestCase {
             sourceStates: [.observer: .off, .location: .active],
             backlogCount: 2,
             awaitingMarkConfirmation: false,
-            journalGap: false
+            journalGap: false,
+            hasPendingFolderFiles: true
         ) else {
             return XCTFail("expected initial app group mirror write to succeed")
         }
@@ -96,6 +97,7 @@ nonisolated final class ObserverCaptureControlMirrorWriterTests: XCTestCase {
         XCTAssertEqual(mirror.snapshot()?.microphonePermission, .denied)
         XCTAssertEqual(mirror.snapshot()?.sourceStates, [.observer: .active, .location: .active])
         XCTAssertEqual(mirror.snapshot()?.backlogKnown, true)
+        XCTAssertEqual(mirror.snapshot()?.hasPendingFolderFiles, true)
         XCTAssertEqual(controls.kinds, [observerCaptureControlKind])
 
         guard case .success = ObserverCaptureControlMirrorWriter.update(

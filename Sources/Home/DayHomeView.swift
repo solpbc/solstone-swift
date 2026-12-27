@@ -119,6 +119,7 @@ private struct AppGroupSnapshotInputs: Equatable {
     let bundle: HomeSourceBundle
     let backlogCount: WatchAwareBacklog
     let backlogKnown: Bool
+    let hasPendingFolderFiles: Bool
     let safariHasLoaded: Bool
     let pairing: AppGroupMirror.PairingSnapshot
     let microphonePermission: AppGroupMirror.MicrophonePermissionSnapshot
@@ -143,7 +144,8 @@ func writeObserverWidgetSnapshot(
     backlogCount: Int,
     awaitingMarkConfirmation: Bool,
     journalGap: Bool,
-    backlogKnown: Bool = true
+    backlogKnown: Bool = true,
+    hasPendingFolderFiles: Bool = false
 ) -> Result<Void, AppGroupMirror.StorageError> {
     mirror.updateSessionAndSources(
         pairing: pairing,
@@ -153,7 +155,8 @@ func writeObserverWidgetSnapshot(
         backlogCount: backlogCount,
         awaitingMarkConfirmation: awaitingMarkConfirmation,
         journalGap: journalGap,
-        backlogKnown: backlogKnown
+        backlogKnown: backlogKnown,
+        hasPendingFolderFiles: hasPendingFolderFiles
     )
 }
 
@@ -578,7 +581,8 @@ struct DayHomeView: View {
                 backlogCount: self.backlogCount.knownCount,
                 awaitingMarkConfirmation: self.appConfig.awaitingMarkConfirmation,
                 journalGap: widgetJournalGap(self.mobileSegmentTransferHolder),
-                backlogKnown: self.safariSource?.waitingIsKnown != false
+                backlogKnown: self.safariSource?.waitingIsKnown != false,
+                hasPendingFolderFiles: self.hasPendingFolderFiles
             )
         }
     }
@@ -612,6 +616,7 @@ private extension DayHomeView {
             bundle: bundle,
             backlogCount: self.backlogCount,
             backlogKnown: self.safariSource?.waitingIsKnown != false,
+            hasPendingFolderFiles: self.hasPendingFolderFiles,
             safariHasLoaded: self.safariSource?.hasLoaded != false,
             pairing: self.appGroupPairing,
             microphonePermission: self.appGroupMicrophonePermission,
@@ -1258,6 +1263,10 @@ private extension DayHomeView {
         return false
     }
 
+    var hasPendingFolderFiles: Bool {
+        (self.foldersSourceHandle?.source.waitingCount ?? 0) > 0
+    }
+
     var backlogCount: WatchAwareBacklog {
         let totals = uploadTotals(
             mobileSegment: self.mobileSegmentTransferHolder,
@@ -1268,7 +1277,7 @@ private extension DayHomeView {
             obsidian: self.obsidianTransferHolder,
             screenshotsPending: self.screenshotsSourceHandle?.source.waitingCount ?? 0,
             photosPending: self.photosWaitingCount,
-            foldersPending: self.foldersSourceHandle?.source.waitingCount ?? 0,
+            foldersPending: self.foldersSourceHandle?.source.displayWaitingCount ?? 0,
             glowPending: self.appConfig.glowSession?.pendingCount ?? 0
         )
         return .known(totals.pending)

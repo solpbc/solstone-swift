@@ -5,6 +5,7 @@ import CoreGraphics
 import Foundation
 import os
 import ImageIO
+import Observation
 import UniformTypeIdentifiers
 import XCTest
 @testable import solstone_swift
@@ -1402,8 +1403,148 @@ final class FoldersTests: XCTestCase {
 
     // MARK: - Worst-Signal-Wins Rollup & Source Declarations
 
+    @MainActor
+    func testPairedFolderCountFollowsWindowThroughRetryAndSetup() async throws {
+        let root = try self.makeTempDir()
+        let dir = root.appendingPathComponent("Notes", isDirectory: true)
+        let start: Int64 = 1_795_689_600_000
+        let clock = StubFolderClock(ms: start + 299_999)
+        let transport = StubFoldersTransport()
+        let store = FoldersStore(fileURL: root.appendingPathComponent("ledger.json"))
+        let engine = FoldersEngine(store: store, transport: transport, clock: clock)
+        try self.writeFile(dir.appendingPathComponent("now.md"), data: Data("today".utf8), mtimeMs: start + 1_000)
+        let picked = await engine.handlePickedFolder(url: dir)
+        let id = try XCTUnwrap(picked)
+        let confirmed = await engine.confirmFolder(folderID: id, range: .fromToday)
+        XCTAssertTrue(confirmed)
+        XCTAssertEqual(engine.folder(id: id)?.backfillTotal, 0)
+        XCTAssertEqual(engine.displayWaitingCount, 1)
+        engine.isPairedProvider = { true }
+        XCTAssertEqual(engine.displayWaitingCount, 0)
+        XCTAssertEqual(engine.tileRollup().subtext, "Notes")
+        XCTAssertEqual(engine.waitingCount, 1)
+        clock.advance(ms: 1)
+        XCTAssertEqual(engine.displayWaitingCount, 1)
+        XCTAssertEqual(engine.tileRollup().subtext, FoldersVocabulary.waitingFolder("Notes", count: 1))
+        let offered = await engine.nextDelivery()
+        engine.recordOutcome(delivery: try XCTUnwrap(offered), outcome: .hold)
+        let retry = await engine.nextDelivery()
+        XCTAssertNil(retry)
+        XCTAssertEqual(engine.displayWaitingCount, 1)
+
+        store.ledger.folders[0].attention = .unreadable
+        engine.isPairedProvider = { false }
+        XCTAssertEqual(engine.displayWaitingCount, 1)
+        engine.isPairedProvider = { true }
+        XCTAssertEqual(engine.displayWaitingCount, 0)
+        XCTAssertEqual(engine.unsendableCount, 1)
+        XCTAssertEqual(engine.waitingCount, 1)
+        store.ledger.folders[0].attention = nil
+        transport.capability = false
+        await engine.refreshJournalMetadata()
+        XCTAssertEqual(engine.displayWaitingCount, 0)
+        XCTAssertEqual(engine.unsendableCount, 1)
+        engine.restartFirstSetup()
+        XCTAssertEqual(engine.displayWaitingCount, 1)
+        engine.isPairedProvider = { false }
+        _ = await engine.confirmFolder(folderID: id, range: .fromToday)
+        engine.pause(folderID: id)
+        engine.isPairedProvider = { true }
+        engine.restartFirstSetup()
+        XCTAssertEqual(engine.displayWaitingCount, 0)
+        XCTAssertEqual(engine.folder(id: id)?.pending.count, 1)
+    }
+
+    @MainActor
+    func testReturningFolderRefreshesWhenAnotherWindowClosesOffline() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "first")
+        try await f.save("a.md", "second")
+        f.nextWindow()
+        try await f.save("b.md", "new")
+        f.engine.isConnectedProvider = { false }
+        f.engine.restartFirstSetup()
+        XCTAssertEqual(f.engine.waitingCount, 2)
+        XCTAssertEqual(f.engine.displayWaitingCount, 1)
+        let refreshed = OSAllocatedUnfairLock(initialState: false)
+        withObservationTracking {
+            _ = f.engine.displayWaitingCount
+        } onChange: {
+            refreshed.withLock { $0 = true }
+        }
+        f.nextWindow()
+        await f.engine.scanAll()
+        XCTAssertTrue(refreshed.withLock { $0 })
+        XCTAssertEqual(f.engine.displayWaitingCount, 2)
+    }
+
+    @MainActor
+    func testOlderProgressUsesAllMarkedFilesAcrossRangesRestartAndRefusals() async throws {
+        let root = try self.makeTempDir()
+        let dir = root.appendingPathComponent("Notes", isDirectory: true)
+        let start: Int64 = 1_795_689_600_000
+        let clock = StubFolderClock(ms: start + 10_000)
+        let url = root.appendingPathComponent("ledger.json")
+        let store = FoldersStore(fileURL: url)
+        var engine = FoldersEngine(store: store, transport: StubFoldersTransport(), clock: clock)
+        for (name, delta) in [("now", 1_000), ("first", -300_000), ("second", -600_000), ("yesterday", -86_400_000)] {
+            try self.writeFile(dir.appendingPathComponent(name + ".md"), data: Data(name.utf8), mtimeMs: start + Int64(delta))
+        }
+        let picked = await engine.handlePickedFolder(url: dir)
+        let id = try XCTUnwrap(picked)
+        _ = await engine.confirmFolder(folderID: id, range: .fromToday)
+        XCTAssertEqual(engine.folder(id: id)?.pending.count, 3)
+        XCTAssertEqual(engine.folder(id: id)?.backfillTotal, 2)
+        _ = await engine.confirmFolder(folderID: id, range: .last30Days)
+        XCTAssertEqual(engine.folder(id: id)?.pending.count, 4)
+        XCTAssertEqual(engine.folder(id: id)?.backfillTotal, 3)
+        let first = await engine.nextDelivery()
+        engine.recordOutcome(delivery: try XCTUnwrap(first), outcome: .delivered)
+        XCTAssertEqual(engine.folder(id: id)?.backfillDone, 1)
+        let ids = store.ledger.folders[0].pending.map(\.id)
+        store.ledger.folders[0].backfillTotal = 99
+        XCTAssertTrue(store.save())
+        engine = FoldersEngine(store: FoldersStore(fileURL: url), transport: StubFoldersTransport(), clock: clock)
+        XCTAssertEqual(engine.folder(id: id)?.pending.map(\.id), ids)
+        XCTAssertEqual(engine.folder(id: id)?.backfillTotal, 3)
+        XCTAssertEqual(engine.folder(id: id)?.backfillDone, 1)
+        let second = await engine.nextDelivery()
+        engine.recordOutcome(delivery: try XCTUnwrap(second), outcome: .deliveredWithRefusedContent(["second.md"]))
+        XCTAssertEqual(engine.folder(id: id)?.backfillTotal, 3)
+        XCTAssertEqual(engine.folder(id: id)?.backfillDone, 1)
+        let details = await engine.nextDelivery()
+        XCTAssertEqual(details?.events.first?.delivery, .metadataOnly)
+        engine.recordOutcome(delivery: try XCTUnwrap(details), outcome: .allFilesRefused(["second.md"]))
+        XCTAssertEqual(engine.folder(id: id)?.backfillTotal, 2)
+        XCTAssertEqual(engine.folder(id: id)?.backfillDone, 1)
+        let last = await engine.nextDelivery()
+        engine.recordOutcome(delivery: try XCTUnwrap(last), outcome: .delivered)
+        XCTAssertEqual(engine.folder(id: id)?.backfillTotal, 0)
+        XCTAssertEqual(engine.folder(id: id)?.backfillDone, 0)
+        XCTAssertEqual(engine.folder(id: id)?.pending.map(\.relPath), ["now.md"])
+    }
+
+    @MainActor
+    func testOlderFilesLeaveProgressOnRemovalKindChangeAndFinalRejection() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        f.engine.isPairedProvider = { false }
+        let old = f.clock.nowMs() - 86_400_000
+        for name in ["gone.md", "skip.md", "doc.pdf"] {
+            try f.write(name, name, atMs: old)
+        }
+        _ = await f.engine.confirmFolder(folderID: f.id, range: .everything)
+        XCTAssertEqual(f.engine.folder(id: f.id)?.backfillTotal, 3)
+        try FileManager.default.removeItem(at: f.dir.appendingPathComponent("gone.md"))
+        await f.look()
+        XCTAssertEqual(f.engine.folder(id: f.id)?.backfillTotal, 2)
+        f.engine.setKinds(folderID: f.id, kinds: FolderKinds(notes: false, other: false))
+        XCTAssertEqual(f.engine.folder(id: f.id)?.backfillTotal, 1)
+        let last = await f.engine.nextDelivery()
+        f.engine.recordOutcome(delivery: try XCTUnwrap(last), outcome: .invalidPermanent)
+        XCTAssertEqual(f.engine.folder(id: f.id)?.backfillTotal, 0)
+    }
+
     func testWorstSignalWinsTileRollupOrdering() {
-        let empty = FoldersEngine.computeTileRollup(folders: [], isPaired: true, capabilityListed: true)
+        let empty = FoldersEngine.computeTileRollup(folders: [], isPaired: true, capabilityListed: true, waitingCount: 0)
         XCTAssertEqual(empty.state, .readyToSetUp)
         XCTAssertFalse(empty.showsSubtext)
 
@@ -1413,11 +1554,11 @@ final class FoldersTests: XCTestCase {
         let fSetup = FolderRecord(id: "d", name: "D", displayLabel: "D", bookmarkData: nil, canonicalPath: "/d", mode: .settingUp)
         let fAttn = FolderRecord(id: "e", name: "E", displayLabel: "E", bookmarkData: nil, canonicalPath: "/e", mode: .on, attention: .bookmarkInvalid)
 
-        XCTAssertEqual(FoldersEngine.computeTileRollup(folders: [fOff], isPaired: true, capabilityListed: true).state, .off)
-        XCTAssertEqual(FoldersEngine.computeTileRollup(folders: [fOff, fPaused], isPaired: true, capabilityListed: true).state, .paused)
-        XCTAssertEqual(FoldersEngine.computeTileRollup(folders: [fPaused, fOn], isPaired: true, capabilityListed: true).state, .active)
-        XCTAssertEqual(FoldersEngine.computeTileRollup(folders: [fOn, fSetup], isPaired: true, capabilityListed: true).state, .enrolling)
-        XCTAssertEqual(FoldersEngine.computeTileRollup(folders: [fSetup, fAttn], isPaired: true, capabilityListed: true).state, .needsAttention)
+        XCTAssertEqual(FoldersEngine.computeTileRollup(folders: [fOff], isPaired: true, capabilityListed: true, waitingCount: 0).state, .off)
+        XCTAssertEqual(FoldersEngine.computeTileRollup(folders: [fOff, fPaused], isPaired: true, capabilityListed: true, waitingCount: 0).state, .paused)
+        XCTAssertEqual(FoldersEngine.computeTileRollup(folders: [fPaused, fOn], isPaired: true, capabilityListed: true, waitingCount: 0).state, .active)
+        XCTAssertEqual(FoldersEngine.computeTileRollup(folders: [fOn, fSetup], isPaired: true, capabilityListed: true, waitingCount: 0).state, .enrolling)
+        XCTAssertEqual(FoldersEngine.computeTileRollup(folders: [fSetup, fAttn], isPaired: true, capabilityListed: true, waitingCount: 0).state, .needsAttention)
     }
 
     func testPerFolderSourceDeclarationsHonorWireCapSeverityOrderingAndCapabilityGate() {
@@ -1648,6 +1789,7 @@ final class FoldersTests: XCTestCase {
         await engine.cloudReleaseTask?.value
         let delivered = transport.recordedUploads().flatMap(\.contentFiles).map(\.relPath)
         XCTAssertTrue(delivered.contains("Work/contract.pdf"))
+        XCTAssertEqual(engine.folder(id: id)?.backfillTotal, 0)
         XCTAssertEqual(fs.snapshot().released, ["Work/contract.pdf"])
         XCTAssertNil(engine.folder(id: id)?.files["Work/contract.pdf"]?.fetchedFromCloud)
 
