@@ -867,6 +867,9 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
     /// When a file last left each name a note can have, once the journal has heard of it. The journal
     /// skips a change with a time it has already had, so a note put back there needs a later one.
     var leftNames: [String: Int64]? = nil
+    /// True while no look has seen the whole folder since it opted in, so which photos were already
+    /// there isn't known. `nil` once one has, and in a list saved by an earlier version.
+    var photoInventoryOwed: Bool? = nil
 
     var downloadsFromCloudOn: Bool { self.downloadsFromCloud == true }
     var sharedPhotoPathActive: Bool { self.photoPathOptedIn && self.kinds.photos }
@@ -1009,6 +1012,7 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
         case keepOriginals
         case photoInterpretation
         case leftNames
+        case photoInventoryOwed
     }
 
     init(from decoder: Decoder) throws {
@@ -1045,6 +1049,7 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
         self.keepOriginals = try c.decodeIfPresent(Bool.self, forKey: .keepOriginals) ?? false
         self.photoInterpretation = try c.decodeIfPresent(FolderPhotoInterpretation.self, forKey: .photoInterpretation) ?? .mixed
         self.leftNames = try c.decodeIfPresent([String: Int64].self, forKey: .leftNames)
+        self.photoInventoryOwed = try c.decodeIfPresent(Bool.self, forKey: .photoInventoryOwed)
     }
 }
 

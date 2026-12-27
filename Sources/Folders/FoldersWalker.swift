@@ -40,9 +40,13 @@ nonisolated struct FolderWalkOutcome: Equatable, Sendable {
     var deferredPartials: Int
     var placeholdersSkipped: Int
     var deferredPaths: Set<String> = []
+    /// Subfolders the app isn't allowed into, which are also counted as unreadable.
+    var deniedFolders = 0
     /// Deletion & rename reconciliation only runs when `complete == true`.
     var complete: Bool
     var refreshedBookmark: Data?
+
+    var isWholeButForDeniedFolders: Bool { self.unreadable == self.deniedFolders }
 }
 
 /// Result of attempting to hydrate one iCloud-only file so callers only evict copies this app fetched.
@@ -362,6 +366,7 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
                     }
                     // Not listed yet (offline, provider busy): never treat as empty; try again next check.
                     outcome.unreadable += 1
+                    if Self.isPermissionRefusal(error) { outcome.deniedFolders += 1 }
                     outcome.complete = false
                     outcome.deferredPaths.insert(prefix)
                     continue
@@ -879,6 +884,12 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
             if values.volumeIsLocal == false { return true }
         }
         return false
+    }
+
+    private static func isPermissionRefusal(_ error: Error) -> Bool {
+        let nsError = error as NSError
+        return (nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileReadNoPermissionError)
+            || (nsError.domain == NSPOSIXErrorDomain && [EACCES, EPERM].contains(Int32(nsError.code)))
     }
 
     private static func classifyRefusal(error: Error, isCloudProvider: Bool) -> FolderWalkError {

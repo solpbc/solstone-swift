@@ -16,8 +16,6 @@ final class FoldersStore {
     var ledger = FolderLedger()
     private(set) var isLoaded = true
     private(set) var loadFailed = false
-    /// Folder IDs whose on-disk `photos/<folder_id>.json` failed to decode; fail-closed per folder.
-    private(set) var corruptPhotoStateFolderIDs: Set<String> = []
 
     var photosDirectoryURL: URL {
         self.fileURL.deletingLastPathComponent().appendingPathComponent("photos", isDirectory: true)
@@ -34,6 +32,11 @@ final class FoldersStore {
             return ok ? Character(scalar) : "_"
         }
         return self.photosDirectoryURL.appendingPathComponent("\(String(safe)).json")
+    }
+
+    /// Where photo state that made no sense is kept.
+    func unreadPhotoSyncStateURL(for folderID: String) -> URL {
+        self.photoSyncStateURL(for: folderID).appendingPathExtension("unread")
     }
 
     init(fileURL: URL, fileManager: FileManager = .default) {
@@ -104,44 +107,53 @@ final class FoldersStore {
         }
     }
 
+    enum SavedPhotoSyncState {
+        case state(FolderPhotoSyncState)
+        case missing
+        /// There, but it can't be read right now.
+        case unavailable
+        /// Read, and it makes no sense.
+        case broken
+    }
+
     /// Loads per-folder photo sync state from `Application Support/Folders/photos/<folder_id>.json`.
-    /// Fails closed on corrupt/unreadable existing files so we never silently overwrite corrupt state.
-    func loadPhotoSyncState(folderID: String) -> FolderPhotoSyncState? {
-        let url = self.photoSyncStateURL(for: folderID)
-        guard self.fileManager.fileExists(atPath: url.path) else {
-            self.corruptPhotoStateFolderIDs.remove(folderID)
-            return FolderPhotoSyncState()
-        }
+    func loadPhotoSyncState(folderID: String) -> SavedPhotoSyncState {
+        let data: Data
         do {
-            let data = try Data(contentsOf: url)
-            let decoded = try JSONDecoder().decode(FolderPhotoSyncState.self, from: data)
-            guard decoded.schema == FolderPhotoSyncState.currentSchema else {
-                foldersStoreLog.error("unsupported folder photo sync schema \(decoded.schema, privacy: .public)")
-                self.corruptPhotoStateFolderIDs.insert(folderID)
-                return nil
-            }
-            // Clear boundRevision on any saved lease whose item lacks syncedRevision or needs reprobe.
-            var sanitized = decoded
-            for cid in Array(sanitized.pendingWanted.keys) {
-                let valid = sanitized.items[cid].map { $0.syncedRevision != nil && !$0.reprobeRequired } ?? false
-                if !valid {
-                    sanitized.pendingWanted[cid]?.boundRevision = nil
-                }
-            }
-            self.corruptPhotoStateFolderIDs.remove(folderID)
-            return sanitized
+            data = try Data(contentsOf: self.photoSyncStateURL(for: folderID))
+        } catch CocoaError.fileReadNoSuchFile {
+            return .missing
         } catch {
-            foldersStoreLog.error("failed to load folder photo sync state: \(String(describing: type(of: error)), privacy: .public)")
-            self.corruptPhotoStateFolderIDs.insert(folderID)
-            return nil
+            foldersStoreLog.error("failed to read folder photo sync state: \(String(describing: type(of: error)), privacy: .public)")
+            return .unavailable
         }
+        guard var state = try? JSONDecoder().decode(FolderPhotoSyncState.self, from: data),
+              state.schema == FolderPhotoSyncState.currentSchema
+        else {
+            foldersStoreLog.error("folder photo sync state makes no sense")
+            return .broken
+        }
+        // Clear boundRevision on any saved lease whose item lacks syncedRevision or needs reprobe.
+        for cid in Array(state.pendingWanted.keys) {
+            let valid = state.items[cid].map { $0.syncedRevision != nil && !$0.reprobeRequired } ?? false
+            if !valid {
+                state.pendingWanted[cid]?.boundRevision = nil
+            }
+        }
+        return .state(state)
+    }
+
+    /// Keeps photo state that made no sense beside the file that takes its place.
+    func setAsidePhotoSyncState(folderID: String) -> Bool {
+        let aside = self.unreadPhotoSyncStateURL(for: folderID)
+        try? self.fileManager.removeItem(at: aside)
+        return (try? self.fileManager.moveItem(at: self.photoSyncStateURL(for: folderID), to: aside)) != nil
     }
 
     /// Persists per-folder photo sync state atomically with file protection and backup exclusion.
     /// Stores zero journal/device identity.
     @discardableResult
     func savePhotoSyncState(_ state: FolderPhotoSyncState, folderID: String) -> Bool {
-        guard !self.corruptPhotoStateFolderIDs.contains(folderID) else { return false }
         do {
             let dir = self.photosDirectoryURL
             try self.fileManager.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -166,8 +178,7 @@ final class FoldersStore {
     }
 
     func deletePhotoSyncState(folderID: String) {
-        let url = self.photoSyncStateURL(for: folderID)
-        try? self.fileManager.removeItem(at: url)
-        self.corruptPhotoStateFolderIDs.remove(folderID)
+        try? self.fileManager.removeItem(at: self.photoSyncStateURL(for: folderID))
+        try? self.fileManager.removeItem(at: self.unreadPhotoSyncStateURL(for: folderID))
     }
 }

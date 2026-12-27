@@ -293,18 +293,19 @@ final class FoldersEngine {
 
     func hasHeldOutPhotoHistory(for id: String) -> Bool {
         _ = self.revision
-        return self.ensurePhotoStateLoaded(folderID: id)?.hasHeldOutPhotoHistory ?? false
+        return self.savedPhotoState(folderID: id)?.hasHeldOutPhotoHistory == true
+            || self.folder(id: id)?.photoInventoryOwed == true
     }
 
     func olderPhotoHistoryScanned(for id: String) -> Bool {
         _ = self.revision
-        return self.ensurePhotoStateLoaded(folderID: id)?.olderPhotoHistoryScanned ?? false
+        return self.savedPhotoState(folderID: id)?.olderPhotoHistoryScanned ?? false
     }
 
     func recognizedExport(for id: String) -> RecognizedExportHint? {
         _ = self.revision
         return self.photoStates[id]?.lastStatus?.recognizedExport
-            ?? self.ensurePhotoStateLoaded(folderID: id)?.recognizedExport
+            ?? self.savedPhotoState(folderID: id)?.recognizedExport
     }
 
     func suggestedPhotoInterpretation(name: String) -> FolderPhotoInterpretation {
@@ -329,8 +330,10 @@ final class FoldersEngine {
     /// Opt an existing or setting-up folder into or out of the shared journal-guided photo path.
     /// Existing folders opting in with `includeHistory == false` hold out all pre-existing files
     /// (for future arrivals only). Photos already queued go as details once the journal takes folder photos.
-    func setPhotoPath(id: String, enabled: Bool, includeHistory: Bool = false) {
-        guard let idx = self.store.ledger.folders.firstIndex(where: { $0.id == id }) else { return }
+    /// Returns false when the choice couldn't be saved.
+    @discardableResult
+    func setPhotoPath(id: String, enabled: Bool, includeHistory: Bool = false) -> Bool {
+        guard let idx = self.store.ledger.folders.firstIndex(where: { $0.id == id }) else { return false }
         self.bumpPhotoStateEpoch(for: id)
         if enabled {
             self.store.ledger.folders[idx].photoPathOptedIn = true
@@ -338,44 +341,42 @@ final class FoldersEngine {
                 self.store.ledger.folders[idx].downgradePendingPhotoContentToMetadataOnly()
             }
             self.store.ledger.pendingPhotoTurnOffs.remove(id)
-            var state = self.ensurePhotoStateLoaded(folderID: id) ?? FolderPhotoSyncState()
+            var state = self.savedPhotoState(folderID: id) ?? self.newPhotoState()
             let isConfigured = self.store.ledger.folders[idx].mode == .on || self.store.ledger.folders[idx].mode == .paused
             if isConfigured && !includeHistory {
-                let existing: [(relPath: String, inode: FolderPhotoInode?)] = self.store.ledger.folders[idx].files.values.map { tracked in
-                    let ino = tracked.identity.flatMap { ident -> FolderPhotoInode? in
-                        guard let dev = ident.device, let inode = ident.inode else { return nil }
-                        return FolderPhotoInode(device: dev, inode: inode)
-                    }
-                    return (tracked.relPath, ino)
-                }
-                state.optInExistingFolder(existing: existing)
+                state.optInExistingFolder(existing: self.store.ledger.folders[idx].knownPhotoFiles)
                 state.markExplicitActivation()
-                self.store.ledger.folders[idx].photoHistoryOptedIn = false
+                // The saved list misses files that are only in iCloud, unread or just written.
+                self.store.ledger.folders[idx].photoInventoryOwed = true
             } else {
                 state.prepareNewFolderSetup()
                 if isConfigured {
                     state.markExplicitActivation()
                 }
-                self.store.ledger.folders[idx].photoHistoryOptedIn = false
+                self.store.ledger.folders[idx].photoInventoryOwed = nil
             }
+            self.store.ledger.folders[idx].photoHistoryOptedIn = false
             self.photoStates[id] = state
-            self.store.savePhotoSyncState(state, folderID: id)
+            let isStateSaved = self.store.savePhotoSyncState(state, folderID: id)
             self.previewsByFolderID.removeValue(forKey: id)
-            self.store.save()
+            let isSaved = self.store.save() && isStateSaved
             self.bump()
-            if isConfigured {
+            if isConfigured, isSaved {
                 self.scheduleFolderPhotoSync(folderID: id)
             }
+            return isSaved
         } else {
             self.store.ledger.folders[idx].photoPathOptedIn = false
             self.store.ledger.folders[idx].photoHistoryOptedIn = false
+            self.store.ledger.folders[idx].photoInventoryOwed = nil
             self.store.ledger.pendingPhotoTurnOffs.insert(id)
             self.photoStates.removeValue(forKey: id)
             self.store.deletePhotoSyncState(folderID: id)
             self.previewsByFolderID.removeValue(forKey: id)
-            self.store.save()
+            let isSaved = self.store.save()
             self.bump()
             self.schedulePendingPhotoTurnOffFlush()
+            return isSaved
         }
     }
 
@@ -429,8 +430,7 @@ final class FoldersEngine {
         else { return }
         self.bumpPhotoConfigGen(for: id)
         state.scanOlderPhotoHistory()
-        self.photoStates[id] = state
-        self.store.savePhotoSyncState(state, folderID: id)
+        self.letOlderPhotosIn(idx: idx, state)
         self.bump()
         let mode = self.store.ledger.folders[idx].mode
         if self.store.ledger.folders[idx].sharedPhotoPathActive && (mode == .on || mode == .paused) {
@@ -447,13 +447,24 @@ final class FoldersEngine {
         else { return }
         self.bumpPhotoConfigGen(for: id)
         state.unlockHistory(range: range)
-        self.photoStates[id] = state
-        self.store.savePhotoSyncState(state, folderID: id)
+        self.letOlderPhotosIn(idx: idx, state)
         self.bump()
         let mode = self.store.ledger.folders[idx].mode
         if self.store.ledger.folders[idx].sharedPhotoPathActive && (mode == .on || mode == .paused) {
             self.scheduleFolderPhotoSync(folderID: id)
         }
+    }
+
+    /// The owner asked for older photos, so which ones were there first no longer matters.
+    private func letOlderPhotosIn(idx: Int, _ state: FolderPhotoSyncState) {
+        let id = self.store.ledger.folders[idx].id
+        guard self.store.savePhotoSyncState(state, folderID: id) else { return }
+        self.photoStates[id] = state
+        guard self.store.ledger.folders[idx].photoInventoryOwed != nil else { return }
+        // A look or a photo pass that is running still holds everything out.
+        self.bumpPhotoStateEpoch(for: id)
+        self.store.ledger.folders[idx].photoInventoryOwed = nil
+        self.store.save()
     }
 
     /// Awaits any background tasks spawned by sync folder-photo actions (for deterministic tests).
@@ -751,7 +762,7 @@ final class FoldersEngine {
         )
         self.store.ledger.folders.append(record)
         if enableSharedPhotos {
-            var state = FolderPhotoSyncState()
+            var state = self.newPhotoState()
             state.prepareNewFolderSetup()
             self.photoStates[id] = state
             self.store.savePhotoSyncState(state, folderID: id)
@@ -800,11 +811,13 @@ final class FoldersEngine {
         self.store.ledger.folders[idx].attention = nil
         if previousCanonical != newCanonical, self.store.ledger.folders[idx].photoPathOptedIn {
             self.bumpPhotoStateEpoch(for: folderID)
-            var fresh = FolderPhotoSyncState()
-            fresh.prepareNewFolderSetup()
-            fresh.needsWalkBeforeFullScan = true
-            self.photoStates[folderID] = fresh
-            self.store.savePhotoSyncState(fresh, folderID: folderID)
+            // The same folder at a new place: it is scanned again, and what was held out still is.
+            if var state = self.ensurePhotoStateLoaded(folderID: folderID) {
+                state.handleScanRestart()
+                state.needsWalkBeforeFullScan = true
+                self.photoStates[folderID] = state
+                self.store.savePhotoSyncState(state, folderID: folderID)
+            }
             self.store.ledger.folders[idx].photoHistoryOptedIn = false
         }
         self.previewsByFolderID.removeValue(forKey: folderID)
@@ -1766,6 +1779,10 @@ final class FoldersEngine {
 
     private func lookThrough(folderID: String, allowCloudFetch: Bool) async {
         self.foldersToScan.remove(folderID)
+        // First, as finding photo state lost changes the folder.
+        let photoState = self.folder(id: folderID)?.sharedPhotoPathActive == true
+            ? self.ensurePhotoStateLoaded(folderID: folderID) : nil
+        let photoEpoch = self.photoStateEpoch[folderID]
         guard let snapshot = self.store.ledger.folders.first(where: { $0.id == folderID }),
               snapshot.mode == .on || snapshot.mode == .paused
         else { return }
@@ -1790,6 +1807,7 @@ final class FoldersEngine {
                 supported: supported,
                 sharedPhotoPath: sharedPhotoPath,
                 holdsPhotos: holdsPhotos,
+                photoState: photoState,
                 clock: clock,
                 fileSystem: fs,
                 cloudFetchBudget: fetchBudget,
@@ -1832,6 +1850,7 @@ final class FoldersEngine {
         merged.photoHistoryOptedIn = live.photoHistoryOptedIn
         merged.keepOriginals = live.keepOriginals
         merged.photoInterpretation = live.photoInterpretation
+        merged.photoInventoryOwed = live.photoInventoryOwed
         merged.itemsTakenIn = max(merged.itemsTakenIn, live.itemsTakenIn)
         merged.lastTakenInMs = [merged.lastTakenInMs, live.lastTakenInMs].compactMap { $0 }.max()
         merged.fallbackToDetails = max(merged.fallbackToDetails, live.fallbackToDetails)
@@ -1873,6 +1892,13 @@ final class FoldersEngine {
         }
         self.store.ledger.folders[freshIdx] = merged
         self.lastPlaceholdersSkipped = result.placeholdersSkipped
+        // What a look says about older photos counts only for the choice it began with.
+        if let heldOut = result.heldOut, self.photoStateEpoch[folderID] == photoEpoch,
+           self.photoStates[folderID]?.preOptInExcluded == photoState?.preOptInExcluded,
+           self.keepOlderPhotosOut(idx: freshIdx, heldOut, isSettled: result.isInventorySettled)
+        {
+            shouldSave = true
+        }
         if shouldSave {
             self.store.save()
         }
@@ -1890,6 +1916,26 @@ final class FoldersEngine {
         var cloudFailedPath: String? = nil
         var listedAll = false
         var photosWaiting = 0
+        /// The files this look keeps out of the folder's photo choices, and whether it saw them all.
+        var heldOut: [FolderPhotoPreOptInEntry]? = nil
+        var isInventorySettled = false
+    }
+
+    /// Saves which files stay out of a folder's photo choices. Returns whether the folder itself changed.
+    private func keepOlderPhotosOut(idx: Int, _ heldOut: [FolderPhotoPreOptInEntry], isSettled: Bool) -> Bool {
+        let folderID = self.store.ledger.folders[idx].id
+        guard var state = self.photoStates[folderID] else { return false }
+        if state.preOptInExcluded != heldOut {
+            state.preOptInExcluded = heldOut
+            guard self.store.savePhotoSyncState(state, folderID: folderID) else { return false }
+            self.photoStates[folderID] = state
+        } else if !isSettled {
+            return false
+        }
+        // A photo pass that is running has the list from before.
+        self.bumpPhotoStateEpoch(for: folderID)
+        if isSettled { self.store.ledger.folders[idx].photoInventoryOwed = nil }
+        return isSettled
     }
 
     nonisolated private static func performScanOffMain(
@@ -1897,6 +1943,7 @@ final class FoldersEngine {
         supported: FolderSupportedList,
         sharedPhotoPath: Bool,
         holdsPhotos: Bool,
+        photoState: FolderPhotoSyncState?,
         clock: any FolderClock,
         fileSystem: any FolderFileSystem,
         cloudFetchBudget: TimeInterval,
@@ -1947,6 +1994,17 @@ final class FoldersEngine {
         var unsettledNew: [FolderFileIdentity] = []
         var heldRequested: [String] = []
         var photosWaiting = 0
+        var isInventorySettled = false
+        let heldOut = photoState.map { state in
+            var state = state
+            state.followHeldOutRenames(in: walk)
+            if folder.photoInventoryOwed == true {
+                // A place that isn't really there can list as empty, without an error.
+                isInventorySettled = walk.complete && (!walk.files.isEmpty || state.preOptInExcluded.isEmpty)
+                state.holdOut(walk)
+            }
+            return state.preOptInExcluded
+        }
 
         for file in walk.files {
             seenPaths.insert(file.relPath)
@@ -2518,7 +2576,9 @@ final class FoldersEngine {
             cloudFailed: cloud.failed,
             cloudFailedPath: cloud.failedPath,
             listedAll: walk.complete,
-            photosWaiting: photosWaiting
+            photosWaiting: photosWaiting,
+            heldOut: heldOut,
+            isInventorySettled: isInventorySettled
         )
     }
 
@@ -3256,15 +3316,67 @@ final class FoldersEngine {
         !file.isScreenshot && Self.isStillImageExtension(file.metadata.extensionLower, supported: supported)
     }
 
-    private func ensurePhotoStateLoaded(folderID: String) -> FolderPhotoSyncState? {
+    private func savedPhotoState(folderID: String) -> FolderPhotoSyncState? {
         if let existing = self.photoStates[folderID] {
             return existing
         }
-        guard let loaded = self.store.loadPhotoSyncState(folderID: folderID) else {
+        guard case .state(let loaded) = self.store.loadPhotoSyncState(folderID: folderID) else {
             return nil
         }
         self.photoStates[folderID] = loaded
         return loaded
+    }
+
+    /// An opted-in folder's photo state. `nil` while it can't be read: then its photos wait, and the
+    /// next look reads it again.
+    private func ensurePhotoStateLoaded(folderID: String) -> FolderPhotoSyncState? {
+        if let existing = self.photoStates[folderID] {
+            return existing
+        }
+        guard let idx = self.store.ledger.folders.firstIndex(where: { $0.id == folderID }),
+              self.store.ledger.folders[idx].photoPathOptedIn else { return nil }
+        switch self.store.loadPhotoSyncState(folderID: folderID) {
+        case .state(let loaded):
+            self.photoStates[folderID] = loaded
+            return loaded
+        case .unavailable:
+            return nil
+        case .missing:
+            break
+        case .broken:
+            guard self.store.setAsidePhotoSyncState(folderID: folderID) else { return nil }
+        }
+        return self.replaceLostPhotoState(idx: idx)
+    }
+
+    /// Which photos were held out isn't known any more, so everything there is until the owner asks
+    /// for older photos. The journal keeps the choices it already has.
+    private func replaceLostPhotoState(idx: Int) -> FolderPhotoSyncState {
+        let folder = self.store.ledger.folders[idx]
+        foldersEngineLog.error("folder photo state was lost")
+        var state = self.newPhotoState()
+        if folder.mode == .settingUp, !folder.returning {
+            // Its first setup isn't done, so nothing was held out.
+            state.prepareNewFolderSetup()
+        } else {
+            state.optInExistingFolder(existing: folder.knownPhotoFiles)
+            state.initialSetupSent = true
+            state.initialSeedUnconfirmed = true
+            self.store.ledger.folders[idx].photoInventoryOwed = true
+        }
+        self.bumpPhotoStateEpoch(for: folder.id)
+        self.photoStates[folder.id] = state
+        self.store.save()
+        self.store.savePhotoSyncState(state, folderID: folder.id)
+        return state
+    }
+
+    /// The journal can remember photo ids from an earlier state of the same folder, so new ones start
+    /// past any it may know.
+    private func newPhotoState() -> FolderPhotoSyncState {
+        var state = FolderPhotoSyncState()
+        state.nextSeq = UInt64(max(1, self.clock.nowMs()))
+        return state
     }
 
     private func scheduleFolderPhotoSync(folderID: String) {
@@ -3272,6 +3384,10 @@ final class FoldersEngine {
         let task = Task { [weak self] in
             if let prev { await prev.value }
             guard let self else { return }
+            // Look now, so that photos that arrive once the app has closed count as new.
+            if self.folder(id: folderID)?.photoInventoryOwed == true {
+                await self.scanFolder(folderID: folderID, allowCloudFetch: false)
+            }
             let allowRemote = self.folder(id: folderID)?.downloadsFromCloudOn ?? false
             await self.syncFolderPhotos(folderID: folderID, allowRemote: allowRemote)
         }
@@ -3355,7 +3471,7 @@ final class FoldersEngine {
               initialFolder.attention == nil
         else { return }
         guard let initialState = self.ensurePhotoStateLoaded(folderID: folderID) else {
-            return // Fail closed on corrupt per-folder photo state file.
+            return // Its photos wait until the state can be read.
         }
         let nowMs = self.clock.nowMs()
         if let retryAfter = initialState.retryAfterMs, nowMs < retryAfter {
@@ -3404,7 +3520,6 @@ final class FoldersEngine {
               self.folderPhotosCapabilityListed == true,
               self.pairingGeneration == generation,
               (self.photoStateEpoch[folderID] ?? 0) == expectedEpoch,
-              !self.store.corruptPhotoStateFolderIDs.contains(folderID),
               let live = self.folder(id: folderID),
               live.canonicalPath == expectedCanonicalPath,
               live.mode == .on || live.mode == .paused,
@@ -3454,7 +3569,6 @@ final class FoldersEngine {
     ) -> Bool {
         guard self.pairingGeneration == generation,
               (self.photoStateEpoch[folderID] ?? 0) == expectedEpoch,
-              !self.store.corruptPhotoStateFolderIDs.contains(folderID),
               let idx = self.store.ledger.folders.firstIndex(where: { $0.id == folderID }),
               self.store.ledger.folders[idx].canonicalPath == expectedCanonicalPath,
               self.store.ledger.folders[idx].mode == .on || self.store.ledger.folders[idx].mode == .paused,
@@ -3736,6 +3850,7 @@ private nonisolated struct IOSFolderPhotoSyncHost: FolderPhotoSyncHost, @uncheck
             isCloudProvider: isCloud,
             counters: self.counters
         )
+        let isInventoryOwed = await MainActor.run { self.engine?.folder(id: self.folderID)?.photoInventoryOwed == true }
         return await Task.detached(priority: .utility) { () -> FolderPhotoWalkProbeOutcome? in
             guard let walk = try? fs.walk(
                 bookmarkData: bookmark,
@@ -3744,36 +3859,17 @@ private nonisolated struct IOSFolderPhotoSyncHost: FolderPhotoSyncHost, @uncheck
             ) else {
                 return nil
             }
-            let allWalked: [FolderPhotoWalkedFile] = walk.files.map { file in
-                let ino = file.identity.flatMap { ident -> FolderPhotoInode? in
-                    guard let dev = ident.device, let inode = ident.inode else { return nil }
-                    return FolderPhotoInode(device: dev, inode: inode)
-                }
-                return FolderPhotoWalkedFile(
-                    relativePath: file.relPath,
-                    inode: ino,
-                    sizeBytes: file.sizeBytes,
-                    mtimeMs: file.mtimeMs,
-                    isPlaceholder: file.isPlaceholder
-                )
-            }
+            let allWalked = walk.files.map(\.photoListing)
             let photoFiles: [FolderPhotoWalkedFile] = walk.files.compactMap { file -> FolderPhotoWalkedFile? in
                 guard !file.isScreenshot,
                       FoldersEngine.isStillImageExtension(file.metadata.extensionLower, supported: supported)
                 else { return nil }
-                let ino = file.identity.flatMap { ident -> FolderPhotoInode? in
-                    guard let dev = ident.device, let inode = ident.inode else { return nil }
-                    return FolderPhotoInode(device: dev, inode: inode)
-                }
-                return FolderPhotoWalkedFile(
-                    relativePath: file.relPath,
-                    inode: ino,
-                    sizeBytes: file.sizeBytes,
-                    mtimeMs: file.mtimeMs,
-                    isPlaceholder: file.isPlaceholder
-                )
+                return file.photoListing
             }
             var working = state
+            if isInventoryOwed { working.holdOut(walk) }
+            // A folder this app isn't allowed into can't hold up a scan of older photos the owner asked for.
+            let isWhole = walk.complete || (state.olderPhotoHistoryScanRequested && walk.isWholeButForDeniedFolders)
             let probes = working.planMetadataProbes(
                 allWalkedFiles: allWalked,
                 photoFiles: photoFiles,
@@ -3795,10 +3891,10 @@ private nonisolated struct IOSFolderPhotoSyncHost: FolderPhotoSyncHost, @uncheck
                 allWalkedFiles: allWalked,
                 photoFiles: photoFiles,
                 probeResults: results,
-                completeListing: walk.complete,
+                completeListing: isWhole,
                 downedSubmounts: Array(walk.deferredPaths)
-            )
-            return FolderPhotoWalkProbeOutcome(state: working, completeListing: walk.complete, changed: changed)
+            ) || working.preOptInExcluded != state.preOptInExcluded
+            return FolderPhotoWalkProbeOutcome(state: working, completeListing: isWhole, changed: changed)
         }.value
     }
 
@@ -3850,5 +3946,55 @@ private nonisolated struct IOSFolderPhotoSyncHost: FolderPhotoSyncHost, @uncheck
                 milliseconds: milliseconds
             )
         }
+    }
+}
+
+private nonisolated extension FolderFileIdentity {
+    var photoInode: FolderPhotoInode? {
+        guard let device = self.device, let inode = self.inode else { return nil }
+        return FolderPhotoInode(device: device, inode: inode)
+    }
+}
+
+private nonisolated extension FolderWalkedFile {
+    var photoListing: FolderPhotoWalkedFile {
+        FolderPhotoWalkedFile(
+            relativePath: self.relPath,
+            inode: self.identity?.photoInode,
+            sizeBytes: self.sizeBytes,
+            mtimeMs: self.mtimeMs,
+            isPlaceholder: self.isPlaceholder
+        )
+    }
+}
+
+private nonisolated extension FolderRecord {
+    var knownPhotoFiles: [(relPath: String, inode: FolderPhotoInode?)] {
+        self.files.values.map { ($0.relPath, $0.identity?.photoInode) }
+    }
+}
+
+private nonisolated extension FolderPhotoSyncState {
+    /// Follows held-out files that a listing shows under a new name.
+    mutating func followHeldOutRenames(in walk: FolderWalkOutcome) {
+        guard !self.preOptInExcluded.isEmpty else { return }
+        let paths = Set(walk.files.map(\.relPath))
+        let gone = Set(self.preOptInExcluded.lazy.filter { !paths.contains($0.relPath) }.compactMap(\.inode))
+        guard !gone.isEmpty, walk.files.contains(where: { $0.identity?.photoInode.map(gone.contains) ?? false }) else { return }
+        // Planning is what follows them. With no photos to plan for, nothing is read.
+        _ = self.planMetadataProbes(allWalkedFiles: walk.files.map(\.photoListing), photoFiles: [], allowRemote: false)
+    }
+
+    /// Holds out every file in a listing. A name that is held already keeps its saved identity unless
+    /// the listing is complete: the file it was saved for may be somewhere the listing missed.
+    mutating func holdOut(_ walk: FolderWalkOutcome) {
+        var held = Dictionary(self.preOptInExcluded.map { ($0.relPath, $0) }, uniquingKeysWith: { first, _ in first })
+        for file in walk.files where walk.complete || held[file.relPath] == nil {
+            held[file.relPath] = FolderPhotoPreOptInEntry(relPath: file.relPath, inode: file.identity?.photoInode)
+        }
+        for path in walk.deferredPaths where held[path] == nil {
+            held[path] = FolderPhotoPreOptInEntry(relPath: path)
+        }
+        self.preOptInExcluded = held.values.sorted { $0.relPath < $1.relPath }
     }
 }
