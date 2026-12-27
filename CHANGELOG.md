@@ -6,19 +6,20 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+## [2.0.48 (204)] - 2026-12-27
+
 ### Added
 
-- the solstone app on iphone, ipad and apple watch, and the solstone extension in Safari, now come in Japanese and Korean.
-- the solstone app on iphone, ipad and apple watch, and the solstone extension in Safari, now come in Indonesian.
+- the solstone app on iphone, ipad and apple watch, and the solstone extension in Safari, now come in Indonesian, Japanese and Korean.
 
 ### Changed
 
-- on iphone, a closed iphone duo or a narrow ipad window, your journal now opens full screen. tap its button at the bottom of home, or swipe up from the button. to go back home, tap the X, or pull down on the top bar, or on the page when it's scrolled to the top.
+- on iphone, on a closed iphone duo and in a narrow ipad window, your journal now opens full screen. tap your journal's mark at the bottom of home, or swipe up from it. to go back home, tap the X or pull down on the top bar. you can also pull down on the page when it's scrolled to the top.
 
 ### Fixed
 
 - when you add or remove a site in the solstone extension, long addresses now wrap in the confirmation so you can read the whole address without scrolling sideways.
-- on iphone and ipad, if the app couldn't save your choice when you turned off a folder, your screenshots or Obsidian, it could come back on the next time the app started. now the app tells you it couldn't save, and keeps trying while it's open.
+- on iphone and ipad, if the app couldn't save your choice when you turned off a folder, your screenshots or Obsidian, it could come back on the next time the app started. now the app tells you it couldn't save, and tries again.
 - on iphone and ipad, if you tapped "bring in older files" for a folder, then paused the folder before confirming, confirming turned it back on. now it stays paused, and the older files come in when you resume.
 - on iphone and ipad, if the app couldn't read your choices for screenshots when it started, it could ask you to set screenshots up again, even if you'd turned them off, and no new ones came in until you did. now your choices come back once the app can read them. if the saved choices are damaged, you still have to set screenshots up again.
 - on iphone and ipad, if the app couldn't read its list of your folders when it started, the list could stay empty until the next time it started, and folders you added meanwhile weren't saved. now your folders come back once the app can read the list. if the list is damaged, you still have to add them again, and now they're saved.
@@ -39,11 +40,12 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 - on iphone and ipad, when you first turned on screenshots, one you took while you were still choosing how far back to start could be missed. now it comes in the next time the app looks for new screenshots. to bring in one you missed, turn screenshots off and on again, and choose how far back to start so it's included.
 - on iphone and ipad, if a screenshot couldn't come into your journal, "try again" could show it as waiting while nothing happened. now the app tries again when your journal is connected.
 - on iphone and ipad, with dashboard lock on, a tile you'd opened could close while you were typing in it, and words you hadn't saved were lost. typing in a tile now counts as using it.
-- on ipad and an open iphone duo, with dashboard lock on and a tile open beside home, your journal underneath could lock and close the tile while you were using it. with your journal on 2.0.104 or later, touching or typing in the tile now counts as using your journal too.
-- on ipad with two windows open and dashboard lock on, your journal could lock by itself in one window and close a tile you were using in the other. that no longer closes the tile.
+- on ipad and an open iphone duo, with dashboard lock on and a tile open beside home, your journal under the tile could lock and close it while you were using it. with your journal on 2.0.104 or later, touching or typing in the tile now counts as using your journal too.
+- on ipad with two windows open and dashboard lock on, your journal could lock by itself in one window and close a tile you were using in the other. now the tile stays open.
 - on iphone and ipad, with dashboard lock on, a tile could close while you were using a page of your journal that you'd opened from it. touching or typing on that page now counts as using the tile.
 - on iphone and ipad, links, notes and group titles on the settings pages are now easier to read. on ipad, the icon next to "this device" is now an ipad instead of an iphone.
-- after you paired your journal, the app could count a file as waiting to sync before its five-minute segment ended, or while its folder needed attention. now the count leaves those files out.
+- on iphone and ipad, at accessibility text sizes, the two words in your journal's mark could be cut off, including when you check the mark to pair. now they can wrap onto a second line.
+- after you paired your journal, the app could count a file as waiting to sync before its five-minute segment ended, or while its folder needed attention. now the "waiting to sync" count leaves those files out.
 - the progress count for older files could stay on screen after the import finished. that message now clears.
 
 ## [2.0.47 (203)] - 2026-12-26
