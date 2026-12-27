@@ -2000,7 +2000,8 @@ final class FoldersEngine {
             state.followHeldOutRenames(in: walk)
             if folder.photoInventoryOwed == true {
                 // A place that isn't really there can list as empty, without an error.
-                isInventorySettled = walk.complete && (!walk.files.isEmpty || state.preOptInExcluded.isEmpty)
+                let hadFiles = !state.preOptInExcluded.isEmpty || (folder.cloudWaiting ?? 0) > 0
+                isInventorySettled = walk.complete && (!walk.files.isEmpty || !hadFiles)
                 state.holdOut(walk)
             }
             return state.preOptInExcluded
@@ -2562,7 +2563,9 @@ final class FoldersEngine {
         )
         let allRequested = (cloud.requested + heldRequested).sorted()
         let requested: [String]? = allRequested.isEmpty ? nil : allRequested
-        if folder.cloudRequested != requested || folder.cloudWaiting != cloud.waiting {
+        // Until the inventory settles, an empty listing doesn't say that iCloud has no files.
+        let keepsCloudCount = walk.files.isEmpty && folder.photoInventoryOwed == true
+        if !keepsCloudCount, folder.cloudRequested != requested || folder.cloudWaiting != cloud.waiting {
             folder.cloudRequested = requested
             folder.cloudWaiting = cloud.waiting
             changed = true

@@ -4,6 +4,7 @@
 import CoreGraphics
 import Foundation
 import ImageIO
+import os
 import SolstonePhotosCore
 import UniformTypeIdentifiers
 import XCTest
@@ -300,6 +301,60 @@ final class FolderPhotoChoiceTests: XCTestCase {
         XCTAssertEqual(f.journal.photos, [])
     }
 
+    func testAnEmptyListingOfAFolderWhoseFilesAreOnlyInICloudIsNotAWholeLook() async throws {
+        let f = try await PhotoFolder(in: self.makeTempDir())
+        f.fs.placeholders = ["evicted.jpg"]
+        try f.save("evicted.jpg")
+        await f.tick()
+        XCTAssertEqual(f.engine.folder(id: f.id)?.cloudWaiting, 1)
+        XCTAssertEqual(f.engine.folder(id: f.id)?.files.count, 0)
+
+        f.fs.change = { $0.files = [] }
+        await f.optIn()
+        XCTAssertTrue(try f.owesInventory(), "however often it is looked through")
+
+        f.fs.change = nil
+        await f.tick()
+        XCTAssertFalse(try f.owesInventory())
+        f.fs.placeholders = []
+        await f.tick()
+        XCTAssertEqual(f.journal.photos, [])
+    }
+
+    func testALinkToAPhotoThatIsGoneDoesNotHoldOutNewOnes() async throws {
+        let f = try await PhotoFolder(in: self.makeTempDir(), ["old.jpg"])
+        for (link, target) in [("gone.jpg", "nothing.jpg"), ("itself.jpg", "itself.jpg")] {
+            try FileManager.default.createSymbolicLink(
+                at: f.dir.appendingPathComponent(link), withDestinationURL: f.dir.appendingPathComponent(target)
+            )
+        }
+        await f.optIn()
+        XCTAssertFalse(try f.owesInventory())
+        XCTAssertEqual(f.engine.folder(id: f.id)?.cantRead, 0)
+        try f.save("later.jpg")
+        await f.tick()
+        XCTAssertEqual(f.journal.photos, ["later.jpg"])
+    }
+
+    func testAPhotoInICloudFromDuringAGlowIsStillAnOlderOne() async throws {
+        // A Glow long ago, which hides nothing in other tests.
+        let start = Date(timeIntervalSince1970: 981_200_000)
+        let isolation = try GlowIsolation(root: AppGroupContainer.rootURL())
+        try isolation.end(isolation.begin(now: start, host: 0), now: start.addingTimeInterval(60), host: 60)
+
+        let f = try await PhotoFolder(in: self.makeTempDir(), ["old.jpg"])
+        f.fs.foundInICloud = ["hidden.jpg"]
+        try f.save("hidden.jpg", atMs: 981_200_030_000)
+        await f.optIn()
+        XCTAssertFalse(try f.owesInventory())
+
+        // Downloaded, it is seen not to be a screenshot, and is listed.
+        f.fs.foundInICloud = []
+        try f.save("later.jpg")
+        await f.tick()
+        XCTAssertEqual(f.journal.photos, ["later.jpg"])
+    }
+
     func testOlderPhotosCanBeChosenWhileTheInventoryIsOwed() async throws {
         let f = try await PhotoFolder(in: self.makeTempDir())
         try f.save("private/one.jpg")
@@ -556,13 +611,25 @@ private nonisolated final class PhotoChoiceClock: FolderClock, @unchecked Sendab
 /// The real file system, with the photos read for the ordinary route and what a test changes about a
 /// listing.
 private nonisolated final class WatchedFolderFS: FolderFileSystem, @unchecked Sendable {
-    private let inner = LiveFolderFileSystem()
+    private let inner: LiveFolderFileSystem
+    private let inICloud: OSAllocatedUnfairLock<Set<String>>
     private let lock = NSLock()
     private var _placeholders: Set<String> = []
     private var _change: (@Sendable (inout FolderWalkOutcome) -> Void)?
     private var _photosRead: [String] = []
     private var _fetched: [String] = []
 
+    init() {
+        let inICloud = OSAllocatedUnfairLock<Set<String>>(initialState: [])
+        self.inICloud = inICloud
+        self.inner = LiveFolderFileSystem(isOnlyInICloudOverride: { path in inICloud.withLock { $0.contains(path) } })
+    }
+
+    /// Files the real listing takes for iCloud-only. `placeholders` are marked once it has listed them.
+    var foundInICloud: Set<String> {
+        get { self.inICloud.withLock { $0 } }
+        set { self.inICloud.withLock { $0 = newValue } }
+    }
     /// Files that are only in iCloud.
     var placeholders: Set<String> {
         get { self.lock.withLock { self._placeholders } }

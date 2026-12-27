@@ -263,13 +263,16 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
     private static let sfDataless: UInt32 = 0x4000_0000
     private let statPhotoOverride: (@Sendable (Data?, String, String) -> FolderPhotoFileStat)?
     private let onReleaseCloudDownload: (@Sendable (String) -> Void)?
+    private let isOnlyInICloudOverride: (@Sendable (String) -> Bool)?
 
     init(
         statPhotoOverride: (@Sendable (Data?, String, String) -> FolderPhotoFileStat)? = nil,
-        onReleaseCloudDownload: (@Sendable (String) -> Void)? = nil
+        onReleaseCloudDownload: (@Sendable (String) -> Void)? = nil,
+        isOnlyInICloudOverride: (@Sendable (String) -> Bool)? = nil
     ) {
         self.statPhotoOverride = statPhotoOverride
         self.onReleaseCloudDownload = onReleaseCloudDownload
+        self.isOnlyInICloudOverride = isOnlyInICloudOverride
     }
 
     func probePickedFolder(url: URL) throws -> FolderProbeResult {
@@ -406,6 +409,9 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
                             continue
                         }
                         guard stat(entryURL.path, &statBuf) == 0 else {
+                            // A link to something that is gone is no file, and will be there at every look.
+                            let code = errno
+                            if code == ENOENT || code == ENOTDIR || code == ELOOP { continue }
                             outcome.unreadable += 1
                             outcome.complete = false
                             continue
@@ -445,11 +451,16 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
                     let sizeBytes = UInt64(max(0, statBuf.st_size))
                     let ext = FoldersClassifier.extensionLower(for: name)
 
-                    if (statBuf.st_flags & Self.sfDataless) != 0 {
+                    if (statBuf.st_flags & Self.sfDataless) != 0 || self.isOnlyInICloudOverride?(relPath) == true {
                         if GlowFeature.enabled, let ext,
                            FolderSupportedList.default.acceptedImageExtensions.contains(ext)
                             || FolderSupportedList.default.convertibleImageExtensions.contains(ext),
-                           Self.inGlow(Self.statBirthMs(statBuf), mtimeMs) { continue }
+                           Self.inGlow(Self.statBirthMs(statBuf), mtimeMs)
+                        {
+                            // It is there, but it can't be told from a screenshot until it is downloaded.
+                            outcome.deferredPaths.insert(relPath)
+                            continue
+                        }
                         // Only in iCloud. Its name, size and dates are real; its bytes stay untouched.
                         outcome.placeholdersSkipped += 1
                         outcome.files.append(FolderWalkedFile(
