@@ -3438,6 +3438,46 @@ final class FoldersTests: XCTestCase {
     }
 
     @MainActor
+    func testAWaitingChatRenamedAfterTheListArrivesStaysAChat() async throws {
+        let chat = "User: when is high tide?\nAssistant: at four.\n"
+        let longerChat = chat + "User: thank you.\n"
+        for staysOn in [true, false] {
+            let f = try await NoteFolder(in: self.makeTempDir(), "one")
+            f.engine.setKinds(folderID: f.id, kinds: FolderKinds(transcripts: true, other: false))
+            try await f.save("was.txt", "a note")
+            try await f.save("kept.txt", chat)
+            _ = await f.take()
+            // Found before the journal's list is here: a new chat, one in a renamed note, and a longer one.
+            f.transport.capability = nil
+            try f.reopen()
+            try await f.save("chat.txt", chat)
+            try f.rename("was.txt", "now.txt")
+            try await f.save("now.txt", chat)
+            try await f.save("kept.txt", longerChat)
+            // An earlier version left the longer one's text at a name the file no longer has.
+            try f.reopenAsLeft { folder in
+                let at = try XCTUnwrap(folder.pending.firstIndex { $0.relPath == "kept.txt" })
+                folder.pending[at].relPath = "old.txt"
+            }
+            f.transport.capability = true
+            f.transport.supported?.transcriptExtensions.insert("txt")
+            await f.engine.refreshJournalMetadata()
+            XCTAssertEqual(f.engine.folder(id: f.id)?.pending.filter { $0.notePayload != nil }.map(\.kind), [.transcript, .transcript, .transcript])
+
+            try f.rename("chat.txt", "talk.txt")
+            try f.rename("now.txt", "end.txt")
+            await f.look()
+            f.engine.setKinds(folderID: f.id, kinds: FolderKinds(transcripts: staysOn, other: false))
+            let sent = await f.takeWithKinds().filter { !$0.contains(" details ") }
+            XCTAssertEqual(sent.sorted(), staysOn ? [
+                "transcript added talk.txt = \(chat)",
+                "transcript edited end.txt = \(chat)",
+                "transcript edited kept.txt = \(longerChat)",
+            ] : [])
+        }
+    }
+
+    @MainActor
     func testNothingInAFolderGoesUntilTheJournalSaysWhatItTakes() async throws {
         let f = try await NoteFolder(in: self.makeTempDir(), "one")
         // Asking again without an answer doesn't undo the last one.

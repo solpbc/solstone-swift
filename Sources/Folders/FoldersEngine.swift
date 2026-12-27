@@ -1947,11 +1947,14 @@ final class FoldersEngine {
                         && $0.lastNoteText != event.notePayload
                 }).map(\.relPath).min() else { continue }
                 folder.files[path]?.fillLastNoteMs()
+                // The journal's list may have said since that this text is a chat.
+                folder.files[path]?.kind = event.kind
                 var metadata = event.metadata
                 metadata.modifiedMs = folder.files[path]?.mtimeMs ?? metadata.modifiedMs
                 Self.queueNoteChange(
                     NoteChange(
                         relPath: path,
+                        kind: event.kind,
                         text: event.notePayload,
                         contentHash: event.contentHash,
                         metadata: metadata,
@@ -2448,6 +2451,8 @@ final class FoldersEngine {
     /// A note's text as it is on this device now.
     nonisolated private struct NoteChange {
         var relPath: String
+        /// Text that is queued again keeps the kind it was given.
+        var kind = FolderFileKind.note
         var text: String?
         var contentHash: String?
         var metadata: FolderPlatformMetadata
@@ -2568,7 +2573,7 @@ final class FoldersEngine {
 
         // A rename in the same window takes the text in its own line, unless it was tried already or
         // something else has happened at this name since.
-        if change.text != nil,
+        if change.kind == .note, change.text != nil,
            let at = folder.pending.firstIndex(where: {
                $0.relPath == relPath && $0.verb == .renamed && $0.window == window && $0.tries == 0
            }),
@@ -2595,7 +2600,7 @@ final class FoldersEngine {
             relPath: relPath,
             previousPath: nil,
             verb: verb,
-            kind: .note,
+            kind: change.kind,
             delivery: .content,
             eventMs: stamp.ms,
             observedMs: nowMs,
