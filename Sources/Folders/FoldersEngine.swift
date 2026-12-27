@@ -2374,7 +2374,9 @@ final class FoldersEngine {
             tracked.delivery = delivery
             tracked.excludedBeforeSpan = false
 
-            if let newHash, newHash == tracked.contentHash, !(isKindCheck && kind == .note) {
+            // One queued without being read gives way to what its file is.
+            let hasUnreadNote = folder.pending.contains { $0.relPath == file.relPath && $0.isUnreadNote }
+            if let newHash, newHash == tracked.contentHash, !hasUnreadNote, !(isKindCheck && kind == .note) {
                 if isKindCheck {
                     // What waits for these bytes goes as what they are, when it would have gone.
                     for i in folder.pending.indices
@@ -2388,16 +2390,20 @@ final class FoldersEngine {
                 continue
             }
             tracked.contentHash = newHash
-            /// Whether a change was queued before the file's kind was known.
+            /// Whether a change was queued before the file's kind was known. The journal may have a note
+            /// that was tried, so what takes its place is dated after it.
             func isOfAnotherKind(_ event: FolderPendingEvent) -> Bool {
                 event.isOfUnknownKind
+                    || (event.isUnreadNote && (kind != .note || event.tries == 0))
                     || (isKindCheck && event.kind == .document && (event.verb == .added || event.verb == .edited))
             }
             // Any revision waiting is of bytes the file no longer has. Details that waited because its
             // kind wasn't known give way to its content.
             let revisions = folder.pending.filter { $0.relPath == file.relPath && $0.isRevision }
             let wasWaiting = tracked.pendingRevisionSaveMs != nil || !revisions.isEmpty
-            let mayHaveGone = revisions.contains { $0.tries > 0 }
+            let mayHaveGone = folder.pending.contains {
+                $0.relPath == file.relPath && $0.tries > 0 && ($0.isRevision || $0.isUnreadNote)
+            }
             let isWaiting = folder.pending.contains {
                 $0.relPath == file.relPath && ($0.delivery == .content || (delivery == .content && isOfAnotherKind($0)))
             }

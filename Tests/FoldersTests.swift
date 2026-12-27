@@ -2555,19 +2555,61 @@ final class FoldersTests: XCTestCase {
         let sent = await f.take()
         XCTAssertEqual(sent, ["edited a.md = three"])
 
-        // Without a newer one, the next look reads it.
+        // Without a newer one, it is held until the next look reads it.
         try await f.save("a.md", "four")
         try leaveWithoutItsText()
-        XCTAssertEqual(f.engine.folder(id: f.id)?.pending.count, 0)
+        let held = await f.take()
+        XCTAssertEqual(held, [])
         await f.look()
         let read = await f.take()
         XCTAssertEqual(read, ["edited a.md = four"])
     }
 
     @MainActor
+    func testAnEditAnEarlierVersionTriedWithoutItsTextIsUndoneInTheJournal() async throws {
+        for isRenamed in [false, true] {
+            let f = try await NoteFolder(in: self.makeTempDir(), "one")
+            let name = isRenamed ? "b.md" : "a.md"
+            if isRenamed { try f.rename("a.md", name) }
+            try await f.save(name, "two")
+            // It was sent and no answer came back, so the journal may have it.
+            try f.reopenAsLeft { folder in
+                folder.pending[0].contentHash = nil
+                folder.pending[0].notePayload = nil
+                folder.pending[0].tries = 1
+                folder.files[name]?.contentHash = nil
+            }
+            try await f.save(name, "one")
+            let sent = await f.take()
+            XCTAssertEqual(sent, (isRenamed ? ["renamed a.md -> b.md"] : []) + ["edited \(name) = one"])
+        }
+    }
+
+    @MainActor
+    func testAnEditAnEarlierVersionLeftWithoutItsTextSurvivesANewPairing() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try await f.save("a.md", "two")
+        let savedMs = try XCTUnwrap(f.engine.folder(id: f.id)?.files["a.md"]?.mtimeMs)
+        f.engine.restartFirstSetup()
+        try f.reopenAsLeft { folder in
+            folder.pending[0].contentHash = nil
+            folder.pending[0].notePayload = nil
+            folder.files["a.md"]?.contentHash = nil
+        }
+        // Its folder is confirmed another day, from that day on.
+        f.clock.advance(ms: 2 * 86_400_000)
+        let confirmed = await f.engine.confirmFolder(folderID: f.id, range: .fromToday)
+        XCTAssertTrue(confirmed)
+        await f.look()
+        let sent = await f.take()
+        XCTAssertEqual(sent, ["added a.md = two"])
+        XCTAssertEqual(f.transport.recordedUploads().last?.events.last?.eventMs, savedMs)
+    }
+
+    @MainActor
     func testAChatAnEarlierVersionCouldNotReadGoesAsAChat() async throws {
         let chat = "User: when is high tide?\nAssistant: at four.\n"
-        for isRenamed in [false, true] {
+        for (isRenamed, hasHash) in [(false, false), (true, false), (false, true), (true, true)] {
             let f = try await NoteFolder(in: self.makeTempDir(), "one")
             try await f.save("was.txt", "a note")
             _ = await f.take()
@@ -2576,10 +2618,11 @@ final class FoldersTests: XCTestCase {
             if isRenamed { try f.rename("was.txt", "talk.txt") }
             try await f.save("talk.txt", chat)
             XCTAssertEqual(f.engine.folder(id: f.id)?.pending.map(\.verb), [isRenamed ? FolderActivityVerb.renamed : .added])
-            // It was queued as a note, with nothing to say what it held.
+            // It was queued as a note, with nothing or only its hash to say what it held.
             try f.reopenAsLeft { folder in
-                folder.pending[0].contentHash = nil
                 folder.pending[0].notePayload = nil
+                guard !hasHash else { return }
+                folder.pending[0].contentHash = nil
                 folder.files["talk.txt"]?.contentHash = nil
             }
             f.transport.capability = true

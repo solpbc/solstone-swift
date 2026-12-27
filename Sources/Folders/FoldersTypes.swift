@@ -679,20 +679,26 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
                 self.files[path]?.lastNoteText = nil
             }
         }
-        for event in self.pending where event.isUnreadNote && self.files[event.relPath]?.contentHash == event.contentHash {
-            self.files[event.relPath]?.readAgain()
-        }
+        let folderID = self.id
         let files = self.files
-        self.pending = self.pending.compactMap { event in
+        let texts = self.pending.filter { $0.notePayload != nil }
+        self.pending = self.pending.flatMap { event -> [FolderPendingEvent] in
             if event.isUnreadNote {
-                guard event.verb == .renamed else { return nil }
-                var plain = event
-                plain.delivery = .metadataOnly
-                plain.contentHash = nil
-                return plain
+                // Newer text waiting at its name takes its place, unless the journal may have this one.
+                let isReplaced = event.tries == 0
+                    && texts.contains { $0.relPath == event.relPath && $0.eventMs >= event.eventMs }
+                let isKept = files[event.relPath] != nil && !isReplaced
+                guard event.verb == .renamed else { return isKept ? [event] : [] }
+                let (rename, content) = event.splitRename(in: folderID)
+                return isKept ? [rename, content] : [rename]
             }
-            guard event.needsItsFile, let hash = event.contentHash, let file = files[event.relPath] else { return event }
-            return (file.kind == .note || file.delivery != .content) && file.contentHash != hash ? nil : event
+            guard event.needsItsFile, let hash = event.contentHash, let file = files[event.relPath] else { return [event] }
+            return (file.kind == .note || file.delivery != .content) && file.contentHash != hash ? [] : [event]
+        }
+        // The rest are held until the next look says what they are.
+        for event in self.pending where event.isUnreadNote {
+            self.files[event.relPath]?.fillLastNoteMs()
+            self.files[event.relPath]?.checkKindAgain()
         }
     }
 
@@ -824,7 +830,7 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
 
     /// Whether the journal may have text of this file that is still waiting here.
     func hasTriedText(at relPath: String) -> Bool {
-        self.pending.contains { $0.relPath == relPath && $0.tries > 0 && $0.notePayload != nil }
+        self.pending.contains { $0.relPath == relPath && $0.tries > 0 && ($0.notePayload != nil || $0.isUnreadNote) }
     }
 
     /// This file is back to what the journal has, so no text waiting for it is news, whatever kind it
