@@ -12,6 +12,8 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- in Safari, the last changes to a page could be missing from your journal if you closed the tab or went to another page.
+- in the solstone extension in Safari, long site names now wrap in the note about what you're leaving out and in the question you see after an update.
 - on apple watch, the solstone complication could cut off the line that says how many recordings are still on your watch or didn't reach your iphone. now it wraps onto a second line when there's room.
 - in German, Italian, Japanese and Spanish, the steps for Safari now call its settings by the names Safari shows.
 - on smaller iphones, the largest text size could cut off the labels for "your journal" and "dashboard lock" in settings. now the labels have the full width of the row.
