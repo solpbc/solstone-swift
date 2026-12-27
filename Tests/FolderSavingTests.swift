@@ -41,6 +41,7 @@ final class FolderSavingTests: XCTestCase {
             XCTAssertEqual(try Data(contentsOf: f.list), saved)
             await f.engine.scanAll()
             XCTAssertEqual(f.modes, [pairs ? .settingUp : .on])
+            XCTAssertNil(f.engine.pickerNotice, "a folder can be added again")
             let sent = await f.take()
             XCTAssertEqual(sent, ["a.md"])
 
@@ -141,6 +142,26 @@ final class FolderSavingTests: XCTestCase {
         XCTAssertTrue(confirmed)
         f.reopen()
         XCTAssertEqual(f.modes, [.on])
+    }
+
+    func testPhotoStateThatCannotBeSavedDoesNotAskForSetupAgain() async throws {
+        let f = try await SavedFolders(in: self.makeTempDir(), takesPhotos: true)
+        try f.blockPhotoState(true)
+        f.engine.restartFirstSetup()
+        XCTAssertEqual(f.modes, [.settingUp])
+        let confirmed = await f.engine.confirmFolder(folderID: f.id, range: .fromToday)
+        XCTAssertTrue(confirmed)
+        let running = f.engine
+        f.reopen()
+        XCTAssertEqual(f.modes, [.on])
+
+        // The app that was running tries the photo state again on its own.
+        running.turnOff(folderID: f.id)
+        XCTAssertTrue(running.wantsBackgroundRefresh)
+        try f.blockPhotoState(false)
+        _ = await running.backgroundRefresh()
+        XCTAssertFalse(running.wantsBackgroundRefresh)
+        await running.awaitPhotoSyncTasks()
     }
 
     private enum Choice: CaseIterable {
@@ -357,6 +378,32 @@ final class FolderSavingTests: XCTestCase {
         XCTAssertEqual(f.journal.sent, ["old.md"])
     }
 
+    func testAFolderChosenAgainOrTakenFurtherBackDuringALookStaysSo() async throws {
+        for isChosenAgain in [true, false] {
+            let f = try await SavedFolders(in: self.makeTempDir())
+            let before = try XCTUnwrap(f.engine.folder(id: f.id))
+            XCTAssertNotNil(before.bookmarkData)
+            f.fs.holdNextWalk()
+            let look = Task { @MainActor in await f.engine.scanAll() }
+            try await f.until { f.fs.isHeld }
+            if isChosenAgain {
+                f.fs.givesNoBookmark = true
+                let isChosen = await f.engine.rechooseFolder(folderID: f.id, url: URL(fileURLWithPath: before.canonicalPath))
+                XCTAssertTrue(isChosen)
+            } else {
+                let confirmed = await f.engine.confirmFolder(folderID: f.id, range: .everything)
+                XCTAssertTrue(confirmed)
+            }
+            let chosen = try XCTUnwrap(f.engine.folder(id: f.id))
+            XCTAssertEqual(chosen.bookmarkData == before.bookmarkData, !isChosenAgain)
+            XCTAssertEqual(chosen.spanFromMs == before.spanFromMs, isChosenAgain)
+            f.fs.letGo()
+            await look.value
+            XCTAssertEqual(f.engine.folder(id: f.id)?.bookmarkData, chosen.bookmarkData)
+            XCTAssertEqual(f.engine.folder(id: f.id)?.spanFromMs, chosen.spanFromMs)
+        }
+    }
+
     func testAConfirmStandsWhenALookFindsNothingNewMeanwhile() async throws {
         let f = try await SavedFolders(in: self.makeTempDir(), olderFile: "old.md")
         f.fs.holdNextWalk()
@@ -405,6 +452,7 @@ private final class SavedFolders {
     var list: URL { self.state.appendingPathComponent("ledger.json") }
     private var listAside: URL { self.root.appendingPathComponent("list-aside") }
     private var stateAside: URL { self.root.appendingPathComponent("state-aside", isDirectory: true) }
+    private var photosAside: URL { self.root.appendingPathComponent("photos-aside") }
     var photoState: URL { self.engine.store.photoSyncStateURL(for: self.id) }
     var modes: [FolderMode] { self.engine.folders.map(\.mode) }
 
@@ -489,6 +537,18 @@ private final class SavedFolders {
         self.isSavingBlocked = isBlocked
     }
 
+    /// Only this folder's photo state can't be read or saved.
+    func blockPhotoState(_ isBlocked: Bool) throws {
+        let files = FileManager.default
+        if isBlocked {
+            try files.moveItem(at: self.photoState, to: self.photosAside)
+            try files.createDirectory(at: self.photoState.appendingPathComponent("in-the-way"), withIntermediateDirectories: true)
+        } else {
+            try files.removeItem(at: self.photoState)
+            try files.moveItem(at: self.photosAside, to: self.photoState)
+        }
+    }
+
     /// The list can be read but not replaced, and other files beside it can be saved.
     func lockList(_ isLocked: Bool) throws {
         try FileManager.default.setAttributes([.immutable: isLocked], ofItemAtPath: self.list.path)
@@ -523,6 +583,7 @@ private nonisolated final class HeldFolderFS: FolderFileSystem, @unchecked Senda
     private var _isHeld = false
     private var _placeholders: Set<String> = []
     private var _released: [String] = []
+    private var _givesNoBookmark = false
 
     var isHeld: Bool { self.lock.withLock { self._isHeld } }
     var released: [String] { self.lock.withLock { self._released } }
@@ -531,11 +592,19 @@ private nonisolated final class HeldFolderFS: FolderFileSystem, @unchecked Senda
         set { self.lock.withLock { self._placeholders = newValue } }
     }
 
+    /// A folder picked from now on is known by its path alone.
+    var givesNoBookmark: Bool {
+        get { self.lock.withLock { self._givesNoBookmark } }
+        set { self.lock.withLock { self._givesNoBookmark = newValue } }
+    }
+
     func holdNextWalk() { self.lock.withLock { self.holdsNext = true } }
     func letGo() { self.lock.withLock { self._isHeld = false } }
 
     func probePickedFolder(url: URL) throws -> FolderProbeResult {
-        try self.inner.probePickedFolder(url: url)
+        var probe = try self.inner.probePickedFolder(url: url)
+        if self.givesNoBookmark { probe.bookmarkData = nil }
+        return probe
     }
 
     func walk(bookmarkData: Data?, fallbackPath: String, isCloudProvider: Bool) throws -> FolderWalkOutcome {

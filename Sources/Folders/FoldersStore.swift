@@ -129,7 +129,7 @@ final class FoldersStore {
         }
     }
 
-    /// Beside the list while what a new pairing asks of it isn't saved, in case the app stops first.
+    /// Beside the list until what a new pairing asks of it is saved there, in case the app stops first.
     private var setupOwedURL: URL {
         self.fileURL.deletingLastPathComponent().appendingPathComponent("setup-owed")
     }

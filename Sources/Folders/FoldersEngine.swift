@@ -162,7 +162,7 @@ final class FoldersEngine {
     @ObservationIgnored private var photoStatesToDelete = Set<String>()
     /// iCloud downloads to remove once the list that says the journal has them is saved.
     @ObservationIgnored private var cloudReleasesOwed: [@Sendable () -> Void] = []
-    /// Whether a new pairing's return to first setup isn't all saved.
+    /// Whether the list with a new pairing's return to first setup isn't saved.
     @ObservationIgnored private var isSetupOwed = false
     /// Tries again while something isn't saved or the list can't be read, even with every folder off.
     @ObservationIgnored private var retryTask: Task<Void, Never>?
@@ -330,14 +330,13 @@ final class FoldersEngine {
             self.cloudReleasesOwed.removeAll()
             self.cloudReleaseTask = Task.detached(priority: .utility) { for release in owed { release() } }
         }
-        self.endSetupOwed()
+        // Photo state is tried again on its own. Waiting for it here would ask for the setup again
+        // after the owner had finished it.
+        if self.isSetupOwed {
+            self.isSetupOwed = false
+            self.store.isSetupOwed = false
+        }
         return true
-    }
-
-    private func endSetupOwed() {
-        guard self.isSetupOwed, self.store.isLoaded, !self.isCatchUpOwed else { return }
-        self.isSetupOwed = false
-        self.store.isSetupOwed = false
     }
 
     /// Save a folder's photo state, already in place here. One that can't be saved is tried again too.
@@ -366,6 +365,7 @@ final class FoldersEngine {
                 self.hasJournalList = false
                 self.capabilityListed = nil
                 self.folderPhotosCapabilityListed = nil
+                if self.pickerNotice == .notSaved { self.pickerNotice = nil }
                 self.takeInList()
                 self.ensureActiveLoop()
             }
@@ -374,7 +374,6 @@ final class FoldersEngine {
             if let state = self.photoStates[id] { self.savePhotoState(state, folderID: id) }
         }
         if self.unsavedList != nil { self.saveList() }
-        self.endSetupOwed()
         self.bump()
         return isListBack
     }
@@ -1988,9 +1987,12 @@ final class FoldersEngine {
         let live = self.store.ledger.folders[freshIdx]
         guard live.mode == .on || live.mode == .paused else { return }
 
-        // A confirm can finish during a look, which then knows nothing of the files it brought in.
+        // A confirm can finish during a look, which then knows nothing of the files it brought in or how
+        // far back it went. The folder can be chosen again too, and the look has only the earlier access.
         guard live.canonicalPath == snapshot.canonicalPath, live.kinds == snapshot.kinds,
-              live.files == snapshot.files, live.pending == snapshot.pending, self.pairingGeneration == generation
+              live.files == snapshot.files, live.pending == snapshot.pending,
+              live.bookmarkData == snapshot.bookmarkData, live.spanFromMs == snapshot.spanFromMs,
+              self.pairingGeneration == generation
         else {
             if live.canonicalPath == snapshot.canonicalPath {
                 // What it downloaded still has to be let go once the journal has it.
