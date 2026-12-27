@@ -4221,7 +4221,7 @@ ios.journalgap.weekday.wednesday = Mittwoch
 ios.pairing.connecttitle = dein Journal verbinden
 ios.pairing.pasteplaceholder = Kopplungslink einfügen
 ios.pairing.scancode = Code scannen
-ios.safari.remove.title = diesen Stapel Seiten löschen?
+ios.safari.remove.title = diesen Seitenstapel löschen?
 ios.social.join.status.needsupdate = gerade eben geprüft. dein Journal kann diese Einladung nicht öffnen.
 ios.social.join.status.notready = gerade eben geprüft. dein Journal wird gerade eingerichtet oder wiederhergestellt.
 ios.transfer.missingpayload = eine Datei, die auf das Senden wartet, ist nicht mehr auf diesem Gerät.
@@ -4739,8 +4739,8 @@ ios.safari.delete.body.count = { $count ->
 }
 
 ios.safari.remove.title.count = { $count ->
-    [one] { $display } Stapel Seiten löschen?
-   *[other] { $display } Stapel Seiten löschen?
+    [one] { $display } Seitenstapel löschen?
+   *[other] { $display } Seitenstapel löschen?
 }
 
 ios.screenshots.tileprogress = { $count ->

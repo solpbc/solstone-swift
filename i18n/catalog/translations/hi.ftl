@@ -4727,7 +4727,7 @@ ios.safari.delete.action = मिटाएँ
 
 ios.app.greetinglateafternoon = शुभ दोपहर
 
-ios.app.choiceunsavedretrying = आपका चुनाव मान्य है। solstone ऐप इसे सहेजने की कोशिश करता रहता है।
+ios.app.choiceunsavedretrying = आपका विकल्प मान्य है। solstone ऐप इसे सहेजने की कोशिश करता रहता है।
 
 ios.safari.delete.body.count = { $count ->
     [one] इससे यह इस डिवाइस से मिट जाता है, इसलिए आपके जर्नल तक नहीं पहुँचेगा। इसे पहले जैसा नहीं किया जा सकता।

@@ -4637,7 +4637,7 @@ ios.app.greetinglateafternoon = 下午好
 ios.app.choiceunsavedretrying = 你的选择仍然有效。solstone 应用会继续尝试保存它。
 
 ios.safari.delete.body.count = { $count ->
-   *[other] 这会从这台设备删除它们，不会送到你的 journal。此操作无法撤销。
+   *[other] 这会从这台设备删除，不会送到你的 journal。此操作无法撤销。
 }
 
 ios.safari.remove.title.count = { $count ->

@@ -7526,7 +7526,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "your choice counts. the solstone app keeps trying to save it."
+            "value": "deine Auswahl zählt. die solstone-App versucht weiter, sie zu speichern."
           }
         },
         "en-US": {
@@ -7538,31 +7538,31 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "your choice counts. the solstone app keeps trying to save it."
+            "value": "tu elección cuenta. la app de solstone sigue intentando guardarla."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "your choice counts. the solstone app keeps trying to save it."
+            "value": "ton choix compte. l’app solstone continue d’essayer de l’enregistrer."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "your choice counts. the solstone app keeps trying to save it."
+            "value": "आपका विकल्प मान्य है। solstone ऐप इसे सहेजने की कोशिश करता रहता है।"
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "your choice counts. the solstone app keeps trying to save it."
+            "value": "pilihan Anda tetap berlaku. aplikasi solstone terus mencoba menyimpannya."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "your choice counts. the solstone app keeps trying to save it."
+            "value": "la tua scelta vale. l'app di solstone continua a provare a salvarla."
           }
         },
         "ja": {
@@ -7580,31 +7580,31 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "your choice counts. the solstone app keeps trying to save it."
+            "value": "သင်၏ ရွေးချယ်မှု အကျုံးဝင်သည်။ solstone အက်ပ်က ယင်းကို သိမ်းရန် ဆက်လက် ကြိုးစားနေသည်။"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "your choice counts. the solstone app keeps trying to save it."
+            "value": "sua escolha continua valendo. o app solstone continua tentando salvá-la."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "your choice counts. the solstone app keeps trying to save it."
+            "value": "మీ ఎంపిక అమలులోనే ఉంది. solstone యాప్ దాన్ని సేవ్ చేయడానికి ప్రయత్నిస్తూనే ఉంది."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "your choice counts. the solstone app keeps trying to save it."
+            "value": "ตัวเลือกของคุณยังมีผล แอป solstone กำลังลองบันทึกต่อ"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "your choice counts. the solstone app keeps trying to save it."
+            "value": "你的选择仍然有效。solstone 应用会继续尝试保存它。"
           }
         }
       }
@@ -35294,7 +35294,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+            "value": "die solstone-App kann den Start der Bildschirmfreigabe nicht bestätigen. öffne den Dialog, um sie zu beenden, und versuch es noch einmal."
           }
         },
         "en-US": {
@@ -35306,31 +35306,31 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+            "value": "la app de solstone no puede confirmar que empezó a compartirse la pantalla. abre el panel del sistema para dejar de compartir y vuelve a intentarlo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+            "value": "l’app solstone ne peut pas confirmer que le partage d’écran a démarré. ouvre le panneau système pour l’arrêter, puis réessaie."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+            "value": "solstone ऐप पुष्टि नहीं कर सका कि स्क्रीन साझा करना शुरू हुआ। रोकने के लिए सिस्टम पैनल खोलें, फिर कोशिश करें।"
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+            "value": "aplikasi solstone tidak dapat mengonfirmasi bahwa berbagi layar sudah dimulai. buka lembar sistem untuk berhenti berbagi, lalu coba lagi."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+            "value": "l'app di solstone non può confermare l'avvio della condivisione schermo. apri il foglio di sistema per fermarla e riprova."
           }
         },
         "ja": {
@@ -35348,31 +35348,31 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+            "value": "မျက်နှာပြင် မျှဝေမှု စတင်မစတင် solstone အက်ပ်က အတည်မပြုနိုင်ပါ။ ရပ်ရန် စနစ်အကွက်ကို ဖွင့်ပြီး ထပ်စမ်းပါ။"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+            "value": "o app solstone não consegue confirmar que o compartilhamento da tela começou. abra a folha do sistema para parar de compartilhar e tente novamente."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+            "value": "స్క్రీన్ పంచుకోవడం మొదలైందని solstone యాప్ నిర్ధారించలేకపోయింది. ఆపడానికి సిస్టమ్ షీట్ తెరిచి మళ్ళీ ప్రయత్నించండి."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+            "value": "แอป solstone ยืนยันไม่ได้ว่าเริ่มแชร์หน้าจอแล้ว เปิดแผงของระบบเพื่อหยุดแชร์ แล้วลองอีกครั้ง"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+            "value": "solstone 应用无法确认屏幕分享是否已启动。打开系统面板停止分享，然后重试。"
           }
         }
       }
@@ -193761,13 +193761,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "this deletes it from this device, so it won't reach your journal. you can't undo this."
+                      "value": "damit wird er von diesem Gerät gelöscht und erreicht dein Journal nicht. das lässt sich nicht rückgängig machen."
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "this deletes them from this device, so they won't reach your journal. you can't undo this."
+                      "value": "damit werden sie von diesem Gerät gelöscht und erreichen dein Journal nicht. das lässt sich nicht rückgängig machen."
                     }
                   }
                 }
@@ -193814,16 +193814,22 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "esto los elimina de este dispositivo, así que no llegarán a tu diario. no se puede deshacer."
+                    }
+                  },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "this deletes it from this device, so it won't reach your journal. you can't undo this."
+                      "value": "esto lo elimina de este dispositivo, así que no llegará a tu diario. no se puede deshacer."
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "this deletes them from this device, so they won't reach your journal. you can't undo this."
+                      "value": "esto los elimina de este dispositivo, así que no llegarán a tu diario. no se puede deshacer."
                     }
                   }
                 }
@@ -193842,16 +193848,22 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "cette action les supprime de cet appareil. ils n’arriveront donc pas dans ton journal. tu ne peux pas annuler cette opération."
+                    }
+                  },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "this deletes it from this device, so it won't reach your journal. you can't undo this."
+                      "value": "cette action le supprime de cet appareil. il n’arrivera donc pas dans ton journal. tu ne peux pas annuler cette opération."
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "this deletes them from this device, so they won't reach your journal. you can't undo this."
+                      "value": "cette action les supprime de cet appareil. ils n’arriveront donc pas dans ton journal. tu ne peux pas annuler cette opération."
                     }
                   }
                 }
@@ -193873,13 +193885,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "this deletes it from this device, so it won't reach your journal. you can't undo this."
+                      "value": "इससे यह इस डिवाइस से मिट जाता है, इसलिए आपके जर्नल तक नहीं पहुँचेगा। इसे पहले जैसा नहीं किया जा सकता।"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "this deletes them from this device, so they won't reach your journal. you can't undo this."
+                      "value": "इससे ये इस डिवाइस से मिट जाते हैं, इसलिए आपके जर्नल तक नहीं पहुँचेंगे। इसे पहले जैसा नहीं किया जा सकता।"
                     }
                   }
                 }
@@ -193898,16 +193910,10 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "this deletes it from this device, so it won't reach your journal. you can't undo this."
-                    }
-                  },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "this deletes them from this device, so they won't reach your journal. you can't undo this."
+                      "value": "tindakan ini menghapusnya dari perangkat ini, sehingga tidak akan sampai ke jurnal Anda. tindakan ini tidak dapat diurungkan."
                     }
                   }
                 }
@@ -193926,16 +193932,22 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "li elimina da questo dispositivo, quindi non arriveranno nel tuo diario. non puoi annullare questa azione."
+                    }
+                  },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "this deletes it from this device, so it won't reach your journal. you can't undo this."
+                      "value": "lo elimina da questo dispositivo, quindi non arriverà nel tuo diario. non puoi annullare questa azione."
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "this deletes them from this device, so they won't reach your journal. you can't undo this."
+                      "value": "li elimina da questo dispositivo, quindi non arriveranno nel tuo diario. non puoi annullare questa azione."
                     }
                   }
                 }
@@ -193998,16 +194010,10 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "this deletes it from this device, so it won't reach your journal. you can't undo this."
-                    }
-                  },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "this deletes them from this device, so they won't reach your journal. you can't undo this."
+                      "value": "ဤစက်မှ ဖျက်မည်ဖြစ်၍ သင့်ဂျာနယ်သို့ မရောက်ပါ။ ဤလုပ်ဆောင်ချက်ကို ပြန်ရုပ်သိမ်းမရပါ။"
                     }
                   }
                 }
@@ -194026,16 +194032,22 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "isto exclui os lotes deste dispositivo, então eles não chegam ao seu diário. você não pode desfazer isto."
+                    }
+                  },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "this deletes it from this device, so it won't reach your journal. you can't undo this."
+                      "value": "isto exclui o lote deste dispositivo, então ele não chega ao seu diário. você não pode desfazer isto."
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "this deletes them from this device, so they won't reach your journal. you can't undo this."
+                      "value": "isto exclui os lotes deste dispositivo, então eles não chegam ao seu diário. você não pode desfazer isto."
                     }
                   }
                 }
@@ -194057,13 +194069,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "this deletes it from this device, so it won't reach your journal. you can't undo this."
+                      "value": "ఇది దీన్ని ఈ పరికరం నుండి తొలగిస్తుంది, కాబట్టి ఇది మీ జర్నల్‌కు చేరదు. దీన్ని అన్‌డూ చేయడం సాధ్యం కాదు."
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "this deletes them from this device, so they won't reach your journal. you can't undo this."
+                      "value": "ఇది వీటిని ఈ పరికరం నుండి తొలగిస్తుంది, కాబట్టి ఇవి మీ జర్నల్‌కు చేరవు. దీన్ని అన్‌డూ చేయడం సాధ్యం కాదు."
                     }
                   }
                 }
@@ -194082,16 +194094,10 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "this deletes it from this device, so it won't reach your journal. you can't undo this."
-                    }
-                  },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "this deletes them from this device, so they won't reach your journal. you can't undo this."
+                      "value": "การดำเนินการนี้จะลบออกจากอุปกรณ์นี้ จึงจะส่งไม่ถึง journal ของคุณ และเลิกทำไม่ได้"
                     }
                   }
                 }
@@ -194110,16 +194116,10 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "this deletes it from this device, so it won't reach your journal. you can't undo this."
-                    }
-                  },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "this deletes them from this device, so they won't reach your journal. you can't undo this."
+                      "value": "这会从这台设备删除，不会送到你的 journal。此操作无法撤销。"
                     }
                   }
                 }
@@ -194134,7 +194134,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "delete this batch of pages?"
+            "value": "diesen Seitenstapel löschen?"
           }
         },
         "en-US": {
@@ -194146,31 +194146,31 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "delete this batch of pages?"
+            "value": "¿eliminar este lote de páginas?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "delete this batch of pages?"
+            "value": "supprimer ce lot de pages ?"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "delete this batch of pages?"
+            "value": "पेजों का यह बैच मिटाएँ?"
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "delete this batch of pages?"
+            "value": "hapus batch halaman ini?"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "delete this batch of pages?"
+            "value": "eliminare questo gruppo di pagine?"
           }
         },
         "ja": {
@@ -194188,31 +194188,31 @@
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "delete this batch of pages?"
+            "value": "ဤစာမျက်နှာတစ်စုကို ဖျက်ပါမလား။"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "delete this batch of pages?"
+            "value": "excluir este lote de páginas?"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "delete this batch of pages?"
+            "value": "ఈ పేజీల బ్యాచ్‌ను తొలగించాలా?"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "delete this batch of pages?"
+            "value": "ลบหน้าชุดนี้ไหม?"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "delete this batch of pages?"
+            "value": "删除这批页面？"
           }
         }
       }
@@ -194233,13 +194233,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "delete ⁨%2$@⁩ batch of pages?"
+                      "value": "⁨%2$@⁩ Seitenstapel löschen?"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "delete ⁨%2$@⁩ batches of pages?"
+                      "value": "⁨%2$@⁩ Seitenstapel löschen?"
                     }
                   }
                 }
@@ -194286,16 +194286,22 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "¿eliminar ⁨%2$@⁩ de lotes de páginas?"
+                    }
+                  },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "delete ⁨%2$@⁩ batch of pages?"
+                      "value": "¿eliminar ⁨%2$@⁩ lote de páginas?"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "delete ⁨%2$@⁩ batches of pages?"
+                      "value": "¿eliminar ⁨%2$@⁩ lotes de páginas?"
                     }
                   }
                 }
@@ -194314,16 +194320,22 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "supprimer ⁨%2$@⁩ de lots de pages ?"
+                    }
+                  },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "delete ⁨%2$@⁩ batch of pages?"
+                      "value": "supprimer ⁨%2$@⁩ lot de pages ?"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "delete ⁨%2$@⁩ batches of pages?"
+                      "value": "supprimer ⁨%2$@⁩ lots de pages ?"
                     }
                   }
                 }
@@ -194345,13 +194357,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "delete ⁨%2$@⁩ batch of pages?"
+                      "value": "पेजों का ⁨%2$@⁩ बैच मिटाएँ?"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "delete ⁨%2$@⁩ batches of pages?"
+                      "value": "पेजों के ⁨%2$@⁩ बैच मिटाएँ?"
                     }
                   }
                 }
@@ -194370,16 +194382,10 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "delete ⁨%2$@⁩ batch of pages?"
-                    }
-                  },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "delete ⁨%2$@⁩ batches of pages?"
+                      "value": "hapus ⁨%2$@⁩ batch halaman?"
                     }
                   }
                 }
@@ -194398,16 +194404,22 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "eliminare ⁨%2$@⁩ di gruppi di pagine?"
+                    }
+                  },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "delete ⁨%2$@⁩ batch of pages?"
+                      "value": "eliminare ⁨%2$@⁩ gruppo di pagine?"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "delete ⁨%2$@⁩ batches of pages?"
+                      "value": "eliminare ⁨%2$@⁩ gruppi di pagine?"
                     }
                   }
                 }
@@ -194470,16 +194482,10 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "delete ⁨%2$@⁩ batch of pages?"
-                    }
-                  },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "delete ⁨%2$@⁩ batches of pages?"
+                      "value": "စာမျက်နှာ အစု ⁨%2$@⁩ ခုကို ဖျက်ပါမလား။"
                     }
                   }
                 }
@@ -194498,16 +194504,22 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "excluir ⁨%2$@⁩ de lotes de páginas?"
+                    }
+                  },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "delete ⁨%2$@⁩ batch of pages?"
+                      "value": "excluir ⁨%2$@⁩ lote de páginas?"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "delete ⁨%2$@⁩ batches of pages?"
+                      "value": "excluir ⁨%2$@⁩ lotes de páginas?"
                     }
                   }
                 }
@@ -194529,13 +194541,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "delete ⁨%2$@⁩ batch of pages?"
+                      "value": "⁨%2$@⁩ పేజీల బ్యాచ్‌ను తొలగించాలా?"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "delete ⁨%2$@⁩ batches of pages?"
+                      "value": "⁨%2$@⁩ పేజీల బ్యాచ్‌లను తొలగించాలా?"
                     }
                   }
                 }
@@ -194554,16 +194566,10 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "delete ⁨%2$@⁩ batch of pages?"
-                    }
-                  },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "delete ⁨%2$@⁩ batches of pages?"
+                      "value": "ลบหน้า ⁨%2$@⁩ ชุดไหม?"
                     }
                   }
                 }
@@ -194582,16 +194588,10 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "delete ⁨%2$@⁩ batch of pages?"
-                    }
-                  },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "delete ⁨%2$@⁩ batches of pages?"
+                      "value": "删除 ⁨%2$@⁩ 批页面？"
                     }
                   }
                 }
@@ -200161,13 +200161,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%2$@⁩ von ⁨%3$@⁩ fertig"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%2$@⁩ von ⁨%3$@⁩ fertig"
                     }
                   }
                 }
@@ -200214,16 +200214,22 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "⁨%2$@⁩ de ⁨%3$@⁩ completadas"
+                    }
+                  },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%2$@⁩ de ⁨%3$@⁩ completada"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%2$@⁩ de ⁨%3$@⁩ completadas"
                     }
                   }
                 }
@@ -200242,16 +200248,22 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "⁨%2$@⁩ sur ⁨%3$@⁩ terminées"
+                    }
+                  },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%2$@⁩ sur ⁨%3$@⁩ terminée"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%2$@⁩ sur ⁨%3$@⁩ terminées"
                     }
                   }
                 }
@@ -200273,13 +200285,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "पूरे हुए: ⁨%3$@⁩ में से ⁨%2$@⁩"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "पूरे हुए: ⁨%3$@⁩ में से ⁨%2$@⁩"
                     }
                   }
                 }
@@ -200298,16 +200310,10 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
-                    }
-                  },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%2$@⁩ dari ⁨%3$@⁩ selesai"
                     }
                   }
                 }
@@ -200326,16 +200332,22 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "⁨%2$@⁩ su ⁨%3$@⁩ completati"
+                    }
+                  },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%2$@⁩ su ⁨%3$@⁩ completato"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%2$@⁩ su ⁨%3$@⁩ completati"
                     }
                   }
                 }
@@ -200398,16 +200410,10 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
-                    }
-                  },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "မျက်နှာပြင်ပုံ ⁨%3$@⁩ ပုံအနက် ⁨%2$@⁩ ပုံ ပြီးပြီ"
                     }
                   }
                 }
@@ -200426,16 +200432,22 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "⁨%2$@⁩ de ⁨%3$@⁩ concluídas"
+                    }
+                  },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%2$@⁩ de ⁨%3$@⁩ concluída"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%2$@⁩ de ⁨%3$@⁩ concluídas"
                     }
                   }
                 }
@@ -200457,13 +200469,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%3$@⁩ స్క్రీన్‌షాట్‌లో ⁨%2$@⁩ పూర్తి"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%3$@⁩ స్క్రీన్‌షాట్‌లలో ⁨%2$@⁩ పూర్తి"
                     }
                   }
                 }
@@ -200482,16 +200494,10 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
-                    }
-                  },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "เสร็จแล้ว ⁨%2$@⁩ จาก ⁨%3$@⁩ ภาพ"
                     }
                   }
                 }
@@ -200510,16 +200516,10 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
-                    }
-                  },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "已完成 ⁨%2$@⁩/⁨%3$@⁩"
                     }
                   }
                 }
@@ -201777,13 +201777,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%2$@⁩ von ⁨%3$@⁩ fertig"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%2$@⁩ von ⁨%3$@⁩ fertig"
                     }
                   }
                 }
@@ -201830,16 +201830,22 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "⁨%2$@⁩ de ⁨%3$@⁩ completadas"
+                    }
+                  },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%2$@⁩ de ⁨%3$@⁩ completada"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%2$@⁩ de ⁨%3$@⁩ completadas"
                     }
                   }
                 }
@@ -201858,16 +201864,22 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "⁨%2$@⁩ sur ⁨%3$@⁩ terminées"
+                    }
+                  },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%2$@⁩ sur ⁨%3$@⁩ terminée"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%2$@⁩ sur ⁨%3$@⁩ terminées"
                     }
                   }
                 }
@@ -201889,13 +201901,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "पूरे हुए: ⁨%3$@⁩ में से ⁨%2$@⁩"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "पूरे हुए: ⁨%3$@⁩ में से ⁨%2$@⁩"
                     }
                   }
                 }
@@ -201914,16 +201926,10 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
-                    }
-                  },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%2$@⁩ dari ⁨%3$@⁩ selesai"
                     }
                   }
                 }
@@ -201942,16 +201948,22 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "⁨%2$@⁩ su ⁨%3$@⁩ completati"
+                    }
+                  },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%2$@⁩ su ⁨%3$@⁩ completato"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%2$@⁩ su ⁨%3$@⁩ completati"
                     }
                   }
                 }
@@ -202014,16 +202026,10 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
-                    }
-                  },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%3$@⁩ အနက် ⁨%2$@⁩ ခု ပြီးပြီ"
                     }
                   }
                 }
@@ -202042,16 +202048,22 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "⁨%2$@⁩ de ⁨%3$@⁩ concluídas"
+                    }
+                  },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%2$@⁩ de ⁨%3$@⁩ concluída"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%2$@⁩ de ⁨%3$@⁩ concluídas"
                     }
                   }
                 }
@@ -202073,13 +202085,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%3$@⁩ స్క్రీన్‌షాట్‌లో ⁨%2$@⁩ పూర్తి"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%3$@⁩ స్క్రీన్‌షాట్‌లలో ⁨%2$@⁩ పూర్తి"
                     }
                   }
                 }
@@ -202098,16 +202110,10 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
-                    }
-                  },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "เสร็จแล้ว ⁨%2$@⁩ จาก ⁨%3$@⁩ ภาพ"
                     }
                   }
                 }
@@ -202126,16 +202132,10 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
-                    }
-                  },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "已完成 ⁨%2$@⁩/⁨%3$@⁩"
                     }
                   }
                 }
