@@ -134,6 +134,8 @@ ios.app.buttonlabel = 다시 시도
 
 ios.app.checkconnection = 연결 확인
 
+ios.app.choiceunsavedretrying = 선택한 내용은 적용됩니다. solstone 앱이 저장을 계속 시도합니다.
+
 ios.app.confirmthemarkaction = 표식 확인
 
 ios.app.connectdoorownsubtitle = 컴퓨터에서 실행 중인 내 저널에 이 기기를 페어링하세요.
@@ -728,7 +730,7 @@ ios.app.screencaststopbutton = 화면 공유 중지
 
 ios.app.screencastsystemendedsubtext = 화면 공유가 끝났습니다
 
-ios.app.screenretry = solstone은 화면 공유가 시작되었는지 확인할 수 없습니다. 시스템 화면을 열어 공유를 중지한 다음 다시 시도하세요.
+ios.app.screenretry = solstone 앱은 화면 공유가 시작되었는지 확인할 수 없습니다. 시스템 화면을 열어 공유를 중지한 다음 다시 시도하세요.
 
 ios.app.screenunconfirmed = 화면 공유가 확인되지 않음
 

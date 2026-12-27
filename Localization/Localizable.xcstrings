@@ -7574,7 +7574,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "your choice counts. the solstone app keeps trying to save it."
+            "value": "선택한 내용은 적용됩니다. solstone 앱이 저장을 계속 시도합니다."
           }
         },
         "my": {
@@ -35342,7 +35342,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+            "value": "solstone 앱은 화면 공유가 시작되었는지 확인할 수 없습니다. 시스템 화면을 열어 공유를 중지한 다음 다시 시도하세요."
           }
         },
         "my": {
@@ -193976,16 +193976,10 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "this deletes it from this device, so it won't reach your journal. you can't undo this."
-                    }
-                  },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "this deletes them from this device, so they won't reach your journal. you can't undo this."
+                      "value": "이 기기에서 삭제되므로 내 저널에 들어가지 않습니다. 되돌릴 수 없습니다."
                     }
                   }
                 }
@@ -194188,7 +194182,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "delete this batch of pages?"
+            "value": "이 페이지 묶음을 삭제하시겠습니까?"
           }
         },
         "my": {
@@ -194454,16 +194448,10 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "delete ⁨%2$@⁩ batch of pages?"
-                    }
-                  },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "delete ⁨%2$@⁩ batches of pages?"
+                      "value": "페이지 묶음 ⁨%2$@⁩개를 삭제하시겠습니까?"
                     }
                   }
                 }
@@ -200388,16 +200376,10 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
-                    }
-                  },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%3$@⁩장 중 ⁨%2$@⁩장 처리 완료"
                     }
                   }
                 }
@@ -202010,16 +201992,10 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
-                    }
-                  },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%3$@⁩장 중 ⁨%2$@⁩장 처리 완료"
                     }
                   }
                 }

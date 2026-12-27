@@ -1766,7 +1766,11 @@ ios.problemreports.problemreportcouldnotbeshared = 문제 보고서를 공유하
 
 ios.problemreports.supportstate.native = 최근 문제 보고서 없음
 
-ios.safari.remove.title = 이 페이지들을 삭제하시겠습니까?
+ios.safari.remove.title = 이 페이지 묶음을 삭제하시겠습니까?
+
+ios.safari.remove.title.count = { $count ->
+   *[other] 페이지 묶음 { $display }개를 삭제하시겠습니까?
+}
 
 ios.safari.steps.four = { $first }, 그다음 { $second }, 그다음 { $third }, 그다음 { $fourth }
 
@@ -1893,7 +1897,7 @@ ios.screenshots.iosletsthesolstoneapp = ios는 solstone 앱이 실행되는 동�
 ios.screenshots.openscreenshots = 스크린샷 열기
 
 ios.screenshots.pageprogresscount = { $count ->
-   *[other] 스크린샷 { $count }장 중 { $done }장이 내 저널에 있음
+   *[other] { $count }장 중 { $done }장 처리 완료
 }
 
 ios.screenshots.photoaccessislimitedto = 사진 접근이 직접 선택한 사진으로 제한되어 있습니다.
@@ -1923,6 +1927,10 @@ ios.screenshots.thisscreenshotcouldntcomein = 이 스크린샷이 들어오지 �
 ios.screenshots.thisscreenshotisina = 이 스크린샷은 내 저널이 보관할 수 없는 형식이라 사진 앱에 남습니다.
 
 ios.screenshots.thisscreenshotistoobig = 이 스크린샷은 너무 커서 들어올 수 없으므로 사진 앱에 남습니다.
+
+ios.screenshots.tileprogress = { $count ->
+   *[other] { $total }장 중 { $done }장 처리 완료
+}
 
 ios.screenshots.turnonscreenshots = 스크린샷 켜기
 
@@ -2605,3 +2613,7 @@ ios.watchhomeview.turnsthesolstoneappon = 오디오를 시작합니다
 ios.glow.delete.action = 삭제
 
 ios.safari.delete.action = 삭제
+
+ios.safari.delete.body.count = { $count ->
+   *[other] 이 기기에서 삭제되므로 내 저널에 들어가지 않습니다. 되돌릴 수 없습니다.
+}
