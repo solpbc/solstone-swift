@@ -1995,13 +1995,14 @@ final class FoldersEngine {
         var heldRequested: [String] = []
         var photosWaiting = 0
         var isInventorySettled = false
+        let isEmptyListing = walk.files.isEmpty && walk.deferredPaths.isEmpty
         let heldOut = photoState.map { state in
             var state = state
             state.followHeldOutRenames(in: walk)
             if folder.photoInventoryOwed == true {
                 // A place that isn't really there can list as empty, without an error.
                 let hadFiles = !state.preOptInExcluded.isEmpty || (folder.cloudWaiting ?? 0) > 0
-                isInventorySettled = walk.complete && (!walk.files.isEmpty || !hadFiles)
+                isInventorySettled = walk.complete && (!isEmptyListing || !hadFiles)
                 state.holdOut(walk)
             }
             return state.preOptInExcluded
@@ -2564,7 +2565,7 @@ final class FoldersEngine {
         let allRequested = (cloud.requested + heldRequested).sorted()
         let requested: [String]? = allRequested.isEmpty ? nil : allRequested
         // Until the inventory settles, an empty listing doesn't say that iCloud has no files.
-        let keepsCloudCount = walk.files.isEmpty && folder.photoInventoryOwed == true
+        let keepsCloudCount = isEmptyListing && folder.photoInventoryOwed == true
         if !keepsCloudCount, folder.cloudRequested != requested || folder.cloudWaiting != cloud.waiting {
             folder.cloudRequested = requested
             folder.cloudWaiting = cloud.waiting
@@ -3995,8 +3996,10 @@ private nonisolated extension FolderPhotoSyncState {
         for file in walk.files where walk.complete || held[file.relPath] == nil {
             held[file.relPath] = FolderPhotoPreOptInEntry(relPath: file.relPath, inode: file.identity?.photoInode)
         }
-        for path in walk.deferredPaths where held[path] == nil {
-            held[path] = FolderPhotoPreOptInEntry(relPath: path)
+        for path in walk.deferredPaths {
+            let inode = walk.deferredIdentities[path]?.photoInode
+            guard held[path] == nil || (walk.complete && inode != nil) else { continue }
+            held[path] = FolderPhotoPreOptInEntry(relPath: path, inode: inode)
         }
         self.preOptInExcluded = held.values.sorted { $0.relPath < $1.relPath }
     }

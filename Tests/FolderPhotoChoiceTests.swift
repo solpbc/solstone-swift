@@ -342,17 +342,36 @@ final class FolderPhotoChoiceTests: XCTestCase {
         let isolation = try GlowIsolation(root: AppGroupContainer.rootURL())
         try isolation.end(isolation.begin(now: start, host: 0), now: start.addingTimeInterval(60), host: 60)
 
-        let f = try await PhotoFolder(in: self.makeTempDir(), ["old.jpg"])
-        f.fs.foundInICloud = ["hidden.jpg"]
-        try f.save("hidden.jpg", atMs: 981_200_030_000)
-        await f.optIn()
-        XCTAssertFalse(try f.owesInventory())
+        for isRenamed in [false, true] {
+            let f = try await PhotoFolder(in: self.makeTempDir(), ["old.jpg"])
+            f.fs.foundInICloud = ["hidden.jpg"]
+            try f.save("hidden.jpg", atMs: 981_200_030_000)
+            await f.optIn()
+            XCTAssertFalse(try f.owesInventory())
+            if isRenamed {
+                try f.rename("hidden.jpg", "renamed.jpg")
+                f.fs.foundInICloud = ["renamed.jpg"]
+                await f.tick()
+            }
 
-        // Downloaded, it is seen not to be a screenshot, and is listed.
-        f.fs.foundInICloud = []
-        try f.save("later.jpg")
-        await f.tick()
-        XCTAssertEqual(f.journal.photos, ["later.jpg"])
+            // Downloaded, it is seen not to be a screenshot, and is listed.
+            f.fs.foundInICloud = []
+            try f.save("later.jpg")
+            await f.tick()
+            XCTAssertEqual(f.journal.photos, ["later.jpg"])
+        }
+
+        // It can be all there is in a folder, and that isn't an empty one.
+        let only = try await PhotoFolder(in: self.makeTempDir())
+        try only.save("hidden.jpg", atMs: 981_200_030_000)
+        await only.tick()
+        XCTAssertEqual(only.engine.folder(id: only.id)?.files.count, 1)
+        only.fs.foundInICloud = ["hidden.jpg"]
+        await only.optIn()
+        XCTAssertFalse(try only.owesInventory())
+        try only.save("later.jpg")
+        await only.tick()
+        XCTAssertEqual(only.journal.photos, ["later.jpg"])
     }
 
     func testOlderPhotosCanBeChosenWhileTheInventoryIsOwed() async throws {

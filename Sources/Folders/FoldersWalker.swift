@@ -40,6 +40,8 @@ nonisolated struct FolderWalkOutcome: Equatable, Sendable {
     var deferredPartials: Int
     var placeholdersSkipped: Int
     var deferredPaths: Set<String> = []
+    /// Which files deferred paths are, where the listing could tell.
+    var deferredIdentities: [String: FolderFileIdentity] = [:]
     /// Subfolders the app isn't allowed into, which are also counted as unreadable.
     var deniedFolders = 0
     /// Deletion & rename reconciliation only runs when `complete == true`.
@@ -452,6 +454,11 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
                     let ext = FoldersClassifier.extensionLower(for: name)
 
                     if (statBuf.st_flags & Self.sfDataless) != 0 || self.isOnlyInICloudOverride?(relPath) == true {
+                        let identity = FolderFileIdentity(
+                            documentIdentifier: nil,
+                            device: UInt64(bitPattern: Int64(statBuf.st_dev)),
+                            inode: UInt64(statBuf.st_ino)
+                        )
                         if GlowFeature.enabled, let ext,
                            FolderSupportedList.default.acceptedImageExtensions.contains(ext)
                             || FolderSupportedList.default.convertibleImageExtensions.contains(ext),
@@ -459,17 +466,14 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
                         {
                             // It is there, but it can't be told from a screenshot until it is downloaded.
                             outcome.deferredPaths.insert(relPath)
+                            outcome.deferredIdentities[relPath] = identity
                             continue
                         }
                         // Only in iCloud. Its name, size and dates are real; its bytes stay untouched.
                         outcome.placeholdersSkipped += 1
                         outcome.files.append(FolderWalkedFile(
                             relPath: relPath,
-                            identity: FolderFileIdentity(
-                                documentIdentifier: nil,
-                                device: UInt64(bitPattern: Int64(statBuf.st_dev)),
-                                inode: UInt64(statBuf.st_ino)
-                            ),
+                            identity: identity,
                             sizeBytes: sizeBytes,
                             mtimeMs: mtimeMs,
                             metadata: FolderPlatformMetadata(
