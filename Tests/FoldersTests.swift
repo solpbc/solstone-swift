@@ -1709,6 +1709,68 @@ final class FoldersTests: XCTestCase {
     }
 
     @MainActor
+    func testOlderFilesOnlyInICloudComeInOnlyWithinTheRangeChosenLater() async throws {
+        for isPaused in [false, true] {
+            let root = try self.makeTempDir()
+            let folderDir = root.appendingPathComponent("Documents", isDirectory: true)
+            let tBase: Int64 = 1_795_689_600_000
+            let clock = StubFolderClock(ms: tBase + 360_000)
+            let fromMs = FolderBackfillRange.last6Months.startMs(nowMs: clock.nowMs(), timeZone: clock.timeZone)
+            try self.writeFile(folderDir.appendingPathComponent("today.pdf"), data: Data("%PDF-1.4 a".utf8), mtimeMs: tBase + 60_000)
+            try self.writeFile(folderDir.appendingPathComponent("first.pdf"), data: Data("%PDF-1.4 b".utf8), mtimeMs: fromMs)
+            try self.writeFile(folderDir.appendingPathComponent("before.pdf"), data: Data("%PDF-1.4 c".utf8), mtimeMs: fromMs - 1_000)
+            try self.writeFile(folderDir.appendingPathComponent("talk.vtt"), data: Data("WEBVTT".utf8), mtimeMs: fromMs + 60_000)
+
+            let transport = StubFoldersTransport()
+            let fs = ThreadCheckingFileSystem()
+            fs.markPlaceholders(["first.pdf", "before.pdf", "talk.vtt"])
+            let engine = FoldersEngine(
+                store: FoldersStore(fileURL: root.appendingPathComponent("ledger.json")),
+                fileSystem: fs, transport: transport, clock: clock
+            )
+            engine.isPairedProvider = { true }
+            let picked = await engine.handlePickedFolder(url: folderDir)
+            let id = try XCTUnwrap(picked)
+            let kinds = FolderKinds(transcripts: false, other: false)
+            engine.setKinds(folderID: id, kinds: kinds)
+            await engine.setDownloadsFromCloud(folderID: id, on: true)
+            let confirmed = await engine.confirmFolder(folderID: id, range: .fromToday)
+            XCTAssertTrue(confirmed)
+            clock.advance(ms: 600_000)
+            await engine.drainPending()
+            XCTAssertEqual(transport.recordedUploads().flatMap(\.events).map(\.relPath), ["today.pdf"])
+            XCTAssertEqual(fs.snapshot().fetched, [], "they are from before the folder was added")
+
+            // iCloud takes back the one that has gone, and the owner brings in older files.
+            fs.markPlaceholders(["today.pdf"])
+            let sent = try XCTUnwrap(engine.folder(id: id)?.files["today.pdf"])
+            if isPaused { engine.pause(folderID: id) }
+            let widened = await engine.confirmFolder(folderID: id, range: .last6Months)
+            XCTAssertTrue(widened)
+            await engine.cloudKickTask?.value
+            if isPaused {
+                XCTAssertEqual(engine.folder(id: id)?.mode, .paused)
+                XCTAssertEqual(engine.folder(id: id)?.cloudWaiting, 1)
+                XCTAssertEqual(fs.snapshot().fetched, [], "a paused folder never downloads")
+                await engine.resume(folderID: id)
+            }
+            XCTAssertEqual(fs.snapshot().fetched, ["first.pdf"])
+
+            await engine.scanFolder(folderID: id)
+            clock.advance(ms: 600_000)
+            await engine.drainPending()
+            await engine.cloudReleaseTask?.value
+            await engine.scanFolder(folderID: id)
+            XCTAssertEqual(transport.recordedUploads().flatMap(\.contentFiles).map(\.relPath), ["today.pdf", "first.pdf"])
+            XCTAssertEqual(transport.recordedUploads().flatMap(\.events).map(\.relPath), ["today.pdf", "first.pdf"])
+            XCTAssertEqual(fs.snapshot().fetched, ["first.pdf"])
+            XCTAssertEqual(engine.folder(id: id)?.files["before.pdf"]?.excludedBeforeSpan, true)
+            XCTAssertEqual(engine.folder(id: id)?.files["today.pdf"], sent, "a file the journal has is left as it was")
+            XCTAssertEqual(engine.folder(id: id)?.kinds, kinds)
+        }
+    }
+
+    @MainActor
     func testAFileThatWontDownloadIsSetAsideAndTheRestStillCome() async throws {
         let root = try self.makeTempDir()
         let folderDir = root.appendingPathComponent("Documents", isDirectory: true)

@@ -118,6 +118,31 @@ final class FolderPhotoChoiceTests: XCTestCase {
         }
     }
 
+    func testAnOlderPhotoOnlyInICloudFollowsTheJournalsAnswer() async throws {
+        for answer in [nil, true, false] as [Bool?] {
+            let f = try await PhotoFolder(in: self.makeTempDir(), optedIn: true)
+            f.engine.restartFirstSetup()
+            try f.save("old.jpg", atMs: f.clock.nowMs() - 40 * 86_400_000)
+            f.fs.placeholders = ["old.jpg"]
+            await f.engine.setDownloadsFromCloud(folderID: f.id, on: true)
+            let confirmed = await f.engine.confirmFolder(folderID: f.id, range: .last30Days)
+            XCTAssertTrue(confirmed)
+            await f.tick()
+            XCTAssertEqual(f.journal.uploads, [], "it is from before the days chosen")
+
+            f.reopen()
+            f.journal.takesFolderPhotos = answer
+            await f.engine.refreshJournalMetadata()
+            let widened = await f.engine.confirmFolder(folderID: f.id, range: .everything)
+            XCTAssertTrue(widened)
+            await f.engine.cloudKickTask?.value
+            await f.tick()
+            await f.tick()
+            XCTAssertEqual(f.fs.fetched, answer == false ? ["old.jpg"] : [], "answer: \(String(describing: answer))")
+            XCTAssertEqual(f.journal.uploads, answer == nil ? [] : ["old.jpg details"], "answer: \(String(describing: answer))")
+        }
+    }
+
     func testAWaitingPhotoKeepsItsBytesUntilTheJournalAnswers() async throws {
         for takesFolderPhotos in [true, false] {
             let f = try await PhotoFolder(in: self.makeTempDir())

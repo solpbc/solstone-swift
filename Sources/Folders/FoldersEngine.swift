@@ -1586,7 +1586,9 @@ final class FoldersEngine {
                     supported: supported,
                     sharedPhotoPath: sharedPhotoPath
                 ) {
-                    // Comes in once its download finishes, on a later check.
+                    // Comes in once its download finishes, on a later check. An earlier choice may have
+                    // left it out as too old, which would keep it from being downloaded.
+                    updatedFiles[file.relPath] = nil
                     cloudCandidates.append(file)
                     continue
                 }
