@@ -3891,12 +3891,15 @@ private nonisolated struct IOSFolderPhotoSyncHost: FolderPhotoSyncHost, @uncheck
                 )
                 results.append(FolderPhotoMetadataProbeResult(relativePath: probe.relativePath, outcome: outcome))
             }
+            // A photo that waits for its download under a new name is still in the folder.
+            let deferred = Set(walk.deferredIdentities.values.compactMap(\.photoInode))
+            let waiting = working.items.values.filter { $0.inode.map(deferred.contains) ?? false }.map(\.relPath)
             let changed = working.applyWalkAndProbes(
                 allWalkedFiles: allWalked,
                 photoFiles: photoFiles,
                 probeResults: results,
                 completeListing: isWhole,
-                downedSubmounts: Array(walk.deferredPaths)
+                downedSubmounts: Array(walk.deferredPaths) + waiting
             ) || working.preOptInExcluded != state.preOptInExcluded
             return FolderPhotoWalkProbeOutcome(state: working, completeListing: isWhole, changed: changed)
         }.value

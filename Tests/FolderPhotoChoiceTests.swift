@@ -382,6 +382,21 @@ final class FolderPhotoChoiceTests: XCTestCase {
         await only.tick()
         await only.tick()
         XCTAssertEqual(only.journal.deliveries.flatMap(\.events).map(\.verb), [.renamed])
+
+        // One the journal can choose from is still the same photo after that.
+        let chosen = try await PhotoFolder(in: self.makeTempDir(), ["old.jpg"])
+        await chosen.optIn()
+        try chosen.save("hidden.jpg", atMs: 981_200_030_000)
+        await chosen.tick()
+        XCTAssertEqual(chosen.journal.photos, ["hidden.jpg"])
+        try chosen.rename("hidden.jpg", "renamed.jpg")
+        chosen.fs.foundInICloud = ["renamed.jpg"]
+        await chosen.tick()
+        chosen.fs.foundInICloud = []
+        await chosen.tick()
+        await chosen.tick()
+        XCTAssertEqual(chosen.journal.photos, ["hidden.jpg", "renamed.jpg"])
+        XCTAssertEqual(chosen.journal.photoIDs["renamed.jpg"], chosen.journal.photoIDs["hidden.jpg"])
     }
 
     func testOlderPhotosCanBeChosenWhileTheInventoryIsOwed() async throws {
