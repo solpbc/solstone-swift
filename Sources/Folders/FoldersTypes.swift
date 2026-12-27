@@ -535,6 +535,26 @@ nonisolated struct FolderPendingEvent: Codable, Equatable, Sendable {
     /// whatever its file turns out to be.
     var isUnreadNote: Bool { self.kind == .note && self.needsItsFile }
 
+    /// This change without what it carried.
+    var asDetails: FolderPendingEvent {
+        var details = self
+        details.delivery = .metadataOnly
+        details.contentHash = nil
+        details.notePayload = nil
+        return details
+    }
+
+    /// A rename, and what it carried in a line of its own.
+    func splitRename(in folderID: String) -> (rename: FolderPendingEvent, content: FolderPendingEvent) {
+        var rename = self.asDetails
+        rename.backfill = false
+        var content = self
+        content.id = folderEventID(folderID: folderID, relPath: self.relPath, verb: .edited, eventMs: self.eventMs)
+        content.verb = .edited
+        content.previousPath = nil
+        return (rename, content)
+    }
+
     /// Whether this says only that a file is there or was saved, because its kind wasn't known.
     var isOfUnknownKind: Bool {
         self.kind == .other && self.delivery == .metadataOnly && (self.verb == .added || self.verb == .edited)
@@ -637,12 +657,7 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
         }
         pending = pending.compactMap { event in
             if selected.isEnabled(for: event.kind) { return event }
-            guard selected.other else { return nil }
-            var details = event
-            details.delivery = .metadataOnly
-            details.contentHash = nil
-            details.notePayload = nil
-            return details
+            return selected.other ? event.asDetails : nil
         }
         let remaining = pending.filter(\.backfill).count
         backfillTotal = remaining > 0 ? backfillDone + remaining : 0
@@ -746,24 +761,15 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
             if file?.contentHash != event.contentHash { file = nil }
             if event.verb == .renamed {
                 // The journal still has the note at its old name. The text goes in a line of its own.
-                var rename = event
-                rename.delivery = .metadataOnly
-                rename.contentHash = nil
-                rename.notePayload = nil
-                rename.backfill = false
+                let (rename, content) = event.splitRename(in: self.id)
                 sorted.append(rename)
-                event.id = folderEventID(folderID: self.id, relPath: event.relPath, verb: .edited, eventMs: event.eventMs)
-                event.verb = .edited
-                event.previousPath = nil
+                event = content
             }
             event.kind = kind
             if self.kinds.isEnabled(for: kind) {
                 sorted.append(event)
             } else if self.kinds.other {
-                event.delivery = .metadataOnly
-                event.contentHash = nil
-                event.notePayload = nil
-                sorted.append(event)
+                sorted.append(event.asDetails)
                 file?.delivery = .metadataOnly
                 file?.contentHash = nil
             } else {
@@ -816,16 +822,22 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
         return !paths.isEmpty || !maybeChats.isEmpty
     }
 
-    /// Whether the journal may have text of this file that waited as a note until the list said otherwise.
+    /// Whether the journal may have text of this file that is still waiting here.
     func hasTriedText(at relPath: String) -> Bool {
-        self.pending.contains { $0.relPath == relPath && $0.kind != .note && $0.notePayload != nil && $0.tries > 0 }
+        self.pending.contains { $0.relPath == relPath && $0.tries > 0 && $0.notePayload != nil }
     }
 
-    /// This file is back to what the journal has, so text like that isn't news, unless some was tried.
-    /// Says whether any was part of the first import.
+    /// This file is back to what the journal has, so no text waiting for it is news, whatever kind it
+    /// waits as. Once some was tried, all of it goes. A rename loses only its text. Says whether
+    /// anything dropped was part of the first import.
     mutating func dropUndoneText(at relPath: String) -> Bool {
         guard !self.hasTriedText(at: relPath) else { return false }
-        return self.dropChanges { $0.relPath == relPath && $0.kind != .note && $0.notePayload != nil }
+        for i in self.pending.indices
+            where self.pending[i].relPath == relPath && self.pending[i].verb == .renamed && self.pending[i].notePayload != nil
+        {
+            self.pending[i] = self.pending[i].asDetails
+        }
+        return self.dropChanges { $0.relPath == relPath && $0.notePayload != nil }
     }
 
     mutating func clearFinishedImport() {

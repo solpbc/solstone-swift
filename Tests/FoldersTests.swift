@@ -2626,6 +2626,55 @@ final class FoldersTests: XCTestCase {
     }
 
     @MainActor
+    func testAChatMadePlainTextAndBackEndsAsItWas() async throws {
+        let chat = "User: when is high tide?\nAssistant: at four.\n"
+        for isOffline in [true, false] {
+            for isRenamed in [false, true] {
+                for wasTried in [false, true] {
+                    let f = try await NoteFolder(in: self.makeTempDir(), "one")
+                    f.transport.supported = Self.takesTextChats
+                    await f.engine.refreshJournalMetadata()
+                    try await f.save("talk.txt", chat)
+                    let known = await f.takeWithKinds()
+                    XCTAssertEqual(known, ["transcript added talk.txt"])
+
+                    // Without the journal's list, the chat put back waits as a note beside the text.
+                    if isOffline {
+                        f.transport.capability = nil
+                        try f.reopen()
+                    } else {
+                        f.engine.pause(folderID: f.id)
+                    }
+                    let name = isRenamed ? "kept.txt" : "talk.txt"
+                    if isRenamed { try f.rename("talk.txt", name) }
+                    try await f.save(name, "at four")
+                    if wasTried { f.engine.store.ledger.folders[0].pending[0].tries = 1 }
+                    f.nextWindow()
+                    try await f.save(name, chat)
+                    if isOffline {
+                        XCTAssertEqual(f.engine.folder(id: f.id)?.pending.map(\.kind), [.note, .note])
+                        f.transport.capability = true
+                        await f.engine.refreshJournalMetadata()
+                    } else {
+                        await f.engine.resume(folderID: f.id)
+                    }
+
+                    await f.finishTheHour()
+                    let sent = await f.take()
+                    var expected: [String] = isRenamed ? ["renamed talk.txt -> kept.txt"] : []
+                    if wasTried {
+                        let text = isRenamed ? "renamed talk.txt -> kept.txt" : "added talk.txt"
+                        let putBack = isOffline ? "added \(name) = \(chat)" : "revised \(name)"
+                        expected = ["\(text) = at four", putBack]
+                    }
+                    XCTAssertEqual(sent, expected, "offline \(isOffline), renamed \(isRenamed), tried \(wasTried)")
+                    XCTAssertEqual(f.engine.folder(id: f.id)?.pending.count, 0)
+                }
+            }
+        }
+    }
+
+    @MainActor
     func testAFileThatCantBeReadIsLeftForTheNextLook() async throws {
         let f = try await NoteFolder(in: self.makeTempDir(), "one")
         let files = f.engine.folder(id: f.id)?.files
