@@ -13,7 +13,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 ### Fixed
 
 - on apple watch, the solstone complication could cut off the line that says how many recordings are still on your watch or didn't reach your iphone. now it wraps onto a second line when there's room.
-- in Spanish, the steps in the solstone app for allowing every site in Safari now use the names Safari shows.
+- in German, Italian, Japanese and Spanish, the steps for Safari now call its settings by the names Safari shows.
 - on smaller iphones, the largest text size could cut off the labels for "your journal" and "dashboard lock" in settings. now the labels have the full width of the row.
 
 ## [2.0.48 (204)] - 2026-12-27
