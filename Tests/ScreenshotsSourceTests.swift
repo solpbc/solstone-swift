@@ -1652,6 +1652,48 @@ nonisolated final class ScreenshotsSourceTests: XCTestCase {
         XCTAssertEqual(rig.engine.snapshot.waiting, 0)
     }
 
+    @MainActor
+    func testAScreenshotGoesUnderItsOwnTimeWhenTheOneItSharedACopyWithIsLeftOut() async throws {
+        let rig = try await self.journalRig([("old", "same-png"), ("recent", "same-png")], online: false)
+        rig.library.assets[0] = Self.asset("old", age: -Self.twoMonths, uti: "public.png")
+        await rig.source.turnOn()
+        await rig.source.chooseSpan(.everything)
+        await rig.source.confirm()
+        let shared = await rig.transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey).map(\.manifest)
+        XCTAssertEqual(shared.compactMap(ScreenshotsTransfer.localIdentifier), ["old"])
+
+        await self.turnOffAndOn(rig.source, choosing: .last30Days)
+        let own = ScreenshotsWire.placement(
+            of: rig.library.assets[1].created, timeZone: TimeZone(identifier: "America/Denver")!
+        )
+        let copies = await rig.transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey).map(\.manifest)
+        XCTAssertEqual(copies.compactMap(ScreenshotsTransfer.localIdentifier), ["recent"])
+        XCTAssertEqual(copies.map(\.observerIngest?.day), [own.day])
+        XCTAssertEqual(copies.map(\.observerIngest?.segment), [own.segment])
+
+        await rig.connect()
+        try await self.waitUntil("delivered") { rig.source.snapshot.waiting == 0 }
+        XCTAssertEqual(TransferURLProtocol.requests.count, 1)
+    }
+
+    @MainActor
+    func testAnEditedScreenshotsEarlierCopyIsGoneAfterANewChoice() async throws {
+        let rig = try await self.journalRig([("one", "one-png")], online: false)
+        await rig.source.turnOn()
+        await rig.source.confirm()
+        let edited = Data("one-edited".utf8)
+        rig.library.exports["one"] = .bytes(edited, uniformTypeIdentifier: "public.png")
+        let record = ScreenshotsStore(fileURL: rig.root.appendingPathComponent("state.json"))
+        record.document.items[0].hash = ScreenshotsWire.sha256Hex(edited)
+        record.document.items[0].phase = .pending
+        record.save()
+
+        let source = await self.source(rig.library, rig.transfer, root: rig.root)
+        await self.turnOffAndOn(source, choosing: .last30Days)
+        let copies = await rig.transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey)
+        XCTAssertEqual(copies.map(\.itemID), [Self.itemID("one-edited")])
+    }
+
     /// The app stopped after the new choice was saved and before the copy it leaves out was gone.
     @MainActor
     func testACopyLeftOutOfTheNewChoiceIsGoneAfterARelaunch() async throws {

@@ -234,15 +234,23 @@ final class ScreenshotsSourceEngine {
         guard self.store.document.turnedOnAgain == true, !self.store.document.needsSpan else { return }
         let epoch = self.catchUpEpoch
         for copy in await self.sender.copies() {
-            let needed = self.store.document.items.contains {
-                Self.phasesWithACopy.contains($0.phase)
-                    && ($0.hash == copy.hash || $0.localIdentifier == copy.localIdentifier)
+            // A copy is filed under the time of the screenshot it was made for, so it stays only
+            // for that one. Another with the same bytes goes again, under its own time.
+            let stays = self.store.document.items.contains {
+                Self.phasesWithACopy.contains($0.phase) && $0.localIdentifier == copy.localIdentifier
+                    && ($0.hash == nil || $0.hash == copy.hash)
             }
-            if !needed { await self.sender.drop(itemID: ScreenshotsWire.itemID(forHash: copy.hash)) }
+            guard !stays else { continue }
+            await self.sender.drop(itemID: ScreenshotsWire.itemID(forHash: copy.hash))
+            for index in self.store.document.items.indices where self.store.document.items[index].phase == .queued
+                && self.store.document.items[index].hash == copy.hash
+            {
+                self.store.document.items[index].phase = .pending
+                self.store.document.items[index].exportAttempts = 0
+            }
         }
         // Turned off and on meanwhile, it is for the next choice.
-        guard self.catchUpEpoch == epoch else { return }
-        self.store.document.turnedOnAgain = nil
+        if self.catchUpEpoch == epoch { self.store.document.turnedOnAgain = nil }
         self.store.save()
     }
 
