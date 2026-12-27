@@ -1766,7 +1766,7 @@ ios.problemreports.problemreportcouldnotbeshared = 問題の報告を共有で�
 
 ios.problemreports.supportstate.native = 最近の問題の報告はありません
 
-ios.safari.remove.title = このページのまとまりを削除しますか？
+ios.safari.remove.title = このひとまとまりのページを削除しますか？
 ios.safari.remove.title.count = { $count ->
        *[other] ページのまとまり{ $display }個を削除しますか？
     }
