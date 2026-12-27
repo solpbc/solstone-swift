@@ -399,6 +399,7 @@ nonisolated final class FinishSyncingCoordinatorTests: XCTestCase {
                 scheduling: SpyFinishSyncingScheduling(),
                 clock: MockObserverClock()
             )
+            XCTAssertEqual(coordinator.liveSendableTotals().pending, 1)
             await coordinator.runTask(handle)
             XCTAssertEqual(glow.pending, 0)
             XCTAssertEqual(coordinator.lastOutcome, blocked == 1 ? .paused : .completed)
