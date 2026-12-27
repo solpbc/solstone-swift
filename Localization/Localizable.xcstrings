@@ -7568,7 +7568,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "your choice counts. the solstone app keeps trying to save it."
+            "value": "選択は有効です。solstoneアプリが保存を引き続き試みます。"
           }
         },
         "ko": {
@@ -35336,7 +35336,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app can't confirm that screen sharing started. open the system sheet to stop sharing, then try again."
+            "value": "solstoneアプリは、画面の共有が開始されたことを確認できません。システムのシートを開いて共有を停止してから、もう一度お試しください。"
           }
         },
         "ko": {
@@ -193954,16 +193954,10 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "this deletes it from this device, so it won't reach your journal. you can't undo this."
-                    }
-                  },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "this deletes them from this device, so they won't reach your journal. you can't undo this."
+                      "value": "このデバイスから削除するため、ジャーナルには届きません。この操作は取り消せません。"
                     }
                   }
                 }
@@ -194188,7 +194182,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "delete this batch of pages?"
+            "value": "このページのまとまりを削除しますか？"
           }
         },
         "ko": {
@@ -194438,16 +194432,10 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "delete ⁨%2$@⁩ batch of pages?"
-                    }
-                  },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "delete ⁨%2$@⁩ batches of pages?"
+                      "value": "ページのまとまり⁨%2$@⁩個を削除しますか？"
                     }
                   }
                 }
@@ -200378,16 +200366,10 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
-                    }
-                  },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%3$@⁩枚中⁨%2$@⁩枚が完了"
                     }
                   }
                 }
@@ -202006,16 +201988,10 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
-                    }
-                  },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ of ⁨%3$@⁩ done"
+                      "value": "⁨%3$@⁩枚中⁨%2$@⁩枚が完了"
                     }
                   }
                 }

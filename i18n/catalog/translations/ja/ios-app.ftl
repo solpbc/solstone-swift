@@ -133,6 +133,7 @@ ios.app.bootstraptransfer5 = 開始に失敗しました
 ios.app.buttonlabel = 再試行
 
 ios.app.checkconnection = 接続を確認
+ios.app.choiceunsavedretrying = 選択は有効です。solstoneアプリが保存を引き続き試みます。
 
 ios.app.confirmthemarkaction = しるしを確認
 
@@ -728,7 +729,7 @@ ios.app.screencaststopbutton = 画面の共有を停止
 
 ios.app.screencastsystemendedsubtext = 画面の共有が終了しました
 
-ios.app.screenretry = solstoneは、画面の共有が開始されたことを確認できません。システムのシートを開いて共有を停止してから、もう一度お試しください。
+ios.app.screenretry = solstoneアプリは、画面の共有が開始されたことを確認できません。システムのシートを開いて共有を停止してから、もう一度お試しください。
 
 ios.app.screenunconfirmed = 画面の共有は未確認
 
