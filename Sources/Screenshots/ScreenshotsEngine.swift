@@ -93,6 +93,7 @@ final class ScreenshotsSourceEngine {
 
     func launch() async {
         self.refreshAccess()
+        await self.dropCopiesLeftOut()
         await self.noteLostAnswers()
         await self.dropCopiesOfDeletedScreenshots()
         await self.catchUp(forceFollowUp: false)
@@ -192,6 +193,12 @@ final class ScreenshotsSourceEngine {
             }
         }
         let idSet = Set(ids)
+        // Off the list and not marked deleted, so a wider choice later finds them again.
+        if self.store.document.turnedOnAgain == true, let floor = self.store.document.liveFloor {
+            self.store.document.items.removeAll {
+                Self.phasesWithACopy.contains($0.phase) && !idSet.contains($0.localIdentifier) && $0.created < floor
+            }
+        }
         for index in self.store.document.items.indices where !idSet.contains(self.store.document.items[index].localIdentifier) {
             self.store.document.items[index].inFrozen = false
         }
@@ -204,7 +211,26 @@ final class ScreenshotsSourceEngine {
         self.store.document.lastChecked = Date()
         self.store.save()
         self.publish()
+        await self.dropCopiesLeftOut()
         await self.pump()
+    }
+
+    /// The copies of screenshots the owner's new choice leaves out go too, or the queue would still
+    /// send them. One being sent at that moment may still arrive. It isn't tried again.
+    private func dropCopiesLeftOut() async {
+        guard self.store.document.turnedOnAgain == true, !self.store.document.needsSpan else { return }
+        let epoch = self.catchUpEpoch
+        for copy in await self.sender.copies() {
+            let needed = self.store.document.items.contains {
+                Self.phasesWithACopy.contains($0.phase)
+                    && ($0.hash == copy.hash || $0.localIdentifier == copy.localIdentifier)
+            }
+            if !needed { await self.sender.drop(itemID: ScreenshotsWire.itemID(forHash: copy.hash)) }
+        }
+        // Turned off and on meanwhile, it is for the next choice.
+        guard self.catchUpEpoch == epoch else { return }
+        self.store.document.turnedOnAgain = nil
+        self.store.save()
     }
 
     func turnOn() async {
@@ -212,6 +238,7 @@ final class ScreenshotsSourceEngine {
             self.closePause(at: Date())
             self.store.document.enabled = true
             self.store.document.needsSpan = true
+            self.store.document.turnedOnAgain = true
             self.store.document.paused = false
             self.store.save()
             self.publish()

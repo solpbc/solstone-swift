@@ -24,6 +24,10 @@ nonisolated struct ScreenshotsDocument: Codable, Equatable, Sendable {
     var enabled = false
     var paused = false
     var needsSpan = false
+    /// Set when the owner turns the source on again, so what they choose next also covers what was
+    /// still waiting. A new pairing asks how far back too, and what was waiting then still goes.
+    /// It stays until the copies that choice leaves out are gone.
+    var turnedOnAgain: Bool?
     var fullAccessWasHeld = false
     var pauseWindows: [ScreenshotsPauseWindow] = []
     var changeToken: Data?

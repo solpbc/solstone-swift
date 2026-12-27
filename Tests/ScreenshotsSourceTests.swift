@@ -1447,6 +1447,148 @@ nonisolated final class ScreenshotsSourceTests: XCTestCase {
         XCTAssertEqual(sender.sent.map(\.localIdentifier), ["beforeMidnight"])
     }
 
+    // MARK: - A new choice after turning the source off and on
+
+    private static let twoMonths: TimeInterval = 60 * 86_400
+
+    @MainActor
+    private func turnOffAndOn(_ source: ScreenshotsSourceEngine, choosing span: ScreenshotsSpan) async {
+        source.turnOff()
+        await source.turnOn()
+        await source.chooseSpan(span)
+        await source.confirm()
+    }
+
+    /// The same record both times: one screenshot outside the new choice, and one still in it.
+    @MainActor
+    func testWhatWasWaitingFollowsANewChoiceAfterOffAndOnAndStillGoesAfterANewPairing() async throws {
+        for newPairing in [false, true] {
+            let rig = try await self.journalRig([("old", "old-png"), ("recent", "recent-png")], online: false)
+            rig.library.assets[0] = Self.asset("old", age: -Self.twoMonths, uti: "public.png")
+            await rig.source.turnOn()
+            await rig.source.chooseSpan(.everything)
+            await rig.source.confirm()
+            let source = await self.source(rig.library, rig.transfer, root: rig.root)
+            await source.launch()
+            XCTAssertEqual(source.snapshot.waiting, 2)
+
+            if newPairing {
+                source.restartFirstSetup()
+                try await self.waitForCount(source)
+                await source.chooseSpan(.last30Days)
+                await source.confirm()
+            } else {
+                await self.turnOffAndOn(source, choosing: .last30Days)
+            }
+            XCTAssertEqual(source.snapshot.waiting, newPairing ? 2 : 1)
+            await rig.connect()
+            try await self.waitUntil("nothing waiting") { source.snapshot.waiting == 0 }
+            let both = [Self.itemID("old-png"), Self.itemID("recent-png")]
+            XCTAssertEqual(
+                Set(TransferURLProtocol.requests.compactMap(transferTestBoundaryItemID(from:))),
+                Set(newPairing ? both : [both[1]])
+            )
+            let left = await rig.transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey)
+            XCTAssertTrue(left.isEmpty)
+
+            // A wider choice brings in the one left out, and nothing the journal has already.
+            await self.turnOffAndOn(source, choosing: .everything)
+            try await self.waitUntil("nothing waiting") { source.snapshot.waiting == 0 }
+            let sent = TransferURLProtocol.requests.compactMap(transferTestBoundaryItemID(from:))
+            XCTAssertEqual(sent.count, 2)
+            XCTAssertEqual(Set(sent), Set(both))
+        }
+    }
+
+    @MainActor
+    func testARefusedScreenshotOutsideTheNewChoiceGivesUpItsCopy() async throws {
+        let rig = try await self.journalRig([("old", "old-png"), ("recent", "recent-png")])
+        rig.library.assets[0] = Self.asset("old", age: -Self.twoMonths, uti: "public.png")
+        rig.journal.refuse(["old-png"])
+        await rig.source.turnOn()
+        await rig.source.chooseSpan(.everything)
+        await rig.source.confirm()
+        try await self.waitUntil("one refused, one delivered") {
+            rig.source.snapshot.finals.count == 1 && rig.source.snapshot.waiting == 0
+        }
+        rig.journal.refuse([])
+        rig.source.turnOff()
+        XCTAssertEqual(rig.source.snapshot.finals.map(\.localIdentifier), ["old"])
+        let whileOff = await rig.transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey)
+        XCTAssertEqual(whileOff.map(\.itemID), [Self.itemID("old-png")])
+
+        await self.turnOffAndOn(rig.source, choosing: .last30Days)
+        let left = await rig.transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey)
+        XCTAssertTrue(left.isEmpty)
+        await rig.source.retry("old")
+        try await self.waitUntil("nothing waiting") { rig.source.snapshot.waiting == 0 }
+        XCTAssertTrue(rig.source.snapshot.finals.isEmpty)
+        XCTAssertEqual(TransferURLProtocol.requests.count, 2)
+
+        await self.turnOffAndOn(rig.source, choosing: .everything)
+        try await self.waitUntil("sent after a wider choice") { TransferURLProtocol.requests.count == 3 }
+        try await self.waitUntil("delivered") {
+            rig.source.snapshot.waiting == 0 && rig.source.snapshot.finals.isEmpty
+        }
+    }
+
+    @MainActor
+    func testADownloadStillRunningOutsideTheNewChoiceIsNotSent() async {
+        let rig = self.rig(assets: [Self.asset("old", age: -Self.twoMonths, uti: "public.png")])
+        let exporting = AsyncGate()
+        let release = AsyncGate()
+        rig.library.onExport = { id in
+            exporting.open()
+            await release.wait()
+            return .bytes(Data(id.utf8), uniformTypeIdentifier: "public.png")
+        }
+        await rig.engine.turnOn()
+        await rig.engine.chooseSpan(.everything)
+        let confirming = Task { await rig.engine.confirm() }
+        await exporting.wait()
+        await self.turnOffAndOn(rig.engine, choosing: .last30Days)
+        release.open()
+        await confirming.value
+        XCTAssertEqual(rig.sender.sent.count, 0)
+        XCTAssertEqual(rig.engine.snapshot.waiting, 0)
+    }
+
+    @MainActor
+    func testAScreenshotFirstSeenDuringAPauseFollowsTheNewChoice() async {
+        let rig = self.rig(assets: [])
+        let photos = PhotosHistory(rig.library)
+        await rig.engine.turnOn()
+        await rig.engine.chooseSpan(.everything)
+        await rig.engine.confirm()
+        rig.engine.pause()
+        photos.take("old", created: Date().addingTimeInterval(-Self.twoMonths))
+        await rig.engine.libraryChanged()
+        XCTAssertEqual(rig.engine.snapshot.waiting, 1)
+
+        await self.turnOffAndOn(rig.engine, choosing: .last30Days)
+        XCTAssertEqual(rig.sender.sent.count, 0)
+        XCTAssertEqual(rig.engine.snapshot.waiting, 0)
+    }
+
+    /// The app stopped after the new choice was saved and before the copy it leaves out was gone.
+    @MainActor
+    func testACopyLeftOutOfTheNewChoiceIsGoneAfterARelaunch() async throws {
+        let rig = try await self.journalRig([("old", "old-png"), ("recent", "recent-png")], online: false)
+        await rig.source.turnOn()
+        await rig.source.confirm()
+        let url = rig.root.appendingPathComponent("state.json")
+        var record = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let rows = try XCTUnwrap(record["items"] as? [[String: Any]])
+        record["items"] = rows.filter { $0["localIdentifier"] as? String != "old" }
+        record["turnedOnAgain"] = true
+        try JSONSerialization.data(withJSONObject: record).write(to: url)
+
+        let source = await self.source(rig.library, rig.transfer, root: rig.root)
+        await source.launch()
+        let left = await rig.transfer.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey)
+        XCTAssertEqual(left.map(\.itemID), [Self.itemID("recent-png")])
+    }
+
     @MainActor
     func testRefusedScreenshotsLeaveRoomForTheOnesBehindThem() async throws {
         let rig = try await self.journalRig([("a", "a"), ("b", "b"), ("c", "c"), ("d", "d"), ("e", "e")])
