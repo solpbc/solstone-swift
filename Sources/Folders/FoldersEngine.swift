@@ -1353,12 +1353,14 @@ final class FoldersEngine {
         return summary
     }
 
-    /// Confirm setup or `bring in older files` for one folder. Transitions folder to `.on`,
-    /// enqueues eligible existing files within `range` without duplicating already-delivered items,
+    /// Confirm setup or `bring in older files` for one folder. Transitions folder to `.on`, unless it
+    /// is paused, enqueues eligible existing files within `range` without duplicating already-delivered items,
     /// and starts delivery.
     @discardableResult
     func confirmFolder(folderID: String, range: FolderBackfillRange) async -> Bool {
-        guard let idx = self.store.ledger.folders.firstIndex(where: { $0.id == folderID }) else {
+        guard let idx = self.store.ledger.folders.firstIndex(where: { $0.id == folderID }),
+              self.store.ledger.folders[idx].mode != .off
+        else {
             return false
         }
         guard self.store.ledger.folders[idx].kinds.anySelected else {
@@ -1566,7 +1568,8 @@ final class FoldersEngine {
         if let refreshed = prepared.refreshedBookmark {
             self.store.ledger.folders[freshIdx].bookmarkData = refreshed
         }
-        self.store.ledger.folders[freshIdx].mode = self.store.ledger.folders[freshIdx].pausedBeforeSetup == true ? .paused : .on
+        let isPaused = initial.mode == .paused || initial.pausedBeforeSetup == true
+        self.store.ledger.folders[freshIdx].mode = isPaused ? .paused : .on
         self.store.ledger.folders[freshIdx].pausedBeforeSetup = nil
         self.store.ledger.folders[freshIdx].returning = true
         self.store.ledger.folders[freshIdx].attention = nil
@@ -1783,6 +1786,7 @@ final class FoldersEngine {
         let photoState = self.folder(id: folderID)?.sharedPhotoPathActive == true
             ? self.ensurePhotoStateLoaded(folderID: folderID) : nil
         let photoEpoch = self.photoStateEpoch[folderID]
+        let generation = self.pairingGeneration
         guard let snapshot = self.store.ledger.folders.first(where: { $0.id == folderID }),
               snapshot.mode == .on || snapshot.mode == .paused
         else { return }
@@ -1815,16 +1819,6 @@ final class FoldersEngine {
             )
         }
         guard !Task.isCancelled, self.supported == supported else { return }
-        self.photosWaitingForAnswer[folderID] = result.photosWaiting
-        self.walkErrors[folderID] = result.walkError
-        if result.listedAll {
-            self.partlyListed.remove(folderID)
-        } else {
-            self.partlyListed.insert(folderID)
-        }
-        if let walkError = result.walkError {
-            foldersEngineLog.error("folder walk failed: \(walkError, privacy: .public)")
-        }
         if result.cloudFailed {
             self.cloudFetchPausedUntil = Date().addingTimeInterval(self.cloudFetchBackoffSeconds)
         }
@@ -1837,9 +1831,28 @@ final class FoldersEngine {
         let live = self.store.ledger.folders[freshIdx]
         guard live.mode == .on || live.mode == .paused else { return }
 
-        guard live.canonicalPath == snapshot.canonicalPath, live.kinds == snapshot.kinds else {
+        // A confirm can finish during a look, which then knows nothing of the files it brought in.
+        guard live.canonicalPath == snapshot.canonicalPath, live.kinds == snapshot.kinds,
+              live.files == snapshot.files, live.pending == snapshot.pending, self.pairingGeneration == generation
+        else {
+            if live.canonicalPath == snapshot.canonicalPath {
+                // What it downloaded still has to be let go once the journal has it.
+                let fetched = Set(result.record.cloudRequested ?? []).subtracting(snapshot.cloudRequested ?? [])
+                let requested = fetched.union(live.cloudRequested ?? []).sorted()
+                if !fetched.isEmpty { self.store.ledger.folders[freshIdx].cloudRequested = requested }
+            }
             self.scanRequestedAgain = true
             return
+        }
+        self.photosWaitingForAnswer[folderID] = result.photosWaiting
+        self.walkErrors[folderID] = result.walkError
+        if result.listedAll {
+            self.partlyListed.remove(folderID)
+        } else {
+            self.partlyListed.insert(folderID)
+        }
+        if let walkError = result.walkError {
+            foldersEngineLog.error("folder walk failed: \(walkError, privacy: .public)")
         }
         var merged = result.record
         merged.mode = live.mode
