@@ -65,6 +65,10 @@ private nonisolated final class StubFoldersTransport: FoldersTransport, @uncheck
     }
 
     var onEstimate: (@Sendable () async -> Void)?
+    /// Runs while an upload is out: its bytes are read and its reply hasn't come.
+    var onUpload: (@Sendable () async -> Void)?
+    /// Prepare each upload as the live client does, so a change that could never be sent isn't taken.
+    var buildsBodies = false
 
     func fetchEstimate(folderID: String, items: [FolderEstimateItem]) async -> FolderBackfillEstimate? {
         await self.onEstimate?()
@@ -80,6 +84,17 @@ private nonisolated final class StubFoldersTransport: FoldersTransport, @uncheck
         canSend: @escaping @Sendable () async -> Bool,
         readContent: @escaping @Sendable (FolderStagedContentFile) -> Data?
     ) async -> FolderDeliveryOutcome {
+        if self.buildsBodies {
+            do {
+                _ = try FoldersWire.buildMultipartBody(
+                    delivery: delivery, supported: supported, boundary: "BOUNDARY", readContent: readContent
+                )
+            } catch FoldersWire.BuildError.refusedContent(let paths) {
+                return .allFilesRefused(paths)
+            } catch {
+                return .hold
+            }
+        }
         guard await canSend() else { return .hold }
         // Exercise content reading just like the live client does.
         for staged in delivery.contentFiles {
@@ -87,6 +102,7 @@ private nonisolated final class StubFoldersTransport: FoldersTransport, @uncheck
                 self.lock.withLock { self.payloads.append(data) }
             }
         }
+        await self.onUpload?()
         return self.lock.withLock {
             self.uploaded.append(delivery)
             if !self.nextOutcomes.isEmpty {
@@ -149,6 +165,9 @@ private nonisolated final class ThreadCheckingFileSystem: FolderFileSystem, @unc
     var fetchSucceeds = true
     /// Paths whose download always fails.
     var failingPaths: Set<String> = []
+    /// Paths whose bytes can't be read for now.
+    var unreadable: Set<String> = []
+    private(set) var reads: [String] = []
     private(set) var placeholderReads: [String] = []
     private(set) var fetched: [String] = []
     private(set) var released: [String] = []
@@ -184,9 +203,10 @@ private nonisolated final class ThreadCheckingFileSystem: FolderFileSystem, @unc
 
     func readFile(bookmarkData: Data?, fallbackPath: String, relPath: String, maxBytes: UInt64) throws -> Data? {
         let cloudOnly = self.lock.withLock {
+            self.reads.append(relPath)
             let isPlaceholder = self.placeholders.contains(relPath)
             if isPlaceholder { self.placeholderReads.append(relPath) }
-            return isPlaceholder
+            return isPlaceholder || self.unreadable.contains(relPath)
         }
         if cloudOnly { return nil }
         return try self.inner.readFile(bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: relPath, maxBytes: maxBytes)
@@ -223,6 +243,137 @@ private nonisolated final class ThreadCheckingFileSystem: FolderFileSystem, @unc
 
     func fileMetadata(bookmarkData: Data?, fallbackPath: String, relPath: String) -> FolderPlatformMetadata? {
         self.inner.fileMetadata(bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: relPath)
+    }
+}
+
+/// A folder that is on, with `text` in `a.md` already in the journal.
+@MainActor
+private final class NoteFolder {
+    let dir: URL
+    let clock: StubFolderClock
+    let transport = StubFoldersTransport()
+    let fs = ThreadCheckingFileSystem()
+    private let ledgerURL: URL
+    private(set) var engine: FoldersEngine
+    private(set) var id = ""
+    private var taken = 0
+
+    init(in root: URL, _ text: String, startMs: Int64 = 1_795_689_610_000) async throws {
+        self.dir = root.appendingPathComponent("Notes", isDirectory: true)
+        try FileManager.default.createDirectory(at: self.dir, withIntermediateDirectories: true)
+        self.clock = StubFolderClock(ms: startMs)
+        self.ledgerURL = root.appendingPathComponent("ledger.json")
+        self.transport.buildsBodies = true
+        self.engine = Self.open(self.ledgerURL, self.fs, self.transport, self.clock)
+        let picked = await self.engine.handlePickedFolder(url: self.dir)
+        self.id = try XCTUnwrap(picked)
+        let confirmed = await self.engine.confirmFolder(folderID: self.id, range: .fromToday)
+        XCTAssertTrue(confirmed)
+        try await self.save("a.md", text)
+        let first = await self.take()
+        XCTAssertEqual(first, ["added a.md = \(text)"])
+    }
+
+    private static func open(
+        _ ledgerURL: URL, _ fs: ThreadCheckingFileSystem, _ transport: StubFoldersTransport, _ clock: StubFolderClock
+    ) -> FoldersEngine {
+        let engine = FoldersEngine(store: FoldersStore(fileURL: ledgerURL), fileSystem: fs, transport: transport, clock: clock)
+        engine.isPairedProvider = { true }
+        return engine
+    }
+
+    /// Start the app again from its saved list, with `edit` made to that file first.
+    func reopen(_ edit: ((String) -> String)? = nil) throws {
+        if let edit {
+            let saved = try String(contentsOf: self.ledgerURL, encoding: .utf8)
+            let edited = edit(saved)
+            XCTAssertNotEqual(edited, saved)
+            try edited.write(to: self.ledgerURL, atomically: true, encoding: .utf8)
+        }
+        self.engine = Self.open(self.ledgerURL, self.fs, self.transport, self.clock)
+    }
+
+    /// Save a file in place, now or with the time given, then look once it has settled.
+    func save(_ name: String, _ text: String, atMs ms: Int64? = nil) async throws {
+        try self.write(name, text, atMs: ms)
+        await self.look()
+    }
+
+    func write(_ name: String, _ text: String, atMs ms: Int64? = nil) throws {
+        try self.write(name, Data(text.utf8), atMs: ms)
+    }
+
+    func write(_ name: String, _ bytes: Data, atMs ms: Int64? = nil) throws {
+        let url = self.dir.appendingPathComponent(name)
+        try bytes.write(to: url)
+        let date = Date(timeIntervalSince1970: Double(ms ?? self.clock.nowMs()) / 1_000)
+        try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: url.path)
+    }
+
+    func rename(_ from: String, _ to: String) throws {
+        try FileManager.default.moveItem(at: self.dir.appendingPathComponent(from), to: self.dir.appendingPathComponent(to))
+    }
+
+    func delete(_ name: String) throws {
+        try FileManager.default.removeItem(at: self.dir.appendingPathComponent(name))
+    }
+
+    func look() async {
+        self.clock.advance(ms: 5_000)
+        await self.engine.scanAll()
+    }
+
+    func nextWindow() { self.clock.advance(ms: 310_000) }
+
+    /// Do something once, while the next upload is out.
+    func duringTheNextUpload(_ change: @escaping @MainActor () async -> Void) {
+        let transport = self.transport
+        transport.onUpload = {
+            transport.onUpload = nil
+            await change()
+        }
+    }
+
+    /// What is offered to the journal now, one list per upload, each line in order.
+    func drain() async -> [[String]] {
+        await self.engine.drainPending()
+        let uploads = self.transport.recordedUploads()
+        defer { self.taken = uploads.count }
+        return uploads.dropFirst(self.taken).map { $0.events.map(Self.line) }
+    }
+
+    /// Everything that goes once the current window closes, in order.
+    func take() async -> [String] {
+        self.nextWindow()
+        return await self.drain().flatMap { $0 }
+    }
+
+    /// Enough prose to count as a document once it has two levels of heading.
+    static func longNote(headings: Int) -> String {
+        "# Part one\n"
+            + (0..<180).map { "This is an ordinary sentence of prose, number \($0), in a long note.\n" }.joined()
+            + (headings > 1 ? "## Part two\n" : "")
+    }
+
+    /// Bytes that are no kind of text.
+    static let notText = Data([0xC3, 0x28]) + Data(" not text".utf8)
+
+    /// Change the saved list to what an earlier version would have left, and start the app again.
+    func reopenAsLeft(_ change: (inout FolderRecord) throws -> Void) throws {
+        try change(&self.engine.store.ledger.folders[0])
+        self.engine.store.save()
+        try self.reopen()
+    }
+
+    /// Let a document's one-hour wait run out.
+    func finishTheHour() async {
+        self.clock.advance(ms: 3_700_000)
+        await self.look()
+    }
+
+    nonisolated static func line(_ event: FolderPendingEvent) -> String {
+        let name = event.previousPath.map { "\($0) -> \(event.relPath)" } ?? event.relPath
+        return "\(event.verb.rawValue) \(name)" + (event.notePayload.map { " = \($0)" } ?? "")
     }
 }
 
@@ -1816,5 +1967,1359 @@ final class FoldersTests: XCTestCase {
         fs.forceWalkError = FolderWalkError.bookmarkInvalid
         await engine.scanAll()
         XCTAssertEqual(engine.folder(id: id)?.attention, .bookmarkInvalid)
+    }
+
+    // MARK: - One Note's Changes, In Order
+
+    @MainActor
+    func testANoteRenamedAndEditedBeforeTheNextLookSendsItsNewText() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try await f.save("plain.md", "same")
+        _ = await f.take()
+
+        let before = f.fs.reads.count
+        try f.rename("a.md", "b.md")
+        try f.rename("plain.md", "moved.md")
+        try await f.save("b.md", "one and two")
+        XCTAssertEqual(f.fs.reads.dropFirst(before), ["b.md"], "only the edited note is read")
+
+        try f.reopen()
+        await f.look()
+        f.nextWindow()
+        let next = await f.engine.nextDelivery()
+        let delivery = try XCTUnwrap(next)
+        let built = try FoldersWire.buildMultipartBody(
+            delivery: delivery, supported: .default, boundary: "BOUNDARY",
+            readContent: { try? Data(contentsOf: f.dir.appendingPathComponent($0.relPath)) }
+        )
+        XCTAssertEqual(built.partNames.count, 2, "a plain rename carries no text")
+        let lines = String(decoding: built.body, as: UTF8.self)
+            .replacingOccurrences(of: "\r\n", with: "\n").split(separator: "\n")
+            .compactMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] }
+            .filter { $0["event"] != nil }
+        XCTAssertEqual(lines.map { $0["event"] as? String }, ["renamed", "renamed"])
+        let edited = try XCTUnwrap(lines.first { $0["path"] as? String == "b.md" })
+        XCTAssertEqual(edited["previous_path"] as? String, "a.md")
+        XCTAssertEqual(edited["content_hash"] as? String, folderSHA256Hex(Data("one and two".utf8)))
+        let plain = try XCTUnwrap(lines.first { $0["path"] as? String == "moved.md" })
+        XCTAssertEqual(plain["previous_path"] as? String, "plain.md")
+        XCTAssertNil(plain["part"])
+
+        let sent = await f.take()
+        XCTAssertEqual(Set(sent), ["renamed a.md -> b.md = one and two", "renamed plain.md -> moved.md"])
+        try f.reopen()
+        await f.look()
+        let after = await f.take()
+        XCTAssertEqual(after, [])
+        try await f.save("b.md", "three")
+        let later = await f.take()
+        XCTAssertEqual(later, ["edited b.md = three"])
+    }
+
+    @MainActor
+    func testAWaitingEditGoesWithTheNoteWhenItIsRenamed() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try await f.save("a.md", "two")
+        let before = f.fs.reads.count
+        f.nextWindow()
+        try f.rename("a.md", "b.md")
+        await f.look()
+        XCTAssertEqual(f.fs.reads.count, before, "its text is already held")
+        let first = await f.take()
+        XCTAssertEqual(first, ["renamed a.md -> b.md = two"])
+        XCTAssertEqual(f.engine.folder(id: f.id)?.pending.count, 0)
+
+        // The same when the rename comes after the look and before the send.
+        try await f.save("b.md", "three")
+        f.nextWindow()
+        try f.rename("b.md", "c.md")
+        let missing = await f.drain()
+        XCTAssertEqual(missing, [])
+        await f.look()
+        let second = await f.take()
+        XCTAssertEqual(second, ["renamed b.md -> c.md = three"])
+    }
+
+    @MainActor
+    func testARenameAndALaterEditBothReachTheJournal() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try f.rename("a.md", "b.md")
+        await f.look()
+        try await f.save("b.md", "two")
+        let sameWindow = await f.take()
+        XCTAssertEqual(sameWindow, ["renamed a.md -> b.md = two"])
+
+        // Something new at the old name, then an edit at the new one in a later window.
+        try f.rename("b.md", "c.md")
+        await f.look()
+        try await f.save("b.md", "new")
+        f.nextWindow()
+        try await f.save("c.md", "three")
+        let laterWindow = await f.take()
+        XCTAssertEqual(laterWindow, ["renamed b.md -> c.md", "added b.md = new", "edited c.md = three"])
+
+        // Taking the edit back leaves the rename.
+        try f.rename("c.md", "d.md")
+        await f.look()
+        try await f.save("d.md", "four")
+        try await f.save("d.md", "three")
+        let undone = await f.take()
+        XCTAssertEqual(undone, ["renamed c.md -> d.md"])
+    }
+
+    @MainActor
+    func testRenamesThatEndAtAKnownNameSayOnlyWhatChanged() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        // Renamed away and back.
+        try f.rename("a.md", "b.md")
+        await f.look()
+        try f.rename("b.md", "a.md")
+        await f.look()
+        let back = await f.take()
+        XCTAssertEqual(back, [])
+
+        // Renamed, then gone before that went: the journal knows the old name.
+        try f.rename("a.md", "b.md")
+        await f.look()
+        try f.delete("b.md")
+        await f.look()
+        let gone = await f.take()
+        XCTAssertEqual(gone, ["removed a.md"])
+
+        // The same, with another file at the old name.
+        try await f.save("c.md", "two")
+        _ = await f.take()
+        try f.rename("c.md", "d.md")
+        await f.look()
+        try f.delete("d.md")
+        try await f.save("c.md", "new")
+        let taken = await f.take()
+        XCTAssertEqual(taken, ["removed c.md", "added c.md = new"])
+
+        // Gone, back and renamed before any of it went.
+        try f.delete("c.md")
+        await f.look()
+        try await f.save("c.md", "back")
+        try f.rename("c.md", "e.md")
+        await f.look()
+        let moved = await f.take()
+        XCTAssertEqual(moved, ["removed c.md", "added e.md = back"])
+    }
+
+    @MainActor
+    func testTwoNotesThatSwapNamesKeepTheirOwnText() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try await f.save("b.md", "other")
+        _ = await f.take()
+        for (from, to) in [("a.md", "aside.md"), ("b.md", "a.md"), ("aside.md", "b.md")] {
+            try f.rename(from, to)
+            await f.look()
+        }
+        try await f.save("a.md", "other, edited")
+        try await f.save("b.md", "one, edited")
+        let sent = await f.take()
+        XCTAssertEqual(sent, [
+            "renamed a.md -> b.md", "renamed b.md -> a.md = other, edited", "edited b.md = one, edited",
+        ])
+    }
+
+    @MainActor
+    func testANoteRenamedOntoADeletedOneKeepsItsText() async throws {
+        for editFirst in [true, false] {
+            let f = try await NoteFolder(in: self.makeTempDir(), "one")
+            try await f.save("b.md", "other")
+            _ = await f.take()
+            if editFirst { try await f.save("a.md", "two") }
+            try f.delete("b.md")
+            await f.look()
+            try f.rename("a.md", "b.md")
+            await f.look()
+            if !editFirst { try await f.save("b.md", "two") }
+            let sent = await f.take()
+            XCTAssertEqual(sent, ["removed b.md", "renamed a.md -> b.md = two"])
+        }
+
+        // Renamed first, so the rename is older than the removal.
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try await f.save("b.md", "other")
+        _ = await f.take()
+        try f.rename("a.md", "aside.md")
+        await f.look()
+        try f.delete("b.md")
+        await f.look()
+        try f.rename("aside.md", "b.md")
+        await f.look()
+        try await f.save("b.md", "two")
+        let sent = await f.take()
+        XCTAssertEqual(sent, ["renamed a.md -> b.md", "removed b.md", "edited b.md = two"])
+    }
+
+    @MainActor
+    func testANewNoteRenamedOntoANameJustLeftEndsThere() async throws {
+        for inALaterWindow in [false, true] {
+            let f = try await NoteFolder(in: self.makeTempDir(), "one")
+            try await f.save("n.md", "new")
+            if inALaterWindow { f.nextWindow() }
+            try f.delete("a.md")
+            await f.look()
+            try f.rename("n.md", "a.md")
+            await f.look()
+            let sent = await f.take()
+            XCTAssertEqual(sent, ["removed a.md", "added a.md = new"])
+        }
+
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try await f.save("n.md", "new")
+        try await f.save("a.md", "one, edited")
+        try f.rename("a.md", "aside.md")
+        await f.look()
+        try f.rename("n.md", "a.md")
+        await f.look()
+        let sent = await f.take()
+        XCTAssertEqual(sent, ["renamed a.md -> aside.md = one, edited", "added a.md = new"])
+    }
+
+    @MainActor
+    func testADeletedNoteStaysDeletedWhateverHadItsNameSince() async throws {
+        var f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try f.delete("a.md")
+        await f.look()
+        try await f.save("a.md", "new")
+        try await f.save("a.md", "new, edited")
+        try f.delete("a.md")
+        await f.look()
+        let deletedTwice = await f.take()
+        XCTAssertEqual(deletedTwice, ["removed a.md"])
+
+        // Another note's edit and undo at that name.
+        f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try await f.save("c.md", "three")
+        _ = await f.take()
+        try f.delete("c.md")
+        await f.look()
+        try f.rename("a.md", "c.md")
+        await f.look()
+        try await f.save("c.md", "one, edited")
+        try await f.save("c.md", "one")
+        let undone = await f.take()
+        XCTAssertEqual(undone, ["removed c.md", "renamed a.md -> c.md"])
+
+        // Renamed, then deleted while something else is at the old name.
+        for olderCopy in [false, true] {
+            f = try await NoteFolder(in: self.makeTempDir(), "one")
+            let saved = f.clock.nowMs()
+            try f.rename("a.md", "b.md")
+            await f.look()
+            try f.delete("b.md")
+            try await f.save("a.md", "other", atMs: olderCopy ? saved : nil)
+            if !olderCopy {
+                try f.delete("a.md")
+                await f.look()
+            }
+            let sent = await f.take()
+            XCTAssertEqual(sent, ["removed a.md"] + (olderCopy ? ["added a.md = other"] : []))
+        }
+
+        // Put back while the folder is being set up again, then deleted before it goes.
+        f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try f.delete("a.md")
+        await f.look()
+        f.engine.restartFirstSetup()
+        try f.write("a.md", "one")
+        f.clock.advance(ms: 5_000)
+        _ = await f.engine.confirmFolder(folderID: f.id, range: .fromToday)
+        XCTAssertEqual(f.engine.folder(id: f.id)?.pending.map(NoteFolder.line), ["removed a.md", "added a.md = one"])
+        try f.delete("a.md")
+        await f.look()
+        let putBack = await f.take()
+        XCTAssertEqual(putBack, ["removed a.md"])
+    }
+
+    @MainActor
+    func testAWaitingNoteThatMovesJustBeforeASendEndsWhereItIs() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try await f.save("n.md", "new")
+        f.nextWindow()
+        try await f.save("n.md", "new, edited")
+        f.nextWindow()
+        try f.rename("n.md", "moved.md")
+        let missing = await f.drain()
+        XCTAssertEqual(missing, [])
+        await f.look()
+        try f.rename("a.md", "n.md")
+        await f.look()
+        let sent = await f.take()
+        XCTAssertEqual(sent, ["renamed a.md -> n.md", "added moved.md = new, edited"])
+    }
+
+    @MainActor
+    func testANewNoteWaitsForTheRenameThatLeftItsName() async throws {
+        for listingIsComplete in [true, false] {
+            let f = try await NoteFolder(in: self.makeTempDir(), "one")
+            try f.rename("a.md", "b.md")
+            await f.look()
+            try await f.save("a.md", "new")
+            f.nextWindow()
+            // Moved again since the look, so the rename is left out of this upload.
+            try f.rename("b.md", "c.md")
+            if listingIsComplete {
+                let early = await f.drain()
+                XCTAssertEqual(early, [])
+                await f.look()
+                let sent = await f.take()
+                XCTAssertEqual(sent, ["renamed a.md -> c.md", "added a.md = new"])
+            } else {
+                // Nothing will say where it went, so the new note doesn't wait.
+                try f.delete("c.md")
+                f.fs.forceIncomplete = true
+                await f.look()
+                let sent = await f.drain()
+                XCTAssertEqual(sent, [["added a.md = new"]])
+            }
+        }
+    }
+
+    @MainActor
+    func testADetailsOnlyFileRenamedAndEditedKeepsItsRename() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try await f.save("a.zip", "zip")
+        _ = await f.take()
+        try f.rename("a.zip", "b.zip")
+        try await f.save("b.zip", "zip, longer")
+        let sent = await f.take()
+        XCTAssertEqual(Set(sent), ["renamed a.zip -> b.zip", "edited b.zip"])
+        try f.rename("b.zip", "c.zip")
+        await f.look()
+        try await f.save("c.zip", "zip, longer still")
+        let later = await f.take()
+        XCTAssertEqual(Set(later), ["renamed b.zip -> c.zip", "edited c.zip"])
+    }
+
+    @MainActor
+    func testARenamedNoteStillBeingWrittenIsNotARemoval() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try f.rename("a.md", "b.md")
+        try f.write("b.md", "two")
+        await f.engine.scanAll()
+        XCTAssertEqual(f.engine.folder(id: f.id)?.pending.count, 0)
+        await f.look()
+        let sent = await f.take()
+        XCTAssertEqual(sent, ["renamed a.md -> b.md = two"])
+    }
+
+    @MainActor
+    func testANoteRenamedInICloudAloneIsNotReadAndNotARemoval() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try f.rename("a.md", "b.md")
+        f.fs.markPlaceholders(["b.md"])
+        try await f.save("b.md", "one and two")
+        XCTAssertEqual(f.fs.snapshot().reads, [])
+        let renamed = await f.take()
+        XCTAssertEqual(renamed, ["renamed a.md -> b.md"])
+
+        // Its text comes once the owner has it on this device.
+        f.fs.placeholders = []
+        await f.look()
+        let edited = await f.take()
+        XCTAssertEqual(edited, ["edited b.md = one and two"])
+    }
+
+    @MainActor
+    func testADeliveredDocumentRenamedAndEditedKeepsItsOneHourWait() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try await f.save("draft.pdf", "%PDF-1.4 v1")
+        _ = await f.take()
+        try f.rename("draft.pdf", "final.pdf")
+        try await f.save("final.pdf", "%PDF-1.4 v2")
+        let renamed = await f.take()
+        XCTAssertEqual(renamed, ["renamed draft.pdf -> final.pdf"])
+        f.clock.advance(ms: 60 * 60 * 1_000)
+        await f.look()
+        let revised = await f.take()
+        XCTAssertEqual(revised, ["revised final.pdf"])
+
+        // A revision already waiting follows its document.
+        try await f.save("final.pdf", "%PDF-1.4 v3")
+        f.clock.advance(ms: 65 * 60 * 1_000)
+        await f.look()
+        try f.rename("final.pdf", "sent.pdf")
+        await f.look()
+        let followed = await f.take()
+        XCTAssertEqual(followed, ["renamed final.pdf -> sent.pdf", "revised sent.pdf"])
+
+        // A newer save takes its place, because its bytes are gone.
+        try await f.save("sent.pdf", "%PDF-1.4 v4")
+        f.clock.advance(ms: 65 * 60 * 1_000)
+        await f.look()
+        try await f.save("sent.pdf", "%PDF-1.4 v5")
+        let replaced = await f.take()
+        XCTAssertEqual(replaced, [])
+        f.clock.advance(ms: 60 * 60 * 1_000)
+        await f.look()
+        let newest = await f.take()
+        XCTAssertEqual(newest, ["revised sent.pdf"])
+        XCTAssertEqual(f.transport.payloads.last, Data("%PDF-1.4 v5".utf8))
+    }
+
+    @MainActor
+    func testAnEditUndoneInALaterWindowEndsOnTheRestoredText() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "A")
+        // Undone in the same window: nothing to say.
+        try await f.save("a.md", "B")
+        try await f.save("a.md", "A")
+        let nothing = await f.take()
+        XCTAssertEqual(nothing, [])
+
+        try await f.save("a.md", "B")
+        f.nextWindow()
+        try await f.save("a.md", "A")
+        try await f.save("other.md", "newest")
+        try f.reopen()
+        f.nextWindow()
+        // The edit has to try again: its undo waits with it, others go on.
+        f.transport.nextOutcomes = [.delivered, .hold]
+        let first = await f.drain()
+        XCTAssertEqual(first, [["added other.md = newest"], ["edited a.md = B"]])
+        let waiting = await f.drain()
+        XCTAssertEqual(waiting, [])
+        let both = await f.take()
+        XCTAssertEqual(both, ["edited a.md = B", "edited a.md = A"])
+        try f.reopen()
+        await f.look()
+        let after = await f.take()
+        XCTAssertEqual(after, [])
+    }
+
+    @MainActor
+    func testAChangeBehindAnotherIsNotDueOnItsOwn() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "A")
+        try await f.save("a.md", "B")
+        f.nextWindow()
+        try await f.save("a.md", "C")
+        f.nextWindow()
+        f.transport.nextOutcomes = [.hold]
+        _ = await f.drain()
+        let pending = try XCTUnwrap(f.engine.folder(id: f.id)).pending
+        XCTAssertEqual(pending.count, 2)
+        let order = FolderSendOrder(pending, nowMs: f.clock.nowMs())
+        XCTAssertEqual(order.ready, [])
+        XCTAssertEqual(order.nextDueMs, f.clock.nowMs() + FolderConstants.retryMs[0])
+    }
+
+    @MainActor
+    func testANoteInAWindowThatKeepsFailingGoesOnItsOwnInOrder() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "A")
+        try await f.save("a.md", "B")
+        try await f.save("bad.pdf", "%PDF-1.4")
+        f.nextWindow()
+        try await f.save("a.md", "A")
+        f.nextWindow()
+        for step in FolderConstants.retryMs {
+            f.transport.nextOutcomes = [.hold]
+            let together = await f.drain()
+            XCTAssertEqual(together, [["edited a.md = B", "added bad.pdf"]])
+            f.clock.advance(ms: step)
+        }
+        let sent = await f.drain()
+        XCTAssertEqual(sent, [["edited a.md = B"], ["edited a.md = A"], ["added bad.pdf"]])
+    }
+
+    @MainActor
+    func testANewNoteIsNotHeldByAFailingWindowTwoChangesBack() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try await f.save("c.md", "three")
+        _ = await f.take()
+        try await f.save("bad.pdf", "%PDF-1.4")
+        try f.delete("c.md")
+        await f.look()
+        try f.rename("a.md", "c.md")
+        await f.look()
+        f.nextWindow()
+        try await f.save("a.md", "new")
+        f.nextWindow()
+        for step in FolderConstants.retryMs {
+            f.transport.nextOutcomes = [.hold]
+            let together = await f.drain()
+            XCTAssertEqual(together, [["added bad.pdf", "removed c.md", "renamed a.md -> c.md"]])
+            f.clock.advance(ms: step)
+        }
+        f.transport.nextOutcomes = [.delivered, .delivered, .delivered, .hold]
+        let sent = await f.drain()
+        XCTAssertEqual(sent, [["removed c.md"], ["renamed a.md -> c.md"], ["added a.md = new"], ["added bad.pdf"]])
+    }
+
+    @MainActor
+    func testAnOlderCopyPutBackIsNewerThanWhatTheJournalHas() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "A")
+        let first = f.clock.nowMs() - 60_000
+        try await f.save("a.md", "B")
+        _ = await f.take()
+        let second = f.clock.nowMs() - 300_000
+        for (text, ms) in [("A", first), ("B", second)] {
+            let held = try XCTUnwrap(f.transport.recordedUploads().last?.events.last).eventMs
+            // A list saved by an earlier version has no time for the last change.
+            if text == "A", try String(contentsOf: f.engine.store.fileURL, encoding: .utf8).contains("lastNoteMs") {
+                try f.reopen { $0.replacingOccurrences(of: "\"lastNoteMs\":[0-9]+,", with: "", options: .regularExpression) }
+            }
+            try await f.save("a.md", text, atMs: ms)
+            let sent = await f.take()
+            XCTAssertEqual(sent, ["edited a.md = \(text)"])
+            let upload = try XCTUnwrap(f.transport.recordedUploads().last)
+            XCTAssertGreaterThan(upload.events[0].eventMs, held)
+            XCTAssertEqual(f.clock.stamp(at: upload.events[0].eventMs).window(), upload.window)
+        }
+
+        // Moved out and back with its own time, before its removal has gone.
+        let aside = f.dir.deletingLastPathComponent().appendingPathComponent("aside.md")
+        try FileManager.default.moveItem(at: f.dir.appendingPathComponent("a.md"), to: aside)
+        await f.look()
+        try FileManager.default.moveItem(at: aside, to: f.dir.appendingPathComponent("a.md"))
+        await f.look()
+        let back = await f.take()
+        XCTAssertEqual(back, ["removed a.md", "added a.md = B"])
+    }
+
+    @MainActor
+    func testARestoredCopyWithAnOlderFileTimeGoesAfterTheEditItUndoes() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "A")
+        let saved = f.clock.nowMs()
+        f.nextWindow()
+        try await f.save("a.md", "B")
+        f.nextWindow()
+        try await f.save("a.md", "A", atMs: saved)
+        let sent = await f.take()
+        XCTAssertEqual(sent, ["edited a.md = B", "edited a.md = A"])
+        let times = f.transport.recordedUploads().suffix(2).map { $0.events[0].eventMs }
+        XCTAssertLessThan(times[0], times[1])
+    }
+
+    @MainActor
+    func testANoteDeletedAndPutBackEndsInTheJournal() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "A")
+        try f.delete("a.md")
+        await f.look()
+        f.nextWindow()
+        try await f.save("a.md", "A")
+        let sent = await f.take()
+        XCTAssertEqual(sent, ["removed a.md", "added a.md = A"])
+
+        // The reply to a removal says nothing about a new file at that name.
+        try f.delete("a.md")
+        await f.look()
+        f.nextWindow()
+        try await f.save("a.md", "never sent")
+        let removal = await f.drain()
+        XCTAssertEqual(removal, [["removed a.md"]])
+        try f.delete("a.md")
+        await f.look()
+        let nothing = await f.take()
+        XCTAssertEqual(nothing, [])
+    }
+
+    @MainActor
+    func testAWaitingEditWithoutItsTextGivesWayToANewerOne() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        f.fs.unreadable = ["a.md"]
+        try await f.save("a.md", "two")
+        let waiting = try XCTUnwrap(f.engine.folder(id: f.id)).pending
+        XCTAssertEqual(waiting.count, 1)
+        XCTAssertNil(waiting.first?.notePayload)
+        f.fs.unreadable = []
+        f.nextWindow()
+        try await f.save("a.md", "three")
+        let sent = await f.take()
+        XCTAssertEqual(sent, ["edited a.md = three"])
+    }
+
+    @MainActor
+    func testWaitingChangesNeverShareAnID() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        let saved = f.clock.nowMs()
+        try await f.save("a.pdf", "%PDF-1.4 v1")
+        try f.rename("a.pdf", "b.pdf")
+        await f.look()
+        // A copy put back at the old name with the same file time.
+        try await f.save("a.pdf", "%PDF-1.4 v1", atMs: saved)
+        let ids = try XCTUnwrap(f.engine.folder(id: f.id)).pending.map(\.id)
+        XCTAssertEqual(ids.count, 2)
+        XCTAssertEqual(Set(ids).count, 2)
+    }
+
+    @MainActor
+    func testANoteThatWasADocumentForAWhileHoldsNothing() async throws {
+        // Sent before, and a document until that is undone.
+        let short = NoteFolder.longNote(headings: 1), long = NoteFolder.longNote(headings: 2)
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try await f.save("a.md", short)
+        _ = await f.take()
+        try await f.save("a.md", long)
+        XCTAssertEqual(f.engine.folder(id: f.id)?.files["a.md"]?.kind, .document)
+        let inItsHour = await f.take()
+        XCTAssertEqual(inItsHour, [])
+        try await f.save("a.md", short)
+        await f.finishTheHour()
+        try await f.save("other.md", "other")
+        let undone = await f.take()
+        XCTAssertEqual(undone, ["added other.md = other"])
+        XCTAssertEqual(f.engine.folder(id: f.id)?.pending.count, 0)
+
+        // Never sent, and cut short in a later window.
+        try await f.save("draft.md", long)
+        try await f.save("beside.md", "beside")
+        f.nextWindow()
+        try await f.save("draft.md", "short")
+        let cut = await f.take()
+        XCTAssertEqual(cut, ["added draft.md = short", "added beside.md = beside"])
+        XCTAssertEqual(f.engine.folder(id: f.id)?.pending.count, 0)
+
+        // Once the journal has it as a document, or may have, going back to the note is news.
+        try await f.save("a.md", long)
+        await f.finishTheHour()
+        let revised = await f.take()
+        XCTAssertEqual(revised, ["revised a.md"])
+        try await f.save("a.md", short)
+        let back = await f.take()
+        XCTAssertEqual(back, ["added a.md = \(short)"])
+        try await f.save("a.md", long)
+        await f.finishTheHour()
+        f.nextWindow()
+        f.transport.nextOutcomes = [.hold]
+        let tried = await f.drain()
+        XCTAssertEqual(tried, [["revised a.md"]])
+        try await f.save("a.md", short)
+        let again = await f.take()
+        XCTAssertEqual(again, ["edited a.md = \(short)"])
+
+        // An earlier version left the document's change and its wait behind. Once the wait had run
+        // out, it marked the change as the note the file was by then.
+        for (name, kind) in [("c.md", FolderFileKind.document), ("d.md", .note)] {
+            try await f.save(name, long)
+            try await f.save("beside.md", "beside \(name)")
+            var left = try XCTUnwrap(f.engine.folder(id: f.id)).pending
+            for index in left.indices where left[index].relPath == name { left[index].kind = kind }
+            f.nextWindow()
+            try await f.save(name, "short")
+            let note = try XCTUnwrap(f.engine.folder(id: f.id)).pending.filter { $0.relPath == name }
+            let nowMs = f.clock.nowMs()
+            try f.reopenAsLeft { folder in
+                folder.pending = note + left
+                folder.files[name]?.pendingRevisionSaveMs = nowMs
+            }
+            XCTAssertNil(f.engine.folder(id: f.id)?.files[name]?.pendingRevisionSaveMs)
+            let freed = await f.take()
+            XCTAssertEqual(freed, ["added \(name) = short", "edited beside.md = beside \(name)"])
+        }
+    }
+
+    @MainActor
+    func testANoteThatBecameADocumentAndBackEndsInTheJournal() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try await f.save("a.md", NoteFolder.longNote(headings: 2))
+        await f.finishTheHour()
+        let became = await f.take()
+        XCTAssertEqual(became, ["revised a.md"])
+        try await f.save("a.md", "one")
+        let back = await f.take()
+        XCTAssertEqual(back, ["added a.md = one"])
+    }
+
+    @MainActor
+    func testADocumentGoesAfterTheNoteItWas() async throws {
+        // In one window, in a later one, and under a new name.
+        for how in ["together", "later", "renamed"] {
+            let f = try await NoteFolder(in: self.makeTempDir(), "one")
+            try await f.save("a.md", "two")
+            if how == "later" { f.nextWindow() }
+            try await f.save("a.md", NoteFolder.longNote(headings: 2))
+            if how == "renamed" {
+                try f.rename("a.md", "b.md")
+                await f.look()
+            }
+            await f.finishTheHour()
+            let sent = await f.take()
+            XCTAssertEqual(
+                sent,
+                how == "renamed" ? ["renamed a.md -> b.md = two", "revised b.md"] : ["edited a.md = two", "revised a.md"],
+                how
+            )
+        }
+    }
+
+    @MainActor
+    func testTextThatGoesWithARenameIsANotesWhateverTheFileWas() async throws {
+        let long = NoteFolder.longNote(headings: 2)
+        for next in ["a document again", "renamed again"] {
+            let f = try await NoteFolder(in: self.makeTempDir(), "one")
+            try await f.save("a.md", long)
+            try f.rename("a.md", "b.md")
+            try await f.save("b.md", "two")
+            if next == "renamed again" {
+                try f.rename("b.md", "c.md")
+                await f.look()
+            } else {
+                try await f.save("b.md", long)
+                await f.finishTheHour()
+            }
+            let sent = await f.take()
+            XCTAssertEqual(
+                sent,
+                next == "renamed again" ? ["renamed a.md -> c.md = two"] : ["renamed a.md -> b.md = two", "revised b.md"],
+                next
+            )
+        }
+    }
+
+    @MainActor
+    func testANoteDeletedWhileItIsADocumentLeavesTheJournal() async throws {
+        for newOneStays in [true, false] {
+            let f = try await NoteFolder(in: self.makeTempDir(), "one")
+            try f.rename("a.md", "b.md")
+            await f.look()
+            try await f.save("b.md", NoteFolder.longNote(headings: 2))
+            try f.delete("b.md")
+            try await f.save("a.md", "new")
+            if !newOneStays {
+                try f.delete("a.md")
+                await f.look()
+            }
+            let sent = await f.take()
+            XCTAssertEqual(sent, ["removed a.md"] + (newOneStays ? ["added a.md = new"] : []))
+        }
+    }
+
+    @MainActor
+    func testANotePutBackWithItsOldTimeIsANewChange() async throws {
+        for (gone, backOn) in [
+            ("removed", false), ("removed", true), ("renamed", false), ("renamed", true), ("a document", false),
+        ] {
+            let f = try await NoteFolder(in: self.makeTempDir(), "one")
+            if gone == "a document" {
+                try await f.save("a.md", NoteFolder.longNote(headings: 2))
+                await f.finishTheHour()
+                _ = await f.take()
+            }
+            let first = try XCTUnwrap(f.engine.folder(id: f.id)?.files["a.md"]?.mtimeMs)
+            if gone == "renamed" {
+                try f.rename("a.md", "b.md")
+                try await f.save("b.md", "one and two")
+            } else {
+                try f.delete("a.md")
+                await f.look()
+            }
+            let left = await f.take()
+            XCTAssertEqual(left.count, 1)
+            if backOn {
+                f.engine.turnOff(folderID: f.id)
+                f.engine.turnOn(folderID: f.id)
+            }
+            try f.reopen()
+            try f.write("a.md", "one", atMs: first)
+            let now = f.clock.nowMs()
+            if backOn { _ = await f.engine.confirmFolder(folderID: f.id, range: .everything) }
+            await f.look()
+            let sent = await f.take()
+            XCTAssertEqual(sent, ["added a.md = one"], "\(gone), back on \(backOn)")
+            let time = try XCTUnwrap(f.transport.recordedUploads().last?.events.last).eventMs
+            XCTAssertGreaterThanOrEqual(time, now, "\(gone), back on \(backOn)")
+            let saved = try String(contentsOf: f.engine.store.fileURL, encoding: .utf8)
+            XCTAssertFalse(saved.contains("\"leftNames\":{\"a.md\""), "something is there again")
+        }
+
+        // Another journal has had none of it.
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        let first = try XCTUnwrap(f.engine.folder(id: f.id)?.files["a.md"]?.mtimeMs)
+        try f.delete("a.md")
+        await f.look()
+        _ = await f.take()
+        f.engine.restartFirstSetup()
+        try f.write("a.md", "one", atMs: first)
+        _ = await f.engine.confirmFolder(folderID: f.id, range: .everything)
+        _ = await f.take()
+        XCTAssertEqual(f.transport.recordedUploads().last?.events.map(\.eventMs), [first])
+    }
+
+    @MainActor
+    func testAFolderRemembersTheNewestNamesLeft() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        var record = try XCTUnwrap(f.engine.folder(id: f.id))
+        var removal = try XCTUnwrap(f.transport.recordedUploads().first?.events.first)
+        removal.verb = .removed
+        record.rememberLeftNames((0...FolderConstants.maxLeftNames).map { n in
+            removal.relPath = "\(n).md"
+            removal.eventMs = Int64(n)
+            return removal
+        }, noteExtensions: ["md"])
+        XCTAssertEqual(record.leftNames?.count, FolderConstants.maxLeftNames)
+        XCTAssertNil(record.leftNames?["0.md"])
+        let saved = try JSONDecoder().decode(FolderRecord.self, from: JSONEncoder().encode(record))
+        XCTAssertEqual(saved.leftNames, record.leftNames)
+    }
+
+    @MainActor
+    func testANewNoteGoesAfterTheRemovalOfADocumentWithItsName() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try await f.save("a.md", NoteFolder.longNote(headings: 2))
+        await f.finishTheHour()
+        _ = await f.take()
+        try f.delete("a.md")
+        await f.look()
+        f.nextWindow()
+        try await f.save("a.md", "new")
+        let sent = await f.take()
+        XCTAssertEqual(sent, ["removed a.md", "added a.md = new"])
+    }
+
+    @MainActor
+    func testAWaitingFileThatCanOnlyGoAsDetailsHoldsNothing() async throws {
+        for (wasSent, takesOther) in [(false, true), (true, true), (false, false)] {
+            let f = try await NoteFolder(in: self.makeTempDir(), "one")
+            f.engine.store.ledger.folders[0].kinds.other = takesOther
+            try await f.save("essay.md", NoteFolder.longNote(headings: 2))
+            if wasSent {
+                _ = await f.take()
+                try await f.save("essay.md", NoteFolder.longNote(headings: 2) + "more\n")
+                await f.finishTheHour()
+                XCTAssertEqual(f.engine.folder(id: f.id)?.pending.first?.isRevision, true)
+            }
+            // It is part of the first import, which has to finish.
+            f.engine.store.ledger.folders[0].pending[0].backfill = true
+            f.engine.store.ledger.folders[0].backfillTotal = 1
+            try await f.save("beside.md", "beside")
+            f.nextWindow()
+            try f.write("essay.md", NoteFolder.notText)
+            await f.look()
+            let sent = await f.take()
+            XCTAssertEqual(sent, (takesOther ? ["edited essay.md"] : []) + ["added beside.md = beside"])
+            XCTAssertEqual(f.engine.folder(id: f.id)?.pending.count, 0)
+            XCTAssertEqual(f.engine.folder(id: f.id)?.backfillTotal, 0)
+
+            // The same bytes are news when they come back, unless the journal has them.
+            try await f.save("essay.md", NoteFolder.longNote(headings: 2))
+            await f.finishTheHour()
+            let back = await f.take()
+            XCTAssertEqual(back, wasSent ? [] : [takesOther ? "revised essay.md" : "added essay.md"])
+        }
+    }
+
+    @MainActor
+    func testALongNoteCutShortAndUndoneStillGoesWhenNotesAreOff() async throws {
+        for wasSent in [false, true] {
+            let f = try await NoteFolder(in: self.makeTempDir(), "one")
+            f.engine.store.ledger.folders[0].kinds.notes = false
+            f.engine.store.ledger.folders[0].kinds.other = false
+            var essay = NoteFolder.longNote(headings: 2)
+            var savedMs = f.clock.nowMs()
+            try await f.save("essay.md", essay)
+            if wasSent {
+                _ = await f.take()
+                essay += "more\n"
+                savedMs = f.clock.nowMs()
+                try await f.save("essay.md", essay)
+                await f.finishTheHour()
+            }
+            try await f.save("essay.md", "short")
+            XCTAssertEqual(f.engine.folder(id: f.id)?.pending.count, 0)
+            // The undo gives it its old time back too.
+            try await f.save("essay.md", essay, atMs: savedMs)
+            await f.finishTheHour()
+            let sent = await f.take()
+            XCTAssertEqual(sent, [wasSent ? "revised essay.md" : "added essay.md"])
+        }
+    }
+
+    @MainActor
+    func testAWaitAnEarlierVersionLeftOnAFileThatGoesAsDetailsHoldsNothing() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try await f.save("essay.md", NoteFolder.longNote(headings: 2))
+        _ = await f.take()
+        try f.write("essay.md", NoteFolder.notText)
+        await f.look()
+        let details = await f.take()
+        XCTAssertEqual(details, ["edited essay.md"])
+        XCTAssertEqual(f.engine.folder(id: f.id)?.files["essay.md"]?.delivery, .metadataOnly)
+        let savedMs = f.clock.nowMs()
+        try f.reopenAsLeft { folder in
+            folder.files["essay.md"]?.pendingRevisionSaveMs = savedMs
+            folder.files["essay.md"]?.pendingRevisionHash = folderSHA256Hex(Data("gone".utf8))
+        }
+        await f.finishTheHour()
+        XCTAssertEqual(f.engine.folder(id: f.id)?.pending.count, 0)
+        try await f.save("beside.md", "beside")
+        let sent = await f.take()
+        XCTAssertEqual(sent, ["added beside.md = beside"])
+    }
+
+    @MainActor
+    func testAPictureEditedBeforeItGoesIsSentAsItIsNow() async throws {
+        for how in ["edited", "replaced", "left by an earlier version"] {
+            let f = try await NoteFolder(in: self.makeTempDir(), "one")
+            try await f.save("photo.png", "first")
+            let first = try XCTUnwrap(f.engine.folder(id: f.id)).pending
+            try await f.save("beside.md", "beside")
+            if how == "replaced" { try f.delete("photo.png") }
+            try await f.save("photo.png", "second, cropped")
+            if how == "left by an earlier version" {
+                try f.reopenAsLeft { folder in
+                    folder.pending.removeAll { $0.relPath == "photo.png" }
+                    folder.pending += first
+                }
+                // One try fails before the app checks what the file has now.
+                let stuck = await f.take()
+                XCTAssertEqual(stuck, [])
+                let freed = await f.take()
+                XCTAssertEqual(freed, ["added beside.md = beside"])
+                await f.look()
+            }
+            let sent = await f.take()
+            XCTAssertEqual(sent.last, "added photo.png", how)
+            XCTAssertEqual(f.transport.payloads.last, Data("second, cropped".utf8), how)
+            XCTAssertEqual(f.engine.folder(id: f.id)?.pending.count, 0, how)
+
+            // Once sent, a later edit to it isn't.
+            try await f.save("photo.png", "third")
+            let later = await f.take()
+            XCTAssertEqual(later, [], how)
+        }
+    }
+
+    @MainActor
+    func testADocumentAnEarlierVersionRenamedAndEditedAtOnceStillGoes() async throws {
+        for now in [NoteFolder.longNote(headings: 2) + "more\n", "short"] {
+            let f = try await NoteFolder(in: self.makeTempDir(), "one")
+            try await f.save("draft.md", NoteFolder.longNote(headings: 2))
+            try await f.save("beside.md", "beside")
+            try f.rename("draft.md", "final.md")
+            await f.look()
+            try f.write("final.md", now)
+            let savedMs = f.clock.nowMs()
+            // It kept the first bytes' hash with the new size and time.
+            try f.reopenAsLeft { folder in
+                folder.files["final.md"]?.sizeBytes = UInt64(now.utf8.count)
+                folder.files["final.md"]?.mtimeMs = savedMs
+            }
+            await f.look()
+            let stuck = await f.take()
+            XCTAssertEqual(stuck, [])
+            let freed = await f.take()
+            XCTAssertEqual(freed, ["added beside.md = beside"])
+            await f.look()
+            let sent = await f.take()
+            XCTAssertEqual(sent, [now == "short" ? "added final.md = short" : "added final.md"])
+            XCTAssertEqual(f.engine.folder(id: f.id)?.pending.count, 0)
+        }
+    }
+
+    @MainActor
+    func testChangesAnEarlierVersionLeftAtADocumentsOldNamesHoldNothing() async throws {
+        // Renamed twice before the first rename went.
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try await f.save("a.md", NoteFolder.longNote(headings: 2))
+        await f.finishTheHour()
+        _ = await f.take()
+        try f.rename("a.md", "b.md")
+        await f.look()
+        let left = try XCTUnwrap(f.engine.folder(id: f.id)?.pending.first)
+        try f.rename("b.md", "c.md")
+        await f.look()
+        var second = try XCTUnwrap(f.engine.folder(id: f.id)?.pending.last)
+        second.previousPath = "b.md"
+        try f.reopenAsLeft { $0.pending = [left, second] }
+        await f.look()
+        let sent = await f.take()
+        XCTAssertEqual(sent, ["renamed b.md -> c.md"])
+        XCTAssertEqual(f.engine.folder(id: f.id)?.pending.count, 0)
+
+        // Its newest bytes were waiting at the old name when the rename went.
+        try await f.save("c.md", NoteFolder.longNote(headings: 2) + "more\n")
+        await f.finishTheHour()
+        let revised = try XCTUnwrap(f.engine.folder(id: f.id)).pending
+        try f.rename("c.md", "d.md")
+        await f.look()
+        try f.reopenAsLeft { folder in
+            folder.pending = revised
+            let newest = folder.files["d.md"]?.contentHash
+            folder.files["d.md"]?.lastSentHash = newest
+        }
+        await f.look()
+        let moved = await f.take()
+        XCTAssertEqual(moved, ["revised d.md"])
+        XCTAssertEqual(f.engine.folder(id: f.id)?.pending.count, 0)
+    }
+
+    @MainActor
+    func testANewNoteGoesAfterTheRemovalOfAnyFileWithItsName() async throws {
+        for isOlderCopy in [false, true] {
+            let f = try await NoteFolder(in: self.makeTempDir(), "one")
+            try f.write("b.md", NoteFolder.notText)
+            await f.look()
+            let details = await f.take()
+            XCTAssertEqual(details, ["added b.md"])
+            let savedMs = f.clock.nowMs()
+            try f.delete("b.md")
+            await f.look()
+            f.nextWindow()
+            try await f.save("b.md", "new", atMs: isOlderCopy ? savedMs : nil)
+            let sent = await f.take()
+            XCTAssertEqual(sent, ["removed b.md", "added b.md = new"])
+        }
+    }
+
+    @MainActor
+    func testARenamedDocumentCutDownToANoteGoesAfterItsRename() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try await f.save("draft.md", NoteFolder.longNote(headings: 2))
+        _ = await f.take()
+        try f.rename("draft.md", "final.md")
+        await f.look()
+        f.nextWindow()
+        try await f.save("final.md", "short")
+        f.nextWindow()
+        // Only the first upload goes before the note is deleted.
+        let next = await f.engine.nextDelivery()
+        let first = try XCTUnwrap(next)
+        XCTAssertEqual(first.events.map(NoteFolder.line), ["renamed draft.md -> final.md"])
+        f.engine.recordOutcome(delivery: first, outcome: .delivered)
+        try f.delete("final.md")
+        await f.look()
+        let sent = await f.take()
+        XCTAssertEqual(sent, ["removed final.md"])
+    }
+
+    @MainActor
+    func testOnlyNamesANoteCanHaveAreRemembered() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try await f.save("report.pdf", "%PDF-1.4")
+        try await f.save("b.TXT", "two")
+        _ = await f.take()
+        for name in ["a.md", "b.TXT", "report.pdf"] { try f.delete(name) }
+        await f.look()
+        _ = await f.take()
+        let saved = try String(contentsOf: f.engine.store.fileURL, encoding: .utf8)
+        XCTAssertNotNil(saved.range(of: #""leftNames":\{"a.md":[0-9]+,"b.TXT":[0-9]+\}"#, options: .regularExpression))
+    }
+
+    @MainActor
+    func testANoteAnEarlierVersionPutBackGoesAfterItsRemoval() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        let savedMs = f.clock.nowMs()
+        try f.delete("a.md")
+        f.nextWindow()
+        await f.look()
+        try await f.save("a.md", "older copy", atMs: savedMs)
+        f.nextWindow()
+        try await f.save("a.md", "edited since")
+        // It gave the note its own old time.
+        let stamp = f.clock.stamp(at: savedMs)
+        try f.reopenAsLeft { folder in
+            let at = try XCTUnwrap(folder.pending.firstIndex { $0.notePayload == "older copy" })
+            folder.pending[at].eventMs = savedMs
+            folder.pending[at].window = stamp.window()
+            folder.pending[at].windowEndMs = stamp.windowEndMs()
+        }
+        let sent = await f.take()
+        XCTAssertEqual(sent, ["removed a.md", "added a.md = older copy", "added a.md = edited since"])
+    }
+
+    @MainActor
+    func testADocumentAnEarlierVersionSentCanBeCutBackToTheNoteItWas() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try await f.save("a.md", NoteFolder.longNote(headings: 2))
+        await f.finishTheHour()
+        let sent = await f.take()
+        XCTAssertEqual(sent, ["revised a.md"])
+        try f.reopenAsLeft { $0.files["a.md"]?.lastNoteText = "one" }
+        try await f.save("a.md", "one")
+        let back = await f.take()
+        XCTAssertEqual(back, ["added a.md = one"])
+    }
+
+    @MainActor
+    func testAFileReplacedUnderItsNameStillHasItsWaitingChange() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try await f.save("a.md", "two")
+        try await f.save("report.pdf", "%PDF-1.4")
+        f.nextWindow()
+        for (name, text) in [("a.md", "three"), ("report.pdf", "%PDF-1.7")] {
+            try f.delete(name)
+            try f.write(name, text)
+        }
+        await f.look()
+        let sent = await f.take()
+        XCTAssertEqual(sent, ["added report.pdf", "edited a.md = two", "edited a.md = three"])
+        XCTAssertEqual(f.engine.folder(id: f.id)?.pending.count, 0)
+    }
+
+    @MainActor
+    func testTextAnEarlierVersionLeftWaitingGoesWithItsNote() async throws {
+        for renameHasGone in [false, true] {
+            let f = try await NoteFolder(in: self.makeTempDir(), "one")
+            try await f.save("a.md", "two")
+            let edit = try XCTUnwrap(f.engine.folder(id: f.id)?.pending.first)
+            try f.rename("a.md", "b.md")
+            await f.look()
+            // It left the edit at the old name and queued a plain rename.
+            var rename = try XCTUnwrap(f.engine.folder(id: f.id)?.pending.last)
+            rename.delivery = .metadataOnly
+            rename.notePayload = nil
+            f.engine.store.ledger.folders[0].pending = renameHasGone ? [edit] : [edit, rename]
+            if renameHasGone { f.engine.store.ledger.folders[0].files["b.md"]?.lastSentHash = edit.contentHash }
+            f.engine.store.save()
+            try f.reopen()
+
+            f.nextWindow()
+            await f.look()
+            let sent = await f.take()
+            XCTAssertEqual(sent, (renameHasGone ? [] : ["renamed a.md -> b.md"]) + ["edited b.md = two"])
+            XCTAssertEqual(f.engine.folder(id: f.id)?.pending.count, 0)
+        }
+    }
+
+    @MainActor
+    func testARenameAnEarlierVersionLeftBehindHoldsNothing() async throws {
+        for renamedBack in [true, false] {
+            let f = try await NoteFolder(in: self.makeTempDir(), "one")
+            try f.rename("a.md", "b.md")
+            await f.look()
+            let left = try XCTUnwrap(f.engine.folder(id: f.id)?.pending.first)
+            let name = renamedBack ? "a.md" : "c.md"
+            try f.rename("b.md", name)
+            await f.look()
+            // It queued each rename by itself, so the first stayed at a name with no file.
+            var second = left
+            second.relPath = name
+            second.previousPath = "b.md"
+            second.eventMs = f.clock.nowMs()
+            second.observedMs = second.eventMs
+            second.id = folderEventID(folderID: f.id, relPath: name, verb: .renamed, eventMs: second.eventMs)
+            f.engine.store.ledger.folders[0].pending = [left, second]
+            f.engine.store.save()
+            try f.reopen()
+            XCTAssertEqual(f.engine.folder(id: f.id)?.pending.count, 2)
+
+            f.nextWindow()
+            try await f.save("a.md", "two")
+            let sent = await f.take()
+            XCTAssertEqual(sent, renamedBack
+                ? ["renamed b.md -> a.md", "edited a.md = two"]
+                : ["added a.md = two", "renamed b.md -> c.md"])
+            try f.delete("a.md")
+            await f.look()
+            let removed = await f.take()
+            XCTAssertEqual(removed, ["removed a.md"])
+            XCTAssertEqual(f.engine.folder(id: f.id)?.pending.count, 0)
+        }
+    }
+
+    @MainActor
+    func testAChangeSentWithoutAnAnswerIsFollowedNotRewritten() async throws {
+        // An undone edit: the journal may have it, so the text goes again.
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try await f.save("a.md", "two")
+        var later = f.clock.nowMs() + 1_000
+        f.nextWindow()
+        f.transport.nextOutcomes = [.hold]
+        let edited = await f.drain()
+        XCTAssertEqual(edited, [["edited a.md = two"]])
+        try await f.save("a.md", "one", atMs: later)
+        let undone = await f.take()
+        XCTAssertEqual(undone, ["edited a.md = one"])
+
+        // A rename with its text: a later edit gets its own line.
+        try f.rename("a.md", "b.md")
+        try await f.save("b.md", "two")
+        try await f.save("a.md", "new")
+        later = f.clock.nowMs() + 1_000
+        f.nextWindow()
+        f.transport.nextOutcomes = [.hold]
+        let renamed = await f.drain()
+        XCTAssertEqual(renamed, [["renamed a.md -> b.md = two", "added a.md = new"]])
+        try await f.save("b.md", "three", atMs: later)
+        let sent = await f.take()
+        XCTAssertEqual(sent, ["renamed a.md -> b.md = two", "added a.md = new", "edited b.md = three"])
+    }
+
+    @MainActor
+    func testImportProgressFinishesWhenAWaitingNoteIsRenamed() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try f.write("old.md", "old", atMs: f.clock.nowMs() - 86_400_000)
+        // Paused, so nothing goes before the note is renamed.
+        f.engine.pause(folderID: f.id)
+        f.engine.restartFirstSetup()
+        _ = await f.engine.confirmFolder(folderID: f.id, range: .everything)
+        XCTAssertEqual(f.engine.folder(id: f.id)?.backfillTotal, 2)
+        try f.rename("old.md", "new.md")
+        await f.look()
+        XCTAssertEqual(f.engine.folder(id: f.id)?.pending.filter(\.backfill).count, 2)
+        await f.engine.resume(folderID: f.id)
+        let sent = await f.take()
+        XCTAssertEqual(Set(sent), ["added a.md = one", "added new.md = old"])
+        XCTAssertEqual(f.engine.folder(id: f.id)?.pending.count, 0)
+        XCTAssertEqual(f.engine.folder(id: f.id)?.backfillTotal, 0)
+    }
+
+    @MainActor
+    func testANewerNoteAnEarlierVersionSentFirstSurvivesTheOldOnesRemoval() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try f.rename("a.md", "b.md")
+        await f.look()
+        f.nextWindow()
+        try await f.save("a.md", "new")
+        f.engine.store.ledger.folders[0].pending.removeAll { $0.verb != .renamed }
+        f.engine.store.ledger.folders[0].files["a.md"]?.deliveredToJournal = true
+        try f.delete("b.md")
+        await f.look()
+        let sent = await f.take()
+        XCTAssertEqual(sent, [])
+    }
+
+    @MainActor
+    func testANewJournalGetsANoteWhoseRenameWasWaiting() async throws {
+        for sentDuringSetup in [false, true] {
+            let f = try await NoteFolder(in: self.makeTempDir(), "one")
+            try f.rename("a.md", "b.md")
+            await f.look()
+            f.engine.restartFirstSetup()
+            if sentDuringSetup {
+                let renamed = await f.take()
+                XCTAssertEqual(renamed, ["renamed a.md -> b.md"])
+            }
+            _ = await f.engine.confirmFolder(folderID: f.id, range: .everything)
+            let sent = await f.take()
+            XCTAssertEqual(sent, ["added b.md = one"])
+        }
+    }
+
+    @MainActor
+    func testAChangeMadeWhileAnUploadIsOutIsStillSent() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "A")
+        // Undone before its window closed, and seen only once the edit was on its way.
+        try await f.save("a.md", "B")
+        let undone = f.clock.nowMs()
+        f.duringTheNextUpload {
+            try? f.write("a.md", "A", atMs: undone)
+            await f.engine.checkNow(folderID: f.id)
+        }
+        let undo = await f.take()
+        XCTAssertEqual(undo, ["edited a.md = B", "edited a.md = A"])
+
+        // A new note renamed, and another deleted, while the journal is taking them.
+        try await f.save("b.md", "new")
+        f.duringTheNextUpload {
+            try? f.rename("b.md", "c.md")
+            await f.engine.checkNow(folderID: f.id)
+        }
+        let added = await f.take()
+        let renamed = await f.take()
+        XCTAssertEqual(added + renamed, ["added b.md = new", "renamed b.md -> c.md"])
+        try await f.save("d.md", "new")
+        f.duringTheNextUpload {
+            try? f.delete("d.md")
+            await f.engine.checkNow(folderID: f.id)
+        }
+        let sent = await f.take()
+        let removed = await f.take()
+        XCTAssertEqual(sent + removed, ["added d.md = new", "removed d.md"])
+    }
+
+    // MARK: - A Document Edit In Its Wait Survives A New Pairing
+
+    private static let lateEveningMs: Int64 = 1_795_735_210_000 // 2026-11-26T23:20:10Z
+
+    /// A document edited at 23:30 and paired again within the hour.
+    @MainActor
+    private func documentEditedBeforeANewPairing() async throws -> NoteFolder {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one", startMs: Self.lateEveningMs)
+        try await f.save("plan.pdf", "%PDF-1.4 v1")
+        _ = await f.take()
+        try await f.save("plan.pdf", "%PDF-1.4 v2")
+        return f
+    }
+
+    @MainActor
+    func testADocumentEditInItsWaitSurvivesANewPairing() async throws {
+        for hourIsUp in [false, true] {
+            let f = try await self.documentEditedBeforeANewPairing()
+            f.engine.restartFirstSetup()
+            f.clock.advance(ms: (hourIsUp ? 70 : 40) * 60 * 1_000)
+            try await f.save("new.md", "new")
+            let early = await f.drain()
+            XCTAssertEqual(early, [], "a new file waits for the owner to confirm")
+            let shown = await f.engine.computePreview(folderID: f.id, range: .fromToday)
+            XCTAssertEqual(shown?.totalItems, 1)
+            XCTAssertEqual(shown?.documents, 0)
+
+            let confirmed = await f.engine.confirmFolder(folderID: f.id, range: .fromToday)
+            XCTAssertTrue(confirmed)
+            try f.reopen()
+            await f.look()
+            let first = await f.take()
+            XCTAssertEqual(first, hourIsUp ? ["added new.md = new", "revised plan.pdf"] : ["added new.md = new"])
+            f.clock.advance(ms: 30 * 60 * 1_000)
+            await f.look()
+            let second = await f.take()
+            XCTAssertEqual(second, hourIsUp ? [] : ["revised plan.pdf"])
+            XCTAssertEqual(f.transport.payloads.last, Data("%PDF-1.4 v2".utf8))
+            XCTAssertEqual(f.engine.folder(id: f.id)?.files["plan.pdf"]?.deliveredToJournal, true)
+        }
+    }
+
+    @MainActor
+    func testADocumentEditedAgainDuringSetupGoesOnceWithItsNewestBytes() async throws {
+        // Edited again before midnight, or on the day that is chosen.
+        for minutes: Int64 in [10, 45] {
+            let f = try await self.documentEditedBeforeANewPairing()
+            f.engine.restartFirstSetup()
+            f.clock.advance(ms: minutes * 60 * 1_000)
+            try f.write("plan.pdf", "%PDF-1.4 v3")
+            f.clock.advance(ms: 40 * 60 * 1_000)
+            _ = await f.engine.confirmFolder(folderID: f.id, range: .fromToday)
+            await f.look()
+            let early = await f.take()
+            XCTAssertEqual(early, [], "an hour from the newest save")
+            f.clock.advance(ms: 20 * 60 * 1_000)
+            await f.look()
+            let sent = await f.take()
+            XCTAssertEqual(sent, ["revised plan.pdf"])
+            XCTAssertEqual(f.transport.payloads.last, Data("%PDF-1.4 v3".utf8))
+            f.clock.advance(ms: 70 * 60 * 1_000)
+            await f.look()
+            let after = await f.take()
+            XCTAssertEqual(after, [])
+        }
+    }
+
+    @MainActor
+    func testAKeptDocumentEditStillFollowsPauseKindsAndOff() async throws {
+        let paused = try await self.documentEditedBeforeANewPairing()
+        paused.engine.pause(folderID: paused.id)
+        paused.engine.restartFirstSetup()
+        paused.clock.advance(ms: 70 * 60 * 1_000)
+        _ = await paused.engine.confirmFolder(folderID: paused.id, range: .fromToday)
+        await paused.look()
+        let held = await paused.take()
+        XCTAssertEqual(held, [])
+        await paused.engine.resume(folderID: paused.id)
+        let resumed = await paused.drain()
+        XCTAssertEqual(resumed, [["revised plan.pdf"]])
+
+        let unticked = try await self.documentEditedBeforeANewPairing()
+        unticked.engine.restartFirstSetup()
+        unticked.engine.setKinds(folderID: unticked.id, kinds: FolderKinds(documents: false, other: false))
+        unticked.clock.advance(ms: 70 * 60 * 1_000)
+        _ = await unticked.engine.confirmFolder(folderID: unticked.id, range: .fromToday)
+        await unticked.look()
+        let none = await unticked.take()
+        XCTAssertEqual(none, [])
+
+        // Off lets go of what was waiting, so choosing today later brings nothing older.
+        let off = try await self.documentEditedBeforeANewPairing()
+        off.engine.restartFirstSetup()
+        off.engine.turnOff(folderID: off.id)
+        off.engine.turnOn(folderID: off.id)
+        off.clock.advance(ms: 70 * 60 * 1_000)
+        _ = await off.engine.confirmFolder(folderID: off.id, range: .fromToday)
+        await off.look()
+        let nothing = await off.take()
+        XCTAssertEqual(nothing, [])
     }
 }

@@ -24,6 +24,84 @@ nonisolated struct FoldersTileRollup: Equatable, Sendable {
     var showsSubtext: Bool
 }
 
+/// Which of a folder's waiting changes can go now. The journal ignores a change older than the
+/// one it holds for a note, so one note's changes go oldest first. Other files don't wait.
+nonisolated struct FolderSendOrder: Sendable {
+    /// Changes that can go now, oldest first.
+    private(set) var ready: [FolderPendingEvent] = []
+    /// Oldest changes that a newer change to the same note is waiting for.
+    private(set) var inTheWay: [FolderPendingEvent] = []
+    /// When the next change with nothing ahead of it is due.
+    private(set) var nextDueMs: Int64? = nil
+    /// Changes to send alone, by window. One bad file holds its whole window, so a note that has
+    /// used up its retry steps there goes on its own once another window is waiting for it.
+    private var alone: [FolderWindow: FolderPendingEvent] = [:]
+
+    init(_ pending: [FolderPendingEvent], nowMs: Int64) {
+        struct Ahead {
+            var window: FolderWindow
+            var isReady: Bool
+            /// The oldest change waiting to that note.
+            var first: Int
+        }
+        var ahead: [String: Ahead] = [:]
+        var followed = Set<Int>()
+        var followedLater = Set<Int>()
+        let oldestFirst = pending.indices.sorted { (pending[$0].eventMs, $0) < (pending[$1].eventMs, $1) }
+        var ready = Set<Int>()
+        /// When the newest note text waiting at each name was written.
+        var newestText: [String: Int64] = [:]
+        for index in oldestFirst where pending[index].kind == .note && pending[index].notePayload != nil {
+            newestText[pending[index].relPath] = pending[index].eventMs
+        }
+        for index in oldestFirst {
+            let event = pending[index]
+            if event.replacesNote, newestText[event.relPath] != nil { continue }
+            let dueMs = max(event.windowEndMs, event.retryAtMs ?? 0)
+            let older = event.isOrdered ? event.paths.compactMap { ahead[$0] } : []
+            let isReady = dueMs <= nowMs && older.allSatisfy { $0.isReady && $0.window == event.window }
+            if isReady { ready.insert(index) }
+            if older.isEmpty { self.nextDueMs = min(self.nextDueMs ?? dueMs, dueMs) }
+            guard event.isOrdered else { continue }
+            for held in older {
+                followed.insert(held.first)
+                if pending[held.first].window != event.window { followedLater.insert(held.first) }
+            }
+            let first = older.map(\.first).min { pending[$0].eventMs < pending[$1].eventMs } ?? index
+            for path in event.paths {
+                ahead[path] = Ahead(window: event.window, isReady: isReady, first: first)
+            }
+        }
+        // A document goes with the note text at its name only when it is the newer of the two. It has
+        // no other place in the order, because its time is when it was saved, not when it was seen.
+        for (index, event) in pending.enumerated() where event.replacesNote {
+            guard let textMs = newestText[event.relPath], let last = ahead[event.relPath] else { continue }
+            if max(event.windowEndMs, event.retryAtMs ?? 0) <= nowMs, textMs < event.eventMs,
+               last.isReady, last.window == event.window
+            {
+                ready.insert(index)
+            }
+            followed.insert(last.first)
+            if pending[last.first].window != event.window { followedLater.insert(last.first) }
+        }
+        self.ready = oldestFirst.filter(ready.contains).map { pending[$0] }
+        self.inTheWay = followed.map { pending[$0] }
+        for index in oldestFirst where followedLater.contains(index) {
+            let event = pending[index]
+            guard event.tries >= FolderConstants.retryMs.count, self.alone[event.window] == nil,
+                  max(event.windowEndMs, event.retryAtMs ?? 0) <= nowMs
+            else { continue }
+            self.alone[event.window] = event
+        }
+    }
+
+    /// What to try sending for one window, in turn.
+    func batches(in window: FolderWindow) -> [[FolderPendingEvent]] {
+        let together = self.ready.filter { $0.window == window }
+        return (self.alone[window].map { [[$0]] } ?? []) + [together]
+    }
+}
+
 /// Multi-folder source engine for iPhone and iPad.
 /// All filesystem walks, file hashing, and reads execute off `@MainActor`.
 @MainActor
@@ -88,6 +166,12 @@ final class FoldersEngine {
     private var scanRequestedAgain = false
     private var isDraining = false
     private var drainRequestedAgain = false
+    /// A drain is choosing what to send, sending it or recording the reply.
+    private var isSending = false
+    /// Folders to look through between two sends, asked for while one was out.
+    private var foldersToScan = Set<String>()
+    /// Folders whose last look couldn't list everything.
+    @ObservationIgnored private var partlyListed = Set<String>()
     /// Waits, without a timer, for what an upload refused after iOS had called time needs.
     private var allowedAgainTask: Task<Void, Never>?
     private var appIsActive = false
@@ -150,6 +234,8 @@ final class FoldersEngine {
         self.deviceNameProvider = deviceNameProvider
         self.deviceKind = deviceKind
         for index in store.ledger.folders.indices {
+            store.ledger.folders[index].dropStaleChanges()
+            store.ledger.folders[index].dateAfterRemovals(clock: clock)
             store.ledger.folders[index].applyKindChoices()
             if store.ledger.folders[index].sharedPhotoPathActive {
                 store.ledger.folders[index].downgradePendingPhotoContentToMetadataOnly()
@@ -808,6 +894,13 @@ final class FoldersEngine {
         self.store.ledger.folders[idx].mode = .off
         self.store.ledger.folders[idx].pausedBeforeSetup = nil
         self.store.ledger.folders[idx].pending.removeAll()
+        // A document edit kept from an earlier pairing was waiting too.
+        for (path, file) in self.store.ledger.folders[idx].files
+            where !file.deliveredToJournal && file.pendingRevisionSaveMs != nil
+        {
+            self.store.ledger.folders[idx].files[path]?.pendingRevisionSaveMs = nil
+            self.store.ledger.folders[idx].files[path]?.pendingRevisionHash = nil
+        }
         self.store.ledger.folders[idx].backfillTotal = 0
         self.store.ledger.folders[idx].backfillDone = 0
         self.store.ledger.folders[idx].attention = nil
@@ -859,7 +952,8 @@ final class FoldersEngine {
 
     /// Pairing principle 9: a new journal pairing returns active/paused folders to first setup
     /// while preserving the owner's folder bookmarks, kind switches, and facet choices.
-    /// The confirmed outbox follows the new pairing once its mark is confirmed.
+    /// The confirmed outbox follows the new pairing once its mark is confirmed, and so does a
+    /// document edit still in its one-hour wait.
     func restartFirstSetup() {
         self.pairingGeneration &+= 1
         self.transientWalkFailureCount.removeAll()
@@ -881,9 +975,9 @@ final class FoldersEngine {
                 self.store.ledger.folders[idx].files[key]?.deliveredToJournal = false
                 self.store.ledger.folders[idx].files[key]?.lastSentHash = nil
                 self.store.ledger.folders[idx].files[key]?.lastNoteText = nil
-                self.store.ledger.folders[idx].files[key]?.pendingRevisionSaveMs = nil
-                self.store.ledger.folders[idx].files[key]?.pendingRevisionHash = nil
+                self.store.ledger.folders[idx].files[key]?.lastNoteMs = nil
             }
+            self.store.ledger.folders[idx].leftNames = nil
             let fid = self.store.ledger.folders[idx].id
             self.bumpPhotoStateEpoch(for: fid)
             if var state = self.ensurePhotoStateLoaded(folderID: fid) {
@@ -1196,7 +1290,11 @@ final class FoldersEngine {
         let sharedPhotoPath = self.store.ledger.folders[idx].sharedPhotoPathActive
             && self.folderPhotosCapabilityListed == true
         let existingFiles = self.store.ledger.folders[idx].files
-        let waitingPaths = Set(self.store.ledger.folders[idx].pending.filter { $0.verb != .removed }.map(\.relPath))
+        // A removal, or a rename with no content, doesn't bring the journal the file at that path.
+        let waitingPaths = Set(self.store.ledger.folders[idx].pending.filter {
+            $0.verb != .removed && ($0.verb != .renamed || $0.delivery == .content)
+        }.map(\.relPath))
+        let leftMs = self.store.ledger.folders[idx].timesLeft
         let supported = self.supported
         let clock = self.clock
         let fs = self.fileSystem
@@ -1225,7 +1323,10 @@ final class FoldersEngine {
             for file in walk.files {
                 if Task.isCancelled { return nil }
                 if waitingPaths.contains(file.relPath) { continue }
-                if let existing = updatedFiles[file.relPath], existing.deliveredToJournal {
+                // An edit in its one-hour wait was already confirmed. The next look carries on from it.
+                if let existing = updatedFiles[file.relPath],
+                   existing.deliveredToJournal || existing.pendingRevisionSaveMs != nil
+                {
                     continue
                 }
                 if file.metadata.modifiedMs < fromMs {
@@ -1303,7 +1404,11 @@ final class FoldersEngine {
                     ? noteBytes.flatMap(FoldersClassifier.decodeText)
                     : nil
 
-                let evMs = min(file.metadata.modifiedMs, stamp.ms)
+                let evMs = Self.changeMs(
+                    fileMs: file.metadata.modifiedMs,
+                    last: kind == .note ? leftMs[file.relPath] : nil,
+                    nowMs: stamp.ms
+                )
                 let evStamp = clock.stamp(at: evMs)
                 let win = evStamp.window()
                 let winEnd = evStamp.windowEndMs()
@@ -1388,7 +1493,12 @@ final class FoldersEngine {
         self.store.ledger.folders[freshIdx].cloudWaiting = prepared.cloud.waiting
 
         let newPaths = Set(prepared.newEvents.map(\.relPath))
-        self.store.ledger.folders[freshIdx].pending.removeAll { newPaths.contains($0.relPath) }
+        // A removal still goes ahead of a new note, which is stamped after it. Other files have no
+        // such order.
+        let newNotes = Set(prepared.newEvents.filter { $0.kind == .note }.map(\.relPath))
+        self.store.ledger.folders[freshIdx].pending.removeAll {
+            newPaths.contains($0.relPath) && !($0.verb == .removed && newNotes.contains($0.relPath))
+        }
         self.store.ledger.folders[freshIdx].pending.append(contentsOf: prepared.newEvents)
         if !prepared.newEvents.isEmpty {
             let prevDone = self.store.ledger.folders[freshIdx].backfillDone
@@ -1466,12 +1576,10 @@ final class FoldersEngine {
             delay = min(delay, FolderConstants.cloudDownloadPollSeconds)
         }
         for folder in self.store.ledger.folders where folder.canDeliver && folder.attention == nil {
-            for ev in folder.pending {
-                let dueMs = max(ev.windowEndMs, ev.retryAtMs ?? 0)
-                let deltaSec = Double(max(1_000, dueMs - nowMs)) / 1_000.0
-                if deltaSec < delay {
-                    delay = max(0.05, deltaSec)
-                }
+            guard let dueMs = FolderSendOrder(folder.pending, nowMs: nowMs).nextDueMs else { continue }
+            let deltaSec = Double(max(1_000, dueMs - nowMs)) / 1_000.0
+            if deltaSec < delay {
+                delay = max(0.05, deltaSec)
             }
         }
         return delay
@@ -1527,7 +1635,7 @@ final class FoldersEngine {
                 .map(\.id)
             for id in ids {
                 if Task.isCancelled { break }
-                await self.scanFolder(folderID: id, allowCloudFetch: allowCloudFetch)
+                await self.lookThrough(folderID: id, allowCloudFetch: allowCloudFetch)
             }
         } while self.scanRequestedAgain && !Task.isCancelled
         self.isScanning = false
@@ -1553,7 +1661,28 @@ final class FoldersEngine {
         }
     }
 
+    /// Look through one folder now, or between two sends when one is out. A look during a send
+    /// could replace the very change the journal is taking, and its reply would no longer fit.
     func scanFolder(folderID: String, allowCloudFetch: Bool = true) async {
+        if self.isScanning || self.isSending {
+            self.foldersToScan.insert(folderID)
+            self.scanRequestedAgain = true
+            return
+        }
+        self.isScanning = true
+        await self.lookThrough(folderID: folderID, allowCloudFetch: allowCloudFetch)
+        self.isScanning = false
+        guard !Task.isCancelled else { return }
+        if self.scanRequestedAgain {
+            await self.scanAll(allowCloudFetch: allowCloudFetch)
+        } else if self.drainRequestedAgain {
+            self.drainRequestedAgain = false
+            await self.drainPending()
+        }
+    }
+
+    private func lookThrough(folderID: String, allowCloudFetch: Bool) async {
+        self.foldersToScan.remove(folderID)
         guard let snapshot = self.store.ledger.folders.first(where: { $0.id == folderID }),
               snapshot.mode == .on || snapshot.mode == .paused
         else { return }
@@ -1584,6 +1713,11 @@ final class FoldersEngine {
         }
         guard !Task.isCancelled, self.supported == supported else { return }
         self.walkErrors[folderID] = result.walkError
+        if result.listedAll {
+            self.partlyListed.remove(folderID)
+        } else {
+            self.partlyListed.insert(folderID)
+        }
         if let walkError = result.walkError {
             foldersEngineLog.error("folder walk failed: \(walkError, privacy: .public)")
         }
@@ -1663,7 +1797,7 @@ final class FoldersEngine {
         fileSystem: any FolderFileSystem,
         cloudFetchBudget: TimeInterval,
         cloudSkipPaths: Set<String> = []
-    ) -> (nowMs: Int64, record: FolderRecord, placeholdersSkipped: Int, changed: Bool, cloudFailed: Bool, cloudFailedPath: String?, walkError: String?, walkOutcome: OffMainWalkOutcome) {
+    ) -> (nowMs: Int64, record: FolderRecord, placeholdersSkipped: Int, changed: Bool, cloudFailed: Bool, cloudFailedPath: String?, walkError: String?, walkOutcome: OffMainWalkOutcome, listedAll: Bool) {
         var folder = input
         let nowStamp = clock.now()
         let nowMs = nowStamp.ms
@@ -1686,17 +1820,17 @@ final class FoldersEngine {
             switch error {
             case .bookmarkInvalid, .missing:
                 folder.attention = .bookmarkInvalid
-                return (nowMs, folder, 0, true, false, nil, "\(error)", .failed(.bookmarkInvalid))
+                return (nowMs, folder, 0, true, false, nil, "\(error)", .failed(.bookmarkInvalid), false)
             case .refusedProvider:
-                return (nowMs, folder, 0, false, false, nil, "\(error)", .failed(.providerRefused))
+                return (nowMs, folder, 0, false, false, nil, "\(error)", .failed(.providerRefused), false)
             case .refusedLocal:
-                return (nowMs, folder, 0, false, false, nil, "\(error)", .failed(.unreadable))
+                return (nowMs, folder, 0, false, false, nil, "\(error)", .failed(.unreadable), false)
             case .cancelled:
-                return (nowMs, folder, 0, false, false, nil, nil, .cancelled)
+                return (nowMs, folder, 0, false, false, nil, nil, .cancelled, false)
             }
         } catch {
             folder.lastCheckedMs = nowMs
-            return (nowMs, folder, 0, false, false, nil, DiagnosticErrorCode.describe(error), .failed(.unreadable))
+            return (nowMs, folder, 0, false, false, nil, DiagnosticErrorCode.describe(error), .failed(.unreadable), false)
         }
 
         var changed = walk.refreshedBookmark != nil || input.attention != folder.attention
@@ -1706,6 +1840,7 @@ final class FoldersEngine {
         var cloudCandidates: [FolderWalkedFile] = []
         let previouslyRequested = Set(folder.cloudRequested ?? [])
         var arrivedFromCloud: [String] = []
+        var unsettledNew: [FolderFileIdentity] = []
 
         for file in walk.files {
             seenPaths.insert(file.relPath)
@@ -1726,6 +1861,7 @@ final class FoldersEngine {
             }
             // Let freshly written files settle before hashing/reading.
             if nowMs - file.metadata.modifiedMs < FolderConstants.settleMs {
+                if folder.files[file.relPath] == nil, let identity = file.identity { unsettledNew.append(identity) }
                 continue
             }
             if let tracked = folder.files[file.relPath] {
@@ -1737,26 +1873,75 @@ final class FoldersEngine {
             }
         }
 
-        // Only a complete listing may treat disappeared paths as renames or deletions.
+        // Only a complete listing may treat disappeared paths as renames or deletions. A file now at
+        // a path that hasn't settled waits for the look that can match the two.
         let disappearedPaths: [String] = walk.complete
-            ? folder.files.keys.filter { path in
-                !seenPaths.contains(path) && !walk.deferredPaths.contains(where: { path == $0 || path.hasPrefix($0 + "/") })
-            }.sorted()
+            ? folder.files.filter { path, tracked in
+                !seenPaths.contains(path)
+                    && !walk.deferredPaths.contains(where: { path == $0 || path.hasPrefix($0 + "/") })
+                    && !unsettledNew.contains(where: { tracked.identity?.matches($0) == true })
+            }.keys.sorted()
             : []
+
+        // An earlier version left waiting changes at a name their file had moved on from. They can
+        // never go, and would hold later changes at that name.
+        if walk.complete {
+            let left = folder.pending.filter { $0.verb != .removed && folder.files[$0.relPath] == nil }
+            if !left.isEmpty {
+                let leftIDs = Set(left.map(\.id))
+                folder.pending.removeAll { leftIDs.contains($0.id) }
+                changed = true
+            }
+            // What they carried belongs to the file that has those bytes now.
+            for event in left where event.isRevision && event.contentHash != nil {
+                guard let path = folder.files.values.filter({
+                    $0.kind != .note && $0.deliveredToJournal && $0.contentHash == event.contentHash
+                        && $0.pendingRevisionSaveMs == nil
+                }).map(\.relPath).min() else { continue }
+                folder.files[path]?.pendingRevisionSaveMs = event.eventMs
+                folder.files[path]?.pendingRevisionHash = event.contentHash
+            }
+            for event in left where event.delivery == .content && event.notePayload != nil && event.contentHash != nil {
+                guard let path = folder.files.values.filter({
+                    $0.kind == .note && $0.deliveredToJournal && $0.contentHash == event.contentHash
+                        && $0.lastNoteText != event.notePayload
+                }).map(\.relPath).min() else { continue }
+                folder.files[path]?.fillLastNoteMs()
+                var metadata = event.metadata
+                metadata.modifiedMs = folder.files[path]?.mtimeMs ?? metadata.modifiedMs
+                Self.queueNoteChange(
+                    NoteChange(
+                        relPath: path,
+                        text: event.notePayload,
+                        contentHash: event.contentHash,
+                        metadata: metadata,
+                        backfill: event.backfill,
+                        mayHaveGone: event.tries > 0
+                    ),
+                    in: &folder, clock: clock, nowMs: nowMs
+                )
+            }
+            if left.contains(where: \.backfill) { folder.clearFinishedImport() }
+        }
 
         var matchedDisappeared = Set<String>()
         var remainingNew: [FolderWalkedFile] = []
         let disappearedSizes = Set(disappearedPaths.compactMap { folder.files[$0]?.sizeBytes })
 
         // 1. Match renames first: same documentIdentifier / (dev, ino) OR same (size, sha256).
-        for cand in newCandidates {
+        // A file whose bytes are only in iCloud can still be known by its identity, unread.
+        let cloudOnlyNew = cloudCandidates.filter { folder.files[$0.relPath] == nil }
+        let cloudOnlyPaths = Set(cloudOnlyNew.map(\.relPath))
+        for cand in newCandidates + cloudOnlyNew {
             var matchedOld: String? = nil
+            var sameFile = false
             if let candIdentity = cand.identity {
                 for oldRel in disappearedPaths where !matchedDisappeared.contains(oldRel) {
                     if let oldIdentity = folder.files[oldRel]?.identity,
                        oldIdentity.matches(candIdentity)
                     {
                         matchedOld = oldRel
+                        sameFile = true
                         break
                     }
                 }
@@ -1787,81 +1972,82 @@ final class FoldersEngine {
 
             if let oldRel = matchedOld, var oldTracked = folder.files.removeValue(forKey: oldRel) {
                 matchedDisappeared.insert(oldRel)
-                let wasDelivered = oldTracked.deliveredToJournal
+                // The same file with other bytes is an edit under its new name. Until those are read,
+                // the list keeps the size and time it knows.
+                let edited = sameFile
+                    && (oldTracked.sizeBytes != cand.sizeBytes || oldTracked.mtimeMs != cand.mtimeMs)
+                oldTracked.fillLastNoteMs()
                 oldTracked.relPath = cand.relPath
                 oldTracked.identity = cand.identity
-                oldTracked.sizeBytes = cand.sizeBytes
-                oldTracked.mtimeMs = cand.mtimeMs
-
-                if !wasDelivered {
-                    for i in folder.pending.indices where folder.pending[i].relPath == oldRel {
-                        folder.pending[i].relPath = cand.relPath
-                    }
-                } else {
-                    let evStamp = clock.stamp(at: nowMs)
-                    let evID = folderEventID(folderID: folder.id, relPath: cand.relPath, verb: .renamed, eventMs: nowMs)
-                    folder.pending.append(FolderPendingEvent(
-                        id: evID,
-                        relPath: cand.relPath,
-                        previousPath: oldRel,
-                        verb: .renamed,
-                        kind: oldTracked.kind,
-                        delivery: .metadataOnly,
-                        eventMs: nowMs,
-                        observedMs: nowMs,
-                        offsetSeconds: evStamp.offsetSeconds,
-                        window: evStamp.window(),
-                        windowEndMs: evStamp.windowEndMs(),
-                        metadata: cand.metadata,
-                        contentHash: oldTracked.contentHash
-                    ))
+                if !edited {
+                    oldTracked.sizeBytes = cand.sizeBytes
+                    oldTracked.mtimeMs = cand.mtimeMs
                 }
                 folder.files[cand.relPath] = oldTracked
+                Self.moveWaitingChanges(from: oldRel, to: cand, tracked: oldTracked, in: &folder, clock: clock, nowMs: nowMs)
+                if edited && !cloudOnlyPaths.contains(cand.relPath) { modifiedCandidates.append(cand) }
                 changed = true
-            } else {
+            } else if !cloudOnlyPaths.contains(cand.relPath) {
                 remainingNew.append(cand)
             }
         }
 
         // 2. Delete-before-send & `removed` events (ONLY when walk.complete == true).
-        if walk.complete {
-            for oldRel in disappearedPaths where !matchedDisappeared.contains(oldRel) {
-                guard let old = folder.files.removeValue(forKey: oldRel) else { continue }
-                if !old.deliveredToJournal {
-                    // Delete before send: drop waiting events silently; nothing leaves the device.
-                    folder.pending.removeAll { $0.relPath == oldRel }
-                    changed = true
-                } else if !old.excludedBeforeSpan {
-                    folder.pending.removeAll { $0.relPath == oldRel && $0.verb != .removed }
-                    let evStamp = clock.stamp(at: nowMs)
-                    let evID = folderEventID(folderID: folder.id, relPath: oldRel, verb: .removed, eventMs: nowMs)
-                    folder.pending.append(FolderPendingEvent(
-                        id: evID,
-                        relPath: oldRel,
-                        previousPath: nil,
-                        verb: .removed,
-                        kind: old.kind,
-                        delivery: .metadataOnly,
-                        eventMs: nowMs,
-                        observedMs: nowMs,
-                        offsetSeconds: evStamp.offsetSeconds,
-                        window: evStamp.window(),
-                        windowEndMs: evStamp.windowEndMs(),
-                        metadata: FolderPlatformMetadata(
-                            sizeBytes: old.sizeBytes,
-                            modifiedMs: nowMs,
-                            createdMs: nil,
-                            extensionLower: FoldersClassifier.extensionLower(for: (oldRel as NSString).lastPathComponent)
-                        )
-                    ))
-                    changed = true
+        var removalIDs = Set<String>()
+        for oldRel in disappearedPaths where !matchedDisappeared.contains(oldRel) {
+            guard let old = folder.files.removeValue(forKey: oldRel) else { continue }
+            changed = true
+            // The journal has a note until the document it became has gone.
+            let isNote = old.kind == .note || old.lastNoteText != nil
+            // Until a waiting rename has gone, the journal knows the file by its old name.
+            var knownAs = oldRel
+            var leftAtMs = nowMs
+            folder.pending.removeAll {
+                guard $0.relPath == oldRel, $0.verb != .removed else { return false }
+                if let from = $0.previousPath {
+                    knownAs = from
+                    // A note's removal goes before anything new at the name it left.
+                    if isNote { leftAtMs = $0.eventMs }
                 }
+                return true
             }
+            // Delete before send: nothing leaves the device.
+            guard old.deliveredToJournal, !old.excludedBeforeSpan else { continue }
+            // Another file may have the name now. A note's removal still goes, ahead of the new one,
+            // unless an earlier version sent that first. Other kinds have no such order.
+            let isTaken = isNote
+                ? folder.files[knownAs]?.deliveredToJournal == true
+                    && !folder.pending.contains { $0.relPath == knownAs && $0.verb != .removed }
+                : seenPaths.contains(knownAs)
+            if isTaken { continue }
+            let evStamp = clock.stamp(at: leftAtMs)
+            let evID = folderEventID(folderID: folder.id, relPath: knownAs, verb: .removed, eventMs: leftAtMs)
+            guard removalIDs.insert(evID).inserted else { continue }
+            folder.pending.append(FolderPendingEvent(
+                id: evID,
+                relPath: knownAs,
+                previousPath: nil,
+                verb: .removed,
+                kind: old.kind,
+                delivery: .metadataOnly,
+                eventMs: leftAtMs,
+                observedMs: nowMs,
+                offsetSeconds: evStamp.offsetSeconds,
+                window: evStamp.window(),
+                windowEndMs: evStamp.windowEndMs(),
+                metadata: FolderPlatformMetadata(
+                    sizeBytes: old.sizeBytes,
+                    modifiedMs: nowMs,
+                    createdMs: nil,
+                    extensionLower: FoldersClassifier.extensionLower(for: (knownAs as NSString).lastPathComponent)
+                )
+            ))
         }
 
         // 3. Newly appeared files.
+        let leftMs = folder.timesLeft
         for file in remainingNew {
-            if Task.isCancelled { return (nowMs, input, 0, false, false, nil, nil, .cancelled) }
+            if Task.isCancelled { return (nowMs, input, 0, false, false, nil, nil, .cancelled, false) }
             let noteBytes: Data?
             if let limit = FoldersClassifier.classificationLimit(extensionLower: file.metadata.extensionLower, supported: supported),
                file.sizeBytes <= limit
@@ -1910,7 +2096,11 @@ final class FoldersEngine {
             let noteText: String? = (kind == .note && delivery == .content)
                 ? noteBytes.flatMap(FoldersClassifier.decodeText)
                 : nil
-            let evMs = min(file.metadata.modifiedMs, nowMs)
+            let evMs = Self.changeMs(
+                fileMs: file.metadata.modifiedMs,
+                last: kind == .note ? leftMs[file.relPath] : nil,
+                nowMs: nowMs
+            )
             let evStamp = clock.stamp(at: evMs)
             let evID = folderEventID(folderID: folder.id, relPath: file.relPath, verb: .added, eventMs: evMs)
 
@@ -1946,7 +2136,7 @@ final class FoldersEngine {
 
         // 4. Modified files: note edits coalesce within 5-minute window; already-delivered docs/transcripts cool down 1 hour.
         for file in modifiedCandidates {
-            if Task.isCancelled { return (nowMs, input, 0, false, false, nil, nil, .cancelled) }
+            if Task.isCancelled { return (nowMs, input, 0, false, false, nil, nil, .cancelled, false) }
             let noteBytes: Data?
             if let limit = FoldersClassifier.classificationLimit(extensionLower: file.metadata.extensionLower, supported: supported),
                file.sizeBytes <= limit
@@ -1972,7 +2162,10 @@ final class FoldersEngine {
                 folder.cantRead += 1
                 continue
             }
-            if delivery == .ignore { continue }
+            if delivery == .ignore {
+                if folder.stopTakingIn(file.relPath) { changed = true }
+                continue
+            }
 
             let newHash: String?
             if delivery == .content {
@@ -1993,6 +2186,7 @@ final class FoldersEngine {
             }
 
             guard var tracked = folder.files[file.relPath] else { continue }
+            tracked.fillLastNoteMs()
             tracked.identity = file.identity
             tracked.sizeBytes = file.sizeBytes
             tracked.mtimeMs = file.mtimeMs
@@ -2005,69 +2199,51 @@ final class FoldersEngine {
                 continue
             }
             tracked.contentHash = newHash
+            // Any revision waiting is of bytes the file no longer has.
+            let revisions = folder.pending.filter { $0.relPath == file.relPath && $0.isRevision }
+            let wasWaiting = tracked.pendingRevisionSaveMs != nil || !revisions.isEmpty
+            let mayHaveGone = revisions.contains { $0.tries > 0 }
+            tracked.pendingRevisionSaveMs = nil
+            tracked.pendingRevisionHash = nil
+            var backfill = folder.dropChanges { $0.relPath == file.relPath && $0.isRevision }
+            let isWaiting = folder.pending.contains { $0.relPath == file.relPath && $0.delivery == .content }
 
             let evMs = min(file.metadata.modifiedMs, nowMs)
             let evStamp = clock.stamp(at: evMs)
             let evWindow = evStamp.window()
             let evWindowEnd = evStamp.windowEndMs()
 
-            switch (kind, delivery, tracked.deliveredToJournal) {
+            // An edit kept from an earlier pairing waits like one to a file the journal has.
+            switch (kind, delivery, tracked.deliveredToJournal || wasWaiting) {
             case (.note, .content, _):
-                let currentText = noteBytes.flatMap(FoldersClassifier.decodeText)
-                let verb: FolderActivityVerb
-                let payload: String?
-                if let baseline = tracked.lastNoteText, let after = currentText {
-                    if FoldersClassifier.netLineDiff(before: baseline, after: after) == nil {
-                        // Reverted to baseline before window closed -> drop pending edit.
-                        folder.pending.removeAll { $0.relPath == file.relPath && $0.window == evWindow }
-                        folder.files[file.relPath] = tracked
-                        changed = true
-                        continue
-                    }
-                    verb = .edited
-                    payload = after
-                } else if let whole = currentText {
-                    verb = .added
-                    payload = whole
-                } else {
-                    verb = .edited
-                    payload = nil
-                }
-                folder.pending.removeAll { $0.relPath == file.relPath && $0.window == evWindow }
-                folder.pending.append(FolderPendingEvent(
-                    id: folderEventID(folderID: folder.id, relPath: file.relPath, verb: verb, eventMs: evMs),
-                    relPath: file.relPath,
-                    previousPath: nil,
-                    verb: verb,
-                    kind: .note,
-                    delivery: .content,
-                    eventMs: evMs,
-                    observedMs: nowMs,
-                    offsetSeconds: evStamp.offsetSeconds,
-                    window: evWindow,
-                    windowEndMs: evWindowEnd,
-                    metadata: file.metadata,
-                    contentHash: newHash,
-                    notePayload: payload
-                ))
                 folder.files[file.relPath] = tracked
+                Self.queueNoteChange(
+                    NoteChange(
+                        relPath: file.relPath,
+                        text: noteBytes.flatMap(FoldersClassifier.decodeText),
+                        contentHash: newHash,
+                        metadata: file.metadata,
+                        backfill: backfill,
+                        mayHaveGone: mayHaveGone
+                    ),
+                    in: &folder, clock: clock, nowMs: nowMs
+                )
                 changed = true
 
             case (.document, .content, true), (.transcript, .content, true):
-                if newHash != tracked.lastSentHash {
+                if newHash != tracked.lastSentHash || mayHaveGone {
                     tracked.pendingRevisionSaveMs = evMs
                     tracked.pendingRevisionHash = newHash
-                    changed = true
-                } else if tracked.pendingRevisionSaveMs != nil || tracked.pendingRevisionHash != nil {
-                    // Reverted back to the last delivered bytes during cool-down -> cancel pending revision.
-                    tracked.pendingRevisionSaveMs = nil
-                    tracked.pendingRevisionHash = nil
-                    changed = true
                 }
+                // Otherwise it is back to the last delivered bytes, and nothing waits.
+                if backfill { folder.clearFinishedImport() }
                 folder.files[file.relPath] = tracked
+                changed = true
 
-            case (.document, .content, false), (.transcript, .content, false):
-                folder.pending.removeAll { $0.relPath == file.relPath }
+            // A picture goes once, as it is by then.
+            case (.document, .content, false), (.transcript, .content, false),
+                 (.photo, .content, false) where isWaiting, (.screenshot, .content, false) where isWaiting:
+                if folder.dropChanges(where: { $0.relPath == file.relPath && $0.verb != .removed }) { backfill = true }
                 folder.pending.append(FolderPendingEvent(
                     id: folderEventID(folderID: folder.id, relPath: file.relPath, verb: .added, eventMs: evMs),
                     relPath: file.relPath,
@@ -2081,13 +2257,18 @@ final class FoldersEngine {
                     window: evWindow,
                     windowEndMs: evWindowEnd,
                     metadata: file.metadata,
-                    contentHash: newHash
+                    contentHash: newHash,
+                    backfill: backfill
                 ))
                 folder.files[file.relPath] = tracked
                 changed = true
 
             case (_, .metadataOnly, _):
-                folder.pending.removeAll { $0.relPath == file.relPath && $0.window == evWindow }
+                // Content still waiting is of bytes the file no longer has, unless it carries its text.
+                if folder.dropChanges(where: {
+                    Self.isReplaced($0, relPath: file.relPath, window: evWindow)
+                        || ($0.relPath == file.relPath && $0.needsItsFile)
+                }) { backfill = true }
                 folder.pending.append(FolderPendingEvent(
                     id: folderEventID(folderID: folder.id, relPath: file.relPath, verb: .edited, eventMs: evMs),
                     relPath: file.relPath,
@@ -2100,7 +2281,8 @@ final class FoldersEngine {
                     offsetSeconds: evStamp.offsetSeconds,
                     window: evWindow,
                     windowEndMs: evWindowEnd,
-                    metadata: file.metadata
+                    metadata: file.metadata,
+                    backfill: backfill
                 ))
                 folder.files[file.relPath] = tracked
                 changed = true
@@ -2129,7 +2311,8 @@ final class FoldersEngine {
                 bookmarkData: folder.bookmarkData,
                 fallbackPath: folder.canonicalPath,
                 relPath: relPath
-            ) else { continue }
+            ), meta.sizeBytes == folder.files[relPath]?.sizeBytes, meta.modifiedMs == folder.files[relPath]?.mtimeMs
+            else { continue }  // Saved again since: the next look starts the wait over.
             let evStamp = clock.stamp(at: saveMs)
             let evID = folderEventID(folderID: folder.id, relPath: relPath, verb: .revised, eventMs: saveMs)
             folder.pending.append(FolderPendingEvent(
@@ -2181,7 +2364,179 @@ final class FoldersEngine {
             changed = true
         }
 
-        return (nowMs, folder, walk.placeholdersSkipped, changed, cloud.failed, cloud.failedPath, nil, .succeeded)
+        return (nowMs, folder, walk.placeholdersSkipped, changed, cloud.failed, cloud.failedPath, nil, .succeeded, walk.complete)
+    }
+
+    /// Whether a newer change to `relPath` in `window` takes this one's place. A rename and a
+    /// removal say something else, so they stay.
+    nonisolated private static func isReplaced(_ event: FolderPendingEvent, relPath: String, window: FolderWindow) -> Bool {
+        event.relPath == relPath && event.window == window && event.verb != .renamed && event.verb != .removed
+    }
+
+    /// When a change happened: the file's own time, or now when that isn't later than the note's
+    /// `last` change. The journal would otherwise ignore an older copy put back.
+    nonisolated private static func changeMs(fileMs: Int64, last: Int64?, nowMs: Int64) -> Int64 {
+        let ms = min(fileMs, nowMs)
+        guard let last, ms <= last else { return ms }
+        return nowMs
+    }
+
+    /// A note's text as it is on this device now.
+    nonisolated private struct NoteChange {
+        var relPath: String
+        var text: String?
+        var contentHash: String?
+        var metadata: FolderPlatformMetadata
+        var backfill = false
+        /// Text the journal may have already taken without its reply getting here.
+        var mayHaveGone = false
+    }
+
+    /// Waiting changes follow a renamed file. The rename itself is queued plain, once: until it has
+    /// gone, the journal knows the file by its first name. A note's newest waiting text then goes
+    /// as any other edit does.
+    nonisolated private static func moveWaitingChanges(
+        from oldRel: String,
+        to file: FolderWalkedFile,
+        tracked: FolderTrackedFile,
+        in folder: inout FolderRecord,
+        clock: any FolderClock,
+        nowMs: Int64
+    ) {
+        var rename: FolderPendingEvent?
+        var texts: [FolderPendingEvent] = []
+        folder.pending = folder.pending.compactMap { event in
+            guard event.relPath == oldRel, event.verb != .removed else { return event }
+            let hasText = event.kind == .note && event.delivery == .content
+            if hasText { texts.append(event) }
+            if event.verb == .renamed { rename = event }
+            if hasText || event.verb == .renamed { return nil }
+            var moved = event
+            moved.relPath = file.relPath
+            moved.id = folderEventID(folderID: folder.id, relPath: file.relPath, verb: event.verb, eventMs: event.eventMs)
+            return moved
+        }
+
+        let knownAs = rename?.previousPath ?? (tracked.deliveredToJournal ? oldRel : nil)
+        if let knownAs, knownAs != file.relPath {
+            let stamp = clock.stamp(at: rename?.eventMs ?? nowMs)
+            folder.pending.append(FolderPendingEvent(
+                id: folderEventID(folderID: folder.id, relPath: file.relPath, verb: .renamed, eventMs: stamp.ms),
+                relPath: file.relPath,
+                previousPath: knownAs,
+                verb: .renamed,
+                kind: tracked.kind,
+                delivery: .metadataOnly,
+                eventMs: stamp.ms,
+                observedMs: nowMs,
+                offsetSeconds: stamp.offsetSeconds,
+                window: stamp.window(),
+                windowEndMs: stamp.windowEndMs(),
+                metadata: file.metadata,
+                contentHash: tracked.contentHash
+            ))
+        }
+        if let newest = texts.max(by: { $0.eventMs < $1.eventMs }) {
+            Self.queueNoteChange(
+                NoteChange(
+                    relPath: file.relPath,
+                    text: newest.notePayload,
+                    contentHash: newest.contentHash,
+                    metadata: file.metadata,
+                    backfill: texts.contains(where: \.backfill),
+                    mayHaveGone: texts.contains { $0.tries > 0 }
+                ),
+                in: &folder, clock: clock, nowMs: nowMs
+            )
+        }
+    }
+
+    /// Queue a note's current text, once per five-minute window. Text the journal already has goes
+    /// again only when another change to the note is waiting or may have gone.
+    nonisolated private static func queueNoteChange(
+        _ change: NoteChange,
+        in folder: inout FolderRecord,
+        clock: any FolderClock,
+        nowMs: Int64
+    ) {
+        let relPath = change.relPath
+        let tracked = folder.files[relPath]
+        let waitingMs = folder.pending.filter { $0.paths.contains(relPath) }.map(\.eventMs).max()
+        let last = [waitingMs, tracked?.lastNoteMs, folder.leftNames?[relPath]].compactMap { $0 }.max()
+        let stamp = clock.stamp(at: Self.changeMs(fileMs: change.metadata.modifiedMs, last: last, nowMs: nowMs))
+        let window = stamp.window()
+
+        // Older text can still be waiting when the file is a document. Its own change is newer.
+        let isDocument = tracked.map { $0.kind != .note } ?? false
+        var goesAgain = change.mayHaveGone
+        var backfill = change.backfill
+        folder.pending = folder.pending.compactMap { event in
+            guard event.relPath == relPath, !(isDocument && event.replacesNote) else { return event }
+            let hasContent = event.delivery == .content
+            // Without its text, a waiting change could only have sent bytes the file no longer has,
+            // from a failed read or from when it was a document.
+            guard event.window == window || (hasContent && event.notePayload == nil) else {
+                if hasContent { goesAgain = true }
+                return event
+            }
+            // The journal may have one that was tried, so that one isn't rewritten.
+            if hasContent && event.tries > 0 { goesAgain = true }
+            if event.verb == .renamed && hasContent && event.tries == 0 {
+                var plain = event
+                plain.delivery = .metadataOnly
+                plain.notePayload = nil
+                return plain
+            }
+            guard event.verb != .renamed, event.verb != .removed else { return event }
+            backfill = backfill || event.backfill
+            return nil
+        }
+        if !goesAgain, let before = tracked?.lastNoteText, let after = change.text,
+           FoldersClassifier.netLineDiff(before: before, after: after) == nil
+        {
+            return
+        }
+
+        // A rename in the same window takes the text in its own line, unless it was tried already or
+        // something else has happened at this name since.
+        if change.text != nil,
+           let at = folder.pending.firstIndex(where: {
+               $0.relPath == relPath && $0.verb == .renamed && $0.window == window && $0.tries == 0
+           }),
+           !folder.pending.indices.contains(where: {
+               $0 != at && folder.pending[$0].eventMs >= folder.pending[at].eventMs && folder.pending[$0].paths.contains(relPath)
+           })
+        {
+            // The line is a note's now, even if the file has since become a document.
+            folder.pending[at].kind = .note
+            folder.pending[at].delivery = .content
+            folder.pending[at].fallbackDetails = nil
+            folder.pending[at].observedMs = nowMs
+            folder.pending[at].metadata = change.metadata
+            folder.pending[at].contentHash = change.contentHash
+            folder.pending[at].notePayload = change.text
+            folder.pending[at].backfill = folder.pending[at].backfill || backfill
+            return
+        }
+        let isNew = tracked?.lastNoteText == nil && (change.text != nil || tracked?.deliveredToJournal != true)
+        let verb: FolderActivityVerb = isNew ? .added : .edited
+        folder.pending.append(FolderPendingEvent(
+            id: folderEventID(folderID: folder.id, relPath: relPath, verb: verb, eventMs: stamp.ms),
+            relPath: relPath,
+            previousPath: nil,
+            verb: verb,
+            kind: .note,
+            delivery: .content,
+            eventMs: stamp.ms,
+            observedMs: nowMs,
+            offsetSeconds: stamp.offsetSeconds,
+            window: window,
+            windowEndMs: stamp.windowEndMs(),
+            metadata: change.metadata,
+            contentHash: change.contentHash,
+            notePayload: change.text,
+            backfill: backfill
+        ))
     }
 
     /// Decide which iCloud-only files the folder still needs and, when the owner chose to download
@@ -2256,67 +2611,110 @@ final class FoldersEngine {
     /// applying delete-before-send check and 63-part chunking.
     func nextDelivery() async -> FolderSegmentDelivery? {
         let nowMs = self.clock.nowMs()
-        var available: [(folder: FolderRecord, window: FolderWindow)] = []
+        var available: [(folder: FolderRecord, window: FolderWindow, order: FolderSendOrder)] = []
 
         for folder in self.store.ledger.folders {
             guard folder.canDeliver, folder.attention == nil else { continue }
-            var windows = Set<FolderWindow>()
-            for ev in folder.pending {
-                if ev.windowEndMs > nowMs { continue }
-                if let retryAt = ev.retryAtMs, retryAt > nowMs { continue }
-                if windows.insert(ev.window).inserted { available.append((folder, ev.window)) }
-            }
+            let order = await self.sendOrder(for: folder, nowMs: nowMs)
+            for window in Set(order.ready.map(\.window)) { available.append((folder, window, order)) }
         }
-        for (folder, window) in available.sorted(by: { $0.window > $1.window }) {
-            if let delivery = await prepareWindow(folder, window: window, nowMs: nowMs) {
-                return delivery
+        for (folder, window, order) in available.sorted(by: { $0.window > $1.window }) {
+            for candidates in order.batches(in: window) {
+                if let delivery = await self.prepareWindow(folder, window: window, candidates: candidates) {
+                    return delivery
+                }
             }
         }
         return nil
     }
 
-    private func prepareWindow(_ folder: FolderRecord, window: FolderWindow, nowMs: Int64) async -> FolderSegmentDelivery? {
-        let candidates = folder.pending
-            .filter { $0.window == window && $0.windowEndMs <= nowMs && ($0.retryAtMs == nil || $0.retryAtMs! <= nowMs) }
-            .sorted {
-                if $0.eventMs != $1.eventMs { return $0.eventMs < $1.eventMs }
-                return $0.relPath < $1.relPath
+    private func sendOrder(for folder: FolderRecord, nowMs: Int64) async -> FolderSendOrder {
+        let fs = self.fileSystem
+        let partlyListed = self.partlyListed.contains(folder.id)
+        return await Task.detached(priority: .utility) {
+            var pending = folder.pending
+            var order = FolderSendOrder(pending, nowMs: nowMs)
+            // Until the whole folder can be listed, nothing will say where a missing note went, so
+            // newer changes don't wait for it.
+            while partlyListed {
+                let missing = Set(order.inTheWay.filter { !Self.isPresent($0, in: folder, fs) }.map(\.id))
+                if missing.isEmpty { break }
+                pending.removeAll { missing.contains($0.id) }
+                order = FolderSendOrder(pending, nowMs: nowMs)
             }
+            return order
+        }.value
+    }
 
-        let bookmark = folder.bookmarkData
-        let fallbackPath = folder.canonicalPath
+    /// Whether the file a change needs is there. A removal needs none.
+    nonisolated private static func isPresent(
+        _ event: FolderPendingEvent, in folder: FolderRecord, _ fileSystem: any FolderFileSystem
+    ) -> Bool {
+        event.verb == .removed || fileSystem.fileExists(
+            bookmarkData: folder.bookmarkData,
+            fallbackPath: folder.canonicalPath,
+            relPath: event.relPath,
+            requireLocal: event.delivery == .content
+        )
+    }
+
+    private func prepareWindow(
+        _ folder: FolderRecord, window: FolderWindow, candidates: [FolderPendingEvent]
+    ) async -> FolderSegmentDelivery? {
         let fs = self.fileSystem
         let supported = self.supported
 
         struct CheckedDelivery: Sendable {
             var selectedEvents: [FolderPendingEvent]
             var contentFiles: [FolderStagedContentFile]
+            /// Files whose waiting change is of bytes they no longer have.
+            var changedFiles: [String]
         }
 
         let checked: CheckedDelivery = await Task.detached(priority: .utility) {
             var payloadBytes: UInt64 = 0
             var selectedEvents: [FolderPendingEvent] = []
             var stagedFiles: [FolderStagedContentFile] = []
+            var changedFiles: [String] = []
+            // Names of notes with a change left out here. Their newer changes wait too.
+            var waiting = Set<String>()
+            func leaveOut(_ ev: FolderPendingEvent) {
+                if ev.isOrdered { waiting.formUnion(ev.paths) }
+            }
 
             for ev in candidates {
                 if selectedEvents.count >= 5_000 { break }
-                if ev.verb != .removed && !fs.fileExists(
-                    bookmarkData: bookmark,
-                    fallbackPath: fallbackPath,
-                    relPath: ev.relPath,
-                    requireLocal: ev.delivery == .content
-                ) {
+                if ((ev.isOrdered || ev.replacesNote) && !waiting.isDisjoint(with: ev.paths))
+                    || !Self.isPresent(ev, in: folder, fs)
+                {
+                    leaveOut(ev)
                     continue
                 }
                 if ev.delivery != .content {
                     selectedEvents.append(ev)
                     continue
                 }
-                if stagedFiles.count >= FolderConstants.maxUploadContentParts {
+                let size = ev.metadata.sizeBytes
+                if stagedFiles.count >= FolderConstants.maxUploadContentParts
+                    || (!stagedFiles.isEmpty && size > (96 * 1024 * 1024) - payloadBytes)
+                {
+                    leaveOut(ev)
                     continue
                 }
-                let size = ev.metadata.sizeBytes
-                if !stagedFiles.isEmpty && size > (96 * 1024 * 1024) - payloadBytes { continue }
+                // One that has failed may be of bytes its file no longer has. An earlier version kept
+                // the first hash of a file renamed and edited at once, or of an edited picture.
+                if ev.tries > 0, ev.needsItsFile, let hash = ev.contentHash,
+                   let bytes = try? fs.readFile(
+                        bookmarkData: folder.bookmarkData,
+                        fallbackPath: folder.canonicalPath,
+                        relPath: ev.relPath,
+                        maxBytes: supported.maxContentBytes
+                   ), folderSHA256Hex(bytes) != hash
+                {
+                    changedFiles.append(ev.relPath)
+                    leaveOut(ev)
+                    continue
+                }
                 payloadBytes += min(size, 96 * 1024 * 1024)
                 let ext = ev.metadata.extensionLower ?? ""
                 let needsConvert = (ev.kind == .screenshot || ev.kind == .photo)
@@ -2335,9 +2733,17 @@ final class FoldersEngine {
             }
             return CheckedDelivery(
                 selectedEvents: selectedEvents,
-                contentFiles: stagedFiles
+                contentFiles: stagedFiles,
+                changedFiles: changedFiles
             )
         }.value
+
+        if !checked.changedFiles.isEmpty,
+           let idx = self.store.ledger.folders.firstIndex(where: { $0.id == folder.id && $0.pending == folder.pending })
+        {
+            for path in checked.changedFiles { self.store.ledger.folders[idx].files[path]?.readAgain() }
+            self.store.save()
+        }
 
         guard !checked.selectedEvents.isEmpty,
               let current = self.folder(id: folder.id), current.canDeliver, current.attention == nil,
@@ -2395,13 +2801,19 @@ final class FoldersEngine {
                 self.store.ledger.folders[idx].lastTakenInMs = nowMs
                 self.intake?.recordFolderItem(eventID: ev.id, now: intakeDate)
 
-                if var tracked = self.store.ledger.folders[idx].files[ev.relPath] {
-                    tracked.deliveredToJournal = true
-                    if let hash = ev.contentHash {
+                // A removal's reply says nothing about a new file at that name.
+                if ev.verb != .removed, var tracked = self.store.ledger.folders[idx].files[ev.relPath] {
+                    // Nor does a rename alone give the journal the file.
+                    if ev.delivery == .content || ev.verb != .renamed { tracked.deliveredToJournal = true }
+                    if ev.delivery == .content, let hash = ev.contentHash {
                         tracked.lastSentHash = hash
                     }
+                    if ev.kind == .note { tracked.lastNoteMs = ev.eventMs }
                     if ev.kind == .note && ev.delivery == .content, let noteText = ev.notePayload {
                         tracked.lastNoteText = noteText
+                    } else if ev.kind != .note && ev.delivery == .content {
+                        // The journal keeps it as a document now, so undoing back to a note is news.
+                        tracked.lastNoteText = nil
                     }
                     if tracked.fetchedFromCloud == true {
                         cloudCopiesDone.append(ev.relPath)
@@ -2410,6 +2822,10 @@ final class FoldersEngine {
                 }
             }
 
+            let refusedIDs = Set(fallbackEvents.map(\.id))
+            self.store.ledger.folders[idx].rememberLeftNames(
+                delivery.events.filter { !refusedIDs.contains($0.id) }, noteExtensions: self.supported.noteExtensions
+            )
             self.store.ledger.folders[idx].pending.removeAll { ids.contains($0.id) }
             self.store.ledger.folders[idx].pending.append(contentsOf: fallbackEvents)
             self.releaseCloudCopies(folderIndex: idx, relPaths: cloudCopiesDone)
@@ -2535,6 +2951,7 @@ final class FoldersEngine {
 
         repeat {
             self.drainRequestedAgain = false
+            self.isSending = true
             guard self.isPaired else { break }
             if self.capabilityListed != true || self.folderPhotosCapabilityListed != true {
                 let caps = await self.transport.checkCapabilities()
@@ -2603,13 +3020,19 @@ final class FoldersEngine {
                     break
                 }
                 deliveredAny += 1
+                for id in self.foldersToScan.sorted() {
+                    await self.lookThrough(folderID: id, allowCloudFetch: allowCloudFetch)
+                }
             }
+            self.isSending = false
 
             if self.folderPhotosCapabilityListed == true && !Task.isCancelled {
                 await self.syncAllFolderPhotos(allowRemote: allowCloudFetch)
             }
-        } while self.drainRequestedAgain && !Task.isCancelled
+            // A look that started meanwhile drains again when it ends.
+        } while self.drainRequestedAgain && !self.isScanning && !Task.isCancelled
 
+        self.isSending = false
         self.isDraining = false
         if self.scanRequestedAgain && !Task.isCancelled {
             self.scanRequestedAgain = false

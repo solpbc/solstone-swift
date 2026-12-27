@@ -37,6 +37,8 @@ nonisolated enum FolderConstants {
     static let folderPhotosV2Capability = PhotoCollectionContract.folderPhotosV2Capability
     /// Backoff schedule for transient delivery failures.
     static let retryMs: [Int64] = [30_000, 120_000, 600_000, 1_800_000]
+    /// Most names a folder remembers a note leaving, enough for a big folder moved out and back.
+    static let maxLeftNames: Int = 10_000
     /// Most iCloud downloads one check makes for one folder; the next check carries on.
     static let maxCloudDownloadsPerCheck: Int = 16
     /// Time one check may spend downloading from iCloud, so delivery keeps moving between checks.
@@ -98,6 +100,9 @@ nonisolated enum FolderFileKind: String, Codable, Equatable, Hashable, Sendable 
     case screenshot
     case photo
     case other
+
+    /// Kinds a text file can move between as it grows or shrinks.
+    var isText: Bool { self == .note || self == .document || self == .transcript }
 
     /// Wire `kind_hint` sent on protocol-v3 folder activity lines and estimate items.
     var kindHint: String? {
@@ -502,6 +507,24 @@ nonisolated struct FolderPendingEvent: Codable, Equatable, Sendable {
     var backfill: Bool = false
     var retryAtMs: Int64? = nil
     var tries: Int = 0
+
+    /// The paths this change names: the file's own, and the one it was renamed from.
+    var paths: [String] { [self.relPath] + (self.previousPath.map { [$0] } ?? []) }
+
+    /// The name a removal or a rename leaves with no file.
+    var nameLeft: String? { self.verb == .removed ? self.relPath : self.previousPath }
+
+    /// Whether this has its place among the changes at its paths. The journal ignores a note change
+    /// older than the one it holds, but a removal takes away whatever note is there, so any file's
+    /// has its place, and so does the rename that says which name to remove.
+    var isOrdered: Bool { self.kind == .note || self.verb == .removed || self.verb == .renamed }
+
+    /// Whether this reads its file when it goes, so it can only go while the file has the same bytes.
+    var needsItsFile: Bool { self.delivery == .content && self.notePayload == nil }
+
+    /// Whether this puts a document where a note may have been. The journal lets go of the note's
+    /// text then, so any still waiting at that name goes first.
+    var replacesNote: Bool { self.kind.isText && self.kind != .note && self.delivery == .content && self.verb != .removed }
 }
 
 /// Durable per-file record held per configured folder.
@@ -521,12 +544,29 @@ nonisolated struct FolderTrackedFile: Codable, Equatable, Sendable {
     var lastSentHash: String? = nil
     /// Baseline note text last acknowledged for detecting reverted edits.
     var lastNoteText: String? = nil
+    /// The time of the last note change the journal acknowledged. It ignores a change older
+    /// than the one it holds.
+    var lastNoteMs: Int64? = nil
     /// Timestamp when an already-delivered document/transcript was saved with a new hash.
     var pendingRevisionSaveMs: Int64? = nil
     var pendingRevisionHash: String? = nil
     /// True when this app downloaded the file from iCloud to read it, so the download
     /// is removed again once the journal has it.
     var fetchedFromCloud: Bool? = nil
+
+    /// Lists saved before `lastNoteMs` have only the file time that was sent.
+    mutating func fillLastNoteMs() {
+        if self.kind == .note && self.deliveredToJournal && self.lastNoteMs == nil {
+            self.lastNoteMs = self.mtimeMs
+        }
+    }
+
+    /// Have the next look read the file, whatever size and time it has.
+    mutating func readAgain() {
+        self.fillLastNoteMs()
+        self.contentHash = nil
+        self.mtimeMs = 0
+    }
 }
 
 /// Durable record for one configured folder. Holds ZERO journal identity.
@@ -558,6 +598,83 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
         backfillTotal = remaining > 0 ? backfillDone + remaining : 0
         if remaining == 0 { backfillDone = 0 }
     }
+
+    /// An earlier version kept a file's change after the file became a note, or could only go as
+    /// details. Its bytes are gone, so it could never go, and held everything else in its window.
+    mutating func dropStaleChanges() {
+        // Only a document taken in whole has anything to wait for.
+        for (path, file) in self.files
+        where file.pendingRevisionSaveMs != nil && (file.kind == .note || file.delivery != .content) {
+            self.files[path]?.pendingRevisionSaveMs = nil
+            self.files[path]?.pendingRevisionHash = nil
+        }
+        for (path, file) in self.files where file.kind != .note {
+            // The journal has had the document since, so it no longer holds this text.
+            if let text = file.lastNoteText, file.lastSentHash != folderSHA256Hex(Data(text.utf8)) {
+                self.files[path]?.lastNoteText = nil
+            }
+        }
+        let files = self.files
+        self.pending.removeAll { event in
+            // Some were marked as notes, but a note's change carries its text.
+            guard event.needsItsFile, let hash = event.contentHash, let file = files[event.relPath] else { return false }
+            return (file.kind == .note || file.delivery != .content) && file.contentHash != hash
+        }
+    }
+
+    /// An earlier version gave a note put back with its old time that time, even with its removal
+    /// still waiting. It goes after the removal now, so it needs a later one, and so does every
+    /// change to it since.
+    mutating func dateAfterRemovals(clock: any FolderClock) {
+        var last: [String: Int64] = [:]
+        var nextMs = clock.nowMs()
+        for i in self.pending.indices {
+            let event = self.pending[i]
+            if event.verb == .removed {
+                last[event.relPath] = event.eventMs
+            } else if event.notePayload != nil, event.verb != .renamed,
+                      let lastMs = last[event.relPath], event.eventMs <= lastMs
+            {
+                let stamp = clock.stamp(at: nextMs)
+                self.pending[i].id = folderEventID(folderID: self.id, relPath: event.relPath, verb: event.verb, eventMs: nextMs)
+                self.pending[i].eventMs = nextMs
+                self.pending[i].offsetSeconds = stamp.offsetSeconds
+                self.pending[i].window = stamp.window()
+                self.pending[i].windowEndMs = stamp.windowEndMs()
+                last[event.relPath] = nextMs
+                nextMs += 1
+            }
+        }
+    }
+
+    /// Drop waiting changes that something newer replaces. Says whether one was part of the first import.
+    mutating func dropChanges(where isReplaced: (FolderPendingEvent) -> Bool) -> Bool {
+        let dropped = self.pending.filter(isReplaced)
+        guard !dropped.isEmpty else { return false }
+        self.pending.removeAll(where: isReplaced)
+        return dropped.contains(where: \.backfill)
+    }
+
+    /// Drop what waits for the bytes of a file that isn't taken in any more. Says whether anything did.
+    mutating func stopTakingIn(_ relPath: String) -> Bool {
+        guard self.files[relPath]?.pendingRevisionSaveMs != nil
+            || self.pending.contains(where: { $0.relPath == relPath && $0.needsItsFile })
+        else { return false }
+        _ = self.dropChanges { $0.relPath == relPath && $0.needsItsFile }
+        self.files[relPath]?.pendingRevisionSaveMs = nil
+        self.files[relPath]?.pendingRevisionHash = nil
+        // The same bytes are news if they come back.
+        self.files[relPath]?.readAgain()
+        self.clearFinishedImport()
+        return true
+    }
+
+    mutating func clearFinishedImport() {
+        guard !self.pending.contains(where: \.backfill) else { return }
+        self.backfillTotal = 0
+        self.backfillDone = 0
+    }
+
     var returning: Bool = false
     var kinds: FolderKinds = .allOn
     var facet: FolderFacet? = nil
@@ -588,9 +705,40 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
     var keepOriginals: Bool = false
     /// Safe default `.mixed`; owner may choose `.personalPhotoCollection`.
     var photoInterpretation: FolderPhotoInterpretation = .mixed
+    /// When a file last left each name a note can have, once the journal has heard of it. The journal
+    /// skips a change with a time it has already had, so a note put back there needs a later one.
+    var leftNames: [String: Int64]? = nil
 
     var downloadsFromCloudOn: Bool { self.downloadsFromCloud == true }
     var sharedPhotoPathActive: Bool { self.photoPathOptedIn && self.kinds.photos }
+
+    /// When a file last left each name, whether or not the journal has heard yet.
+    var timesLeft: [String: Int64] {
+        var times = self.leftNames ?? [:]
+        for event in self.pending {
+            guard let name = event.nameLeft else { continue }
+            times[name] = max(times[name] ?? event.eventMs, event.eventMs)
+        }
+        return times
+    }
+
+    /// Remember the names these changes left, until the journal has something there again.
+    mutating func rememberLeftNames(_ events: [FolderPendingEvent], noteExtensions: Set<String>) {
+        var names = self.leftNames ?? [:]
+        for event in events {
+            if event.verb != .removed { names[event.relPath] = nil }
+            if let name = event.nameLeft,
+               let ext = FoldersClassifier.extensionLower(for: (name as NSString).lastPathComponent), noteExtensions.contains(ext)
+            {
+                names[name] = event.eventMs
+            }
+        }
+        if names.count > FolderConstants.maxLeftNames {
+            let newest = names.sorted { $0.value > $1.value }.prefix(FolderConstants.maxLeftNames)
+            names = Dictionary(uniqueKeysWithValues: newest.map { ($0.key, $0.value) })
+        }
+        self.leftNames = names.isEmpty ? nil : names
+    }
 
     mutating func downgradePendingPhotoContentToMetadataOnly() {
         for i in self.pending.indices where self.pending[i].kind == .photo && self.pending[i].delivery == .content {
@@ -695,6 +843,7 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
         case photoHistoryOptedIn
         case keepOriginals
         case photoInterpretation
+        case leftNames
     }
 
     init(from decoder: Decoder) throws {
@@ -730,6 +879,7 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
         self.photoHistoryOptedIn = try c.decodeIfPresent(Bool.self, forKey: .photoHistoryOptedIn) ?? false
         self.keepOriginals = try c.decodeIfPresent(Bool.self, forKey: .keepOriginals) ?? false
         self.photoInterpretation = try c.decodeIfPresent(FolderPhotoInterpretation.self, forKey: .photoInterpretation) ?? .mixed
+        self.leftNames = try c.decodeIfPresent([String: Int64].self, forKey: .leftNames)
     }
 }
 
