@@ -314,6 +314,57 @@ final class FolderPhotoChoiceTests: XCTestCase {
         XCTAssertEqual(f.journal.photos, ["later.jpg"])
     }
 
+    func testFalseEmptyListingsCannotErasePartialInventory() async throws {
+        let f = try await PhotoFolder(in: self.makeTempDir(), ["old.jpg"])
+        f.fs.change = {
+            $0.complete = false
+            $0.unreadable += 1
+        }
+        await f.optIn()
+        f.fs.change = { $0.files = [] }
+        await f.tick()
+        f.reopen()
+        await f.tick()
+        XCTAssertTrue(try f.owesInventory())
+        f.fs.change = nil
+        await f.tick()
+        try f.save("later.jpg")
+        await f.tick()
+        XCTAssertEqual(f.journal.photos, ["later.jpg"])
+    }
+
+    func testTemporaryRenameDuringAnOfflineCheck() async throws {
+        let f = try await PhotoFolder(in: self.makeTempDir(), ["old.jpg"])
+        await f.optIn()
+        f.journal.isOnline = false
+        try f.rename("old.jpg", "temporary.tmp")
+        await f.tick()
+        f.reopen()
+        try f.rename("temporary.tmp", "renamed.jpg")
+        try f.save("later.jpg")
+        f.journal.isOnline = true
+        await f.tick()
+        XCTAssertEqual(f.journal.photos, ["later.jpg"])
+    }
+
+    func testDeferredReplacementDuringInventoryStaysOutAfterRename() async throws {
+        let f = try await PhotoFolder(in: self.makeTempDir(), ["old.jpg"])
+        try FileManager.default.removeItem(at: f.dir.appendingPathComponent("old.jpg"))
+        try f.save("old.jpg")
+        f.fs.change = { listing in
+            listing.deferredPaths.insert("old.jpg")
+            listing.deferredIdentities["old.jpg"] = listing.files.first { $0.relPath == "old.jpg" }?.identity
+            listing.files.removeAll { $0.relPath == "old.jpg" }
+        }
+        await f.optIn()
+        f.reopen()
+        try f.rename("old.jpg", "downloaded.jpg")
+        f.fs.change = nil
+        try f.save("later.jpg")
+        await f.tick()
+        XCTAssertEqual(f.journal.photos, ["later.jpg"])
+    }
+
     func testAnEmptyListingOfAFolderWithPhotosIsNotAWholeLook() async throws {
         let f = try await PhotoFolder(in: self.makeTempDir(), ["old.jpg"])
         try f.save("missed.jpg")
@@ -461,6 +512,26 @@ final class FolderPhotoChoiceTests: XCTestCase {
         await f.tick()
         XCTAssertEqual(f.journal.photos, ["later.jpg"])
         XCTAssertEqual(f.journal.photoIDs["later.jpg"]?.count, 1)
+    }
+
+    func testOfflineRenamesKeepOnlyTheOlderPhotosOut() async throws {
+        let f = try await PhotoFolder(in: self.makeTempDir(), ["a.jpg", "b.jpg", "edited.jpg", "gone.jpg"])
+        await f.optIn()
+        f.journal.isOnline = false
+        try f.rename("b.jpg", "c.jpg")
+        try f.rename("a.jpg", "b.jpg")
+        try f.save("a.jpg")
+        try f.rename("edited.jpg", "edited.jpg_original")
+        try f.save("edited.jpg")
+        try FileManager.default.removeItem(at: f.dir.appendingPathComponent("gone.jpg"))
+        await f.tick()
+        f.reopen()
+        try f.rename("edited.jpg", "moved.jpg")
+        try f.save("gone.jpg")
+        f.journal.isOnline = true
+        await f.tick()
+        await f.tick()
+        XCTAssertEqual(f.journal.photos, ["a.jpg", "gone.jpg"])
     }
 
     func testAHeldOutNameStaysHeldOut() async throws {

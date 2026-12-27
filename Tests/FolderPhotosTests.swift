@@ -1662,13 +1662,23 @@ final class FolderPhotosTests: XCTestCase {
         XCTAssertEqual(transport.scanStarts.count, 1)
         let stateFile = store.photoSyncStateURL(for: fid)
 
-        // 2. H turns off; owner explicitly re-enables while unpaired so `pendingActivate = true`
-        //    is ALREADY durably saved on disk (`needsWalkBeforeFullScan == false`, `items` unchanged
-        //    so Step 1 walk has `changed == false` and the runner hits Step 2's pre-send spend directly).
+        // 2. Save the reactivation and finish its walk with the same files.
+        // The next write must be the pre-send spend, not the walk checkpoint.
         transport.journalTurnedOff = true
         pairedNow = false
         engine.setPhotoPath(id: fid, enabled: true, includeHistory: true)
         await engine.awaitPhotoSyncTasks()
+        var pending = FolderPhotoSyncState.fromJSONData(try Data(contentsOf: stateFile))
+        XCTAssertTrue(pending.pendingActivate && pending.needsWalkBeforeFullScan)
+        XCTAssertEqual(pending.items.count, 1)
+        let files = pending.items.values.map {
+            FolderPhotoWalkedFile(relativePath: $0.relPath, inode: $0.inode, sizeBytes: $0.sizeBytes, mtimeMs: $0.mtimeMs)
+        }
+        pending.applyWalkAndProbes(allWalkedFiles: files, photoFiles: files, probeResults: [], completeListing: true)
+        XCTAssertTrue(store.savePhotoSyncState(pending, folderID: fid))
+        let restartedEngine = FoldersEngine(store: FoldersStore(fileURL: storeURL), transport: transport, clock: clock)
+        restartedEngine.isPairedProvider = { pairedNow }
+        await restartedEngine.refreshJournalMetadata()
         let savedBeforeSpend = FolderPhotoSyncState.fromJSONData(try Data(contentsOf: stateFile))
         XCTAssertTrue(savedBeforeSpend.pendingActivate)
         XCTAssertFalse(savedBeforeSpend.needsWalkBeforeFullScan)
@@ -1678,7 +1688,7 @@ final class FolderPhotosTests: XCTestCase {
         try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: photosStateDir.path)
         pairedNow = true
         let startsBeforeFailedSpend = transport.scanStarts.count
-        await engine.syncFolderPhotos(folderID: fid, allowRemote: false)
+        await restartedEngine.syncFolderPhotos(folderID: fid, allowRemote: false)
 
         // Failed durable spend MUST send ZERO `scan/start`, leave tombstone untouched, AND keep
         // `pendingActivate == true` in BOTH in-memory cache and on-disk state.
@@ -1690,7 +1700,7 @@ final class FolderPhotosTests: XCTestCase {
         // 4. Restore directory writable (`0o700`) -> next sync spends durably, sends `activate: true`,
         //    clears tombstone, and recovers cleanly!
         try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: photosStateDir.path)
-        await engine.syncFolderPhotos(folderID: fid, allowRemote: false)
+        await restartedEngine.syncFolderPhotos(folderID: fid, allowRemote: false)
         XCTAssertEqual(transport.scanStarts.count, startsBeforeFailedSpend + 1)
         XCTAssertEqual(transport.scanStarts.last?.activate, true)
         XCTAssertFalse(transport.journalTurnedOff, "Recovery after writable disk on iOS must clear tombstone")

@@ -12,6 +12,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- in a folder, renaming an older photo could bring it into your journal even if you chose to leave it out. a new photo with the old name could get skipped.
 - if you cropped a screenshot in Photos while it was waiting to go to your journal, the uncropped version could still turn up there. the app now checks for edits first.
 - in Safari, the last changes to a page could be missing from your journal if you closed the tab or went to another page.
 - in the solstone extension in Safari, long site names now wrap in the note about what you're leaving out and in the question you see after an update.

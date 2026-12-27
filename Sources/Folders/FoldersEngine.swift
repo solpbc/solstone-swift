@@ -2198,13 +2198,12 @@ final class FoldersEngine {
         let isEmptyListing = walk.files.isEmpty && walk.deferredPaths.isEmpty
         let heldOut = photoState.map { state in
             var state = state
-            state.followHeldOutRenames(in: walk)
             if folder.photoInventoryOwed == true {
                 // A place that isn't really there can list as empty, without an error.
                 let hadFiles = !state.preOptInExcluded.isEmpty || (folder.cloudWaiting ?? 0) > 0
                 isInventorySettled = walk.complete && (!isEmptyListing || !hadFiles)
-                state.holdOut(walk)
             }
+            state.reconcileHeldOut(walk, inventory: folder.photoInventoryOwed == true)
             return state.preOptInExcluded
         }
 
@@ -4068,9 +4067,9 @@ private nonisolated struct IOSFolderPhotoSyncHost: FolderPhotoSyncHost, @uncheck
                 return file.photoListing
             }
             var working = state
-            if isInventoryOwed { working.holdOut(walk) }
+            if isInventoryOwed { working.reconcileHeldOut(walk, inventory: true) }
             // A folder this app isn't allowed into can't hold up a scan of older photos the owner asked for.
-            let isWhole = walk.complete || (state.olderPhotoHistoryScanRequested && walk.isWholeButForDeniedFolders)
+            let isWhole = walk.complete || ((state.olderPhotoHistoryScanRequested || !state.scanCompleted) && walk.isWholeButForDeniedFolders)
             let probes = working.planMetadataProbes(
                 allWalkedFiles: allWalked,
                 photoFiles: photoFiles,
@@ -4096,7 +4095,8 @@ private nonisolated struct IOSFolderPhotoSyncHost: FolderPhotoSyncHost, @uncheck
                 photoFiles: photoFiles,
                 probeResults: results,
                 completeListing: isWhole,
-                downedSubmounts: Array(walk.deferredPaths) + waiting
+                downedSubmounts: Array(walk.deferredPaths) + waiting,
+                mountedDirectories: walk.verifiedVolumes(inventory: isInventoryOwed)
             ) || working.preOptInExcluded != state.preOptInExcluded
             return FolderPhotoWalkProbeOutcome(state: working, completeListing: isWhole, changed: changed)
         }.value
@@ -4167,7 +4167,9 @@ private nonisolated extension FolderWalkedFile {
             inode: self.identity?.photoInode,
             sizeBytes: self.sizeBytes,
             mtimeMs: self.mtimeMs,
-            isPlaceholder: self.isPlaceholder
+            isPlaceholder: self.isPlaceholder,
+            birth: self.photoBirth,
+            onMount: self.onMount
         )
     }
 }
@@ -4178,29 +4180,27 @@ private nonisolated extension FolderRecord {
     }
 }
 
-private nonisolated extension FolderPhotoSyncState {
-    /// Follows held-out files that a listing shows under a new name.
-    mutating func followHeldOutRenames(in walk: FolderWalkOutcome) {
-        guard !self.preOptInExcluded.isEmpty else { return }
-        let paths = Set(walk.files.map(\.relPath))
-        let gone = Set(self.preOptInExcluded.lazy.filter { !paths.contains($0.relPath) }.compactMap(\.inode))
-        guard !gone.isEmpty, walk.files.contains(where: { $0.identity?.photoInode.map(gone.contains) ?? false }) else { return }
-        // Planning is what follows them. With no photos to plan for, nothing is read.
-        _ = self.planMetadataProbes(allWalkedFiles: walk.files.map(\.photoListing), photoFiles: [], allowRemote: false)
+private nonisolated extension FolderWalkOutcome {
+    /// An empty inventory can be a provider that hasn't listed its contents yet.
+    /// A temporary download name may also hide a file we already know.
+    func verifiedVolumes(inventory: Bool) -> [String: UInt64]? {
+        guard self.complete, self.deferredPaths.isEmpty, self.deferredPartials == 0,
+              !inventory || !self.files.isEmpty else { return nil }
+        return self.mountedDirectories
     }
+}
 
-    /// Holds out every file in a listing. A name that is held already keeps its saved identity unless
-    /// the listing is complete: the file it was saved for may be somewhere the listing missed.
-    mutating func holdOut(_ walk: FolderWalkOutcome) {
-        var held = Dictionary(self.preOptInExcluded.map { ($0.relPath, $0) }, uniquingKeysWith: { first, _ in first })
-        for file in walk.files where walk.complete || held[file.relPath] == nil {
-            held[file.relPath] = FolderPhotoPreOptInEntry(relPath: file.relPath, inode: file.identity?.photoInode)
-        }
-        for path in walk.deferredPaths {
+private nonisolated extension FolderPhotoSyncState {
+    mutating func reconcileHeldOut(_ walk: FolderWalkOutcome, inventory: Bool) {
+        self.followHeldOut(walk.files.map(\.photoListing), whole: walk.verifiedVolumes(inventory: inventory), inventory: inventory)
+        guard inventory else { return }
+        let paths = Set(self.preOptInExcluded.map(\.relPath))
+        let entries = Set(self.preOptInExcluded)
+        for path in walk.deferredPaths.sorted() {
             let inode = walk.deferredIdentities[path]?.photoInode
-            guard held[path] == nil || (walk.complete && inode != nil) else { continue }
-            held[path] = FolderPhotoPreOptInEntry(relPath: path, inode: inode)
+            if inode == nil && paths.contains(path) { continue }
+            let deferred = FolderPhotoPreOptInEntry(relPath: path, inode: inode)
+            if !entries.contains(deferred) { self.preOptInExcluded.append(deferred) }
         }
-        self.preOptInExcluded = held.values.sorted { $0.relPath < $1.relPath }
     }
 }

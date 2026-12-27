@@ -17,6 +17,8 @@ nonisolated struct FolderWalkedFile: Equatable, Sendable {
     /// The file's bytes are only in iCloud (`SF_DATALESS`): name, size and dates are real,
     /// and nothing may read it without downloading it first.
     var isPlaceholder: Bool = false
+    var photoBirth: FolderPhotoBirth? = nil
+    var onMount = false
 }
 
 /// What a check decided about a folder's iCloud-only files.
@@ -40,6 +42,7 @@ nonisolated struct FolderWalkOutcome: Equatable, Sendable {
     var deferredPartials: Int
     var placeholdersSkipped: Int
     var deferredPaths: Set<String> = []
+    var mountedDirectories: [String: UInt64] = [:]
     /// Which files deferred paths are, where the listing could tell.
     var deferredIdentities: [String: FolderFileIdentity] = [:]
     /// Subfolders the app isn't allowed into, which are also counted as unreadable.
@@ -349,6 +352,9 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
                 throw FolderWalkError.missing
             }
             let canonicalRoot = Self.canonicalPath(of: accessible)
+            var rootStat = stat()
+            guard stat(canonicalRoot, &rootStat) == 0 else { throw FolderWalkError.missing }
+            var photoVolumes = FolderPhotoVolumes(rootDevice: rootStat.st_dev)
             var outcome = FolderWalkOutcome(
                 files: [],
                 unreadable: 0,
@@ -440,6 +446,7 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
                         if (normDir == normRoot || normDir.hasPrefix(normRoot + "/")),
                            visitedDirs.insert(canonDir).inserted
                         {
+                            photoVolumes.directory(relPath, device: statBuf.st_dev)
                             stack.append((entryURL, relPath))
                         }
                         continue
@@ -449,6 +456,7 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
                         continue
                     }
 
+                    let photoIdentity = photoVolumes.identify(statBuf, path: entryURL.path)
                     let mtimeMs = Self.statMtimeMs(statBuf, fallback: nil)
                     let sizeBytes = UInt64(max(0, statBuf.st_size))
                     let ext = FoldersClassifier.extensionLower(for: name)
@@ -483,7 +491,9 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
                                 extensionLower: ext
                             ),
                             isScreenshot: false,
-                            isPlaceholder: true
+                            isPlaceholder: true,
+                            photoBirth: photoIdentity.birth,
+                            onMount: photoIdentity.onMount
                         ))
                         continue
                     }
@@ -524,10 +534,13 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
                         mtimeMs: localMtimeMs,
                         metadata: platformMeta,
                         isScreenshot: isScreenshot,
-                        isPlaceholder: false
+                        isPlaceholder: false,
+                        photoBirth: photoIdentity.birth,
+                        onMount: photoIdentity.onMount
                     ))
                 }
             }
+            outcome.mountedDirectories = photoVolumes.mounts
             return outcome
         }
     }
