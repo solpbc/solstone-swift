@@ -4827,7 +4827,7 @@ ios.safari.delete.action = supprimer
 
 ios.app.greetinglateafternoon = bonjour
 
-ios.app.choiceunsavedretrying = ton choix compte. l’app solstone continue d’essayer de l’enregistrer.
+ios.app.choiceunsavedretrying = ton choix est pris en compte. l’app solstone continue d’essayer de l’enregistrer.
 
 ios.safari.delete.body.count = { $count ->
     [one] cette action le supprime de cet appareil. il n’arrivera donc pas dans ton journal. tu ne peux pas annuler cette opération.

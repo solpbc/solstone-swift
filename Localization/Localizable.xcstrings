@@ -7544,7 +7544,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ton choix compte. l’app solstone continue d’essayer de l’enregistrer."
+            "value": "ton choix est pris en compte. l’app solstone continue d’essayer de l’enregistrer."
           }
         },
         "hi": {
@@ -194541,13 +194541,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ పేజీల బ్యాచ్‌ను తొలగించాలా?"
+                      "value": "⁨%2$@⁩ బ్యాచ్ పేజీలను తొలగించాలా?"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "⁨%2$@⁩ పేజీల బ్యాచ్‌లను తొలగించాలా?"
+                      "value": "⁨%2$@⁩ బ్యాచ్‌ల పేజీలను తొలగించాలా?"
                     }
                   }
                 }

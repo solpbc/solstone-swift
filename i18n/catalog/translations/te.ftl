@@ -4744,8 +4744,8 @@ ios.safari.delete.body.count = { $count ->
 }
 
 ios.safari.remove.title.count = { $count ->
-    [one] { $display } పేజీల బ్యాచ్‌ను తొలగించాలా?
-   *[other] { $display } పేజీల బ్యాచ్‌లను తొలగించాలా?
+    [one] { $display } బ్యాచ్ పేజీలను తొలగించాలా?
+   *[other] { $display } బ్యాచ్‌ల పేజీలను తొలగించాలా?
 }
 
 ios.screenshots.tileprogress = { $count ->
