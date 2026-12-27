@@ -408,7 +408,6 @@ final class FolderPhotosTests: XCTestCase {
 
         let store = FoldersStore(fileURL: ledgerURL)
         XCTAssertTrue(store.isLoaded)
-        XCTAssertFalse(store.loadFailed)
         XCTAssertEqual(store.ledger.folders.count, 1)
         let rec = try XCTUnwrap(store.ledger.folders.first)
         XCTAssertFalse(rec.photoPathOptedIn)

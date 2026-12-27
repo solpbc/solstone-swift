@@ -14,8 +14,17 @@ final class FoldersStore {
     let fileURL: URL
     private let fileManager: FileManager
     var ledger = FolderLedger()
-    private(set) var isLoaded = true
-    private(set) var loadFailed = false
+
+    /// Why there is no list to go by although there is a file.
+    nonisolated enum Fault: Equatable, Sendable {
+        /// It can't be read right now. Nothing takes its place, and it is read again later.
+        case unreadable
+        /// It is damaged, or a newer version wrote it. It stays until the owner starts a new list.
+        case unusable
+    }
+
+    private(set) var fault: Fault?
+    var isLoaded: Bool { self.fault == nil }
 
     var photosDirectoryURL: URL {
         self.fileURL.deletingLastPathComponent().appendingPathComponent("photos", isDirectory: true)
@@ -54,35 +63,93 @@ final class FoldersStore {
     }
 
     func load() {
-        guard self.fileManager.fileExists(atPath: self.fileURL.path) else {
+        let data: Data
+        do {
+            data = try Data(contentsOf: self.fileURL)
+        } catch CocoaError.fileReadNoSuchFile {
             self.ledger = FolderLedger()
-            self.isLoaded = true
-            self.loadFailed = false
+            self.fault = nil
+            return
+        } catch {
+            foldersStoreLog.error("failed to read folders ledger: \(DiagnosticErrorCode.describe(error), privacy: .public)")
+            self.fault = .unreadable
             return
         }
         do {
-            let data = try Data(contentsOf: self.fileURL)
             let decoded = try JSONDecoder().decode(FolderLedger.self, from: data)
             guard decoded.v == FolderLedger.currentVersion else {
                 foldersStoreLog.error("unsupported folders ledger version \(decoded.v, privacy: .public)")
-                self.isLoaded = false
-                self.loadFailed = true
+                self.fault = .unusable
                 return
             }
             self.ledger = decoded
-            self.isLoaded = true
-            self.loadFailed = false
+            self.fault = nil
         } catch {
             foldersStoreLog.error("failed to load folders ledger: \(String(describing: type(of: error)), privacy: .public)")
-            self.isLoaded = false
-            self.loadFailed = true
+            self.fault = .unusable
+        }
+    }
+
+    /// Starts a new list in place of one that makes no sense, which is kept beside it.
+    func startNewList() -> Bool {
+        guard self.fault == .unusable else { return false }
+        let aside = self.fileURL.deletingLastPathComponent()
+            .appendingPathComponent("\(Self.setAsidePrefix)\(UUID().uuidString).json")
+        do {
+            try self.fileManager.moveItem(at: self.fileURL, to: aside)
+        } catch {
+            foldersStoreLog.error("failed to set folders ledger aside: \(DiagnosticErrorCode.describe(error), privacy: .public)")
+            return false
+        }
+        self.ledger = FolderLedger()
+        self.fault = nil
+        guard self.save() else {
+            try? self.fileManager.moveItem(at: aside, to: self.fileURL)
+            self.fault = .unusable
+            return false
+        }
+        return true
+    }
+
+    private static let setAsidePrefix = "ledger.unreadable-"
+
+    /// Deletes photo state left behind by a folder that is gone or has photo choices off. While a list
+    /// is set aside, it may still belong to that.
+    func deleteStrayPhotoStates() {
+        let names = (try? self.fileManager.contentsOfDirectory(atPath: self.photosDirectoryURL.path)) ?? []
+        guard !names.isEmpty, self.isLoaded,
+              let beside = try? self.fileManager.contentsOfDirectory(atPath: self.fileURL.deletingLastPathComponent().path),
+              !beside.contains(where: { $0.hasPrefix(Self.setAsidePrefix) })
+        else { return }
+        let kept = Set(self.ledger.folders.filter(\.photoPathOptedIn).flatMap { folder in
+            [self.photoSyncStateURL(for: folder.id), self.unreadPhotoSyncStateURL(for: folder.id)].map(\.lastPathComponent)
+        })
+        for name in names where !kept.contains(name) {
+            try? self.fileManager.removeItem(at: self.photosDirectoryURL.appendingPathComponent(name))
+        }
+    }
+
+    /// Beside the list while what a new pairing asks of it isn't saved, in case the app stops first.
+    private var setupOwedURL: URL {
+        self.fileURL.deletingLastPathComponent().appendingPathComponent("setup-owed")
+    }
+
+    var isSetupOwed: Bool {
+        get { self.fileManager.fileExists(atPath: self.setupOwedURL.path) }
+        set {
+            guard newValue else {
+                try? self.fileManager.removeItem(at: self.setupOwedURL)
+                return
+            }
+            try? self.fileManager.createDirectory(at: self.setupOwedURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? Data().write(to: self.setupOwedURL)
         }
     }
 
     @discardableResult
     func save() -> Bool {
-        // Fail closed: never overwrite a corrupt existing file.
-        guard self.isLoaded, !self.loadFailed else { return false }
+        // Fail closed: never overwrite a file that wasn't taken in.
+        guard self.isLoaded else { return false }
         do {
             let dir = self.fileURL.deletingLastPathComponent()
             try self.fileManager.createDirectory(at: dir, withIntermediateDirectories: true)

@@ -272,8 +272,9 @@ struct FoldersListView: View {
                     .accessibilityIdentifier("folders.notice.chooseAnother")
 
                     Button(FoldersVocabulary.overlapOverride) {
-                        let id = engine.confirmOverlappingFolder(probe: probe, target: target)
-                        self.openFolder(id: id)
+                        if let id = engine.confirmOverlappingFolder(probe: probe, target: target) {
+                            self.openFolder(id: id)
+                        }
                     }
                     .buttonStyle(BrandQuietButtonStyle())
                     .frame(minHeight: 44)
@@ -293,6 +294,12 @@ struct FoldersListView: View {
                 .controlSize(.large)
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("folders.notice.chooseAnother")
+
+            case .notSaved:
+                Text(FoldersVocabulary.notSaved)
+                    .font(.subheadline)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
 
             case .refusedProvider:
                 Text(FoldersVocabulary.refusedProvider)

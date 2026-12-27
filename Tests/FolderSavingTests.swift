@@ -5,7 +5,7 @@ import Foundation
 import XCTest
 @testable import solstone_swift
 
-/// What an owner chose for a folder while the disk can't be written.
+/// What an owner chose for a folder, and the list of folders, while the disk can't be written or read.
 @MainActor
 final class FolderSavingTests: XCTestCase {
     private func makeTempDir() throws -> URL {
@@ -16,7 +16,132 @@ final class FolderSavingTests: XCTestCase {
         return dir
     }
 
+    // MARK: - Opening the list
+
+    func testAListThatCannotBeReadComesBackWhole() async throws {
+        for pairs in [false, true] {
+            let f = try await SavedFolders(in: self.makeTempDir())
+            try f.save("a.md")
+            f.clock.advance(ms: 5_000)
+            await f.engine.scanAll()
+            let saved = try Data(contentsOf: f.list)
+
+            try f.blockReading(true)
+            f.reopen()
+            XCTAssertEqual(f.modes, [])
+            let refused = await f.add("Other")
+            XCTAssertNil(refused)
+            XCTAssertNotNil(f.engine.pickerNotice)
+            if pairs { f.engine.restartFirstSetup() }
+            let nothing = await f.take()
+            XCTAssertEqual(nothing, [])
+            XCTAssertTrue(f.engine.wantsBackgroundRefresh)
+
+            try f.blockReading(false)
+            XCTAssertEqual(try Data(contentsOf: f.list), saved)
+            await f.engine.scanAll()
+            XCTAssertEqual(f.modes, [pairs ? .settingUp : .on])
+            let sent = await f.take()
+            XCTAssertEqual(sent, ["a.md"])
+
+            // Set up for the new journal, it stays on.
+            if pairs {
+                f.reopen()
+                XCTAssertEqual(f.modes, [.settingUp])
+                let confirmed = await f.engine.confirmFolder(folderID: f.id, range: .fromToday)
+                XCTAssertTrue(confirmed)
+            }
+            f.reopen()
+            XCTAssertEqual(f.modes, [.on])
+        }
+    }
+
+    func testAnOpenAppReadsTheListAgainAndSendsWhatWaited() async throws {
+        let f = try await SavedFolders(in: self.makeTempDir())
+        try f.save("a.md")
+        f.clock.advance(ms: 5_000)
+        await f.engine.scanAll()
+        f.clock.advance(ms: 310_000)
+        try f.blockReading(true)
+        f.reopen()
+        f.engine.activePollIntervalSeconds = 0.05
+        f.engine.setAppActive(true)
+        defer { f.engine.setAppActive(false) }
+        try f.blockReading(false)
+        try await f.until { f.journal.sent == ["a.md"] }
+        XCTAssertEqual(f.modes, [.on])
+    }
+
+    func testADamagedOrNewerListIsKeptUntilTheOwnerAddsAFolder() async throws {
+        for text in ["{", #"{"v":99,"folders":[]}"#] {
+            let f = try await SavedFolders(in: self.makeTempDir())
+            try Data(text.utf8).write(to: f.list)
+            let photos = f.state.appendingPathComponent("photos", isDirectory: true)
+            try FileManager.default.createDirectory(at: photos, withIntermediateDirectories: true)
+            try Data("{}".utf8).write(to: photos.appendingPathComponent("earlier.json"))
+            f.reopen()
+            XCTAssertEqual(f.modes, [])
+            // Neither a look nor a new pairing starts a new list.
+            await f.engine.scanAll()
+            f.engine.restartFirstSetup()
+            f.engine.setAppActive(false)
+            XCTAssertEqual(try String(contentsOf: f.list, encoding: .utf8), text)
+
+            // It can't be moved yet.
+            try f.lockList(true)
+            let refused = await f.add("Other")
+            XCTAssertNil(refused)
+            XCTAssertNotNil(f.engine.pickerNotice)
+            try f.lockList(false)
+            XCTAssertEqual(try String(contentsOf: f.list, encoding: .utf8), text)
+
+            let added = await f.add("Other")
+            XCTAssertNotNil(added)
+            XCTAssertNil(f.engine.pickerNotice)
+            XCTAssertEqual(try f.savedModes(), [.settingUp])
+            f.reopen()
+            XCTAssertEqual(f.modes, [.settingUp])
+            let beside = try FileManager.default.contentsOfDirectory(at: f.state, includingPropertiesForKeys: nil)
+                .filter { $0.pathExtension == "json" && $0.lastPathComponent != f.list.lastPathComponent }
+            XCTAssertEqual(try beside.map { try String(contentsOf: $0, encoding: .utf8) }, [text])
+            XCTAssertTrue(FileManager.default.fileExists(atPath: photos.appendingPathComponent("earlier.json").path))
+        }
+    }
+
+    func testPhotoStateOfAFolderThatIsGoneIsDeletedWhenTheListIsRead() async throws {
+        let f = try await SavedFolders(in: self.makeTempDir(), takesPhotos: true)
+        let stray = f.photoState.deletingLastPathComponent().appendingPathComponent("gone.json")
+        try Data("{}".utf8).write(to: stray)
+        f.reopen()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: stray.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: f.photoState.path))
+    }
+
     // MARK: - Choices that can't be saved
+
+    func testANewPairingThatCannotBeSavedStillStartsSetupAgain() async throws {
+        let f = try await SavedFolders(in: self.makeTempDir())
+        try f.lockList(true)
+        f.engine.restartFirstSetup()
+        XCTAssertEqual(f.modes, [.settingUp])
+        XCTAssertFalse(f.engine.isChoiceUnsaved, "the owner chose nothing here")
+        XCTAssertEqual(try f.savedModes(), [.on])
+
+        // The app stopped before it could be saved.
+        f.reopen()
+        XCTAssertEqual(f.modes, [.settingUp])
+        try f.save("b.md")
+        let early = await f.take()
+        XCTAssertEqual(early, [])
+
+        try f.lockList(false)
+        await f.engine.scanAll()
+        XCTAssertEqual(try f.savedModes(), [.settingUp])
+        let confirmed = await f.engine.confirmFolder(folderID: f.id, range: .fromToday)
+        XCTAssertTrue(confirmed)
+        f.reopen()
+        XCTAssertEqual(f.modes, [.on])
+    }
 
     private enum Choice: CaseIterable {
         case off, pause, notesOff, remove
@@ -278,6 +403,7 @@ private final class SavedFolders {
     private(set) var id = ""
 
     var list: URL { self.state.appendingPathComponent("ledger.json") }
+    private var listAside: URL { self.root.appendingPathComponent("list-aside") }
     private var stateAside: URL { self.root.appendingPathComponent("state-aside", isDirectory: true) }
     var photoState: URL { self.engine.store.photoSyncStateURL(for: self.id) }
     var modes: [FolderMode] { self.engine.folders.map(\.mode) }
@@ -336,6 +462,18 @@ private final class SavedFolders {
     func savedModes() throws -> [FolderMode] {
         let list = self.isSavingBlocked ? self.stateAside.appendingPathComponent("ledger.json") : self.list
         return try JSONDecoder().decode(FolderLedger.self, from: Data(contentsOf: list)).folders.map(\.mode)
+    }
+
+    /// A folder with something in it where the list should be can't be read as one, whoever asks.
+    func blockReading(_ isBlocked: Bool) throws {
+        let files = FileManager.default
+        if isBlocked {
+            try files.moveItem(at: self.list, to: self.listAside)
+            try files.createDirectory(at: self.list.appendingPathComponent("in-the-way"), withIntermediateDirectories: true)
+        } else {
+            try files.removeItem(at: self.list)
+            try files.moveItem(at: self.listAside, to: self.list)
+        }
     }
 
     /// A file where the state's folder should be stops every save, whoever asks.

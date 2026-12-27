@@ -364,6 +364,8 @@ struct FolderDetailView: View {
                                 FoldersVocabulary.refusedProvider
                             case .refusedLocal:
                                 FoldersVocabulary.refusedLocal
+                            case .notSaved:
+                                FoldersVocabulary.notSaved
                             case .alreadyAdded, .overlap:
                                 nil
                             }

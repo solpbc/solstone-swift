@@ -15,6 +15,8 @@ nonisolated enum FoldersPickerNotice: Equatable, Sendable {
     case overlap(probe: FolderProbeResult, target: FolderOverlapTarget)
     case refusedLocal
     case refusedProvider
+    /// The list can't be read or replaced right now, so nothing can be added to it.
+    case notSaved
 }
 
 /// Home tile summary derived from all configured folders using worst-signal-wins rollup.
@@ -160,7 +162,9 @@ final class FoldersEngine {
     @ObservationIgnored private var photoStatesToDelete = Set<String>()
     /// iCloud downloads to remove once the list that says the journal has them is saved.
     @ObservationIgnored private var cloudReleasesOwed: [@Sendable () -> Void] = []
-    /// Tries again while something isn't saved, even with every folder off.
+    /// Whether a new pairing's return to first setup isn't all saved.
+    @ObservationIgnored private var isSetupOwed = false
+    /// Tries again while something isn't saved or the list can't be read, even with every folder off.
     @ObservationIgnored private var retryTask: Task<Void, Never>?
 
     private var photoStates: [String: FolderPhotoSyncState] = [:]
@@ -254,11 +258,20 @@ final class FoldersEngine {
         self.obsidianVaultProvider = obsidianVaultProvider
         self.deviceNameProvider = deviceNameProvider
         self.deviceKind = deviceKind
-        for index in store.ledger.folders.indices {
-            store.ledger.folders[index].dropStaleChanges()
-            store.ledger.folders[index].dateAfterRemovals(clock: clock)
-            store.ledger.folders[index].applyKindChoices()
+        self.isSetupOwed = store.isSetupOwed
+        if store.isLoaded { self.takeInList() }
+    }
+
+    /// Right after the list is read: puts right what an earlier version left in it, lets go of photo
+    /// state no folder needs, and asks again for the setup a new pairing owes.
+    private func takeInList() {
+        for index in self.store.ledger.folders.indices {
+            self.store.ledger.folders[index].dropStaleChanges()
+            self.store.ledger.folders[index].dateAfterRemovals(clock: self.clock)
+            self.store.ledger.folders[index].applyKindChoices()
         }
+        self.store.deleteStrayPhotoStates()
+        if self.isSetupOwed { self.restartFirstSetup() }
     }
 
     /// Take in whether the journal has folder photos. Once it does, only the details of an opted-in
@@ -295,14 +308,15 @@ final class FoldersEngine {
         return self.unsavedList == .choice || self.unsavedPhotoStates.values.contains(.choice)
     }
 
-    /// Whether something still has to be saved.
+    /// Whether something still has to be saved, or the list read.
     private var isCatchUpOwed: Bool {
-        self.unsavedList != nil || !self.unsavedPhotoStates.isEmpty
+        self.store.fault == .unreadable || self.unsavedList != nil || !self.unsavedPhotoStates.isEmpty
     }
 
     /// Save the list. One that can't be saved is tried again until it is.
     @discardableResult
     private func saveList(_ what: Unsaved = .record) -> Bool {
+        guard self.store.isLoaded else { return false }
         guard self.store.save() else {
             if self.unsavedList != .choice { self.unsavedList = what }
             self.ensureRetryLoop()
@@ -316,7 +330,14 @@ final class FoldersEngine {
             self.cloudReleasesOwed.removeAll()
             self.cloudReleaseTask = Task.detached(priority: .utility) { for release in owed { release() } }
         }
+        self.endSetupOwed()
         return true
+    }
+
+    private func endSetupOwed() {
+        guard self.isSetupOwed, self.store.isLoaded, !self.isCatchUpOwed else { return }
+        self.isSetupOwed = false
+        self.store.isSetupOwed = false
     }
 
     /// Save a folder's photo state, already in place here. One that can't be saved is tried again too.
@@ -331,14 +352,31 @@ final class FoldersEngine {
         return true
     }
 
-    /// Save what couldn't be saved until now.
-    private func catchUp() {
-        guard self.isCatchUpOwed else { return }
-        if self.unsavedList != nil { self.saveList() }
+    /// Read or save what couldn't be until now. Says whether the list is back.
+    @discardableResult
+    private func catchUp() -> Bool {
+        guard self.isCatchUpOwed else { return false }
+        var isListBack = false
+        if self.store.fault == .unreadable {
+            self.store.load()
+            if self.store.isLoaded {
+                isListBack = true
+                // As when the app starts: the journal hasn't been asked about what this list holds.
+                self.supported = .default
+                self.hasJournalList = false
+                self.capabilityListed = nil
+                self.folderPhotosCapabilityListed = nil
+                self.takeInList()
+                self.ensureActiveLoop()
+            }
+        }
         for id in self.unsavedPhotoStates.keys.sorted() {
             if let state = self.photoStates[id] { self.savePhotoState(state, folderID: id) }
         }
+        if self.unsavedList != nil { self.saveList() }
+        self.endSetupOwed()
         self.bump()
+        return isListBack
     }
 
     private func ensureRetryLoop() {
@@ -353,7 +391,7 @@ final class FoldersEngine {
                     return
                 }
                 guard let self, self.isCatchUpOwed else { return }
-                self.catchUp()
+                if self.catchUp() { await self.foreground() }
             }
         }
     }
@@ -787,6 +825,7 @@ final class FoldersEngine {
     /// or populates `pickerNotice` on already-added, overlap, or refusal.
     func handlePickedFolder(url: URL) async -> String? {
         self.pickerNotice = nil
+        self.catchUp()
         let fs = self.fileSystem
         let probeResult: Result<FolderProbeResult, Error> = await Task.detached(priority: .userInitiated) {
             Result { try fs.probePickedFolder(url: url) }
@@ -824,12 +863,17 @@ final class FoldersEngine {
     }
 
     /// Explicit override when the owner clicks `use this folder anyway` on an overlap notice.
-    func confirmOverlappingFolder(probe: FolderProbeResult, target: FolderOverlapTarget) -> String {
+    func confirmOverlappingFolder(probe: FolderProbeResult, target: FolderOverlapTarget) -> String? {
         self.pickerNotice = nil
         return self.insertFolder(from: probe, overlap: target)
     }
 
-    private func insertFolder(from probe: FolderProbeResult, overlap: FolderOverlapTarget?) -> String {
+    private func insertFolder(from probe: FolderProbeResult, overlap: FolderOverlapTarget?) -> String? {
+        guard self.store.isLoaded || self.store.startNewList() else {
+            self.pickerNotice = .notSaved
+            self.bump()
+            return nil
+        }
         let existingNorm = FoldersClassifier.normalizedComparablePath(probe.canonicalPath)
         if let existing = self.store.ledger.folders.first(where: {
             FoldersClassifier.normalizedComparablePath($0.canonicalPath) == existingNorm
@@ -1098,6 +1142,9 @@ final class FoldersEngine {
     /// document edit still in its one-hour wait, unless the folder was off.
     func restartFirstSetup() {
         self.pairingGeneration &+= 1
+        // Only the save at the end finishes this.
+        self.isSetupOwed = false
+        self.store.isSetupOwed = true
         self.transientWalkFailureCount.removeAll()
         for idx in self.store.ledger.folders.indices {
             if self.store.ledger.folders[idx].mode == .on || self.store.ledger.folders[idx].mode == .paused {
@@ -1140,6 +1187,7 @@ final class FoldersEngine {
         self.hasJournalList = false
         self.facets = []
         self.facetsAvailability = self.isPaired ? .offline : .unpaired
+        self.isSetupOwed = true
         self.saveList()
         self.bump()
     }
