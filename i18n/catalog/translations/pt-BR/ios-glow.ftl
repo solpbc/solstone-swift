@@ -1306,20 +1306,6 @@ ios.journalevents.importline3 = Importação: não executada
 
 ios.journalevents.unreadableline = não foi possível ler os eventos do diário
 
-ios.journalgap.weekday.friday = sexta-feira
-
-ios.journalgap.weekday.monday = segunda-feira
-
-ios.journalgap.weekday.saturday = sábado
-
-ios.journalgap.weekday.sunday = domingo
-
-ios.journalgap.weekday.thursday = quinta-feira
-
-ios.journalgap.weekday.tuesday = terça-feira
-
-ios.journalgap.weekday.wednesday = quarta-feira
-
 ios.journalwebpanels.ok = ok
 
 ios.lookup.about.licenses = licenças

@@ -202,7 +202,6 @@ REQUIRED_IOS_SCENARIOS = frozenset({
     "state.home.queued",
     "state.home.stalled",
     "state.home.awaiting_mark",
-    "state.home.journal_gap",
     "state.source.disk_full",
     "state.source.denied",
     "state.source.enrolling_paired",

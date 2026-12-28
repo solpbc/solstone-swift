@@ -186,7 +186,6 @@ final class JournalEventClassificationTests: XCTestCase {
         XCTAssertEqual(manager.state, .idle)
         XCTAssertEqual(try self.records(segmentID: segmentID).count, 1)
 
-        try self.uploader.journalEvents.openGate(now: self.clock.now())
         try self.uploader.journalEvents.recordLoss(
             segmentID: segmentID,
             source: .audio,
@@ -197,17 +196,15 @@ final class JournalEventClassificationTests: XCTestCase {
         let rows = try self.records(segmentID: segmentID)
         XCTAssertEqual(rows.filter { $0.kind == .diagnostic }.count, 1)
         XCTAssertEqual(rows.filter { $0.kind == .loss }.count, 1)
-        await self.uploader.refreshJournalGapNotice()
         XCTAssertEqual(
             HomeStatusPillState.resolve(
                 isPaired: true,
                 status: .connectedIdle,
                 hasBacklog: false,
                 isStalled: false,
-                awaitingMarkConfirmation: false,
-                hasJournalGap: self.uploader.journalGapNotice.isShowing
+                awaitingMarkConfirmation: false
             ),
-            .journalGap
+            .caughtUp
         )
     }
 

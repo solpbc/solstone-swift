@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
+@testable import solstone_swift
 import Foundation
 import XCTest
 
@@ -65,5 +66,37 @@ nonisolated final class ShellDestinationRoutingTests: XCTestCase {
 
         XCTAssertEqual(text.components(separatedBy: "ShellPaneStub(").count - 1, 0)
         XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("Sources/Home/ShellPaneStub.swift").path))
+    }
+
+    /// A page pushed before anything was chosen lies over the default, which stays under it when
+    /// the window has room for only one side.
+    @MainActor
+    func testAPagePushedOverTheDefaultKeepsItsWayBackWithOneSide() {
+        let nav = ShellNavModel()
+        nav.paneStack = [.onThisDevice]
+        XCTAssertEqual(
+            RootShellView.collapsedPhoneDestinations(
+                paneRoot: nil, paneStack: nav.paneStack, resolvedRoot: .status
+            ),
+            [.status, .onThisDevice]
+        )
+        XCTAssertEqual(
+            RootShellView.collapsedPhonePathUpdate(
+                paneRoot: nil, paneStack: nav.paneStack, resolvedRoot: .status, written: [.status, .onThisDevice]
+            ),
+            .ignore
+        )
+        nav.adoptDefaultRoot(isPaired: true)
+        XCTAssertEqual(nav.paneRoot, .status)
+        XCTAssertEqual(nav.paneStack, [.onThisDevice])
+        XCTAssertEqual(
+            RootShellView.collapsedPhoneDestinations(paneRoot: nil, paneStack: [], resolvedRoot: .status), []
+        )
+        XCTAssertEqual(
+            RootShellView.collapsedPhonePathUpdate(
+                paneRoot: .status, paneStack: [.onThisDevice], resolvedRoot: .status, written: []
+            ),
+            .select(nil)
+        )
     }
 }

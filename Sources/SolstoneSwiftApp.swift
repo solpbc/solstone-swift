@@ -1068,9 +1068,6 @@ struct SolstoneSwiftApp: App {
             systemCapture: { Self.screenIsCaptured() }
         )
         let journalEvents = mobileSegmentUploader.journalEvents
-        appConfig.onJournalIdentityCommitted = {
-            mobileSegmentTransferHolder.refreshJournalGap()
-        }
         appConfig.attachJournalEvents(journalEvents)
         log.journalEvents = journalEvents
         let observerRecorder = Self.makeObserverRecorder(journalEventsDirectory: journalEvents.rootURL)
@@ -2074,7 +2071,7 @@ struct SolstoneSwiftApp: App {
         switch newPhase {
         case .active:
             self.finishSyncingCoordinator.refreshAvailability()
-            self.mobileSegmentTransferHolder.refreshJournalGap()
+            self.mobileSegmentUploader.scheduleRefreshCounts()
             self.sourceIntakeModel.reload()
             if let safariSource = self.safariSource {
                 Task { await safariSource.refreshAsync() }

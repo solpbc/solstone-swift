@@ -294,18 +294,6 @@ ios.app.inyourjournal = nel tuo diario
 
 ios.app.journalconnected = il tuo diario · connesso
 
-ios.app.journalgapheadline = c'è una lacuna nel tuo diario
-
-ios.app.journalgapon = parte di ciò che hai condiviso { $weekday } non è arrivata nel tuo diario.
-
-ios.app.journalgapsince = parte di ciò che hai condiviso da { $earliest } non è arrivata nel tuo diario.
-
-ios.app.journalgaptoday = parte di ciò che hai condiviso oggi non è arrivata nel tuo diario.
-
-ios.app.journalgapundated = parte di ciò che hai condiviso non è arrivata nel tuo diario.
-
-ios.app.journalgapyesterday = parte di ciò che hai condiviso ieri non è arrivata nel tuo diario.
-
 ios.app.journallivesconnectaction = connetti
 
 ios.app.journallivesownbody = abbina il diario sul tuo computer. lì arriva tutto ciò che hai condiviso finora.
@@ -4282,13 +4270,6 @@ ios.glow.watch.tap.voice = torna alla voce
 ios.home.tile.subline.audio = suoni dal tuo microfono
 ios.home.tile.subline.location = dove vai
 ios.home.tile.subline.screen = ciò che hai sullo schermo
-ios.journalgap.weekday.friday = venerdì
-ios.journalgap.weekday.monday = lunedì
-ios.journalgap.weekday.saturday = sabato
-ios.journalgap.weekday.sunday = domenica
-ios.journalgap.weekday.thursday = giovedì
-ios.journalgap.weekday.tuesday = martedì
-ios.journalgap.weekday.wednesday = mercoledì
 ios.pairing.connecttitle = connetti il tuo diario
 ios.pairing.pasteplaceholder = incolla il link di abbinamento
 ios.pairing.scancode = scansiona un codice
@@ -4804,8 +4785,6 @@ ios.watch.count.waitingtocomeover = { $count ->
     [many] { $count } sul tuo orologio, in attesa di invio. tieni vicino l'orologio.
    *[other] { $count } sul tuo orologio, in attesa di invio. tieni vicino l'orologio.
     }
-
-ios.app.journalgapsinceyesterday = parte di ciò che hai condiviso da ieri non è arrivata nel tuo diario.
 
 ios.folders.overlapfact.folder = si sovrappone alla cartella { $name }.
 

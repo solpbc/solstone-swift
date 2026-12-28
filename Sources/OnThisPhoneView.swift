@@ -50,19 +50,15 @@ nonisolated struct OnThisPhoneDeliveryMarkers: Equatable, Sendable {
 
 nonisolated enum OnThisPhoneEmptyInviteBranch: Equatable, Sendable {
     case allQuiet
-    /// Nothing on this device, but something shared will not reach the journal, so the
-    /// all-quiet line's claim that everything is in the journal would be false.
-    case journalGap
     case invite(includesJournalTruth: Bool)
 }
 
 nonisolated func onThisPhoneEmptyInviteBranch(
     isJournalPaired: Bool,
-    hasWelcomeFraming: Bool,
-    hasJournalGap: Bool = false
+    hasWelcomeFraming: Bool
 ) -> OnThisPhoneEmptyInviteBranch {
     if isJournalPaired && !hasWelcomeFraming {
-        return hasJournalGap ? .journalGap : .allQuiet
+        return .allQuiet
     }
     return .invite(includesJournalTruth: !isJournalPaired)
 }
@@ -120,7 +116,6 @@ struct OnThisPhoneMomentsView: View {
     @Environment(ObserverManager.self) private var observerManager
     @Environment(MobileSegmentUploader.self) private var mobileSegmentUploader
     @Environment(MobileSegmentTransferHolder.self) private var mobileSegmentTransferHolder
-    @Environment(JournalGapVisit.self) private var journalGapVisit
     @Environment(WatchUploaderHolder.self) private var watchUploaderHolder
     @Environment(TunnelManager.self) private var tunnelManager
     @Environment(ConnectionSyncModel.self) private var connectionSyncModel
@@ -199,11 +194,6 @@ struct OnThisPhoneMomentsView: View {
                     let otherSources = self.otherWaitingSources
                     let glowCount = self.appConfig.glowSession?.pendingCount ?? 0
                     let hasOtherSources = !otherSources.isEmpty || glowCount > 0
-                    if self.displayedJournalGap.isShowing,
-                       !self.appConfig.isPaired || !migration.isEmpty || hasOtherSources {
-                        self.journalGapNotice
-                            .accessibilityIdentifier("onThisPhone.journalGap")
-                    }
                     if !displayAggregate.items.isEmpty,
                        self.appConfig.isPaired,
                        !migration.isEmpty || !hasOtherSources {
@@ -365,25 +355,6 @@ private extension OnThisPhoneMomentsView {
         }
     }
 
-    /// The lines this visit is showing. The live reader can already be empty after they are marked.
-    private var displayedJournalGap: JournalGapNotice {
-        self.journalGapVisit.displayedNotice(
-            live: self.mobileSegmentTransferHolder.journalGapNotice.losses,
-            now: Date()
-        )
-    }
-
-    var journalGapNotice: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(SourceVocabulary.journalGapHeadline)
-                .font(.headline)
-            Text(self.displayedJournalGap.dayLine ?? SourceVocabulary.journalGapUndated)
-                .font(.subheadline)
-                .foregroundStyle(Color(uiColor: .label))
-        }
-        .accessibilityElement(children: .combine)
-    }
-
     @ViewBuilder
     func statusBlock(
         migration: OnThisPhoneMigration
@@ -394,8 +365,7 @@ private extension OnThisPhoneMomentsView {
             isConnected: self.tunnelManager.state.isConnected,
             awaitingMarkConfirmation: self.appConfig.awaitingMarkConfirmation,
             isStalled: self.connectionStallMonitor.isStalled,
-            connectionStatus: self.connectionSyncModel.status,
-            hasJournalGap: self.displayedJournalGap.isShowing
+            connectionStatus: self.connectionSyncModel.status
         )
 
         NavigationLink {
@@ -435,9 +405,6 @@ private extension OnThisPhoneMomentsView {
                         }
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("onThisPhone.status.headline")
-                    case .journalGap:
-                        self.journalGapNotice
-                            .accessibilityIdentifier("onThisPhone.status.headline")
                     case .needsAttentionOnly, .none:
                         EmptyView()
                     }
@@ -738,8 +705,7 @@ private extension OnThisPhoneMomentsView {
         if snapshot.items.isEmpty && !hasOtherSources {
             switch onThisPhoneEmptyInviteBranch(
                 isJournalPaired: self.appConfig.isPaired,
-                hasWelcomeFraming: self.welcomeFraming != nil,
-                hasJournalGap: self.displayedJournalGap.isShowing
+                hasWelcomeFraming: self.welcomeFraming != nil
             ) {
             case .allQuiet:
                 VStack(alignment: .leading, spacing: 12) {
@@ -758,10 +724,6 @@ private extension OnThisPhoneMomentsView {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("onThisPhone.allQuiet")
-            case .journalGap:
-                self.journalGapNotice
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityIdentifier("onThisPhone.journalGap")
             case .invite(let includesJournalTruth):
                 self.emptyInvite(includesJournalTruth: includesJournalTruth)
             }

@@ -6,7 +6,7 @@ import os
 
 nonisolated private let journalEventLog = Logger(subsystem: "app.solstone.swift", category: "journal-events")
 
-/// One serial queue per journal-event directory. A write that marks or prunes re-enters the same queue.
+/// One serial queue per journal-event directory. A write that prunes re-enters the same queue.
 nonisolated private final class JournalEventWriteGate: @unchecked Sendable {
     private let queue = DispatchQueue(label: "app.solstone.swift.journal-events")
     private let key = DispatchSpecificKey<UInt8>()
@@ -147,13 +147,12 @@ nonisolated struct JournalImportRun: Sendable, Equatable {
 
 /// Synchronous journal-event directory. Foundation and os only. Callers on the main actor
 /// and the broadcast extension's queue both use it. Writes for one directory run one at a time,
-/// including a write that marks or prunes before it returns. A seen-mark write never opens an event file.
+/// including a write that prunes before it returns.
 nonisolated struct JournalEventStore: Sendable {
     static let directoryName = "JournalEvents"
     static let lossCap = 500
     static let diagnosticCap = 1000
     static let retentionDays = 30
-    static let noticeWindowDays = 6
     static let unreadableLine = AppStrings.ios_journalevents_unreadableline()
 
     let rootURL: URL
@@ -231,9 +230,6 @@ nonisolated struct JournalEventStore: Sendable {
         let id = Self.lossID(segmentID: segmentID, source: source)
         let url = self.eventURL(kind: .loss, id: id)
         if self.fileManager.fileExists(atPath: url.path) {
-            if !self.isGateOpen {
-                try self.markSeen(id: id)
-            }
             self.prune(now: now, calendar: calendar)
             return
         }
@@ -250,9 +246,6 @@ nonisolated struct JournalEventStore: Sendable {
             detail: nil
         )
         try self.writeRecord(record, to: url)
-        if !self.isGateOpen {
-            try self.markSeen(id: id)
-        }
         self.prune(now: now, calendar: calendar)
     }
 
@@ -330,7 +323,7 @@ nonisolated struct JournalEventStore: Sendable {
     }
 
     /// Writes a new legacy row dated at `now` for retention. The record's own time is `recordedAt`.
-    /// Returns false when that identity is already stored. An existing row is marked seen and not counted again.
+    /// Returns false when that identity is already stored and does not count it again.
     @discardableResult
     func recordLegacy(
         segmentID: UUID,
@@ -357,9 +350,6 @@ nonisolated struct JournalEventStore: Sendable {
         let id = Self.legacyID(segmentID: segmentID, reason: reason, recordedAt: recordedAt)
         let url = self.eventURL(kind: .diagnostic, id: id)
         if self.fileManager.fileExists(atPath: url.path) {
-            if !self.isSeen(id: id) {
-                try self.markSeen(id: id)
-            }
             return false
         }
         let record = JournalEventRecord(
@@ -376,61 +366,7 @@ nonisolated struct JournalEventStore: Sendable {
             detail: nil
         )
         try self.writeRecord(record, to: url)
-        try self.markSeen(id: id)
         return true
-    }
-
-    func markSeen(id: String) throws {
-        try self.withWrite {
-            try self.markSeenWhileLocked(id: id)
-        }
-    }
-
-    private func markSeenWhileLocked(id: String) throws {
-        let url = self.seenURL(id)
-        if self.fileManager.fileExists(atPath: url.path) { return }
-        let body = try Self.makeEncoder().encode(SeenMark(id: id))
-        try self.atomicWrite(body, to: url)
-    }
-
-    func markAllEventsSeen() throws {
-        try self.withWrite {
-            try self.markAllEventsSeenWhileLocked()
-        }
-    }
-
-    private func markAllEventsSeenWhileLocked() throws {
-        switch self.readEvents() {
-        case .unreadable:
-            throw CocoaError(.fileReadUnknown)
-        case .events(let events):
-            for event in events {
-                try self.markSeen(id: event.id)
-            }
-        }
-    }
-
-    func isSeen(id: String) -> Bool {
-        self.fileManager.fileExists(atPath: self.seenURL(id).path)
-    }
-
-    @discardableResult
-    func openGate(now: Date) throws -> Bool {
-        try self.withWrite {
-            try self.openGateWhileLocked(now: now)
-        }
-    }
-
-    private func openGateWhileLocked(now: Date) throws -> Bool {
-        let url = self.rootURL.appendingPathComponent("gate.json", isDirectory: false)
-        if self.fileManager.fileExists(atPath: url.path) { return false }
-        let body = try Self.makeEncoder().encode(GateMark(openedAt: now))
-        try self.atomicWrite(body, to: url)
-        return true
-    }
-
-    var isGateOpen: Bool {
-        self.fileManager.fileExists(atPath: self.gateURL.path)
     }
 
     func seedIdentityIfAbsent(_ identity: String) throws {
@@ -550,7 +486,6 @@ nonisolated struct JournalEventStore: Sendable {
         if isCancelled() { return nil }
         self.withWrite {
             self.pruneWhileLocked(now: now, calendar: calendar)
-            self.pruneOrphanSeenMarks()
         }
         return JournalImportRun(imported: imported, skipped: skipped)
     }
@@ -568,18 +503,6 @@ nonisolated struct JournalEventStore: Sendable {
             }
         }
         return .events(records)
-    }
-
-    func unseenLosses(now: Date, calendar: Calendar = .current) -> JournalEventsRead {
-        guard self.isGateOpen else { return .events([]) }
-        guard case .events(let events) = self.readEvents() else { return .unreadable }
-        guard let windowStart = Self.windowStart(now: now, calendar: calendar) else { return .events([]) }
-        let losses = events.filter { event in
-            event.kind == .loss
-                && !self.isSeen(id: event.id)
-                && calendar.startOfDay(for: event.foundAt) >= windowStart
-        }
-        return .events(losses.sorted { $0.foundAt == $1.foundAt ? $0.id < $1.id : $0.foundAt < $1.foundAt })
     }
 
     func diagnosticSection(now: Date, calendar: Calendar = .current) -> String {
@@ -607,23 +530,15 @@ nonisolated struct JournalEventStore: Sendable {
         }
     }
 
-    /// Retention, then seen marks whose event file is confirmed absent. A resume or reconcile calls this once.
-    func pruneForPass(now: Date, calendar: Calendar = .current) {
-        self.withWrite {
-            self.pruneWhileLocked(now: now, calendar: calendar)
-            self.pruneOrphanSeenMarks()
-        }
-    }
-
     private func pruneWhileLocked(now: Date, calendar: Calendar) {
         guard case .events(let events) = self.readEvents() else { return }
         let ageCutoff = calendar.date(byAdding: .day, value: -Self.retentionDays, to: now) ?? now
         var losses = events.filter { $0.kind == .loss }
         var diagnostics = events.filter { $0.kind == .diagnostic || $0.kind == .legacy }
-        losses.removeAll { self.removeIfExpired($0, ageCutoff: ageCutoff, now: now, calendar: calendar) }
-        diagnostics.removeAll { self.removeIfExpired($0, ageCutoff: ageCutoff, now: now, calendar: calendar) }
-        self.removeOverflow(losses, cap: self.lossCap, now: now, calendar: calendar)
-        self.removeOverflow(diagnostics, cap: self.diagnosticCap, now: now, calendar: calendar)
+        losses.removeAll { self.removeIfExpired($0, ageCutoff: ageCutoff) }
+        diagnostics.removeAll { self.removeIfExpired($0, ageCutoff: ageCutoff) }
+        self.removeOverflow(losses, cap: self.lossCap)
+        self.removeOverflow(diagnostics, cap: self.diagnosticCap)
     }
 
     // MARK: - Import walk
@@ -789,86 +704,29 @@ nonisolated struct JournalEventStore: Sendable {
 
     private func removeIfExpired(
         _ event: JournalEventRecord,
-        ageCutoff: Date,
-        now: Date,
-        calendar: Calendar
+        ageCutoff: Date
     ) -> Bool {
         let agedAt = event.kind == .loss ? event.foundAt : event.lastAt
         guard agedAt < ageCutoff else { return false }
-        if self.isProtectedUnseenLoss(event, now: now, calendar: calendar) { return false }
         self.deleteEvent(event)
         return true
     }
 
-    private func removeOverflow(_ events: [JournalEventRecord], cap: Int, now: Date, calendar: Calendar) {
+    private func removeOverflow(_ events: [JournalEventRecord], cap: Int) {
         guard events.count > cap else { return }
         let oldest = events.sorted { lhs, rhs in
             let left = lhs.kind == .loss ? lhs.foundAt : lhs.lastAt
             let right = rhs.kind == .loss ? rhs.foundAt : rhs.lastAt
             return left == right ? lhs.id < rhs.id : left < right
         }
-        var removed = 0
-        let overflow = events.count - cap
-        for event in oldest {
-            if removed >= overflow { break }
-            if self.isProtectedUnseenLoss(event, now: now, calendar: calendar) { continue }
+        for event in oldest.prefix(events.count - cap) {
             self.deleteEvent(event)
-            removed += 1
         }
-    }
-
-    private func isProtectedUnseenLoss(_ event: JournalEventRecord, now: Date, calendar: Calendar) -> Bool {
-        guard event.kind == .loss, !self.isSeen(id: event.id) else { return false }
-        guard let windowStart = Self.windowStart(now: now, calendar: calendar) else { return false }
-        return calendar.startOfDay(for: event.foundAt) >= windowStart
     }
 
     private func deleteEvent(_ event: JournalEventRecord) {
         let url = self.eventURL(kind: event.kind == .loss ? .loss : .diagnostic, id: event.id)
         try? self.fileManager.removeItem(at: url)
-        try? self.fileManager.removeItem(at: self.seenURL(event.id))
-    }
-
-    /// Drops a seen mark only when its event file is confirmed absent. An unreadable event file,
-    /// or a losses or diagnostics directory that is missing or cannot be listed, keeps the mark.
-    private func pruneOrphanSeenMarks() {
-        let listed = self.confirmedEventFileNames()
-        guard let listed else { return }
-        switch self.childURLs(self.directoryURL("seen")) {
-        case .missing, .unreadable:
-            return
-        case .urls(let urls):
-            for url in urls where url.pathExtension == "json" && !listed.contains(url.lastPathComponent) {
-                try? self.fileManager.removeItem(at: url)
-            }
-        }
-    }
-
-    /// Filenames present in the event directories. Nil when a losses directory is missing or
-    /// either directory cannot be listed: absence is not confirmed, so seen marks stay.
-    private func confirmedEventFileNames() -> Set<String>? {
-        let losses = self.childURLs(self.directoryURL("losses"))
-        let diagnostics = self.childURLs(self.directoryURL("diagnostics"))
-        if case .unreadable = losses { return nil }
-        if case .unreadable = diagnostics { return nil }
-        if case .missing = losses { return nil }
-        let lossNames: [String]
-        switch losses {
-        case .urls(let urls):
-            lossNames = urls.map(\.lastPathComponent)
-        case .missing, .unreadable:
-            return nil
-        }
-        let diagnosticNames: [String]
-        switch diagnostics {
-        case .urls(let urls):
-            diagnosticNames = urls.map(\.lastPathComponent)
-        case .missing:
-            diagnosticNames = []
-        case .unreadable:
-            return nil
-        }
-        return Set(lossNames + diagnosticNames)
     }
 
     // MARK: - Files
@@ -966,15 +824,10 @@ nonisolated struct JournalEventStore: Sendable {
         return self.directoryURL(folder).appendingPathComponent("\(Self.fileName(for: id)).json", isDirectory: false)
     }
 
-    private func seenURL(_ id: String) -> URL {
-        self.directoryURL("seen").appendingPathComponent("\(Self.fileName(for: id)).json", isDirectory: false)
-    }
-
     private func directoryURL(_ name: String) -> URL {
         self.rootURL.appendingPathComponent(name, isDirectory: true)
     }
 
-    private var gateURL: URL { self.rootURL.appendingPathComponent("gate.json", isDirectory: false) }
     private var importURL: URL { self.rootURL.appendingPathComponent("import.json", isDirectory: false) }
     private var identityURL: URL { self.rootURL.appendingPathComponent("journal-identity.json", isDirectory: false) }
 
@@ -982,10 +835,6 @@ nonisolated struct JournalEventStore: Sendable {
         let allowed = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.-_")
         if id.unicodeScalars.allSatisfy({ allowed.contains($0) }) { return id }
         return id.addingPercentEncoding(withAllowedCharacters: allowed) ?? id
-    }
-
-    static func windowStart(now: Date, calendar: Calendar) -> Date? {
-        calendar.date(byAdding: .day, value: -Self.noticeWindowDays, to: calendar.startOfDay(for: now))
     }
 
     private func diagnosticLine(_ record: JournalEventRecord, formatter: DateFormatter) -> String {
@@ -1027,7 +876,6 @@ nonisolated struct JournalEventStore: Sendable {
         if let message = record.detail?.message, !message.isEmpty {
             parts.append("message=\"\(Self.exportMessage(message))\"")
         }
-        parts.append(self.isSeen(id: record.id) ? "seen" : "unseen")
         return parts.joined(separator: " ")
     }
 
@@ -1085,15 +933,6 @@ nonisolated struct JournalEventStore: Sendable {
 
 private nonisolated enum JournalLegacyDecodeError: Error {
     case undecodable
-}
-
-private nonisolated struct SeenMark: Codable {
-    var id: String
-}
-
-private nonisolated struct GateMark: Codable {
-    var openedAt: Date
-    enum CodingKeys: String, CodingKey { case openedAt = "opened_at" }
 }
 
 private nonisolated struct IdentityMark: Codable {

@@ -667,36 +667,6 @@ final class PadSplitShellUITests: XCTestCase {
         )
     }
 
-    /// Nothing but the journal is up at first, so the loss waits for the owner to open status. That
-    /// visit marks it and keeps it on screen while it lasts. The next one finds nothing.
-    @MainActor
-    func testStatusShowsTheGapThenCaughtUp() throws {
-        let app = try self.launchPad(["--ui-test-seed-journal-loss"])
-        XCTAssertTrue(self.deck(in: app).waitForExistence(timeout: 20))
-        let gap = app.descendants(matching: .any).matching(
-            NSPredicate(format: "label == %@", "there's a gap in your journal")
-        ).firstMatch
-        let dayLine = app.descendants(matching: .any).matching(
-            NSPredicate(format: "label == %@", "some of what you shared today didn't reach it.")
-        ).firstMatch
-        XCTAssertTrue(app.descendants(matching: .any)["dayHome.statusPill.state.journalGap"].waitForExistence(timeout: 20))
-        // The pill says there is one. What it was is only on status.
-        XCTAssertFalse(dayLine.exists)
-
-        self.tapDeck("dayHome.statusPill", in: app)
-        XCTAssertTrue(gap.waitForExistence(timeout: 20))
-        XCTAssertTrue(dayLine.waitForExistence(timeout: 20))
-        XCTAssertTrue(app.descendants(matching: .any)["dayHome.statusPill.state.caughtUp"].waitForExistence(timeout: 20))
-
-        self.closeTop(in: app)
-        self.tapDeck("dayHome.statusPill", in: app)
-        let caughtUp = app.descendants(matching: .any).matching(
-            NSPredicate(format: "label == %@", "all caught up")
-        ).firstMatch
-        XCTAssertTrue(caughtUp.waitForExistence(timeout: 20))
-        XCTAssertFalse(gap.exists)
-    }
-
     /// A queued multi-source segment (screen + location) counts once, lists only its primary
     /// origin source (`screen`), and keeps both the home status indicator and the status pane
     /// in calm `waiting` when nothing is actively transferring.

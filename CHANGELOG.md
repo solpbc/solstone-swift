@@ -8,6 +8,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Changed
 
+- on iphone and ipad, home, status, "on this device" and widgets no longer show the "there's a gap in your journal" notice when something you shared doesn't reach your journal. the diagnostics you copy or share still include those details.
 - on iphone, a closed iphone duo or a narrow ipad window, once your journal is updated, pulling down on the top bar closes only the dialog or photo you have open in your journal. pull down again to go home. the X always closes your journal.
 
 ### Fixed

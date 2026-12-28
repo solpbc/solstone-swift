@@ -158,18 +158,6 @@ ios.app.inyourjournal = మీ జర్నల్‌లో
 
 ios.app.journalconnected = మీ జర్నల్ · కనెక్ట్ అయి ఉంది
 
-ios.app.journalgapheadline = మీ జర్నల్‌లో ఖాళీ ఉంది
-
-ios.app.journalgapon = మీరు { $weekday } రోజున పంచుకున్నదానిలో కొంత మీ జర్నల్‌కు చేరలేదు.
-
-ios.app.journalgapsince = మీరు { $earliest } నుంచి పంచుకున్నదానిలో కొంత మీ జర్నల్‌కు చేరలేదు.
-
-ios.app.journalgaptoday = మీరు ఈ రోజు పంచుకున్నదానిలో కొంత మీ జర్నల్‌కు చేరలేదు.
-
-ios.app.journalgapundated = మీరు పంచుకున్నదానిలో కొంత మీ జర్నల్‌కు చేరలేదు.
-
-ios.app.journalgapyesterday = మీరు నిన్న పంచుకున్నదానిలో కొంత మీ జర్నల్‌కు చేరలేదు.
-
 ios.app.journallivesconnectaction = కనెక్ట్ చేయండి
 
 ios.app.journallivesownbody = ఈ పరికరాన్ని మీ కంప్యూటర్‌లోని జర్నల్‌తో పెయిరింగ్ చేయండి. ఇప్పటివరకు మీరు పంచుకున్నదంతా మీ జర్నల్‌కు చేరుతుంది.
@@ -4216,13 +4204,6 @@ ios.glow.watch.tap.voice = వాయిస్‌కు తిరిగి వె
 ios.home.tile.subline.audio = మీ మైక్రోఫోన్ నుండి ధ్వని
 ios.home.tile.subline.location = మీరు వెళ్ళే చోట్లు
 ios.home.tile.subline.screen = మీ స్క్రీన్‌పై ఉన్నది
-ios.journalgap.weekday.friday = శుక్రవారం
-ios.journalgap.weekday.monday = సోమవారం
-ios.journalgap.weekday.saturday = శనివారం
-ios.journalgap.weekday.sunday = ఆదివారం
-ios.journalgap.weekday.thursday = గురువారం
-ios.journalgap.weekday.tuesday = మంగళవారం
-ios.journalgap.weekday.wednesday = బుధవారం
 ios.pairing.connecttitle = మీ జర్నల్‌ను కనెక్ట్ చేయండి
 ios.pairing.pasteplaceholder = పెయిరింగ్ లింక్ పేస్ట్ చేయండి
 ios.pairing.scancode = కోడ్ స్కాన్ చేయండి
@@ -4713,8 +4694,6 @@ ios.watch.count.waitingtocomeover = { $count ->
     [one] మీ వాచ్‌లో { $count } ఇక్కడికి రావడానికి వేచి ఉంది. మీ వాచ్‌ను దగ్గర ఉంచండి.
    *[other] మీ వాచ్‌లో { $count } ఇక్కడికి రావడానికి వేచి ఉన్నాయి. మీ వాచ్‌ను దగ్గర ఉంచండి.
     }
-
-ios.app.journalgapsinceyesterday = మీరు నిన్న నుండి పంచుకున్నదానిలో కొంత మీ జర్నల్‌కు చేరలేదు.
 
 ios.folders.overlapfact.folder = మీ { $name } ఫోల్డర్‌తో ఓవర్‌ల్యాప్ అవుతుంది.
 

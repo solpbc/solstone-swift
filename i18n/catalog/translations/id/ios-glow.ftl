@@ -1298,20 +1298,6 @@ ios.journalevents.importline3 = Impor: tidak dijalankan
 
 ios.journalevents.unreadableline = peristiwa jurnal tidak dapat dibaca
 
-ios.journalgap.weekday.friday = Jumat
-
-ios.journalgap.weekday.monday = Senin
-
-ios.journalgap.weekday.saturday = Sabtu
-
-ios.journalgap.weekday.sunday = Minggu
-
-ios.journalgap.weekday.thursday = Kamis
-
-ios.journalgap.weekday.tuesday = Selasa
-
-ios.journalgap.weekday.wednesday = Rabu
-
 ios.journalwebpanels.ok = ok
 
 ios.lookup.about.licenses = lisensi

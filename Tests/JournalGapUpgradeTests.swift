@@ -7,7 +7,7 @@ import SolstoneSPL
 import os
 import XCTest
 
-/// The first completed pass opens the gate and copies the old interruption evidence once.
+/// Legacy interruption evidence imports once and journal identity transitions track epoch cleanly.
 @MainActor
 final class JournalGapUpgradeTests: XCTestCase {
     private var tempDirectory: URL!
@@ -60,7 +60,6 @@ final class JournalGapUpgradeTests: XCTestCase {
         for segmentID in [appGroupID, cachesID, tombstoneID, manifestID] {
             XCTAssertEqual(try self.legacyCount(segmentID, in: events), 1)
         }
-        XCTAssertTrue(events.isGateOpen)
         for url in [appGroupFile, cachesFile, tombstone, manifest, malformed] {
             XCTAssertTrue(FileManager.default.fileExists(atPath: url.path), url.lastPathComponent)
         }
@@ -91,87 +90,63 @@ final class JournalGapUpgradeTests: XCTestCase {
         XCTAssertEqual(probe.completedInTime, probe.attempts)
     }
 
-    func testFailedImportDoesNotHoldTheGate() async throws {
-        let audio = self.store.audioInterruptionDirectory()
-        try FileManager.default.createDirectory(at: audio.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try Data("not-a-directory".utf8).write(to: audio)
-        let uploader = MobileSegmentUploader(store: self.store, clock: self.clock)
-        await uploader.resumeFromDisk()
-        XCTAssertEqual(uploader.journalEvents.readImportMarker(), .failed(reason: "import failed"))
-        XCTAssertTrue(uploader.journalEvents.isGateOpen)
+    func testDistinctJournalSwitchIncrementsEpochDirectlyAndAfterClearPairingEvenWhenDiskWriteFails() throws {
+        let pairingA = Self.pairing(instanceID: "journal-a")
+        let pairingB = Self.pairing(instanceID: "journal-b")
+        let identityA = try XCTUnwrap(journalGapIdentity(for: pairingA))
+        let identityB = try XCTUnwrap(journalGapIdentity(for: pairingB))
+        XCTAssertNotEqual(identityA, identityB)
+
+        // Direct A -> B transition while disk write fails still increments journalIdentityEpoch.
+        let directEvents = JournalEventStore(rootURL: self.tempDirectory.appendingPathComponent("JournalEventsDirect", isDirectory: true))
+        let directConfig = self.makeConfig(pairing: pairingA)
+        directConfig.attachJournalEvents(directEvents)
+        XCTAssertEqual(directEvents.readIdentity(), identityA)
+        XCTAssertEqual(directConfig.journalIdentityEpoch, 0)
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: directEvents.rootURL.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directEvents.rootURL.path) }
+
+        try directConfig.applyPairing(pairingB)
+        XCTAssertEqual(directConfig.journalIdentityEpoch, 1)
+        XCTAssertEqual(directEvents.readIdentity(), identityA, "failed disk write leaves stale on-disk identity A")
+
+        // Restoring write permissions and attaching on a relaunched AppConfig while paired to B reconciles disk to B.
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directEvents.rootURL.path)
+        let relaunched = self.makeConfig(pairing: pairingB)
+        relaunched.attachJournalEvents(directEvents)
+        XCTAssertEqual(directEvents.readIdentity(), identityB)
+        XCTAssertEqual(relaunched.journalIdentityEpoch, 1)
+
+        // Unpair then switch A -> B while disk write fails still increments journalIdentityEpoch.
+        let unpairEvents = JournalEventStore(rootURL: self.tempDirectory.appendingPathComponent("JournalEventsUnpair", isDirectory: true))
+        let unpairConfig = self.makeConfig(pairing: nil)
+        unpairConfig.attachJournalEvents(unpairEvents)
+        XCTAssertEqual(unpairEvents.readIdentity(), "unknown")
+
+        try unpairConfig.applyPairing(pairingA)
+        XCTAssertEqual(unpairEvents.readIdentity(), identityA)
+        XCTAssertEqual(unpairConfig.journalIdentityEpoch, 0)
+
+        XCTAssertTrue(unpairConfig.clearPairing())
+        XCTAssertEqual(unpairEvents.readIdentity(), identityA)
+        XCTAssertEqual(unpairConfig.journalIdentityEpoch, 0)
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: unpairEvents.rootURL.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: unpairEvents.rootURL.path) }
+
+        try unpairConfig.applyPairing(pairingB)
+        XCTAssertEqual(unpairConfig.journalIdentityEpoch, 1)
+        XCTAssertEqual(unpairEvents.readIdentity(), identityA)
+
+        // Subsequent attachJournalEvents on the same paired config reconciles stale disk identity to B without double-bumping epoch.
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: unpairEvents.rootURL.path)
+        unpairConfig.attachJournalEvents(unpairEvents)
+        XCTAssertEqual(unpairEvents.readIdentity(), identityB)
+        XCTAssertEqual(unpairConfig.journalIdentityEpoch, 1)
     }
 
-    func testLossWrittenBeforeTheGateIsSeen() throws {
-        let uploader = MobileSegmentUploader(store: self.store, clock: self.clock)
-        let segmentID = UUID()
-        try uploader.journalEvents.recordLoss(
-            segmentID: segmentID,
-            source: .audio,
-            reason: "audio_capture_unfinished",
-            captureAt: self.clock.now(),
-            now: self.clock.now()
-        )
-        let id = JournalEventStore.lossID(segmentID: segmentID, source: .audio)
-        XCTAssertFalse(uploader.journalEvents.isGateOpen)
-        XCTAssertTrue(uploader.journalEvents.isSeen(id: id))
-        XCTAssertEqual(JournalGapNotice.read(store: uploader.journalEvents, now: self.clock.now()), .absent)
-    }
-
-    func testCancelThenALaterCompletionOpensTheGateOnce() async throws {
-        let opened = try self.store.createActive(manifest: MobileSegmentManifest(
-            segmentID: UUID(),
-            startedAt: self.clock.now().addingTimeInterval(-3_600),
-            openedWithSources: [.audio],
-            activeSourceSetVersion: 1
-        ))
-        _ = opened
-        let segmentID = try self.store.readManifest(in: opened).segmentID
-        _ = try self.store.move(segmentID: segmentID, from: .active, to: .pending)
-        let canceller = ResumeCanceller()
-        let uploader = MobileSegmentUploader(
-            store: self.store,
-            clock: self.clock,
-            cooperator: MaintenanceCooperator(chunkSize: 1, onCheckpoint: { canceller.cancel() })
-        )
-        let task = Task { await uploader.resumeFromDisk() }
-        canceller.task = task
-        await task.value
-        XCTAssertFalse(uploader.journalEvents.isGateOpen)
-
-        let completed = MobileSegmentUploader(store: self.store, clock: self.clock)
-        await completed.resumeFromDisk()
-        XCTAssertTrue(completed.journalEvents.isGateOpen)
-        let gate = try Data(contentsOf: completed.journalEvents.rootURL.appendingPathComponent("gate.json"))
-        await completed.resumeFromDisk()
-        XCTAssertEqual(try Data(contentsOf: completed.journalEvents.rootURL.appendingPathComponent("gate.json")), gate)
-    }
-
-    func testResumeCatchOpensTheGate() async throws {
-        let uploader = MobileSegmentUploader(store: self.store, clock: self.clock)
-        let active = self.store.directoryURL(.active)
-        try FileManager.default.removeItem(at: active)
-        try Data("not-a-directory".utf8).write(to: active)
-        await uploader.resumeFromDisk()
-        XCTAssertTrue(uploader.journalEvents.isGateOpen)
-    }
-
-    func testLossAfterTheGateOpensShows() async throws {
-        let uploader = MobileSegmentUploader(store: self.store, clock: self.clock)
-        await uploader.resumeFromDisk()
-        XCTAssertTrue(uploader.journalEvents.isGateOpen)
-        try uploader.journalEvents.recordLoss(
-            segmentID: UUID(),
-            source: .audio,
-            reason: "audio_capture_unfinished",
-            captureAt: self.clock.now(),
-            now: self.clock.now()
-        )
-        await uploader.refreshJournalGapNotice()
-        XCTAssertTrue(uploader.journalGapNotice.isShowing)
-        XCTAssertEqual(uploader.journalGapNotice.dayLine, SourceVocabulary.journalGapToday)
-    }
-
-    func testSameJournalMarksNothingAndADifferentJournalMarksEveryEvent() throws {
+    func testSameJournalAppliesDoNotIncrementEpoch() throws {
         let pairingA = Self.pairing(instanceID: "journal-a")
         let pairingB = Self.pairing(instanceID: "journal-b")
         let identityA = try XCTUnwrap(journalGapIdentity(for: pairingA))
@@ -183,41 +158,17 @@ final class JournalGapUpgradeTests: XCTestCase {
         config.attachJournalEvents(events)
         XCTAssertEqual(events.readIdentity(), "unknown")
 
-        try events.openGate(now: self.clock.now())
-        let segmentID = UUID()
-        try events.recordLoss(
-            segmentID: segmentID,
-            source: .audio,
-            reason: "audio_capture_unfinished",
-            captureAt: self.clock.now(),
-            now: self.clock.now()
-        )
-        try events.recordDiagnostic(
-            segmentID: segmentID,
-            source: .audio,
-            reason: "audio_writer_failed",
-            captureAt: nil,
-            now: self.clock.now(),
-            writerFault: true
-        )
-        let lossID = JournalEventStore.lossID(segmentID: segmentID, source: .audio)
         config.applyMigratedPairing(pairingA)
         XCTAssertEqual(events.readIdentity(), identityA)
-        XCTAssertFalse(events.isSeen(id: lossID))
+        XCTAssertEqual(config.journalIdentityEpoch, 0)
 
         config.applyMigratedPairing(pairingA)
         XCTAssertEqual(events.readIdentity(), identityA)
-        XCTAssertFalse(events.isSeen(id: lossID))
+        XCTAssertEqual(config.journalIdentityEpoch, 0)
 
         config.applyMigratedPairing(pairingB)
         XCTAssertEqual(events.readIdentity(), identityB)
-        guard case .events(let rows) = events.readEvents() else {
-            return XCTFail("journal events unreadable")
-        }
-        XCTAssertFalse(rows.isEmpty)
-        for row in rows {
-            XCTAssertTrue(events.isSeen(id: row.id))
-        }
+        XCTAssertEqual(config.journalIdentityEpoch, 1)
     }
 
     func testLegacyRecordOlderThanRetentionSurvivesImport() async throws {
@@ -242,7 +193,6 @@ final class JournalGapUpgradeTests: XCTestCase {
         let row = try XCTUnwrap(rows.first { $0.kind == .legacy && $0.segmentID == segmentID.uuidString })
         XCTAssertEqual(row.foundAt, self.clock.now())
         XCTAssertEqual(row.recordedAt, recorded)
-        XCTAssertTrue(events.isSeen(id: row.id))
         let text = events.diagnosticSection(now: self.clock.now())
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
@@ -294,51 +244,6 @@ final class JournalGapUpgradeTests: XCTestCase {
         XCTAssertEqual(try self.legacyCount(segmentID, in: relaunch.journalEvents), 1)
     }
 
-    func testForegroundPastTheWindowClearsTheNotice() async throws {
-        let uploader = MobileSegmentUploader(store: self.store, clock: self.clock)
-        await uploader.resumeFromDisk()
-        try uploader.journalEvents.recordLoss(
-            segmentID: UUID(),
-            source: .audio,
-            reason: "audio_capture_unfinished",
-            captureAt: self.clock.now(),
-            now: self.clock.now()
-        )
-        await uploader.refreshJournalGapNotice()
-        XCTAssertTrue(uploader.journalGapNotice.isShowing)
-        self.clock.advance(by: 8 * 24 * 60 * 60)
-        await uploader.refreshJournalGapNotice()
-        XCTAssertFalse(uploader.journalGapNotice.isShowing)
-    }
-
-    func testTheSceneBecomingActivePastTheWindowShowsAndMarksNothing() async throws {
-        let uploader = MobileSegmentUploader(store: self.store, clock: self.clock)
-        await uploader.resumeFromDisk()
-        let segmentID = UUID()
-        try uploader.journalEvents.recordLoss(
-            segmentID: segmentID,
-            source: .audio,
-            reason: "audio_capture_unfinished",
-            captureAt: self.clock.now(),
-            now: self.clock.now()
-        )
-        await uploader.refreshJournalGapNotice()
-        XCTAssertTrue(uploader.journalGapNotice.isShowing)
-
-        self.clock.advance(by: 8 * 24 * 60 * 60)
-        let visit = JournalGapVisit()
-        await visit.requestStart(
-            fresh: true,
-            isShowing: { true },
-            refresh: { await uploader.refreshJournalGapNotice() },
-            live: { uploader.journalGapNotice.losses },
-            store: uploader.journalEvents
-        )
-        XCTAssertFalse(uploader.journalGapNotice.isShowing)
-        XCTAssertTrue(visit.captured.isEmpty)
-        XCTAssertFalse(uploader.journalEvents.isSeen(id: JournalEventStore.lossID(segmentID: segmentID, source: .audio)))
-    }
-
     func testFirstLaunchWhilePairedSeedsTheJournalIdentity() throws {
         let pairing = Self.pairing(instanceID: "journal-a")
         let identity = try XCTUnwrap(journalGapIdentity(for: pairing))
@@ -349,79 +254,7 @@ final class JournalGapUpgradeTests: XCTestCase {
         XCTAssertEqual(config.journalIdentityEpoch, 0)
     }
 
-    func testUnpairThenADifferentJournalMarksEveryEventSeen() throws {
-        let pairingA = Self.pairing(instanceID: "journal-a")
-        let pairingB = Self.pairing(instanceID: "journal-b")
-        let identityA = try XCTUnwrap(journalGapIdentity(for: pairingA))
-        let identityB = try XCTUnwrap(journalGapIdentity(for: pairingB))
-        let events = JournalEventStore(rootURL: self.tempDirectory.appendingPathComponent("JournalEvents", isDirectory: true))
-        let config = self.makeConfig(pairing: nil)
-        config.attachJournalEvents(events)
-        try events.openGate(now: self.clock.now())
-        let segmentID = UUID()
-        try events.recordLoss(
-            segmentID: segmentID,
-            source: .audio,
-            reason: "audio_capture_unfinished",
-            captureAt: self.clock.now(),
-            now: self.clock.now()
-        )
-        let lossID = JournalEventStore.lossID(segmentID: segmentID, source: .audio)
-        var committed = 0
-        config.onJournalIdentityCommitted = { committed += 1 }
-        try config.applyPairing(pairingA)
-        XCTAssertEqual(events.readIdentity(), identityA)
-        XCTAssertEqual(committed, 0)
-        XCTAssertEqual(config.journalIdentityEpoch, 0)
-        XCTAssertFalse(events.isSeen(id: lossID))
-        XCTAssertTrue(config.clearPairing())
-        XCTAssertEqual(events.readIdentity(), identityA)
-        XCTAssertFalse(events.isSeen(id: lossID))
-        try config.applyPairing(pairingB)
-        XCTAssertEqual(events.readIdentity(), identityB)
-        XCTAssertEqual(committed, 1)
-        XCTAssertEqual(config.journalIdentityEpoch, 1)
-        guard case .events(let rows) = events.readEvents() else {
-            return XCTFail("journal events unreadable")
-        }
-        XCTAssertFalse(rows.isEmpty)
-        for row in rows {
-            XCTAssertTrue(events.isSeen(id: row.id))
-        }
-    }
-
-    func testFailedMarkAllRetriesOnTheNextLaunch() throws {
-        let pairingA = Self.pairing(instanceID: "journal-a")
-        let pairingB = Self.pairing(instanceID: "journal-b")
-        let identityA = try XCTUnwrap(journalGapIdentity(for: pairingA))
-        let identityB = try XCTUnwrap(journalGapIdentity(for: pairingB))
-        let events = JournalEventStore(rootURL: self.tempDirectory.appendingPathComponent("JournalEvents", isDirectory: true))
-        try events.writeIdentity(identityA)
-        try events.openGate(now: self.clock.now())
-        let segmentID = UUID()
-        try events.recordLoss(
-            segmentID: segmentID,
-            source: .audio,
-            reason: "audio_capture_unfinished",
-            captureAt: nil,
-            now: self.clock.now()
-        )
-        let lossID = JournalEventStore.lossID(segmentID: segmentID, source: .audio)
-        let seen = events.rootURL.appendingPathComponent("seen", isDirectory: false)
-        try Data("blocked".utf8).write(to: seen)
-        let blocked = self.makeConfig(pairing: pairingB)
-        blocked.attachJournalEvents(events)
-        XCTAssertEqual(events.readIdentity(), identityA)
-        XCTAssertFalse(events.isSeen(id: lossID))
-        try FileManager.default.removeItem(at: seen)
-        let relaunch = self.makeConfig(pairing: pairingB)
-        relaunch.attachJournalEvents(events)
-        XCTAssertEqual(events.readIdentity(), identityB)
-        XCTAssertTrue(events.isSeen(id: lossID))
-        XCTAssertEqual(relaunch.journalIdentityEpoch, 1)
-    }
-
-    func testRepairingTheSameJournalWithANewClientCertificateMarksNothing() throws {
+    func testRepairingTheSameJournalWithANewClientCertificateLeavesEpochUnchanged() throws {
         let original = Self.pairing(instanceID: "journal-a")
         let repaired = Self.pairing(instanceID: "journal-a", clientCertPEM: CertlessTrustFixtures.caPEM)
         let identity = try XCTUnwrap(journalGapIdentity(for: original))
@@ -431,71 +264,27 @@ final class JournalGapUpgradeTests: XCTestCase {
         let events = JournalEventStore(rootURL: self.tempDirectory.appendingPathComponent("JournalEvents", isDirectory: true))
         let config = self.makeConfig(pairing: nil)
         config.attachJournalEvents(events)
-        try events.openGate(now: self.clock.now())
-        let segmentID = UUID()
-        try events.recordLoss(
-            segmentID: segmentID,
-            source: .audio,
-            reason: "audio_capture_unfinished",
-            captureAt: self.clock.now(),
-            now: self.clock.now()
-        )
-        let lossID = JournalEventStore.lossID(segmentID: segmentID, source: .audio)
         try config.applyPairing(original)
         XCTAssertEqual(events.readIdentity(), identity)
-        XCTAssertFalse(events.isSeen(id: lossID))
+        XCTAssertEqual(config.journalIdentityEpoch, 0)
         XCTAssertTrue(config.clearPairing())
         XCTAssertEqual(events.readIdentity(), identity)
         try config.applyPairing(repaired)
         XCTAssertEqual(events.readIdentity(), identity)
-        XCTAssertFalse(events.isSeen(id: lossID))
         XCTAssertEqual(config.journalIdentityEpoch, 0)
     }
 
-    func testClientCertificateChangeWhilePairedMarksNothing() throws {
+    func testClientCertificateChangeWhilePairedLeavesEpochUnchanged() throws {
         let original = Self.pairing(instanceID: "journal-a")
         let changed = Self.pairing(instanceID: "journal-a", clientCertPEM: CertlessTrustFixtures.caPEM)
         let identity = try XCTUnwrap(journalGapIdentity(for: original))
         let events = JournalEventStore(rootURL: self.tempDirectory.appendingPathComponent("JournalEvents", isDirectory: true))
         let config = self.makeConfig(pairing: nil)
         config.attachJournalEvents(events)
-        try events.openGate(now: self.clock.now())
-        let segmentID = UUID()
-        try events.recordLoss(
-            segmentID: segmentID,
-            source: .audio,
-            reason: "audio_capture_unfinished",
-            captureAt: self.clock.now(),
-            now: self.clock.now()
-        )
-        let lossID = JournalEventStore.lossID(segmentID: segmentID, source: .audio)
         try config.applyPairing(original)
         try config.applyPairing(changed)
         XCTAssertEqual(events.readIdentity(), identity)
-        XCTAssertFalse(events.isSeen(id: lossID))
         XCTAssertEqual(config.journalIdentityEpoch, 0)
-    }
-
-    func testFailedSeenWriteKeepsThePreviousJournalIdentity() throws {
-        let events = JournalEventStore(rootURL: self.tempDirectory.appendingPathComponent("JournalEvents", isDirectory: true))
-        let pairingA = Self.pairing(instanceID: "journal-a")
-        let pairingB = Self.pairing(instanceID: "journal-b")
-        let identityA = try XCTUnwrap(journalGapIdentity(for: pairingA))
-        try events.writeIdentity(identityA)
-        try events.openGate(now: self.clock.now())
-        try events.recordLoss(
-            segmentID: UUID(),
-            source: .audio,
-            reason: "audio_capture_unfinished",
-            captureAt: nil,
-            now: self.clock.now()
-        )
-        let seen = events.rootURL.appendingPathComponent("seen", isDirectory: false)
-        try Data("blocked".utf8).write(to: seen)
-        let config = self.makeConfig(pairing: nil)
-        config.attachJournalEvents(events)
-        config.applyMigratedPairing(pairingB)
-        XCTAssertEqual(events.readIdentity(), identityA)
     }
 
     // MARK: - Helpers
@@ -606,13 +395,6 @@ final class JournalGapUpgradeTests: XCTestCase {
     }
 }
 
-private final class ResumeCanceller: @unchecked Sendable {
-    var task: Task<Void, Never>?
-    func cancel() { self.task?.cancel() }
-}
-
-/// Between import records, issues a store write from another thread and waits briefly for it.
-/// A write held until the whole import ends misses the wait.
 private final class ImportWriteProbe: @unchecked Sendable {
     private let lock = NSLock()
     private(set) var attempts = 0

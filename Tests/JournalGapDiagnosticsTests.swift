@@ -19,7 +19,6 @@ final class JournalGapDiagnosticsTests: XCTestCase {
         try FileManager.default.createDirectory(at: self.tempDirectory, withIntermediateDirectories: true)
         let mobile = self.tempDirectory.appendingPathComponent("MobileSegment", isDirectory: true)
         self.events = JournalEventStore(rootURL: JournalEventStore.directory(besideMobileSegmentRoot: mobile))
-        try self.events.openGate(now: self.now)
     }
 
     override func tearDown() async throws {
@@ -88,6 +87,8 @@ final class JournalGapDiagnosticsTests: XCTestCase {
         XCTAssertTrue(text.contains("count=2"))
         XCTAssertTrue(text.contains("first="))
         XCTAssertTrue(text.contains("last="))
+        let sectionLines = self.events.diagnosticSection(now: self.now).split(separator: "\n").map(String.init)
+        XCTAssertFalse(sectionLines.contains { $0.hasSuffix(" seen") || $0.hasSuffix(" unseen") })
     }
 
     func testSingleDiagnosticRowPrintsItsDetail() throws {
@@ -202,9 +203,15 @@ final class JournalGapDiagnosticsTests: XCTestCase {
             captureAt: self.now,
             now: self.now
         )
-        let notice = JournalGapNotice.read(store: self.events, now: self.now)
-        XCTAssertTrue(notice.isShowing)
-        XCTAssertEqual(notice.lossIDs, [JournalEventStore.lossID(segmentID: segmentID, source: .audio)])
+        let expectedID = JournalEventStore.lossID(segmentID: segmentID, source: .audio)
+        guard case .events(let rows) = self.events.readEvents() else {
+            return XCTFail("journal events unreadable")
+        }
+        XCTAssertEqual(rows.map(\.id), [expectedID])
+        let section = self.events.diagnosticSection(now: self.now)
+        XCTAssertTrue(section.contains("audio_capture_unfinished"))
+        XCTAssertFalse(section.contains(" unseen"))
+        XCTAssertFalse(section.contains(" seen"))
     }
 
     func testReadErrorLeavesTheFileAndALaterReadReturnsIt() throws {
@@ -230,7 +237,6 @@ final class JournalGapDiagnosticsTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
         let aside = self.events.rootURL.appendingPathComponent("aside", isDirectory: true)
         XCTAssertFalse(FileManager.default.fileExists(atPath: aside.path))
-        XCTAssertFalse(self.events.isSeen(id: id))
 
         try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
         guard case .events(let restored) = self.events.readEvents() else {

@@ -158,20 +158,6 @@ ios.app.inyourjournal = in your journal
 
 ios.app.journalconnected = your journal · connected
 
-ios.app.journalgapheadline = there's a gap in your journal
-
-ios.app.journalgapon = some of what you shared on { $weekday } didn't reach it.
-
-ios.app.journalgapsince = some of what you shared since { $earliest } didn't reach it.
-
-ios.app.journalgapsinceyesterday = some of what you shared since yesterday didn't reach it.
-
-ios.app.journalgaptoday = some of what you shared today didn't reach it.
-
-ios.app.journalgapundated = some of what you shared didn't reach it.
-
-ios.app.journalgapyesterday = some of what you shared yesterday didn't reach it.
-
 ios.app.journallivesconnectaction = connect
 
 ios.app.journallivesownbody = pair to your journal on your computer. everything you've shared so far flows in.
@@ -4497,20 +4483,6 @@ ios.addmore.needsjournal = needs a journal
 ios.glow.remove.title = delete this glow?
 
 ios.glow.settings.cameras.restricted = camera access isn't allowed on this device.
-
-ios.journalgap.weekday.friday = friday
-
-ios.journalgap.weekday.monday = monday
-
-ios.journalgap.weekday.saturday = saturday
-
-ios.journalgap.weekday.sunday = sunday
-
-ios.journalgap.weekday.thursday = thursday
-
-ios.journalgap.weekday.tuesday = tuesday
-
-ios.journalgap.weekday.wednesday = wednesday
 
 ios.safari.remove.title = delete this batch of pages?
 

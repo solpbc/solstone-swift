@@ -407,20 +407,6 @@ ios.app.inyourjournal = ジャーナル内
 
 ios.app.journalconnected = ジャーナル · 接続済み
 
-ios.app.journalgapheadline = ジャーナルに空白の時間があります
-
-ios.app.journalgapon = { $weekday }に共有したものの一部が、ジャーナルに届きませんでした。
-
-ios.app.journalgapsince = { $earliest }以降に共有したものの一部が、ジャーナルに届きませんでした。
-
-ios.app.journalgapsinceyesterday = 昨日以降に共有したものの一部が、ジャーナルに届きませんでした。
-
-ios.app.journalgaptoday = 今日共有したものの一部が、ジャーナルに届きませんでした。
-
-ios.app.journalgapundated = 共有したものの一部が、ジャーナルに届きませんでした。
-
-ios.app.journalgapyesterday = 昨日共有したものの一部が、ジャーナルに届きませんでした。
-
 ios.app.journallivesconnectaction = 接続
 
 ios.app.journallivesownbody = コンピューターにあるジャーナルとペアリングします。これまでに共有したものは、すべてジャーナルに入ります。

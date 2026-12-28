@@ -634,7 +634,7 @@ final class MobileSegmentUploaderTests: XCTestCase {
 
     // MARK: - Phase 1 Startup & Foreground Unblock Tests
 
-    func testScanStoreCountsFixtureParityCachedSummaryGenerationGuardDisabledAndGapNotice() async throws {
+    func testScanStoreCountsFixtureParityCachedSummaryGenerationGuardDisabledAndCancelledRefresh() async throws {
         let harness = self.makeHarness()
         let now = self.clock.now()
 
@@ -780,35 +780,21 @@ final class MobileSegmentUploaderTests: XCTestCase {
         await disabledUploader.refreshCountsAsync()
         XCTAssertEqual(disabledScanCount.withLock { $0 }, 0)
 
-        // refreshJournalGap() and refreshJournalGapNotice() (including under Task.isCancelled == true) update journalGapNotice.
-        harness.uploader.scanCounts = MobileSegmentUploader.scanStoreCounts
-        let lossID = UUID()
-        try harness.uploader.journalEvents.openGate(now: now)
-        try harness.uploader.journalEvents.recordLoss(
-            segmentID: lossID,
-            source: .audio,
-            reason: "audio_capture_unfinished",
-            captureAt: now,
-            now: now
-        )
-        let holder = MobileSegmentTransferHolder(
-            transferEngine: harness.engine,
-            mirror: TransferStatusMirror(),
-            uploader: harness.uploader
-        )
-        holder.refreshJournalGap()
-        await harness.uploader.waitForJournalGapNotice()
-        XCTAssertTrue(harness.uploader.journalGapNotice.isShowing)
-
-        // Under Task.isCancelled == true, refreshJournalGapNotice() still refreshes notice & counts.
-        try harness.uploader.journalEvents.markAllEventsSeen()
-        let cancelledNoticeTask = Task {
+        // Under Task.isCancelled == true, refreshCountsAsync() still scans off @MainActor and publishes counts.
+        let cancelledScanOffMain = OSAllocatedUnfairLock<Bool>(initialState: false)
+        harness.uploader.scanCounts = { rootURL in
+            cancelledScanOffMain.withLock { $0 = !Thread.isMainThread }
+            return MobileSegmentStoreCounts(pendingCount: 7, failedCount: 0, finalizeFailedCount: 0, facetPending: [.audio: 7], facetFailed: [:])
+        }
+        let cancelledCountsTask = Task {
             withUnsafeCurrentTask { $0?.cancel() }
             XCTAssertTrue(Task.isCancelled)
-            await harness.uploader.refreshJournalGapNotice()
+            await harness.uploader.refreshCountsAsync()
         }
-        await cancelledNoticeTask.value
-        XCTAssertFalse(harness.uploader.journalGapNotice.isShowing)
+        await cancelledCountsTask.value
+        XCTAssertTrue(cancelledScanOffMain.withLock { $0 }, "refreshCountsAsync must scan off @MainActor even under cancellation")
+        XCTAssertEqual(harness.uploader.pendingCount, 7)
+        harness.uploader.scanCounts = MobileSegmentUploader.scanStoreCounts
 
         // Cancelled migrateLegacyMobileItems() flushes deferred counts when suppressed refreshes occurred.
         let legacyRoot = self.tempDirectory.appendingPathComponent("LegacyLocCancel", isDirectory: true)
@@ -837,8 +823,52 @@ final class MobileSegmentUploaderTests: XCTestCase {
         }
         await cancelMigrateTask?.value
         await freshCancelHarness.uploader.waitForCountsRefreshForTesting()
-        XCTAssertFalse(freshCancelHarness.uploader.journalEvents.isGateOpen, "cancelled migration must not run resumeFromDisk")
+        XCTAssertEqual(freshCancelHarness.uploader.journalEvents.readImportMarker(), .notRun, "cancelled migration must not run resumeFromDisk")
         XCTAssertEqual(freshCancelHarness.uploader.pendingCount, 1, "cancelled migrateLegacyMobileItems must still flush deferred counts")
+    }
+
+    func testResumeFromDiskCancelledMidPassFlushesSuppressedCountRefreshOffMain() async throws {
+        var resumeTask: Task<Void, Never>?
+        var checkpoints = 0
+        let cooperator = MaintenanceCooperator(chunkSize: 1) {
+            checkpoints += 1
+            if checkpoints == 2 {
+                // Segment 1 was already enqueued (triggering a suppressed refreshCounts() inside deferred scope);
+                // cancel before segment 2 so resumeFromDisk() exits via finishDeferredExit() under cancellation.
+                resumeTask?.cancel()
+            }
+        }
+        let harness = self.makeHarness(
+            transferRootName: "ResumeCancelFlushTransfer",
+            store: MobileSegmentStore(rootURL: self.tempDirectory.appendingPathComponent("ResumeCancelFlush/MobileSegment", isDirectory: true)),
+            cooperator: cooperator
+        )
+        _ = try self.writeSegment(store: harness.store, segmentID: UUID(), sources: [.audio])
+        _ = try self.writeSegment(store: harness.store, segmentID: UUID(), sources: [.audio])
+        harness.uploader.refreshCounts()
+        XCTAssertEqual(harness.uploader.pendingCount, 2)
+
+        try await harness.engine.start()
+        await harness.engine.pause()
+
+        let scanStats = OSAllocatedUnfairLock<(count: Int, offMain: [Bool])>(initialState: (0, []))
+        harness.uploader.scanCounts = { rootURL in
+            scanStats.withLock {
+                $0.count += 1
+                $0.offMain.append(!Thread.isMainThread)
+            }
+            return MobileSegmentUploader.scanStoreCounts(rootURL: rootURL)
+        }
+
+        resumeTask = Task {
+            await harness.uploader.resumeFromDisk()
+        }
+        await resumeTask?.value
+
+        let result = scanStats.withLock { $0 }
+        XCTAssertEqual(result.count, 1, "finishDeferredExit() must flush suppressed count refresh via refreshCountsAsync()")
+        XCTAssertEqual(result.offMain, [true], "finishDeferredExit() count scan must execute off @MainActor")
+        XCTAssertEqual(harness.uploader.pendingCount, 1, "updated store count must be published despite mid-pass cancellation")
     }
 
     func testPruneJournalEventsRunsOffMainAndOncePerResumeFromDisk() async throws {
@@ -849,21 +879,20 @@ final class MobileSegmentUploaderTests: XCTestCase {
                 $0.count += 1
                 $0.offMain.append(!Thread.isMainThread)
             }
-            store.pruneForPass(now: now)
+            store.prune(now: now)
         }
 
         await harness.uploader.resumeFromDisk()
 
         let result = stats.withLock { $0 }
         XCTAssertEqual(result.count, 1, "resumeFromDisk() must prune journal events exactly once")
-        XCTAssertEqual(result.offMain, [true], "pruneForPass must execute off @MainActor")
+        XCTAssertEqual(result.offMain, [true], "prune must execute off @MainActor")
     }
 
     @MainActor
     func testScheduleGateMissingArtifactSelfHealsAndRependsHealthySiblingFacet() async throws {
         let harness = self.makeHarness()
         let now = self.clock.now()
-        try harness.uploader.journalEvents.openGate(now: now)
 
         // Pre-existing stuck segment in failed/ with stage == "schedule-gate", hasFinalizeFailure == false,
         // and missing screen.mp4 alongside a healthy location.jsonl.
@@ -910,8 +939,6 @@ final class MobileSegmentUploaderTests: XCTestCase {
     @MainActor
     func testScheduleGateMissingOnlyArtifactSelfHealsAndRetiresSegment() async throws {
         let harness = self.makeHarness()
-        let now = self.clock.now()
-        try harness.uploader.journalEvents.openGate(now: now)
 
         let segmentID = UUID()
         let pendingDir = try self.writeSegment(store: harness.store, segmentID: segmentID, sources: [.screencast])
@@ -945,8 +972,6 @@ final class MobileSegmentUploaderTests: XCTestCase {
     @MainActor
     func testScheduleGateMissingScreenWithZeroBytePartStillRecordsLoss() async throws {
         let harness = self.makeHarness()
-        let now = self.clock.now()
-        try harness.uploader.journalEvents.openGate(now: now)
 
         let segmentID = UUID()
         let pendingDir = try self.writeSegment(store: harness.store, segmentID: segmentID, sources: [.screencast])
@@ -978,7 +1003,6 @@ final class MobileSegmentUploaderTests: XCTestCase {
     func testResolveFinalizeFailureNormalizesSecondMissingFinalizedFacetInOnePass() async throws {
         let harness = self.makeHarness()
         let now = self.clock.now()
-        try harness.uploader.journalEvents.openGate(now: now)
 
         let segmentID = UUID()
         let pendingDir = try self.writeSegment(store: harness.store, segmentID: segmentID, sources: [.audio, .screencast, .location])
@@ -1037,7 +1061,6 @@ final class MobileSegmentUploaderTests: XCTestCase {
     func testScheduleGateMissingArtifactStaysOnDiskWhenLossStoreIsUnwritable() async throws {
         let harness = self.makeHarness()
         let now = self.clock.now()
-        try harness.uploader.journalEvents.openGate(now: now)
 
         let segmentID = UUID()
         let pendingDir = try self.writeSegment(store: harness.store, segmentID: segmentID, sources: [.screencast])
@@ -1056,6 +1079,7 @@ final class MobileSegmentUploaderTests: XCTestCase {
         )
 
         // Block the losses directory with a regular file so recordLoss throws before retirement.
+        try FileManager.default.createDirectory(at: harness.uploader.journalEvents.rootURL, withIntermediateDirectories: true)
         let lossesURL = harness.uploader.journalEvents.rootURL.appendingPathComponent("losses", isDirectory: false)
         try? FileManager.default.removeItem(at: lossesURL)
         try Data("blocked".utf8).write(to: lossesURL)
@@ -1113,12 +1137,16 @@ final class MobileSegmentUploaderTests: XCTestCase {
     }
 
     func testResumeFromDiskFIFOSerializationAndCancellationHandoffSafety() async throws {
-        // (a) Cancelling queued Caller 2 wakes Caller 2 promptly without opening the gate or stranding Caller 3.
+        // (a) Cancelling queued Caller 2 wakes Caller 2 promptly without running a pass or stranding Caller 3.
         do {
             let harness = self.makeHarness(
                 transferRootName: "FIFO-A-Transfer",
                 store: MobileSegmentStore(rootURL: self.tempDirectory.appendingPathComponent("FIFO-A/MobileSegment", isDirectory: true))
             )
+            let pendingID = UUID()
+            _ = try self.writeSegment(store: harness.store, segmentID: pendingID, sources: [.audio])
+            try await harness.engine.start()
+            await harness.engine.pause()
             let pass1Entered = DispatchSemaphore(value: 0)
             let pass1Release = DispatchSemaphore(value: 0)
             let callCount = OSAllocatedUnfairLock<Int>(initialState: 0)
@@ -1128,7 +1156,7 @@ final class MobileSegmentUploaderTests: XCTestCase {
                     pass1Entered.signal()
                     pass1Release.wait()
                 }
-                store.pruneForPass(now: now)
+                store.prune(now: now)
             }
 
             let caller1 = Task { await harness.uploader.resumeFromDisk() }
@@ -1142,21 +1170,28 @@ final class MobileSegmentUploaderTests: XCTestCase {
             // Cancel queued Caller 2 while Caller 1 is still active.
             caller2.cancel()
             await caller2.value
-            XCTAssertFalse(harness.uploader.journalEvents.isGateOpen, "cancelled queued Caller 2 must not open gate")
+            XCTAssertEqual(harness.uploader.journalEvents.readImportMarker(), .notRun, "cancelled queued Caller 2 must not complete import")
+            XCTAssertEqual(callCount.withLock { $0 }, 1, "cancelled queued Caller 2 must not enter prune")
 
             pass1Release.signal()
             await caller1.value
             await caller3.value
-            XCTAssertTrue(harness.uploader.journalEvents.isGateOpen)
+            XCTAssertEqual(harness.uploader.journalEvents.readImportMarker(), .complete(imported: 0, skipped: 0))
+            let snapshots = await harness.engine.itemSnapshots(sourceKey: ObserverAudioTransferSource.mobileSegment)
+            XCTAssertTrue(snapshots.contains { $0.manifest.observerIngest?.segmentID == pendingID })
             XCTAssertEqual(callCount.withLock { $0 }, 2, "Caller 1 and Caller 3 run; cancelled Caller 2 skipped")
         }
 
-        // (b) Cancelling active Caller 1 mid-pass releases Caller 2 to complete and open the gate once.
+        // (b) Cancelling active Caller 1 mid-pass releases Caller 2 to complete and enqueue pending work.
         do {
             let harness = self.makeHarness(
                 transferRootName: "FIFO-B-Transfer",
                 store: MobileSegmentStore(rootURL: self.tempDirectory.appendingPathComponent("FIFO-B/MobileSegment", isDirectory: true))
             )
+            let pendingID = UUID()
+            _ = try self.writeSegment(store: harness.store, segmentID: pendingID, sources: [.audio])
+            try await harness.engine.start()
+            await harness.engine.pause()
             let pass1Entered = DispatchSemaphore(value: 0)
             let pass1Release = DispatchSemaphore(value: 0)
             let callCount = OSAllocatedUnfairLock<Int>(initialState: 0)
@@ -1166,7 +1201,7 @@ final class MobileSegmentUploaderTests: XCTestCase {
                     pass1Entered.signal()
                     pass1Release.wait()
                 }
-                store.pruneForPass(now: now)
+                store.prune(now: now)
             }
 
             let caller1 = Task { await harness.uploader.resumeFromDisk() }
@@ -1180,16 +1215,22 @@ final class MobileSegmentUploaderTests: XCTestCase {
             pass1Release.signal()
             await caller1.value
             await caller2.value
-            XCTAssertTrue(harness.uploader.journalEvents.isGateOpen)
+            XCTAssertEqual(harness.uploader.journalEvents.readImportMarker(), .complete(imported: 0, skipped: 0))
+            let snapshots = await harness.engine.itemSnapshots(sourceKey: ObserverAudioTransferSource.mobileSegment)
+            XCTAssertTrue(snapshots.contains { $0.manifest.observerIngest?.segmentID == pendingID })
             XCTAssertEqual(callCount.withLock { $0 }, 2)
         }
 
-        // (c1) Cancelling Caller 2 right after Caller 1's handoff releases lock so Caller 3 completes and opens gate.
+        // (c1) Cancelling Caller 2 right after Caller 1's handoff releases lock so Caller 3 completes and enqueues pending work.
         do {
             let harness = self.makeHarness(
                 transferRootName: "FIFO-C1-Transfer",
                 store: MobileSegmentStore(rootURL: self.tempDirectory.appendingPathComponent("FIFO-C1/MobileSegment", isDirectory: true))
             )
+            let pendingID = UUID()
+            _ = try self.writeSegment(store: harness.store, segmentID: pendingID, sources: [.audio])
+            try await harness.engine.start()
+            await harness.engine.pause()
             let pass1Entered = DispatchSemaphore(value: 0)
             let pass1Release = DispatchSemaphore(value: 0)
             let callCount = OSAllocatedUnfairLock<Int>(initialState: 0)
@@ -1199,7 +1240,7 @@ final class MobileSegmentUploaderTests: XCTestCase {
                     pass1Entered.signal()
                     pass1Release.wait()
                 }
-                store.pruneForPass(now: now)
+                store.prune(now: now)
             }
 
             let caller1 = Task { await harness.uploader.resumeFromDisk() }
@@ -1224,7 +1265,9 @@ final class MobileSegmentUploaderTests: XCTestCase {
             await caller2.value
             await caller3.value
             XCTAssertEqual(handedOffCount, 2, "Caller 2 must hand off lock to Caller 3 on cancel-after-handoff")
-            XCTAssertTrue(harness.uploader.journalEvents.isGateOpen)
+            XCTAssertEqual(harness.uploader.journalEvents.readImportMarker(), .complete(imported: 0, skipped: 0))
+            let snapshots = await harness.engine.itemSnapshots(sourceKey: ObserverAudioTransferSource.mobileSegment)
+            XCTAssertTrue(snapshots.contains { $0.manifest.observerIngest?.segmentID == pendingID })
             XCTAssertEqual(callCount.withLock { $0 }, 2, "Caller 1 (cancelled) + Caller 3 (completed); Caller 2 exited before prune")
         }
 
@@ -1234,15 +1277,22 @@ final class MobileSegmentUploaderTests: XCTestCase {
                 transferRootName: "FIFO-C2-Transfer",
                 store: MobileSegmentStore(rootURL: self.tempDirectory.appendingPathComponent("FIFO-C2/MobileSegment", isDirectory: true))
             )
+            let callCount = OSAllocatedUnfairLock<Int>(initialState: 0)
+            harness.uploader.pruneJournalEvents = { store, now in
+                callCount.withLock { $0 += 1 }
+                store.prune(now: now)
+            }
             let preCancelled = Task {
                 withUnsafeCurrentTask { $0?.cancel() }
                 await harness.uploader.resumeFromDisk()
             }
             await preCancelled.value
-            XCTAssertFalse(harness.uploader.journalEvents.isGateOpen)
+            XCTAssertEqual(callCount.withLock { $0 }, 0)
+            XCTAssertEqual(harness.uploader.journalEvents.readImportMarker(), .notRun)
 
             await harness.uploader.resumeFromDisk()
-            XCTAssertTrue(harness.uploader.journalEvents.isGateOpen)
+            XCTAssertEqual(callCount.withLock { $0 }, 1)
+            XCTAssertEqual(harness.uploader.journalEvents.readImportMarker(), .complete(imported: 0, skipped: 0))
         }
     }
 }

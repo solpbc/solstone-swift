@@ -158,18 +158,6 @@ ios.app.inyourjournal = dans ton journal
 
 ios.app.journalconnected = ton journal · connecté
 
-ios.app.journalgapheadline = il y a un intervalle manquant dans ton journal
-
-ios.app.journalgapon = une partie de ce que tu as partagé { $weekday } n’est pas arrivée dans ton journal.
-
-ios.app.journalgapsince = une partie de ce que tu as partagé depuis { $earliest } n’est pas arrivée dans ton journal.
-
-ios.app.journalgaptoday = une partie de ce que tu as partagé aujourd’hui n’est pas arrivée dans ton journal.
-
-ios.app.journalgapundated = une partie de ce que tu as partagé n’est pas arrivée dans ton journal.
-
-ios.app.journalgapyesterday = une partie de ce que tu as partagé hier n’est pas arrivée dans ton journal.
-
 ios.app.journallivesconnectaction = connecter
 
 ios.app.journallivesownbody = associe cet appareil à ton journal sur ton ordinateur. tout ce que tu as déjà partagé y va.
@@ -4282,13 +4270,6 @@ ios.glow.watch.tap.voice = revenir à la voix
 ios.home.tile.subline.audio = son de ton microphone
 ios.home.tile.subline.location = où tu vas
 ios.home.tile.subline.screen = ce qui s’affiche à l’écran
-ios.journalgap.weekday.friday = vendredi
-ios.journalgap.weekday.monday = lundi
-ios.journalgap.weekday.saturday = samedi
-ios.journalgap.weekday.sunday = dimanche
-ios.journalgap.weekday.thursday = jeudi
-ios.journalgap.weekday.tuesday = mardi
-ios.journalgap.weekday.wednesday = mercredi
 ios.pairing.connecttitle = connecter ton journal
 ios.pairing.pasteplaceholder = coller le lien d’association
 ios.pairing.scancode = scanner un code
@@ -4804,8 +4785,6 @@ ios.watch.count.waitingtocomeover = { $count ->
     [many] { $count } sur ta montre, en attente de transfert. garde ta montre à proximité.
    *[other] { $count } sur ta montre, en attente de transfert. garde ta montre à proximité.
     }
-
-ios.app.journalgapsinceyesterday = une partie de ce que tu as partagé depuis hier n’y est pas arrivée.
 
 ios.folders.overlapfact.folder = ce dossier chevauche ton dossier { $name }.
 

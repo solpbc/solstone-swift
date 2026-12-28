@@ -11,8 +11,6 @@ nonisolated struct OnThisPhoneHeadline: Equatable, Sendable {
     enum Role: Equatable, Sendable {
         case syncing
         case upToDate
-        /// Nothing waiting, but something shared will not reach the journal.
-        case journalGap
         case offline
         case needsAttentionOnly
         case none
@@ -26,8 +24,7 @@ nonisolated func onThisPhoneHeadline(
     isConnected: Bool,
     awaitingMarkConfirmation: Bool,
     isStalled: Bool,
-    connectionStatus: ConnectionSyncStatus,
-    hasJournalGap: Bool = false
+    connectionStatus: ConnectionSyncStatus
 ) -> OnThisPhoneHeadline {
     let role: OnThisPhoneHeadline.Role
 
@@ -44,7 +41,7 @@ nonisolated func onThisPhoneHeadline(
             role = isConnected ? .syncing : .offline
         }
     } else if migration.needsAttention == 0 {
-        role = hasJournalGap ? .journalGap : .upToDate
+        role = .upToDate
     } else {
         role = .needsAttentionOnly
     }

@@ -102,7 +102,6 @@ enum ObserverCaptureControlMirrorWriter {
         let backlogCount = prior?.backlogCount ?? 0
         let backlogKnown = priorIsFresh ? (prior?.backlogKnown ?? false) : false
         let awaitingMarkConfirmation = prior?.awaitingMarkConfirmation ?? false
-        let journalGap = prior?.journalGap ?? false
         let result = mirror.updateSessionAndSources(
             pairing: pairing,
             microphonePermission: resolvedPermission,
@@ -110,7 +109,6 @@ enum ObserverCaptureControlMirrorWriter {
             sourceStates: sourceStates,
             backlogCount: backlogCount,
             awaitingMarkConfirmation: awaitingMarkConfirmation,
-            journalGap: journalGap,
             backlogKnown: backlogKnown,
             hasPendingFolderFiles: priorIsFresh && prior?.hasPendingFolderFiles == true
         )

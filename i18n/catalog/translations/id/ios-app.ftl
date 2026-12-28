@@ -406,20 +406,6 @@ ios.app.inyourjournal = di jurnal Anda
 
 ios.app.journalconnected = jurnal Anda · terhubung
 
-ios.app.journalgapheadline = ada bagian yang kosong di jurnal Anda
-
-ios.app.journalgapon = sebagian dari yang Anda bagikan pada { $weekday } tidak sampai ke jurnal Anda.
-
-ios.app.journalgapsince = sebagian dari yang Anda bagikan sejak { $earliest } tidak sampai ke jurnal Anda.
-
-ios.app.journalgapsinceyesterday = sebagian dari yang Anda bagikan sejak kemarin tidak sampai ke jurnal Anda.
-
-ios.app.journalgaptoday = sebagian dari yang Anda bagikan hari ini tidak sampai ke jurnal Anda.
-
-ios.app.journalgapundated = sebagian dari yang Anda bagikan tidak sampai ke jurnal Anda.
-
-ios.app.journalgapyesterday = sebagian dari yang Anda bagikan kemarin tidak sampai ke jurnal Anda.
-
 ios.app.journallivesconnectaction = hubungkan
 
 ios.app.journallivesownbody = pasangkan dengan jurnal Anda di komputer Anda. semua yang sudah Anda bagikan sejauh ini akan masuk.

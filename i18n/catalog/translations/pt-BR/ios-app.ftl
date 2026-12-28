@@ -420,18 +420,6 @@ ios.app.inyourjournal = no seu diário
 
 ios.app.journalconnected = seu diário · conectado
 
-ios.app.journalgapheadline = há um intervalo em falta no seu diário
-
-ios.app.journalgapon = parte do que você compartilhou { $weekday } não chegou até ele.
-
-ios.app.journalgapsince = parte do que você compartilhou desde { $earliest } não chegou até ele.
-
-ios.app.journalgaptoday = parte do que você compartilhou hoje não chegou até ele.
-
-ios.app.journalgapundated = parte do que você compartilhou não chegou até ele.
-
-ios.app.journalgapyesterday = parte do que você compartilhou ontem não chegou até ele.
-
 ios.app.journallivesconnectaction = conectar
 
 ios.app.journallivesownbody = pareie com o seu diário no seu computador. tudo o que você compartilhou até agora entra.
@@ -2679,8 +2667,6 @@ ios.sourceintakeformatting.minutesago = { $count ->
     [many] há { $count } min
    *[other] há { $count } min
     }
-
-ios.app.journalgapsinceyesterday = parte do que você compartilhou desde ontem não chegou até ele.
 
 ios.folders.overlapfact.folder = se sobrepõe à sua pasta { $name }.
 

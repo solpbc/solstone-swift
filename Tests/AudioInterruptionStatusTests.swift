@@ -10,9 +10,8 @@ private final class AudioInterruptionControlReloadSpy: ObserverCaptureControlRel
     func reloadControls(ofKind kind: String) {}
 }
 
-/// Owner audio that is retired as unreadable stays visible as an interruption on the
-/// status pill, the status pane, the on-this-device screen and the widgets, apart from
-/// the send count, until nothing else is left to say.
+/// Owner audio that is retired as unreadable is recorded in journal diagnostics, while owner
+/// status surfaces resolve calmly from live queue/connection state without surfacing a gap notice.
 @MainActor
 final class AudioInterruptionStatusTests: XCTestCase {
     private var tempDirectory: URL!
@@ -70,8 +69,7 @@ final class AudioInterruptionStatusTests: XCTestCase {
                 status: .connectedIdle,
                 hasBacklog: waiting > 0,
                 isStalled: false,
-                awaitingMarkConfirmation: false,
-                hasJournalGap: false
+                awaitingMarkConfirmation: false
             )
             XCTAssertEqual(pill, .caughtUp)
             let lead = StatusPaneLead.resolve(
@@ -80,7 +78,6 @@ final class AudioInterruptionStatusTests: XCTestCase {
                 showsConnectionDetails: true
             )
             XCTAssertEqual(lead.headline, SourceVocabulary.syncedHeadline)
-            XCTAssertFalse(lead.showsJournalGapNotice)
             XCTAssertNil(lead.buttonTitle)
         }
     }
@@ -122,13 +119,13 @@ final class AudioInterruptionStatusTests: XCTestCase {
         XCTAssertEqual(records.filter { $0.kind == .diagnostic }.count, 1)
         XCTAssertFalse(records.contains { $0.kind == .loss })
         XCTAssertFalse(store.hasTombstone(segmentID: segmentID, kind: "empty"))
-        XCTAssertEqual(self.pill(waiting: uploader.pendingCount, gap: false), .waiting)
+        XCTAssertEqual(self.pill(waiting: uploader.pendingCount), .waiting)
 
         try uploader.writeUploadedTombstone(segmentID: segmentID)
 
         XCTAssertEqual(uploader.pendingCount + uploader.failedCount, 0)
         XCTAssertEqual(self.journalRecords(store).filter { $0.kind == .diagnostic }.count, 1)
-        XCTAssertEqual(self.pill(waiting: 0, gap: false), .caughtUp)
+        XCTAssertEqual(self.pill(waiting: 0), .caughtUp)
     }
 
     func testEmptyRetirementsWithNoRecordedAudioAreNotInterruptions() async throws {
@@ -161,7 +158,7 @@ final class AudioInterruptionStatusTests: XCTestCase {
         XCTAssertFalse(self.journalRecords(store).contains { $0.kind == .loss })
 
         try uploader.writeUploadedTombstone(segmentID: readable)
-        XCTAssertEqual(self.pill(waiting: uploader.pendingCount, gap: false), .caughtUp)
+        XCTAssertEqual(self.pill(waiting: uploader.pendingCount), .caughtUp)
     }
 
     func testRecordingStaysWhenItsInterruptionCannotBeRecorded() async throws {
@@ -242,18 +239,79 @@ final class AudioInterruptionStatusTests: XCTestCase {
         let legacy = self.journalRecords(store).filter { $0.kind == .legacy }
         XCTAssertEqual(legacy.count, 2)
         XCTAssertFalse(self.journalRecords(store).contains { $0.kind == .loss })
-        XCTAssertFalse(uploader.journalGapNotice.isShowing)
 
         await uploader.resumeFromDisk()
         XCTAssertEqual(self.journalRecords(store).filter { $0.kind == .legacy }.count, 2)
     }
 
-    // MARK: - Pill and pane
+    // MARK: - Owner surfaces & diagnostics with a recorded loss
 
-    func testPillShowsTheInterruptionOnlyWhereItWouldOtherwiseClaimCaughtUp() {
+    func testRecentLossStaysInDiagnosticsWhileOwnerSurfacesResolveCaughtUp() throws {
+        let store = self.makeStore()
+        let events = JournalEventStore(rootURL: JournalEventStore.directory(besideMobileSegmentRoot: store.rootURL))
+        let now = self.clock.now()
+        let segmentID = UUID()
+        try events.recordLoss(
+            segmentID: segmentID,
+            source: .audio,
+            reason: "audio_capture_unfinished",
+            captureAt: now,
+            now: now
+        )
+
+        let pill = HomeStatusPillState.resolve(
+            isPaired: true,
+            status: .connectedIdle,
+            hasBacklog: false,
+            isStalled: false,
+            awaitingMarkConfirmation: false
+        )
+        XCTAssertEqual(pill, .caughtUp)
+
+        let lead = StatusPaneLead.resolve(
+            pillState: pill,
+            waitingTotal: 0,
+            showsConnectionDetails: true
+        )
+        XCTAssertEqual(lead.headline, SourceVocabulary.syncedHeadline)
+        XCTAssertNil(lead.subline)
+        XCTAssertNil(lead.buttonTitle)
+
+        let drained = OnThisPhoneMigration(onThisPhone: 0, needsAttention: 0)
+        let headline = onThisPhoneHeadline(
+            migration: drained,
+            isPaired: true,
+            isConnected: true,
+            awaitingMarkConfirmation: false,
+            isStalled: false,
+            connectionStatus: .connectedIdle
+        )
+        XCTAssertEqual(headline.role, .upToDate)
+        XCTAssertEqual(
+            onThisPhoneEmptyInviteBranch(isJournalPaired: true, hasWelcomeFraming: false),
+            .allQuiet
+        )
+
+        let snapshot = self.makeSnapshot()
+        XCTAssertEqual(ObserverStatusPresentations.small(snapshot: snapshot, sourceKind: .observer), .caughtUp)
+        XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: snapshot), .caughtUp)
+        XCTAssertEqual(ObserverStatusPresentations.circular(snapshot: snapshot), .caughtUp)
+
+        let section = events.diagnosticSection(now: now)
+        let report = DiagnosticLog.composeReport(head: ["header"], journalEvents: events, now: now)
+        for output in [section, report] {
+            XCTAssertTrue(output.contains("loss audio audio_capture_unfinished"))
+            XCTAssertTrue(output.contains(String(segmentID.uuidString.prefix(8))))
+            let lossLine = try XCTUnwrap(output.split(separator: "\n").map(String.init).first { $0.contains("audio_capture_unfinished") })
+            XCTAssertFalse(lossLine.hasSuffix(" seen"), lossLine)
+            XCTAssertFalse(lossLine.hasSuffix(" unseen"), lossLine)
+        }
+    }
+
+    func testPillAndOnThisDeviceResolveFromConnectionAndBacklog() {
         let cases: [(ConnectionSyncStatus, Bool, Bool, Bool, HomeStatusPillState)] = [
-            (.connectedIdle, false, false, false, .journalGap),
-            (.connectedWaiting, false, false, false, .journalGap),
+            (.connectedIdle, false, false, false, .caughtUp),
+            (.connectedWaiting, false, false, false, .caughtUp),
             (.connectedTransferring, true, false, false, .syncing),
             (.connectedWaiting, true, false, false, .waiting),
             (.connectedIdle, true, false, false, .waiting),
@@ -269,8 +327,7 @@ final class AudioInterruptionStatusTests: XCTestCase {
                     status: status,
                     hasBacklog: hasBacklog,
                     isStalled: stalled,
-                    awaitingMarkConfirmation: awaiting,
-                    hasJournalGap: true
+                    awaitingMarkConfirmation: awaiting
                 ),
                 expected
             )
@@ -281,135 +338,32 @@ final class AudioInterruptionStatusTests: XCTestCase {
                 status: .connectedIdle,
                 hasBacklog: false,
                 isStalled: false,
-                awaitingMarkConfirmation: false,
-                hasJournalGap: true
+                awaitingMarkConfirmation: false
             ),
             .notPaired
         )
-        XCTAssertEqual(self.pill(waiting: 0, gap: false), .caughtUp)
-        XCTAssertEqual(HomeStatusPillState.journalGap.label, SourceVocabulary.journalGapHeadline)
-        XCTAssertNotEqual(HomeStatusPillState.journalGap.label, HomeStatusPillState.caughtUp.label)
-        XCTAssertFalse(HomeStatusPillState.journalGap.shouldPulse(reduceMotion: false))
-    }
 
-    func testPaneKeepsTheNoticeBesideOtherFacts() {
-        let beside: [(HomeStatusPillState, Int)] = [
-            (.syncing, 4),
-            (.waiting, 4),
-            (.offline, 4),
-            (.offline, 0),
-            (.awaitingMarkConfirmation, 2),
-            (.notPaired, 0),
-            (.connecting, 1),
-        ]
-        for (pillState, waiting) in beside {
-            let dayLine = SourceVocabulary.journalGapToday
-            let withNotice = StatusPaneLead.resolve(
-                pillState: pillState,
-                waitingTotal: waiting,
-                showsConnectionDetails: false,
-                gapDayLine: dayLine
-            )
-            let without = StatusPaneLead.resolve(
-                pillState: pillState,
-                waitingTotal: waiting,
-                showsConnectionDetails: false
-            )
-            XCTAssertTrue(withNotice.showsJournalGapNotice, "\(pillState) \(waiting)")
-            XCTAssertEqual(withNotice.journalGapDayLine, dayLine)
-            XCTAssertFalse(without.showsJournalGapNotice, "\(pillState) \(waiting)")
-            XCTAssertEqual(withNotice.lead, without.lead)
-            XCTAssertEqual(withNotice.region, without.region)
-        }
-
-        let clean = StatusPaneLead.resolve(pillState: .caughtUp, waitingTotal: 0, showsConnectionDetails: true)
-        XCTAssertEqual(clean.headline, SourceVocabulary.syncedHeadline)
-        XCTAssertFalse(clean.showsJournalGapNotice)
-
-        let gap = StatusPaneLead.resolve(
-            pillState: .journalGap,
-            waitingTotal: 0,
-            showsConnectionDetails: true,
-            gapDayLine: SourceVocabulary.journalGapToday
-        )
-        XCTAssertEqual(gap.headline, SourceVocabulary.journalGapHeadline)
-        XCTAssertEqual(gap.subline, SourceVocabulary.journalGapToday)
-        XCTAssertFalse(gap.showsJournalGapNotice)
-        XCTAssertEqual(gap.region, clean.region)
-        XCTAssertNil(gap.buttonTitle)
-    }
-
-    // MARK: - On this device
-
-    func testOnThisDeviceDoesNotSayEverythingArrived() {
-        let drained = OnThisPhoneMigration(onThisPhone: 0, needsAttention: 0)
-        let interrupted = onThisPhoneHeadline(
-            migration: drained,
-            isPaired: true,
-            isConnected: true,
-            awaitingMarkConfirmation: false,
-            isStalled: false,
-            connectionStatus: .connectedIdle,
-            hasJournalGap: true
-        )
-        XCTAssertEqual(interrupted.role, .journalGap)
-        let clean = onThisPhoneHeadline(
-            migration: drained,
-            isPaired: true,
-            isConnected: true,
-            awaitingMarkConfirmation: false,
-            isStalled: false,
-            connectionStatus: .connectedIdle,
-            hasJournalGap: false
-        )
-        XCTAssertEqual(clean.role, .upToDate)
         let sending = onThisPhoneHeadline(
             migration: OnThisPhoneMigration(onThisPhone: 2, needsAttention: 0),
             isPaired: true,
             isConnected: true,
             awaitingMarkConfirmation: false,
             isStalled: false,
-            connectionStatus: .connectedTransferring,
-            hasJournalGap: true
+            connectionStatus: .connectedTransferring
         )
         XCTAssertEqual(sending.role, .syncing)
-
-        XCTAssertEqual(
-            onThisPhoneEmptyInviteBranch(isJournalPaired: true, hasWelcomeFraming: false, hasJournalGap: true),
-            .journalGap
-        )
-        XCTAssertEqual(
-            onThisPhoneEmptyInviteBranch(isJournalPaired: true, hasWelcomeFraming: false, hasJournalGap: false),
-            .allQuiet
-        )
     }
 
     // MARK: - Widgets
 
-    func testWidgetsShowTheInterruptionInPlaceOfCaughtUp() {
-        let interrupted = self.makeSnapshot(journalGap: true)
-        XCTAssertEqual(ObserverStatusPresentations.small(snapshot: interrupted, sourceKind: .observer), .journalGap)
-        XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: interrupted), .journalGap)
-        XCTAssertEqual(ObserverStatusPresentations.circular(snapshot: interrupted), .journalGap)
-        XCTAssertNil(ObserverStatusPresentation.journalGap.count)
-        XCTAssertEqual(ObserverStatusPresentation.journalGap.symbol, "calendar.badge.minus")
-        XCTAssertEqual(ObserverStatusPresentation.journalGap.label, SourceVocabulary.journalGapHeadline)
-        XCTAssertNotEqual(ObserverStatusPresentation.journalGap.symbol, ObserverStatusPresentation.caughtUp.symbol)
-
-        let sending = self.makeSnapshot(backlogCount: 2, journalGap: true)
+    func testWidgetsResolveCleanlyAndPreUpgradeSnapshotDecodesAndOmitsJournalGapOnReencode() throws {
+        let sending = self.makeSnapshot(backlogCount: 2)
         XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: sending), .waiting(count: 2))
-        let held = self.makeSnapshot(awaitingMarkConfirmation: true, journalGap: true)
+        let held = self.makeSnapshot(awaitingMarkConfirmation: true)
         XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: held), .awaitingMarkConfirmation(count: 0))
-        let unpaired = self.makeSnapshot(isPaired: false, journalGap: true)
+        let unpaired = self.makeSnapshot(isPaired: false)
         XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: unpaired), .notPaired)
 
-        let clean = self.makeSnapshot(journalGap: false)
-        XCTAssertEqual(ObserverStatusPresentations.small(snapshot: clean, sourceKind: .observer), .caughtUp)
-        XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: clean), .caughtUp)
-        XCTAssertEqual(ObserverStatusPresentations.circular(snapshot: clean), .caughtUp)
-    }
-
-    func testWidgetSnapshotCarriesTheInterruptionAcrossWriters() throws {
         let rootURL = self.tempDirectory.appendingPathComponent("app-group", isDirectory: true)
         try FileManager.default.createDirectory(at: rootURL, withIntermediateDirectories: true)
         let mirror = AppGroupMirror(rootURLProvider: { rootURL })
@@ -419,12 +373,10 @@ final class AudioInterruptionStatusTests: XCTestCase {
             session: .notLive,
             sourceStates: [.observer: .active],
             backlogCount: 0,
-            awaitingMarkConfirmation: false,
-            journalGap: true
+            awaitingMarkConfirmation: false
         ) else {
             return XCTFail("expected app group mirror write to succeed")
         }
-        XCTAssertEqual(mirror.snapshot()?.journalGap, true)
 
         guard case .success = ObserverCaptureControlMirrorWriter.update(
             session: .notLive,
@@ -433,32 +385,44 @@ final class AudioInterruptionStatusTests: XCTestCase {
         ) else {
             return XCTFail("expected capture control mirror write to succeed")
         }
-        XCTAssertEqual(mirror.snapshot()?.journalGap, true)
-        XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: mirror.snapshot()), .journalGap)
+        XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: mirror.snapshot()), .caughtUp)
 
-        var stored = try XCTUnwrap(
-            JSONSerialization.jsonObject(with: Data(contentsOf: rootURL.appendingPathComponent(AppGroupMirror.Snapshot.fileName)))
-                as? [String: Any]
-        )
-        stored.removeValue(forKey: "journalGap")
-        stored["audioInterrupted"] = true
-        let earlier = try JSONDecoder().decode(
-            AppGroupMirror.Snapshot.self,
-            from: JSONSerialization.data(withJSONObject: stored)
-        )
-        XCTAssertFalse(earlier.journalGap)
+        let fixture = Data("""
+        {
+          "schemaVersion": 1,
+          "writtenAt": 798000000,
+          "pairing": { "journalName": "sol", "isPaired": true },
+          "microphonePermission": { "granted": {} },
+          "session": { "notLive": {} },
+          "sourceStates": [{ "observer": {} }, { "active": {} }],
+          "backlogCount": 0,
+          "backlogKnown": true,
+          "hasPendingFolderFiles": false,
+          "awaitingMarkConfirmation": false,
+          "journalGap": true,
+          "audioInterrupted": true
+        }
+        """.utf8)
+        let decoded = try JSONDecoder().decode(AppGroupMirror.Snapshot.self, from: fixture)
+        XCTAssertEqual(ObserverStatusPresentations.small(snapshot: decoded, sourceKind: .observer), .caughtUp)
+        XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: decoded), .caughtUp)
+        XCTAssertEqual(ObserverStatusPresentations.circular(snapshot: decoded), .caughtUp)
+
+        let reencoded = try JSONEncoder().encode(decoded)
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: reencoded) as? [String: Any])
+        XCTAssertNil(object["journalGap"])
+        XCTAssertNil(object["audioInterrupted"])
     }
 
     // MARK: - Helpers
 
-    private func pill(waiting: Int, gap: Bool) -> HomeStatusPillState {
+    private func pill(waiting: Int) -> HomeStatusPillState {
         HomeStatusPillState.resolve(
             isPaired: true,
             status: .connectedIdle,
             hasBacklog: waiting > 0,
             isStalled: false,
-            awaitingMarkConfirmation: false,
-            hasJournalGap: gap
+            awaitingMarkConfirmation: false
         )
     }
 
@@ -518,8 +482,7 @@ final class AudioInterruptionStatusTests: XCTestCase {
     private func makeSnapshot(
         isPaired: Bool = true,
         backlogCount: Int = 0,
-        awaitingMarkConfirmation: Bool = false,
-        journalGap: Bool
+        awaitingMarkConfirmation: Bool = false
     ) -> AppGroupMirror.Snapshot {
         AppGroupMirror.Snapshot(
             schemaVersion: AppGroupMirror.Snapshot.currentSchemaVersion,
@@ -529,8 +492,7 @@ final class AudioInterruptionStatusTests: XCTestCase {
             session: .notLive,
             sourceStates: [.observer: .active],
             backlogCount: backlogCount,
-            awaitingMarkConfirmation: awaitingMarkConfirmation,
-            journalGap: journalGap
+            awaitingMarkConfirmation: awaitingMarkConfirmation
         )
     }
 }

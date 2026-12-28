@@ -131,17 +131,8 @@ nonisolated final class PseudoLocaleTests: XCTestCase {
         scenarios.insert("state.home.awaiting_mark")
         record("state.home.awaiting_mark.pill", SourceVocabulary.confirmTheMarkAction)
 
-        scenarios.insert("state.home.journal_gap")
         let calendar = Calendar(identifier: .gregorian)
         let now = Date(timeIntervalSince1970: 1_766_275_200) // 2025-12-21T00:00:00Z
-        let gapLines = [
-            JournalEventRecord(id: "fx-gap-1", kind: .loss, source: .audio, reason: "fx-mark-alpha", segmentID: nil, foundAt: now, lastAt: now, captureAt: now.addingTimeInterval(-86_400), count: 1, detail: nil),
-            JournalEventRecord(id: "fx-gap-2", kind: .loss, source: .audio, reason: "fx-mark-alpha", segmentID: nil, foundAt: now, lastAt: now, captureAt: now.addingTimeInterval(-3 * 86_400), count: 1, detail: nil),
-        ]
-        record("state.home.journal_gap.headline", SourceVocabulary.journalGapHeadline)
-        record("state.home.journal_gap.dayline", JournalGapNotice.dayLine(for: gapLines, now: now, calendar: calendar))
-        let gapBranch = onThisPhoneEmptyInviteBranch(isJournalPaired: true, hasWelcomeFraming: false, hasJournalGap: true)
-        XCTAssertEqual(gapBranch, .journalGap)
 
         scenarios.insert("state.source.disk_full")
         record("state.source.disk_full.guidance", AppStrings.ios_observer_diskfull_guidance())
@@ -333,8 +324,7 @@ nonisolated final class PseudoLocaleTests: XCTestCase {
                 sourceStates: [.watch: .active],
                 backlogCount: 0,
                 backlogKnown: true,
-                awaitingMarkConfirmation: false,
-                journalGap: false
+                awaitingMarkConfirmation: false
             ),
             sourceKind: .watch
         )
@@ -502,8 +492,6 @@ nonisolated final class PseudoLocaleTests: XCTestCase {
             Text(AppStrings.ios_transfer_receiptshortdetail())
                 .font(.caption)
             Text(AppStrings.ios_app_finishsyncingsystemdonesubtitle())
-                .font(.caption)
-            Text(JournalGapNotice.dayLine(for: gapLines, now: now, calendar: calendar))
                 .font(.caption)
         }
         .padding(20)

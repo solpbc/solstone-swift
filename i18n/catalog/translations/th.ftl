@@ -392,18 +392,6 @@ ios.app.inyourjournal = อยู่ใน journal ของคุณ
 
 ios.app.journalconnected = journal ของคุณ · เชื่อมต่อแล้ว
 
-ios.app.journalgapheadline = ข้อมูลใน journal ของคุณขาดช่วง
-
-ios.app.journalgapon = บางส่วนที่คุณแชร์เมื่อ { $weekday } ส่งไปไม่ถึง
-
-ios.app.journalgapsince = บางส่วนที่คุณแชร์ตั้งแต่ { $earliest } ส่งไปไม่ถึง
-
-ios.app.journalgaptoday = บางส่วนที่คุณแชร์วันนี้ส่งไปไม่ถึง
-
-ios.app.journalgapundated = บางส่วนที่คุณแชร์ส่งไปไม่ถึง
-
-ios.app.journalgapyesterday = บางส่วนที่คุณแชร์เมื่อวานส่งไปไม่ถึง
-
 ios.app.journallivesconnectaction = เชื่อมต่อ
 
 ios.app.journallivesownbody = จับคู่กับ journal บนคอมพิวเตอร์ของคุณ ทุกอย่างที่แชร์ไว้จะส่งเข้าไป
@@ -4126,13 +4114,6 @@ ios.glow.watch.tap.voice = กลับไปใช้เสียง
 ios.home.tile.subline.audio = เสียงจากไมโครโฟนของคุณ
 ios.home.tile.subline.location = สถานที่ที่คุณไป
 ios.home.tile.subline.screen = สิ่งที่อยู่บนหน้าจอของคุณ
-ios.journalgap.weekday.friday = วันศุกร์
-ios.journalgap.weekday.monday = วันจันทร์
-ios.journalgap.weekday.saturday = วันเสาร์
-ios.journalgap.weekday.sunday = วันอาทิตย์
-ios.journalgap.weekday.thursday = วันพฤหัสบดี
-ios.journalgap.weekday.tuesday = วันอังคาร
-ios.journalgap.weekday.wednesday = วันพุธ
 ios.pairing.connecttitle = เชื่อมต่อกับ journal ของคุณ
 ios.pairing.pasteplaceholder = วางลิงก์จับคู่
 ios.pairing.scancode = สแกนรหัส
@@ -4598,8 +4579,6 @@ ios.watch.count.waitingfromwatch = { $count ->
 ios.watch.count.waitingtocomeover = { $count ->
    *[other] รอส่งจากนาฬิกา { $count } รายการ วางนาฬิกาไว้ใกล้เครื่อง
     }
-
-ios.app.journalgapsinceyesterday = บางส่วนที่คุณแชร์ตั้งแต่เมื่อวานส่งไปไม่ถึง
 
 ios.folders.overlapfact.folder = ทับซ้อนกับโฟลเดอร์ { $name } ของคุณ
 

@@ -1298,20 +1298,6 @@ ios.journalevents.importline3 = インポート: 未実行
 
 ios.journalevents.unreadableline = ジャーナルのイベントを読み取れませんでした
 
-ios.journalgap.weekday.friday = 金曜日
-
-ios.journalgap.weekday.monday = 月曜日
-
-ios.journalgap.weekday.saturday = 土曜日
-
-ios.journalgap.weekday.sunday = 日曜日
-
-ios.journalgap.weekday.thursday = 木曜日
-
-ios.journalgap.weekday.tuesday = 火曜日
-
-ios.journalgap.weekday.wednesday = 水曜日
-
 ios.journalwebpanels.ok = OK
 
 ios.lookup.about.licenses = ライセンス

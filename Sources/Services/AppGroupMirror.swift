@@ -46,9 +46,6 @@ final class AppGroupMirror {
         var backlogKnown: Bool = true
         var hasPendingFolderFiles: Bool = false
         var awaitingMarkConfirmation: Bool = false
-        /// Something shared will not reach the journal. A missing key is false. The old
-        /// `audioInterrupted` key is not read.
-        var journalGap: Bool = false
     }
 
     enum StorageError: Error, Equatable, Sendable {
@@ -122,7 +119,6 @@ final class AppGroupMirror {
         sourceStates: [SourceKind: SourceState],
         backlogCount: Int,
         awaitingMarkConfirmation: Bool,
-        journalGap: Bool,
         backlogKnown: Bool = true,
         hasPendingFolderFiles: Bool = false
     ) -> Result<Void, StorageError> {
@@ -137,7 +133,6 @@ final class AppGroupMirror {
             && existing.snapshot.pairing == pairing
             && existing.snapshot.microphonePermission == microphonePermission
             && existing.snapshot.awaitingMarkConfirmation == awaitingMarkConfirmation
-            && existing.snapshot.journalGap == journalGap
         if contentUnchanged, self.isWithinHeartbeatInterval(existing.snapshot, now: now) {
             return .success(())
         }
@@ -151,7 +146,6 @@ final class AppGroupMirror {
         snapshot.backlogKnown = backlogKnown
         snapshot.hasPendingFolderFiles = hasPendingFolderFiles
         snapshot.awaitingMarkConfirmation = awaitingMarkConfirmation
-        snapshot.journalGap = journalGap
         snapshot.writtenAt = now
 
         switch self.write(snapshot) {
@@ -222,7 +216,6 @@ extension AppGroupMirror.Snapshot: Codable {
         case backlogKnown
         case hasPendingFolderFiles
         case awaitingMarkConfirmation
-        case journalGap
     }
 
     init(from decoder: any Decoder) throws {
@@ -239,7 +232,6 @@ extension AppGroupMirror.Snapshot: Codable {
         // For up to 60s after upgrade (`Snapshot.maximumAge`) a pre-upgrade file with no key
         // reads as not awaiting; past `maximumAge`, `snapshot()` is nil anyway. Accepted.
         self.awaitingMarkConfirmation = try container.decodeIfPresent(Bool.self, forKey: .awaitingMarkConfirmation) ?? false
-        self.journalGap = try container.decodeIfPresent(Bool.self, forKey: .journalGap) ?? false
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -254,7 +246,6 @@ extension AppGroupMirror.Snapshot: Codable {
         try container.encode(self.backlogKnown, forKey: .backlogKnown)
         try container.encode(self.hasPendingFolderFiles, forKey: .hasPendingFolderFiles)
         try container.encode(self.awaitingMarkConfirmation, forKey: .awaitingMarkConfirmation)
-        try container.encode(self.journalGap, forKey: .journalGap)
     }
 }
 

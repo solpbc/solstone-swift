@@ -261,8 +261,8 @@ nonisolated internal func journalVersionMetadataIdentity(for pairing: StoredPair
     ])
 }
 
-/// The gap store's journal. The instance id and the normalized CA fingerprint. A new client
-/// certificate from pairing the same journal again is not a different journal.
+/// The paired journal's stable identity: its instance id and normalized CA fingerprint. A new
+/// client certificate from pairing the same journal again is not a different journal.
 nonisolated internal func journalGapIdentity(for pairing: StoredPairing) -> String? {
     guard let normalizedCAFingerprint = normalizedCAFingerprint(for: pairing.caChainPEM) else {
         return nil

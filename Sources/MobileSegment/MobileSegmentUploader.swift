@@ -112,8 +112,6 @@ final class MobileSegmentUploader {
     private(set) var facetPendingCounts: [MobileSegmentSource: Int] = [:]
     private(set) var facetFailedCounts: [MobileSegmentSource: Int] = [:]
     private(set) var primaryPendingCounts: [MobileSegmentSource: Int] = [:]
-    /// Unseen losses inside the notice window. The pill and the widgets follow this value.
-    private(set) var journalGapNotice: JournalGapNotice = .absent
     var lastUploadAt: Date?
     /// When each distinct message was last logged. A loop adds at most one event per message per
     /// collapse interval, and a recurrence after it shows with a current time.
@@ -146,18 +144,12 @@ final class MobileSegmentUploader {
     @ObservationIgnored var onReconcileStep: (@Sendable () async -> Void)?
     @ObservationIgnored var onResumeSlotHandedOff: (@MainActor () -> Void)?
     @ObservationIgnored var heldScreencastAdoptionSkipSegmentID: (@MainActor @Sendable () -> UUID?)?
-    /// Reads the notice off the main thread. Tests replace it to show the refresh does not wait.
-    @ObservationIgnored var noticeRead: @Sendable (JournalEventStore, Date) -> JournalGapNotice = { store, now in
-        JournalGapNotice.read(store: store, now: now)
-    }
     /// Scans pending/failed counts and facet summaries off the main thread. Tests may inject a seam.
     @ObservationIgnored var scanCounts: @Sendable (URL) -> MobileSegmentStoreCounts = MobileSegmentUploader.scanStoreCounts
     /// Prunes journal events off the main thread. Tests may inject a seam to verify thread and call count.
     @ObservationIgnored var pruneJournalEvents: @Sendable (JournalEventStore, Date) -> Void = { store, now in
-        store.pruneForPass(now: now)
+        store.prune(now: now)
     }
-    @ObservationIgnored private var journalGapNoticeGeneration = 0
-    @ObservationIgnored private var journalGapNoticeTask: Task<Void, Never>?
     @ObservationIgnored var audioInspector: PhoneAudioInspector
     @ObservationIgnored var testFileDateOverride: ((URL) -> Date?)?
     @ObservationIgnored var testEnqueueError: (any Error)?
@@ -855,7 +847,7 @@ final class MobileSegmentUploader {
                 exitedDeferredScope = true
                 self.deferredCountRefreshDepth -= 1
             }
-            await self.refreshJournalGapNotice()
+            await self.refreshCountsAsync()
         }
         defer {
             if !exitedDeferredScope {
@@ -914,11 +906,6 @@ final class MobileSegmentUploader {
             self.noteError(diagnostic)
             mobileSegmentUploadLog.error("\(diagnostic, privacy: .public)")
         }
-        if Task.isCancelled {
-            await finishDeferredExit()
-            return
-        }
-        self.openJournalGate()
         await finishDeferredExit()
     }
 
@@ -1495,37 +1482,6 @@ final class MobileSegmentUploader {
         return roots
     }
 
-    private func openJournalGate() {
-        do {
-            let opened = try self.journalEvents.openGate(now: self.clock.now())
-            if opened {
-                self.seedUITestJournalGapIfRequested()
-            }
-        } catch {
-            mobileSegmentUploadLog.error("journal gate open failed stage=resume")
-        }
-        self.refreshCounts()
-    }
-
-    private func seedUITestJournalGapIfRequested() {
-#if DEBUG
-        guard ProcessInfo.processInfo.arguments.contains("--ui-test-seed-journal-loss") else { return }
-        let segmentID = UUID(uuidString: "00000000-0000-0000-0000-0000000000A1") ?? UUID()
-        let now = self.clock.now()
-        do {
-            try self.journalEvents.recordLoss(
-                segmentID: segmentID,
-                source: .audio,
-                reason: "audio_capture_unfinished",
-                captureAt: now,
-                now: now
-            )
-        } catch {
-            mobileSegmentUploadLog.error("ui-test journal gap seed failed")
-        }
-#endif
-    }
-
     private func tombstoneReasonForEmptyRetirement(manifest: MobileSegmentManifest, defaultReason: String) -> String {
         if manifest.audio.reason == "audio_undecodable_container" {
             return "audio_undecodable_container"
@@ -2019,9 +1975,7 @@ final class MobileSegmentUploader {
 
     private func resetDisabledCounts() {
         self.countsGeneration &+= 1
-        self.journalGapNoticeGeneration += 1
         self.applyStoreCounts(.empty)
-        self.journalGapNotice = .absent
     }
 
     func refreshCounts() {
@@ -2035,11 +1989,10 @@ final class MobileSegmentUploader {
         }
         self.countsGeneration &+= 1
         self.hasDeferredCountRefresh = false
-        self.publishJournalGapNotice()
         self.applyStoreCounts(self.scanCounts(self.store.rootURL))
     }
 
-    /// Recomputes cached store counts and the journal gap notice off the main thread without blocking the caller.
+    /// Recomputes cached store counts off the main thread without blocking the caller.
     func scheduleRefreshCounts() {
         guard self.storageDisabledReason == nil else {
             self.resetDisabledCounts()
@@ -2048,7 +2001,6 @@ final class MobileSegmentUploader {
         self.countsGeneration &+= 1
         let generation = self.countsGeneration
         self.hasDeferredCountRefresh = false
-        self.publishJournalGapNotice()
         let rootURL = self.store.rootURL
         let scan = self.scanCounts
         self.countsRefreshTask = Task { @MainActor [weak self] in
@@ -2060,8 +2012,8 @@ final class MobileSegmentUploader {
         }
     }
 
-    /// Recomputes cached store counts and schedules the journal gap notice off the main thread,
-    /// waiting until the counts scan finishes. Runs even when the caller task is cancelled.
+    /// Recomputes cached store counts off the main thread, waiting until the counts scan finishes.
+    /// Runs even when the caller task is cancelled.
     func refreshCountsAsync() async {
         guard self.storageDisabledReason == nil else {
             self.resetDisabledCounts()
@@ -2070,7 +2022,6 @@ final class MobileSegmentUploader {
         self.countsGeneration &+= 1
         let generation = self.countsGeneration
         self.hasDeferredCountRefresh = false
-        self.publishJournalGapNotice()
         let rootURL = self.store.rootURL
         let scan = self.scanCounts
         let task = Task { @MainActor [weak self] in
@@ -2084,34 +2035,8 @@ final class MobileSegmentUploader {
         await task.value
     }
 
-    /// Recomputes cached store counts and the notice off-main, waiting until both results are published.
-    func refreshJournalGapNotice() async {
-        await self.refreshCountsAsync()
-        await self.waitForJournalGapNotice()
-    }
-
-    func waitForJournalGapNotice() async {
-        await self.journalGapNoticeTask?.value
-    }
-
     func waitForCountsRefreshForTesting() async {
         await self.countsRefreshTask?.value
-    }
-
-    private func publishJournalGapNotice() {
-        self.journalGapNoticeGeneration += 1
-        let generation = self.journalGapNoticeGeneration
-        let events = self.journalEvents
-        let now = self.clock.now()
-        let read = self.noticeRead
-        let task = Task { @MainActor in
-            let notice = await Task.detached(priority: .userInitiated) {
-                read(events, now)
-            }.value
-            guard generation == self.journalGapNoticeGeneration else { return }
-            self.journalGapNotice = notice
-        }
-        self.journalGapNoticeTask = task
     }
 
     private func pruneJournalEventsOffMain() async {

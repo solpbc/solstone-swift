@@ -400,18 +400,6 @@ nonisolated enum AppStrings {
     static func ios_app_inyourjournal_resource() -> LocalizedStringResource { resource("m696f732e6170702e696e796f75726a6f75726e616c") }
     static func ios_app_journalconnected() -> String { render("m696f732e6170702e6a6f75726e616c636f6e6e6563746564", []) }
     static func ios_app_journalconnected_resource() -> LocalizedStringResource { resource("m696f732e6170702e6a6f75726e616c636f6e6e6563746564") }
-    static func ios_app_journalgapheadline() -> String { render("m696f732e6170702e6a6f75726e616c676170686561646c696e65", []) }
-    static func ios_app_journalgapheadline_resource() -> LocalizedStringResource { resource("m696f732e6170702e6a6f75726e616c676170686561646c696e65") }
-    static func ios_app_journalgapon(_ weekday: String) -> String { render("m696f732e6170702e6a6f75726e616c6761706f6e", [weekday]) }
-    static func ios_app_journalgapsince(_ earliest: String) -> String { render("m696f732e6170702e6a6f75726e616c67617073696e6365", [earliest]) }
-    static func ios_app_journalgapsinceyesterday() -> String { render("m696f732e6170702e6a6f75726e616c67617073696e6365796573746572646179", []) }
-    static func ios_app_journalgapsinceyesterday_resource() -> LocalizedStringResource { resource("m696f732e6170702e6a6f75726e616c67617073696e6365796573746572646179") }
-    static func ios_app_journalgaptoday() -> String { render("m696f732e6170702e6a6f75726e616c676170746f646179", []) }
-    static func ios_app_journalgaptoday_resource() -> LocalizedStringResource { resource("m696f732e6170702e6a6f75726e616c676170746f646179") }
-    static func ios_app_journalgapundated() -> String { render("m696f732e6170702e6a6f75726e616c676170756e6461746564", []) }
-    static func ios_app_journalgapundated_resource() -> LocalizedStringResource { resource("m696f732e6170702e6a6f75726e616c676170756e6461746564") }
-    static func ios_app_journalgapyesterday() -> String { render("m696f732e6170702e6a6f75726e616c676170796573746572646179", []) }
-    static func ios_app_journalgapyesterday_resource() -> LocalizedStringResource { resource("m696f732e6170702e6a6f75726e616c676170796573746572646179") }
     static func ios_app_journallivesconnectaction() -> String { render("m696f732e6170702e6a6f75726e616c6c69766573636f6e6e656374616374696f6e", []) }
     static func ios_app_journallivesconnectaction_resource() -> LocalizedStringResource { resource("m696f732e6170702e6a6f75726e616c6c69766573636f6e6e656374616374696f6e") }
     static func ios_app_journallivesownbody() -> String { render("m696f732e6170702e6a6f75726e616c6c697665736f776e626f6479", []) }
@@ -2753,20 +2741,6 @@ nonisolated enum AppStrings {
     static func ios_journalevents_importline3_resource() -> LocalizedStringResource { resource("m696f732e6a6f75726e616c6576656e74732e696d706f72746c696e6533") }
     static func ios_journalevents_unreadableline() -> String { render("m696f732e6a6f75726e616c6576656e74732e756e7265616461626c656c696e65", []) }
     static func ios_journalevents_unreadableline_resource() -> LocalizedStringResource { resource("m696f732e6a6f75726e616c6576656e74732e756e7265616461626c656c696e65") }
-    static func ios_journalgap_weekday_friday() -> String { render("m696f732e6a6f75726e616c6761702e7765656b6461792e667269646179", []) }
-    static func ios_journalgap_weekday_friday_resource() -> LocalizedStringResource { resource("m696f732e6a6f75726e616c6761702e7765656b6461792e667269646179") }
-    static func ios_journalgap_weekday_monday() -> String { render("m696f732e6a6f75726e616c6761702e7765656b6461792e6d6f6e646179", []) }
-    static func ios_journalgap_weekday_monday_resource() -> LocalizedStringResource { resource("m696f732e6a6f75726e616c6761702e7765656b6461792e6d6f6e646179") }
-    static func ios_journalgap_weekday_saturday() -> String { render("m696f732e6a6f75726e616c6761702e7765656b6461792e7361747572646179", []) }
-    static func ios_journalgap_weekday_saturday_resource() -> LocalizedStringResource { resource("m696f732e6a6f75726e616c6761702e7765656b6461792e7361747572646179") }
-    static func ios_journalgap_weekday_sunday() -> String { render("m696f732e6a6f75726e616c6761702e7765656b6461792e73756e646179", []) }
-    static func ios_journalgap_weekday_sunday_resource() -> LocalizedStringResource { resource("m696f732e6a6f75726e616c6761702e7765656b6461792e73756e646179") }
-    static func ios_journalgap_weekday_thursday() -> String { render("m696f732e6a6f75726e616c6761702e7765656b6461792e7468757273646179", []) }
-    static func ios_journalgap_weekday_thursday_resource() -> LocalizedStringResource { resource("m696f732e6a6f75726e616c6761702e7765656b6461792e7468757273646179") }
-    static func ios_journalgap_weekday_tuesday() -> String { render("m696f732e6a6f75726e616c6761702e7765656b6461792e74756573646179", []) }
-    static func ios_journalgap_weekday_tuesday_resource() -> LocalizedStringResource { resource("m696f732e6a6f75726e616c6761702e7765656b6461792e74756573646179") }
-    static func ios_journalgap_weekday_wednesday() -> String { render("m696f732e6a6f75726e616c6761702e7765656b6461792e7765646e6573646179", []) }
-    static func ios_journalgap_weekday_wednesday_resource() -> LocalizedStringResource { resource("m696f732e6a6f75726e616c6761702e7765656b6461792e7765646e6573646179") }
     static func ios_journalwebpanels_ok() -> String { render("m696f732e6a6f75726e616c77656270616e656c732e6f6b", []) }
     static func ios_journalwebpanels_ok_resource() -> LocalizedStringResource { resource("m696f732e6a6f75726e616c77656270616e656c732e6f6b") }
     static func ios_list_comma_n2(_ value0: String, _ value1: String) -> String { render("m696f732e6c6973742e636f6d6d612e6e32", [value0, value1]) }

@@ -17,8 +17,6 @@ nonisolated enum HomeStatusPillState: Equatable, Sendable {
     case importsReadyToReview(Int)
     /// A journal, reachable, nothing waiting, and 1+ imports need attention (avoids green `connected`).
     case importsNeedAttention
-    /// A journal, reachable, nothing waiting, but something shared will not reach it.
-    case journalGap
     /// Material is actively transferring right now (or briefly lingering after a transfer finished).
     case syncing
     /// Connected with sealed items queued to sync, not actively transferring right now.
@@ -44,7 +42,6 @@ nonisolated enum HomeStatusPillState: Equatable, Sendable {
         isStalled: Bool,
         asksToPairAgain: Bool = false,
         awaitingMarkConfirmation: Bool,
-        hasJournalGap: Bool = false,
         importReadyToReviewCount: Int = 0,
         importNeedsAttentionCount: Int = 0
     ) -> HomeStatusPillState {
@@ -67,7 +64,6 @@ nonisolated enum HomeStatusPillState: Equatable, Sendable {
             if syncingLingers {
                 return .syncing
             }
-            if hasJournalGap { return .journalGap }
             if importNeedsAttentionCount > 0 { return .importsNeedAttention }
             if importReadyToReviewCount > 0 { return .importsReadyToReview(importReadyToReviewCount) }
             return .caughtUp
@@ -101,7 +97,6 @@ nonisolated enum HomeStatusPillState: Equatable, Sendable {
         case .caughtUp: SourceVocabulary.connectedLabel
         case .importsReadyToReview(let count): AppStrings.ios_app_importstatuspillready(count)
         case .importsNeedAttention: SourceVocabulary.connectedLabel
-        case .journalGap: SourceVocabulary.journalGapHeadline
         case .syncing: SourceVocabulary.syncingLabel
         case .waiting: SourceVocabulary.waitingLabel
         case .connecting: SourceVocabulary.statusConnectingLabel
@@ -126,7 +121,6 @@ nonisolated enum HomeStatusPillState: Equatable, Sendable {
         case .caughtUp: "caughtUp"
         case .importsReadyToReview: "importsReadyToReview"
         case .importsNeedAttention: "importsNeedAttention"
-        case .journalGap: "journalGap"
         case .syncing: "syncing"
         case .waiting: "waiting"
         case .connecting: "connecting"
@@ -206,7 +200,7 @@ struct HomeStatusDot: View {
         case .caughtUp: .solSavedGreen
         case .syncing: .solOrange
         case .importsReadyToReview: self.isOnSky ? .primary : .solOrange
-        case .waiting, .importsNeedAttention, .journalGap, .connecting, .offline, .notPaired, .stalled, .refused, .awaitingMarkConfirmation:
+        case .waiting, .importsNeedAttention, .connecting, .offline, .notPaired, .stalled, .refused, .awaitingMarkConfirmation:
             self.isOnSky ? .primary : .secondary
         }
     }

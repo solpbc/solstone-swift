@@ -27,7 +27,6 @@ enum OnThisPhoneUITestSeeder {
     private static let resetNudgeDismissalFlag = "--ui-test-reset-nudge-dismissal"
     private static let resetScreencastPrimerFlag = "--ui-test-reset-screencast-primer"
     private static let resetOnThisPhoneFlag = "--ui-test-reset-on-this-phone"
-    private static let journalLossSeedFlag = "--ui-test-seed-journal-loss"
     private static let largeBacklogDefaultCount = 800
     private static let largeBacklogMaxCount = 2_000
 
@@ -59,10 +58,9 @@ enum OnThisPhoneUITestSeeder {
         let mixedBacklogSources = Self.mixedBacklogSources(arguments: arguments)
         let seedMixedBacklog = !mixedBacklogSources.isEmpty
         let resetOnThisPhone = arguments.contains(Self.resetOnThisPhoneFlag)
-        let seedJournalLoss = arguments.contains(Self.journalLossSeedFlag)
         guard resetOnThisPhone || seedDefault || seedWaitingImport || seedImportOX || seedImportOXReviewOnly
             || seedResumableImport || seedAgedBacklog || seedAudioMagic || seedLargeBacklog || seedScreenBacklog
-            || seedMixedBacklog || seedJournalLoss else { return }
+            || seedMixedBacklog else { return }
 
         do {
             let roots = try Self.roots(fileManager: fileManager)

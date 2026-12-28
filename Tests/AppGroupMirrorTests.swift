@@ -103,7 +103,7 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
             self.assertSuccess(mirror.updateSessionAndSources(
                 pairing: self.pairedPairing, microphonePermission: .granted,
                 session: .notLive, sourceStates: [.observer: .active], backlogCount: 0,
-                awaitingMarkConfirmation: false, journalGap: false, hasPendingFolderFiles: pending
+                awaitingMarkConfirmation: false, hasPendingFolderFiles: pending
             ))
             var stored = try XCTUnwrap(mirror.snapshot())
             XCTAssertTrue(stored.backlogKnown)
@@ -112,13 +112,45 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
             XCTAssertEqual(ObserverStatusPresentations.small(snapshot: stored, sourceKind: .observer), expected)
             XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: stored), expected)
             XCTAssertEqual(ObserverStatusPresentations.circular(snapshot: stored), expected)
-            stored.journalGap = true
-            XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: stored), .journalGap)
             stored.awaitingMarkConfirmation = true
             XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: stored), .awaitingMarkConfirmation(count: 0))
             stored.backlogKnown = false
             XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: stored), .unavailable)
         }
+    }
+
+    @MainActor
+    func testDecodesPreUpgradeSnapshotWithJournalGapAndAudioInterruptedAndOmitsOnReencode() throws {
+        let now = Date(timeIntervalSince1970: 1_776_144_000)
+        let dateSource = AppGroupMirrorDateSource(now)
+        let mirror = self.makeMirror(dateSource: dateSource)
+        let preUpgradeJSON = Data("""
+        {
+          "schemaVersion": 1,
+          "writtenAt": \(now.timeIntervalSinceReferenceDate),
+          "pairing": { "journalName": "sol", "isPaired": true },
+          "microphonePermission": { "granted": {} },
+          "session": { "notLive": {} },
+          "sourceStates": [{ "observer": {} }, { "active": {} }],
+          "backlogCount": 0,
+          "backlogKnown": true,
+          "hasPendingFolderFiles": false,
+          "awaitingMarkConfirmation": false,
+          "journalGap": true,
+          "audioInterrupted": true
+        }
+        """.utf8)
+        try preUpgradeJSON.write(to: self.snapshotURL)
+
+        let decoded = try XCTUnwrap(mirror.snapshot())
+        XCTAssertEqual(ObserverStatusPresentations.small(snapshot: decoded, sourceKind: .observer), .caughtUp)
+        XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: decoded), .caughtUp)
+        XCTAssertEqual(ObserverStatusPresentations.circular(snapshot: decoded), .caughtUp)
+
+        let reencoded = try JSONEncoder().encode(decoded)
+        let jsonObject = try XCTUnwrap(JSONSerialization.jsonObject(with: reencoded) as? [String: Any])
+        XCTAssertNil(jsonObject["journalGap"])
+        XCTAssertNil(jsonObject["audioInterrupted"])
     }
 
     @MainActor
@@ -128,7 +160,7 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
             self.assertSuccess(mirror.updateSessionAndSources(
                 pairing: self.pairedPairing, microphonePermission: .granted,
                 session: .notLive, sourceStates: [:], backlogCount: 0,
-                awaitingMarkConfirmation: false, journalGap: false, backlogKnown: known
+                awaitingMarkConfirmation: false, backlogKnown: known
             ))
             let stored = try XCTUnwrap(mirror.snapshot())
             XCTAssertEqual(stored.backlogCount, 0)
@@ -149,8 +181,7 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
                 session: .live(mode: .meeting, startedAt: Date(timeIntervalSince1970: 1_776_144_000)),
                 sourceStates: sourceStates,
                 backlogCount: 9,
-                awaitingMarkConfirmation: false,
-                journalGap: false
+                awaitingMarkConfirmation: false
             )
         )
 
@@ -181,8 +212,7 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
                 session: .notLive,
                 sourceStates: [.observer: .off],
                 backlogCount: 0,
-                awaitingMarkConfirmation: false,
-                journalGap: false
+                awaitingMarkConfirmation: false
             )
         )
         let sessionWrite = try XCTUnwrap(mirror.snapshot())
@@ -202,8 +232,7 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
                 session: .notLive,
                 sourceStates: [.observer: .off],
                 backlogCount: 0,
-                awaitingMarkConfirmation: false,
-                journalGap: false
+                awaitingMarkConfirmation: false
             )
         )
         let firstWrite = try XCTUnwrap(mirror.snapshot())
@@ -216,8 +245,7 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
                 session: .notLive,
                 sourceStates: [.observer: .off],
                 backlogCount: 0,
-                awaitingMarkConfirmation: false,
-                journalGap: false
+                awaitingMarkConfirmation: false
             )
         )
 
@@ -238,8 +266,7 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
                 session: .notLive,
                 sourceStates: [.observer: .off],
                 backlogCount: 0,
-                awaitingMarkConfirmation: false,
-                journalGap: false
+                awaitingMarkConfirmation: false
             )
         )
         let firstWrite = try XCTUnwrap(mirror.snapshot())
@@ -252,8 +279,7 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
                 session: .notLive,
                 sourceStates: [.observer: .off],
                 backlogCount: 0,
-                awaitingMarkConfirmation: false,
-                journalGap: false
+                awaitingMarkConfirmation: false
             )
         )
         XCTAssertEqual(mirror.snapshot()?.writtenAt, firstWrite.writtenAt)
@@ -266,8 +292,7 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
                 session: .notLive,
                 sourceStates: [.observer: .off],
                 backlogCount: 0,
-                awaitingMarkConfirmation: false,
-                journalGap: false
+                awaitingMarkConfirmation: false
             )
         )
         XCTAssertEqual(mirror.snapshot()?.writtenAt, dateSource.value)
@@ -307,8 +332,7 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
                 session: .notLive,
                 sourceStates: [.observer: .off],
                 backlogCount: totals.pending + totals.failed,
-                awaitingMarkConfirmation: false,
-                journalGap: false
+                awaitingMarkConfirmation: false
             )
         )
         XCTAssertEqual(mirror.snapshot()?.backlogCount, 29)
@@ -365,8 +389,7 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
                 session: .notLive,
                 sourceStates: [:],
                 backlogCount: 0,
-                awaitingMarkConfirmation: false,
-                journalGap: false
+                awaitingMarkConfirmation: false
             )
         )
 
@@ -386,8 +409,7 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
                 session: .notLive,
                 sourceStates: [.observer: .off],
                 backlogCount: 3,
-                awaitingMarkConfirmation: false,
-                journalGap: false
+                awaitingMarkConfirmation: false
             )
         )
 
@@ -490,8 +512,7 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
                 session: .notLive,
                 sourceStates: [.observer: .off],
                 backlogCount: 0,
-                awaitingMarkConfirmation: false,
-                journalGap: false
+                awaitingMarkConfirmation: false
             )
         )
         let firstWrite = try XCTUnwrap(mirror.snapshot())
@@ -505,8 +526,7 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
                 session: .notLive,
                 sourceStates: [.observer: .off],
                 backlogCount: 0,
-                awaitingMarkConfirmation: true,
-                journalGap: false
+                awaitingMarkConfirmation: true
             )
         )
 
@@ -522,8 +542,7 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
                 session: .notLive,
                 sourceStates: [.observer: .off],
                 backlogCount: 0,
-                awaitingMarkConfirmation: false,
-                journalGap: false
+                awaitingMarkConfirmation: false
             )
         )
 
@@ -546,8 +565,7 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
                 session: session,
                 sourceStates: sourceStates,
                 backlogCount: 5,
-                awaitingMarkConfirmation: false,
-                journalGap: false
+                awaitingMarkConfirmation: false
             )
         )
         let initialWrite = try XCTUnwrap(mirror.snapshot())
@@ -570,8 +588,7 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
                 session: pairingWrite.session,
                 sourceStates: pairingWrite.sourceStates,
                 backlogCount: pairingWrite.backlogCount,
-                awaitingMarkConfirmation: true,
-                journalGap: false
+                awaitingMarkConfirmation: true
             )
         )
         let awaitingWrite = try XCTUnwrap(mirror.snapshot())
@@ -592,8 +609,7 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
                 session: .notLive,
                 sourceStates: [.observer: .active],
                 backlogCount: 1,
-                awaitingMarkConfirmation: true,
-                journalGap: false
+                awaitingMarkConfirmation: true
             )
         )
         let beforeClear = try XCTUnwrap(mirror.snapshot())
@@ -623,8 +639,7 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
             session: live,
             sourceStates: [.observer: .active],
             backlogCount: 0,
-            awaitingMarkConfirmation: false,
-            journalGap: false
+            awaitingMarkConfirmation: false
         ))
         XCTAssertEqual(reloadCount.withLock { $0 }, 1)
 
@@ -636,8 +651,7 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
             session: live,
             sourceStates: [.observer: .active],
             backlogCount: 0,
-            awaitingMarkConfirmation: false,
-            journalGap: false
+            awaitingMarkConfirmation: false
         ))
         XCTAssertEqual(mirror.snapshot()?.writtenAt, now)
         XCTAssertEqual(reloadCount.withLock { $0 }, 1)
@@ -650,8 +664,7 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
             session: live,
             sourceStates: [.observer: .active],
             backlogCount: 0,
-            awaitingMarkConfirmation: false,
-            journalGap: false
+            awaitingMarkConfirmation: false
         ))
         XCTAssertEqual(mirror.snapshot()?.writtenAt, dateSource.value)
         XCTAssertEqual(reloadCount.withLock { $0 }, 1)
@@ -664,8 +677,7 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
             session: live,
             sourceStates: [.observer: .active],
             backlogCount: 0,
-            awaitingMarkConfirmation: false,
-            journalGap: false
+            awaitingMarkConfirmation: false
         ))
         XCTAssertEqual(mirror.snapshot()?.writtenAt, dateSource.value)
         XCTAssertEqual(reloadCount.withLock { $0 }, 2)
@@ -678,8 +690,7 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
             session: live,
             sourceStates: [.observer: .active],
             backlogCount: 1,
-            awaitingMarkConfirmation: false,
-            journalGap: false
+            awaitingMarkConfirmation: false
         ))
         XCTAssertEqual(mirror.snapshot()?.backlogCount, 1)
         XCTAssertEqual(reloadCount.withLock { $0 }, 3)
@@ -697,8 +708,7 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
             session: live,
             sourceStates: [.observer: .active],
             backlogCount: 0,
-            awaitingMarkConfirmation: false,
-            journalGap: false
+            awaitingMarkConfirmation: false
         ) else {
             return XCTFail("expected unavailable container failure")
         }
@@ -722,8 +732,7 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
             session: live,
             sourceStates: [.observer: .active],
             backlogCount: 2,
-            awaitingMarkConfirmation: false,
-            journalGap: false
+            awaitingMarkConfirmation: false
         ))
         XCTAssertEqual(reloadCount.withLock { $0 }, 1)
 
@@ -754,8 +763,7 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
             session: .notLive,
             sourceStates: [.observer: .off],
             backlogCount: 0,
-            awaitingMarkConfirmation: false,
-            journalGap: false
+            awaitingMarkConfirmation: false
         ))
         let notLiveWrittenAt = dateSource.value
         dateSource.value = notLiveWrittenAt.addingTimeInterval(25)

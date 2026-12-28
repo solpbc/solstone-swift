@@ -317,7 +317,6 @@ nonisolated final class DynamicTypeSmokeTests: XCTestCase {
                 .environment(mobileSegmentUploader)
                 .environment(mobileSegmentTransferHolder)
                 .environment(connectionStallMonitor)
-                .environment(JournalGapVisit())
         }
         let onThisPhoneItemDetailView = NavigationStack {
             OnThisPhoneItemDetailView(
@@ -371,7 +370,6 @@ nonisolated final class DynamicTypeSmokeTests: XCTestCase {
                 .environment(locationManager)
                 .environment(PairFlowRouter())
                 .environment(journalSendRelease)
-                .environment(JournalGapVisit())
         }
         try self.assertHosted(shelfPane.environment(\.dynamicTypeSize, .accessibility3))
         try self.assertHosted(statusPane.environment(\.dynamicTypeSize, .accessibility3))

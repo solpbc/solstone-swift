@@ -73,8 +73,6 @@ struct RootShellView: View {
     @ObservationIgnored private let journalMarkStore = JournalMarkStore()
     @State private var statusPath: [ShellDestination] = []
     @State private var statusDetent: PresentationDetent = .medium
-    /// Owned here so rotation does not drop the visit. It ends when the content hides or the scene leaves active.
-    @State private var journalGapVisit = JournalGapVisit()
     @State private var showingSources = false
     @State private var noticeSceneID = ""
     @State private var isKeyScene = false
@@ -395,7 +393,6 @@ struct RootShellView: View {
             }
         ))
         .environment(self.observerSourcePauseState)
-        .environment(self.journalGapVisit)
         .environment(\.openJournalSetupAction, { self.openJournalSetup() })
         .onGeometryChange(for: ShellWindow.self) { proxy in
             ShellWindow(proxy)
@@ -438,14 +435,6 @@ struct RootShellView: View {
                 mainTabLog.info("showing disconnected shell state")
             }
             self.applyDebugSeeds()
-            Task { await self.captureJournalGapIfVisible() }
-        }
-        .onChange(of: self.journalGapSurfaceVisible) { _, isVisible in
-            if isVisible {
-                Task { await self.captureJournalGapIfVisible() }
-            } else {
-                self.journalGapVisit.end()
-            }
         }
         .onChange(of: self.dynamicTypeSize) { _, _ in self.reshape() }
         .onChange(of: ShellTop(root: self.nav.paneRoot, isOpen: self.nav.hasTop)) { _, top in
@@ -458,21 +447,14 @@ struct RootShellView: View {
             }
             // The window may have changed while the app was away.
             self.reshape()
-            guard phase == .active else {
-                self.journalGapVisit.background()
-                return
-            }
+            guard phase == .active else { return }
             self.noticeOpenAttempts = [:]
             self.refreshNoticePairing()
             self.pendingRoute.recheckHeldOpen()
             self.openPendingNotice()
-            Task { await self.beginJournalGapVisit() }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataWillBecomeUnavailableNotification)) { _ in
             self.phoneJournal.settleForInterruption()
-        }
-        .task(id: self.scenePhase) {
-            await self.recomputeJournalGapAtDayBoundary()
         }
         .onChange(of: self.tunnelManager.state.isConnected) { wasConnected, isConnected in
             if !wasConnected && isConnected {
@@ -516,7 +498,6 @@ struct RootShellView: View {
         }
         .onChange(of: self.appConfig.journalIdentityEpoch) { _, _ in
             self.dropNoticeIfPairingChanged()
-            self.mobileSegmentTransferHolder.refreshJournalGap()
         }
         .task(id: self.noticeProbeToken) {
             await self.resolveNoticeIfNeeded()
@@ -1109,7 +1090,7 @@ struct RootShellView: View {
     }
 
     /// `paneRoot` followed by `paneStack`. A nil root with a push still shows that
-    /// push: the collapsed shell would otherwise drop it and the gap would leave the screen.
+    /// push: the collapsed shell would otherwise drop it and the pushed page would leave the screen.
     /// Writing a shorter path back pops, and popping all the way clears the deck's selection.
     private var phonePath: Binding<[ShellDestination]> {
         Binding(
@@ -1597,85 +1578,11 @@ struct RootShellView: View {
     }
 
     private func openStatus() {
-        if Self.journalGapVisitMayStart(
-            sceneIsActive: self.scenePhase == .active,
-            surfaceVisible: self.journalGapSurfaceVisible
-        ) {
-            Task { await self.beginJournalGapVisit() }
-        }
         if self.isPhoneShell {
             self.closePhoneJournal(fromUserAction: false, animated: false)
             self.presentedPane = .status
         } else {
             self.nav.selectFromDeck(.status)
-        }
-    }
-
-    /// A visit starts only while the scene is active and the status content is showing.
-    static func journalGapVisitMayStart(sceneIsActive: Bool, surfaceVisible: Bool) -> Bool {
-        sceneIsActive && surfaceVisible
-    }
-
-    /// Whether the status content is on screen, which is what a visit is. With one side it is the
-    /// sheet, with two it is on the right. A push that covers it ends the visit, and a turn, a fold
-    /// or a resize that keeps it on screen doesn't. On-this-device is a path value.
-    private var journalGapSurfaceVisible: Bool {
-        self.statusSurfaceVisible || self.onThisDeviceVisible
-    }
-
-    private var statusSurfaceVisible: Bool {
-        if self.isPhoneShell {
-            return self.presentedPane == .status && self.statusPath.isEmpty
-        }
-        if self.nav.paneStack.contains(.status) { return true }
-        return self.nav.paneStack.isEmpty
-            && self.nav.topRoot(isPaired: self.appConfig.isPaired) == .status
-    }
-
-    private var onThisDeviceVisible: Bool {
-        if self.isPhoneShell && self.presentedPane == .status {
-            return self.statusPath.last == .onThisDevice
-        }
-        return !self.nav.isTopParked && self.nav.paneStack.contains(.onThisDevice)
-    }
-
-    /// Starts a visit when none is underway. A visit already showing does not mark a later loss.
-    private func captureJournalGapIfVisible() async {
-        await self.requestJournalGapVisit(fresh: false)
-    }
-
-    /// The scene became active, or the owner opened status that was already showing.
-    private func beginJournalGapVisit() async {
-        await self.requestJournalGapVisit(fresh: true)
-    }
-
-    private func requestJournalGapVisit(fresh: Bool) async {
-        await self.journalGapVisit.requestStart(
-            fresh: fresh,
-            isShowing: {
-                Self.journalGapVisitMayStart(
-                    sceneIsActive: self.scenePhase == .active,
-                    surfaceVisible: self.journalGapSurfaceVisible
-                )
-            },
-            refresh: { await self.mobileSegmentTransferHolder.refreshJournalGapNotice() },
-            live: { self.mobileSegmentTransferHolder.journalGapNotice.losses },
-            store: self.mobileSegmentTransferHolder.journalEvents
-        )
-        self.mobileSegmentTransferHolder.refreshJournalGap()
-    }
-
-    private func recomputeJournalGapAtDayBoundary() async {
-        while !Task.isCancelled {
-            guard self.scenePhase == .active else { return }
-            let delay = JournalGapNotice.delayUntilNextDay(from: Date())
-            do {
-                try await Task.sleep(for: .seconds(delay))
-            } catch {
-                return
-            }
-            guard !Task.isCancelled, self.scenePhase == .active else { return }
-            await self.mobileSegmentTransferHolder.refreshJournalGapNotice()
         }
     }
 

@@ -56,26 +56,6 @@ final class MobileSegmentTransferHolder {
         self.status.refusalPacedCount
     }
 
-    /// Unseen losses the pill and the widgets follow. The open status keeps its own captured lines.
-    var journalGapNotice: JournalGapNotice {
-        self.uploader.journalGapNotice
-    }
-
-    var journalEvents: JournalEventStore {
-        self.uploader.journalEvents
-    }
-
-    /// Recomputes the notice window and cached counts off the main thread.
-    /// A scene becoming active calls this even when no file changed.
-    func refreshJournalGap() {
-        self.uploader.scheduleRefreshCounts()
-    }
-
-    /// Recomputes the notice and waits until the result is on the holder.
-    func refreshJournalGapNotice() async {
-        await self.uploader.refreshJournalGapNotice()
-    }
-
     var inFlightCount: Int {
         self.status.inFlightCount
     }

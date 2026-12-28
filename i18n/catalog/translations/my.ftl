@@ -158,18 +158,6 @@ ios.app.inyourjournal = သင့်ဂျာနယ်ထဲတွင် ရှ�
 
 ios.app.journalconnected = သင့်ဂျာနယ် · ချိတ်ဆက်ထားသည်
 
-ios.app.journalgapheadline = ဂျာနယ်တွင် လစ်နေသည့် အချိန်ပိုင်း ရှိသည်
-
-ios.app.journalgapon = { $weekday } တွင် မျှဝေခဲ့သည့် အရာအချို့ ဂျာနယ်ထဲ မရောက်ခဲ့ပါ။
-
-ios.app.journalgapsince = { $earliest } မှစ၍ မျှဝေခဲ့သည့် အရာအချို့ ဂျာနယ်ထဲ မရောက်ခဲ့ပါ။
-
-ios.app.journalgaptoday = ယနေ့ မျှဝေခဲ့သည့် အရာအချို့ ဂျာနယ်ထဲ မရောက်ခဲ့ပါ။
-
-ios.app.journalgapundated = မျှဝေခဲ့သည့် အရာအချို့ ဂျာနယ်ထဲ မရောက်ခဲ့ပါ။
-
-ios.app.journalgapyesterday = မနေ့က မျှဝေခဲ့သည့် အရာအချို့ ဂျာနယ်ထဲ မရောက်ခဲ့ပါ။
-
 ios.app.journallivesconnectaction = ချိတ်ဆက်
 
 ios.app.journallivesownbody = ကွန်ပျူတာပေါ်ရှိ သင့်ဂျာနယ်နှင့် တွဲချိတ်ပါ။ မျှဝေခဲ့သမျှ ဂျာနယ်ထဲ ရောက်မည်။
@@ -4190,13 +4178,6 @@ ios.glow.watch.tap.voice = အသံမုဒ်သို့ ပြန်သွ�
 ios.home.tile.subline.audio = သင့်မိုက်ခရိုဖုန်းမှ အသံ
 ios.home.tile.subline.location = သင် သွားလာသည့် နေရာများ
 ios.home.tile.subline.screen = သင့်မျက်နှာပြင်ပေါ်ရှိ အရာ
-ios.journalgap.weekday.friday = သောကြာ
-ios.journalgap.weekday.monday = တနင်္လာ
-ios.journalgap.weekday.saturday = စနေ
-ios.journalgap.weekday.sunday = တနင်္ဂနွေ
-ios.journalgap.weekday.thursday = ကြာသပတေး
-ios.journalgap.weekday.tuesday = အင်္ဂါ
-ios.journalgap.weekday.wednesday = ဗုဒ္ဓဟူး
 ios.pairing.connecttitle = သင့်ဂျာနယ် ချိတ်ဆက်
 ios.pairing.pasteplaceholder = တွဲချိတ်လင့်ခ် ကူးထည့်
 ios.pairing.scancode = ကုဒ် စကင်ဖတ်
@@ -4662,8 +4643,6 @@ ios.watch.count.waitingfromwatch = { $count ->
 ios.watch.count.waitingtocomeover = { $count ->
    *[other] လက်ပတ်နာရီတွင် { $count } ခု ရွှေ့ယူရန် စောင့်နေသည်။ လက်ပတ်နာရီကို အနီးတွင် ထားပါ။
     }
-
-ios.app.journalgapsinceyesterday = မနေ့ကတည်းက မျှဝေခဲ့သည့် အရာအချို့ ဂျာနယ်ထဲ မရောက်ခဲ့ပါ။
 
 ios.folders.overlapfact.folder = သင့် { $name } ဖိုင်တွဲနှင့် ထပ်နေသည်။
 

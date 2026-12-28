@@ -124,15 +124,9 @@ private struct AppGroupSnapshotInputs: Equatable {
     let pairing: AppGroupMirror.PairingSnapshot
     let microphonePermission: AppGroupMirror.MicrophonePermissionSnapshot
     let awaitingMarkConfirmation: Bool
-    let journalGap: Bool
     let journalIdentityEpoch: Int
     let journalMark: JournalMark?
     let journalSendConfirmed: Bool
-}
-
-/// What the widgets show for the journal gap: the app's own notice, after its gate and window.
-func widgetJournalGap(_ holder: MobileSegmentTransferHolder) -> Bool {
-    holder.journalGapNotice.isShowing
 }
 
 func writeObserverWidgetSnapshot(
@@ -143,7 +137,6 @@ func writeObserverWidgetSnapshot(
     sourceStates: [SourceKind: SourceState],
     backlogCount: Int,
     awaitingMarkConfirmation: Bool,
-    journalGap: Bool,
     backlogKnown: Bool = true,
     hasPendingFolderFiles: Bool = false
 ) -> Result<Void, AppGroupMirror.StorageError> {
@@ -154,7 +147,6 @@ func writeObserverWidgetSnapshot(
         sourceStates: sourceStates,
         backlogCount: backlogCount,
         awaitingMarkConfirmation: awaitingMarkConfirmation,
-        journalGap: journalGap,
         backlogKnown: backlogKnown,
         hasPendingFolderFiles: hasPendingFolderFiles
     )
@@ -580,7 +572,6 @@ struct DayHomeView: View {
                 sourceStates: self.appGroupSourceStates(bundle: bundle),
                 backlogCount: self.backlogCount.knownCount,
                 awaitingMarkConfirmation: self.appConfig.awaitingMarkConfirmation,
-                journalGap: widgetJournalGap(self.mobileSegmentTransferHolder),
                 backlogKnown: self.safariSource?.waitingIsKnown != false,
                 hasPendingFolderFiles: self.hasPendingFolderFiles
             )
@@ -621,7 +612,6 @@ private extension DayHomeView {
             pairing: self.appGroupPairing,
             microphonePermission: self.appGroupMicrophonePermission,
             awaitingMarkConfirmation: self.appConfig.awaitingMarkConfirmation,
-            journalGap: widgetJournalGap(self.mobileSegmentTransferHolder),
             journalIdentityEpoch: self.appConfig.journalIdentityEpoch,
             journalMark: self.journalMark,
             journalSendConfirmed: self.appConfig.journalSendConfirmed
@@ -1310,7 +1300,6 @@ private extension DayHomeView {
             isStalled: self.connectionStallMonitor.isStalled,
             asksToPairAgain: self.tunnelManager.state.asksToPairAgain,
             awaitingMarkConfirmation: self.appConfig.awaitingMarkConfirmation,
-            hasJournalGap: self.mobileSegmentTransferHolder.journalGapNotice.isShowing,
             importReadyToReviewCount: self.importSummary.statusPillReviewCount,
             importNeedsAttentionCount: self.shareTransferHolder.failedCount
         )
@@ -1340,9 +1329,6 @@ private extension DayHomeView {
         let room = self.statusPillRoom
         var labels = HomeStatusPillLabel.everyday(count: self.backlogCount.knownCount) + [self.statusPillLabel]
         // These wait behind a sync or a lost connection, and show again when it ends.
-        if self.mobileSegmentTransferHolder.journalGapNotice.isShowing {
-            labels.append(HomeStatusPillLabel(state: .journalGap, backlog: .known(0)))
-        }
         let reviews = self.importSummary.statusPillReviewCount
         if reviews > 0 { labels.append(HomeStatusPillLabel(state: .importsReadyToReview(reviews), backlog: .known(0))) }
         if self.appConfig.awaitingMarkConfirmation { labels.append(self.statusPillLabel(.awaitingMarkConfirmation)) }

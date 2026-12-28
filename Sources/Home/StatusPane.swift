@@ -212,10 +212,6 @@ nonisolated struct StatusPaneLead: Equatable, Sendable {
     let subline: String?
     let region: Region
     let showsStandingSyncFootnote: Bool
-    /// The gap notice beside a lead that is about something else (held, offline,
-    /// sending, no journal). When the notice is itself the lead, this is false.
-    var showsJournalGapNotice = false
-    var journalGapDayLine: String? = nil
 
     var buttonTitle: String? {
         switch self.region {
@@ -235,15 +231,13 @@ nonisolated struct StatusPaneLead: Equatable, Sendable {
         pillState: HomeStatusPillState,
         waitingTotal: Int,
         showsConnectionDetails: Bool,
-        gapDayLine: String? = nil,
         waitingIsKnown: Bool = true,
         hasPendingFolderFiles: Bool = false
     ) -> StatusPaneLead {
         var resolved = Self.resolveLead(
             pillState: pillState,
             waitingTotal: waitingTotal,
-            showsConnectionDetails: showsConnectionDetails,
-            gapDayLine: gapDayLine
+            showsConnectionDetails: showsConnectionDetails
         )
         if hasPendingFolderFiles && waitingTotal == 0 && pillState == .caughtUp {
             resolved.lead = .headline(SourceVocabulary.connectedLabel)
@@ -256,32 +250,14 @@ nonisolated struct StatusPaneLead: Equatable, Sendable {
                 resolved.lead = .headline(waitingTotal > 0 ? SourceVocabulary.waitingToSync : SourceVocabulary.connectedLabel)
             }
         }
-        resolved.showsJournalGapNotice = gapDayLine != nil && pillState != .journalGap
-        resolved.journalGapDayLine = gapDayLine
         return resolved
     }
 
     private static func resolveLead(
         pillState: HomeStatusPillState,
         waitingTotal: Int,
-        showsConnectionDetails: Bool,
-        gapDayLine: String? = nil
+        showsConnectionDetails: Bool
     ) -> StatusPaneLead {
-        if pillState == .journalGap {
-            // The journal is reachable and nothing is waiting, so the connection row stays
-            // `connected`; the lead says what did not arrive.
-            return StatusPaneLead(
-                lead: .headline(SourceVocabulary.journalGapHeadline),
-                subline: gapDayLine ?? SourceVocabulary.journalGapUndated,
-                region: .status(
-                    title: SourceVocabulary.connectedLabel,
-                    identifier: "shell.pane.status.connected",
-                    accessibilityValue: SourceVocabulary.connectedLabel
-                ),
-                showsStandingSyncFootnote: showsConnectionDetails,
-                journalGapDayLine: gapDayLine
-            )
-        }
         if case .importsReadyToReview(let count) = pillState, waitingTotal == 0 {
             return StatusPaneLead(
                 lead: .headline(AppStrings.ios_app_importstatusleadready(count)),
@@ -364,7 +340,7 @@ nonisolated struct StatusPaneLead: Equatable, Sendable {
         if waitingTotal > 0 {
             let statusLine: String = switch pillState {
             case .syncing: SourceVocabulary.syncingToYourJournal
-            case .waiting, .caughtUp, .journalGap, .importsReadyToReview, .importsNeedAttention: SourceVocabulary.connectedLabel
+            case .waiting, .caughtUp, .importsReadyToReview, .importsNeedAttention: SourceVocabulary.connectedLabel
             case .connecting: SourceVocabulary.statusConnectingLabel
             case .offline: SourceVocabulary.heldOnThisDevice
             case .notPaired: SourceVocabulary.dayLocalityNoJournal
@@ -388,7 +364,6 @@ nonisolated struct StatusPaneLead: Equatable, Sendable {
             case .waiting: SourceVocabulary.waitingToSync
             case .importsReadyToReview(let count): AppStrings.ios_app_importstatusleadready(count)
             case .importsNeedAttention: AppStrings.ios_app_importstatusleadattention()
-            case .journalGap: SourceVocabulary.journalGapHeadline
             case .stalled: SourceVocabulary.stallCantReachYourJournal
             case .refused: SourceVocabulary.rePairLine
             case .awaitingMarkConfirmation: SourceVocabulary.awaitingMarkConfirmationLine
@@ -417,7 +392,6 @@ struct StatusPane: View {
     @Environment(DiagnosticLog.self) private var diagnosticLog
     @Environment(ProblemReportsManager.self) private var problemReportsManager
     @Environment(MobileSegmentTransferHolder.self) private var mobileSegmentTransferHolder
-    @Environment(JournalGapVisit.self) private var journalGapVisit
     @Environment(WatchUploaderHolder.self) private var watchUploaderHolder
     @Environment(GarminWatchManager.self) private var garminWatchManager: GarminWatchManager?
     @Environment(CalendarTransferHolder.self) private var calendarTransferHolder: CalendarTransferHolder?
@@ -497,20 +471,11 @@ struct StatusPane: View {
         self.probeAlive ? .green : .orange
     }
 
-    /// Lines captured for this visit. The pill follows the live reader; this pane keeps these.
-    private var displayedJournalGap: JournalGapNotice {
-        self.journalGapVisit.displayedNotice(
-            live: self.mobileSegmentTransferHolder.journalGapNotice.losses,
-            now: Date()
-        )
-    }
-
     private var leadModel: StatusPaneLead {
         StatusPaneLead.resolve(
             pillState: self.pillState,
             waitingTotal: self.waitingTotal,
             showsConnectionDetails: self.showsConnectionDetails,
-            gapDayLine: self.displayedJournalGap.dayLine,
             waitingIsKnown: self.safariSource?.waitingIsKnown != false,
             hasPendingFolderFiles: (self.foldersSourceHandle?.source.waitingCount ?? 0) > 0
         )
@@ -553,20 +518,6 @@ struct StatusPane: View {
                 .accessibilityIdentifier("status.localWaiting")
             } else {
                 self.connectionLead
-            }
-
-            if self.leadModel.showsJournalGapNotice {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(SourceVocabulary.journalGapHeadline)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                    Text(self.leadModel.journalGapDayLine ?? SourceVocabulary.journalGapUndated)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.vertical, 4)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("shell.pane.status.journalGap")
             }
         }
     }
@@ -853,7 +804,6 @@ struct StatusPane: View {
             isStalled: self.connectionStallMonitor.isStalled,
             asksToPairAgain: self.tunnelManager.state.asksToPairAgain,
             awaitingMarkConfirmation: self.appConfig.awaitingMarkConfirmation,
-            hasJournalGap: self.displayedJournalGap.isShowing,
             importReadyToReviewCount: self.importSummary.statusPillReviewCount,
             importNeedsAttentionCount: self.shareTransferHolder.failedCount
         )

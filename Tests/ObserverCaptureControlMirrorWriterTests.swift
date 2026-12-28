@@ -80,7 +80,6 @@ nonisolated final class ObserverCaptureControlMirrorWriterTests: XCTestCase {
             sourceStates: [.observer: .off, .location: .active],
             backlogCount: 2,
             awaitingMarkConfirmation: false,
-            journalGap: false,
             hasPendingFolderFiles: true
         ) else {
             return XCTFail("expected initial app group mirror write to succeed")
@@ -127,8 +126,7 @@ nonisolated final class ObserverCaptureControlMirrorWriterTests: XCTestCase {
             session: .notLive,
             sourceStates: [.observer: .off],
             backlogCount: 3,
-            awaitingMarkConfirmation: true,
-            journalGap: true
+            awaitingMarkConfirmation: true
         ) else {
             return XCTFail("expected initial app group mirror write to succeed")
         }
@@ -143,7 +141,6 @@ nonisolated final class ObserverCaptureControlMirrorWriterTests: XCTestCase {
 
         let snapshot = mirror.snapshot()
         XCTAssertEqual(snapshot?.awaitingMarkConfirmation, true)
-        XCTAssertEqual(snapshot?.journalGap, true)
         XCTAssertEqual(snapshot?.backlogCount, 3)
         XCTAssertEqual(snapshot?.backlogKnown, true)
         XCTAssertEqual(controls.kinds, [observerCaptureControlKind])
@@ -162,8 +159,7 @@ nonisolated final class ObserverCaptureControlMirrorWriterTests: XCTestCase {
             session: .notLive,
             sourceStates: [.observer: .off],
             backlogCount: 3,
-            awaitingMarkConfirmation: false,
-            journalGap: false
+            awaitingMarkConfirmation: false
         ) else {
             return XCTFail("expected initial app group mirror write to succeed")
         }
@@ -202,8 +198,7 @@ nonisolated final class ObserverCaptureControlMirrorWriterTests: XCTestCase {
             sourceStates: [.observer: .active, .location: .active],
             backlogCount: 4,
             backlogKnown: true,
-            awaitingMarkConfirmation: true,
-            journalGap: true
+            awaitingMarkConfirmation: true
         )
         let snapshotURL = rootURL.appendingPathComponent(AppGroupMirror.Snapshot.fileName)
         try JSONEncoder().encode(stale).write(to: snapshotURL)
@@ -229,7 +224,6 @@ nonisolated final class ObserverCaptureControlMirrorWriterTests: XCTestCase {
         XCTAssertEqual(updated.backlogCount, 4)
         XCTAssertFalse(updated.backlogKnown)
         XCTAssertTrue(updated.awaitingMarkConfirmation)
-        XCTAssertTrue(updated.journalGap)
         XCTAssertEqual(controls.kinds, [observerCaptureControlKind])
         XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: updated), .unavailable)
     }
@@ -254,8 +248,7 @@ nonisolated final class ObserverCaptureControlMirrorWriterTests: XCTestCase {
             sourceStates: [.observer: .active],
             backlogCount: 4,
             backlogKnown: true,
-            awaitingMarkConfirmation: true,
-            journalGap: true
+            awaitingMarkConfirmation: true
         )
         try JSONEncoder().encode(stale).write(to: rootURL.appendingPathComponent(AppGroupMirror.Snapshot.fileName))
 

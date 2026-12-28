@@ -158,18 +158,6 @@ ios.app.inyourjournal = आपके जर्नल में
 
 ios.app.journalconnected = आपका जर्नल · कनेक्शन है
 
-ios.app.journalgapheadline = आपके जर्नल में कुछ डेटा नहीं पहुँचा
-
-ios.app.journalgapon = { $weekday } को आपने जो साझा किया, उसमें से कुछ आपके जर्नल तक नहीं पहुँचा।
-
-ios.app.journalgapsince = { $earliest } से आपने जो साझा किया, उसमें से कुछ आपके जर्नल तक नहीं पहुँचा।
-
-ios.app.journalgaptoday = आज आपने जो साझा किया, उसमें से कुछ आपके जर्नल तक नहीं पहुँचा।
-
-ios.app.journalgapundated = आपने जो साझा किया, उसमें से कुछ आपके जर्नल तक नहीं पहुँचा।
-
-ios.app.journalgapyesterday = बीते कल आपने जो साझा किया, उसमें से कुछ आपके जर्नल तक नहीं पहुँचा।
-
 ios.app.journallivesconnectaction = कनेक्ट करें
 
 ios.app.journallivesownbody = अपने कंप्यूटर पर मौजूद जर्नल से जोड़ी बनाएँ। अब तक आपने जो कुछ साझा किया है, वह सब उसमें जाएगा।
@@ -4207,13 +4195,6 @@ ios.glow.watch.tap.voice = आवाज़ मोड पर लौटें
 ios.home.tile.subline.audio = आपके माइक्रोफ़ोन की आवाज़
 ios.home.tile.subline.location = आप कहाँ जाते हैं
 ios.home.tile.subline.screen = आपकी स्क्रीन पर क्या है
-ios.journalgap.weekday.friday = शुक्रवार
-ios.journalgap.weekday.monday = सोमवार
-ios.journalgap.weekday.saturday = शनिवार
-ios.journalgap.weekday.sunday = रविवार
-ios.journalgap.weekday.thursday = गुरुवार
-ios.journalgap.weekday.tuesday = मंगलवार
-ios.journalgap.weekday.wednesday = बुधवार
 ios.pairing.connecttitle = अपने जर्नल से कनेक्ट करें
 ios.pairing.pasteplaceholder = जोड़ी बनाने का लिंक पेस्ट करें
 ios.pairing.scancode = कोड स्कैन करें
@@ -4704,8 +4685,6 @@ ios.watch.count.waitingtocomeover = { $count ->
     [one] { $count } आपकी घड़ी पर है, आने की प्रतीक्षा में। अपनी घड़ी पास रखें।
    *[other] { $count } आपकी घड़ी पर हैं, आने की प्रतीक्षा में। अपनी घड़ी पास रखें।
     }
-
-ios.app.journalgapsinceyesterday = बीते कल से आपने जो साझा किया, उसमें से कुछ आपके जर्नल तक नहीं पहुँचा।
 
 ios.folders.overlapfact.folder = आपके फ़ोल्डर "{ $name }" के साथ फ़ाइलें साझा करता है।
 

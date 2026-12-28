@@ -408,20 +408,6 @@ ios.app.inyourjournal = 내 저널에 있음
 
 ios.app.journalconnected = 내 저널 · 연결됨
 
-ios.app.journalgapheadline = 내 저널에 빈 구간이 있습니다
-
-ios.app.journalgapon = { $weekday }에 공유한 것 중 일부가 저널에 도착하지 않았습니다.
-
-ios.app.journalgapsince = { $earliest }부터 공유한 것 중 일부가 저널에 도착하지 않았습니다.
-
-ios.app.journalgapsinceyesterday = 어제부터 공유한 것 중 일부가 저널에 도착하지 않았습니다.
-
-ios.app.journalgaptoday = 오늘 공유한 것 중 일부가 저널에 도착하지 않았습니다.
-
-ios.app.journalgapundated = 공유한 것 중 일부가 저널에 도착하지 않았습니다.
-
-ios.app.journalgapyesterday = 어제 공유한 것 중 일부가 저널에 도착하지 않았습니다.
-
 ios.app.journallivesconnectaction = 연결
 
 ios.app.journallivesownbody = 컴퓨터에 있는 내 저널에 페어링하세요. 지금까지 공유한 모든 것이 그 저널로 들어갑니다.

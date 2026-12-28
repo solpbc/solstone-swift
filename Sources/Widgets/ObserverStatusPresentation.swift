@@ -9,7 +9,6 @@ nonisolated enum ObserverStatusPresentation: Equatable, Sendable {
     case needsAttention
     case waiting(count: Int)
     case awaitingMarkConfirmation(count: Int)
-    case journalGap
     case waitingToSync
     case caughtUp
 
@@ -25,8 +24,6 @@ nonisolated enum ObserverStatusPresentation: Equatable, Sendable {
             SourceVocabulary.waitingToSync
         case .awaitingMarkConfirmation:
             SourceVocabulary.confirmTheMarkAction
-        case .journalGap:
-            SourceVocabulary.journalGapHeadline
         case .waitingToSync:
             SourceVocabulary.waitingToSync
         case .caughtUp:
@@ -46,8 +43,6 @@ nonisolated enum ObserverStatusPresentation: Equatable, Sendable {
             "arrow.triangle.2.circlepath"
         case .awaitingMarkConfirmation:
             "hand.raised"
-        case .journalGap:
-            "calendar.badge.minus"
         case .waitingToSync:
             "arrow.triangle.2.circlepath"
         case .caughtUp:
@@ -61,7 +56,7 @@ nonisolated enum ObserverStatusPresentation: Equatable, Sendable {
             count
         case let .awaitingMarkConfirmation(count):
             count > 0 ? count : nil
-        case .unavailable, .notPaired, .needsAttention, .journalGap, .waitingToSync, .caughtUp:
+        case .unavailable, .notPaired, .needsAttention, .waitingToSync, .caughtUp:
             nil
         }
     }
@@ -98,10 +93,6 @@ nonisolated enum ObserverStatusPresentations {
             return .waiting(count: snapshot.backlogCount)
         }
 
-        if snapshot.journalGap {
-            return .journalGap
-        }
-
         return snapshot.hasPendingFolderFiles ? .waitingToSync : .caughtUp
     }
 
@@ -128,10 +119,6 @@ nonisolated enum ObserverStatusPresentations {
             return .waiting(count: snapshot.backlogCount)
         }
 
-        if snapshot.journalGap {
-            return .journalGap
-        }
-
         return snapshot.hasPendingFolderFiles ? .waitingToSync : .caughtUp
     }
 
@@ -156,10 +143,6 @@ nonisolated enum ObserverStatusPresentations {
 
         if snapshot.backlogCount > 0 {
             return .waiting(count: snapshot.backlogCount)
-        }
-
-        if snapshot.journalGap {
-            return .journalGap
         }
 
         return snapshot.hasPendingFolderFiles ? .waitingToSync : .caughtUp

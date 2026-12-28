@@ -231,7 +231,7 @@ nonisolated final class HomeStatusPillStateTests: XCTestCase {
             (.dark, [dark.day, dark.night, dark.deep, "#A1682F"])
         ]
         let states: [HomeStatusPillState] = [
-            .caughtUp, .importsReadyToReview(2), .importsNeedAttention, .journalGap, .syncing, .waiting,
+            .caughtUp, .importsReadyToReview(2), .importsNeedAttention, .syncing, .waiting,
             .connecting, .offline, .notPaired, .stalled, .refused, .awaitingMarkConfirmation
         ]
         for (scheme, grounds) in skies {

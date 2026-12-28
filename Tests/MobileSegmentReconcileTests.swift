@@ -1398,7 +1398,6 @@ final class MobileSegmentReconcileTests: XCTestCase {
         let cleanFixtureURL = try self.audioRecoveryFixtureURL(named: "clean12.m4a")
 
         let events = JournalEventStore(rootURL: JournalEventStore.directory(besideMobileSegmentRoot: harness.store.rootURL))
-        XCTAssertTrue(try events.openGate(now: self.clock.now()))
         let interruptedID = UUID()
         try events.recordLoss(
             segmentID: interruptedID,
@@ -1431,22 +1430,21 @@ final class MobileSegmentReconcileTests: XCTestCase {
         let uploader1 = MobileSegmentUploader(store: harness.store, clock: self.clock)
         XCTAssertEqual(uploader1.finalizeFailedCount, 1)
 
-        guard case .events(let unseenBefore) = events.unseenLosses(now: self.clock.now()) else {
+        guard case .events(let rowsBefore) = events.readEvents() else {
             XCTFail("journal events unreadable")
             return
         }
-        XCTAssertEqual(unseenBefore.map(\.id), [JournalEventStore.lossID(segmentID: interruptedID, source: .audio)])
+        XCTAssertEqual(rowsBefore.filter { $0.kind == .loss }.map(\.id), [JournalEventStore.lossID(segmentID: interruptedID, source: .audio)])
 
-        // While real queued backlog is actively transferring, the pill is syncing and the gap
-        // sits beside that lead; when queued without active transfer, the pill is calm waiting.
+        // While real queued backlog is actively transferring, the pill is syncing;
+        // when queued without active transfer, the pill is calm waiting.
         let backlog = 1
         let pillWithBacklog = HomeStatusPillState.resolve(
             isPaired: true,
             status: .connectedTransferring,
             hasBacklog: backlog > 0,
             isStalled: false,
-            awaitingMarkConfirmation: false,
-            hasJournalGap: true
+            awaitingMarkConfirmation: false
         )
         XCTAssertEqual(pillWithBacklog, .syncing)
 
@@ -1455,19 +1453,16 @@ final class MobileSegmentReconcileTests: XCTestCase {
             status: .connectedWaiting,
             hasBacklog: backlog > 0,
             isStalled: false,
-            awaitingMarkConfirmation: false,
-            hasJournalGap: true
+            awaitingMarkConfirmation: false
         )
         XCTAssertEqual(waitingPillWithBacklog, .waiting)
 
         let leadWithBacklog = StatusPaneLead.resolve(
             pillState: pillWithBacklog,
             waitingTotal: backlog,
-            showsConnectionDetails: true,
-            gapDayLine: SourceVocabulary.journalGapToday
+            showsConnectionDetails: true
         )
-        XCTAssertTrue(leadWithBacklog.showsJournalGapNotice)
-        XCTAssertNotEqual(leadWithBacklog.headline, SourceVocabulary.journalGapHeadline)
+        XCTAssertEqual(leadWithBacklog.headline, SourceVocabulary.syncingToYourJournal)
 
         let headlineWithBacklog = onThisPhoneHeadline(
             migration: OnThisPhoneMigration(onThisPhone: backlog, needsAttention: 0),
@@ -1475,33 +1470,31 @@ final class MobileSegmentReconcileTests: XCTestCase {
             isConnected: true,
             awaitingMarkConfirmation: false,
             isStalled: false,
-            connectionStatus: .connectedIdle,
-            hasJournalGap: true
+            connectionStatus: .connectedIdle
         )
         XCTAssertEqual(headlineWithBacklog.role, .syncing)
         XCTAssertEqual(
-            onThisPhoneEmptyInviteBranch(isJournalPaired: true, hasWelcomeFraming: false, hasJournalGap: true),
-            .journalGap
+            onThisPhoneEmptyInviteBranch(isJournalPaired: true, hasWelcomeFraming: false),
+            .allQuiet
         )
 
-        let widgetSnapshotWithBacklog = self.makeSnapshot(backlogCount: backlog, journalGap: true)
-        XCTAssertNotEqual(ObserverStatusPresentations.small(snapshot: widgetSnapshotWithBacklog, sourceKind: .observer), .journalGap)
-        XCTAssertNotEqual(ObserverStatusPresentations.medium(snapshot: widgetSnapshotWithBacklog), .journalGap)
-        XCTAssertNotEqual(ObserverStatusPresentations.circular(snapshot: widgetSnapshotWithBacklog), .journalGap)
+        let widgetSnapshotWithBacklog = self.makeSnapshot(backlogCount: backlog)
+        XCTAssertEqual(ObserverStatusPresentations.small(snapshot: widgetSnapshotWithBacklog, sourceKind: .observer), .waiting(count: backlog))
+        XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: widgetSnapshotWithBacklog), .waiting(count: backlog))
+        XCTAssertEqual(ObserverStatusPresentations.circular(snapshot: widgetSnapshotWithBacklog), .waiting(count: backlog))
 
         let zeroBacklogPill = HomeStatusPillState.resolve(
             isPaired: true,
             status: .connectedIdle,
             hasBacklog: false,
             isStalled: false,
-            awaitingMarkConfirmation: false,
-            hasJournalGap: true
+            awaitingMarkConfirmation: false
         )
-        XCTAssertEqual(zeroBacklogPill, .journalGap)
-        let zeroBacklogSnapshot = self.makeSnapshot(backlogCount: 0, journalGap: true)
-        XCTAssertEqual(ObserverStatusPresentations.small(snapshot: zeroBacklogSnapshot, sourceKind: .observer), .journalGap)
-        XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: zeroBacklogSnapshot), .journalGap)
-        XCTAssertEqual(ObserverStatusPresentations.circular(snapshot: zeroBacklogSnapshot), .journalGap)
+        XCTAssertEqual(zeroBacklogPill, .caughtUp)
+        let zeroBacklogSnapshot = self.makeSnapshot(backlogCount: 0)
+        XCTAssertEqual(ObserverStatusPresentations.small(snapshot: zeroBacklogSnapshot, sourceKind: .observer), .caughtUp)
+        XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: zeroBacklogSnapshot), .caughtUp)
+        XCTAssertEqual(ObserverStatusPresentations.circular(snapshot: zeroBacklogSnapshot), .caughtUp)
 
         // Overwrite the generated audio with the bundle fixture clean12.m4a and set mtime offset -400
         let audioInFailed = harness.store.audioURL(in: failedDir)
@@ -1545,25 +1538,24 @@ final class MobileSegmentReconcileTests: XCTestCase {
         // Leased segment is still active
         XCTAssertTrue(FileManager.default.fileExists(atPath: harness.store.segmentDirectoryURL(.active, segmentID: leasedID).path))
 
-        guard case .events(let unseenAfter) = events.unseenLosses(now: self.clock.now()) else {
+        guard case .events(let rowsAfter) = events.readEvents() else {
             XCTFail("journal events unreadable")
             return
         }
-        XCTAssertEqual(unseenAfter.map(\.id), [JournalEventStore.lossID(segmentID: interruptedID, source: .audio)])
+        XCTAssertEqual(rowsAfter.filter { $0.kind == .loss }.map(\.id), [JournalEventStore.lossID(segmentID: interruptedID, source: .audio)])
 
         let finalZeroBacklogPill = HomeStatusPillState.resolve(
             isPaired: true,
             status: .connectedIdle,
             hasBacklog: false,
             isStalled: false,
-            awaitingMarkConfirmation: false,
-            hasJournalGap: !unseenAfter.isEmpty
+            awaitingMarkConfirmation: false
         )
-        XCTAssertEqual(finalZeroBacklogPill, .journalGap)
-        let finalSnapshot = self.makeSnapshot(backlogCount: 0, journalGap: !unseenAfter.isEmpty)
-        XCTAssertEqual(ObserverStatusPresentations.small(snapshot: finalSnapshot, sourceKind: .observer), .journalGap)
-        XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: finalSnapshot), .journalGap)
-        XCTAssertEqual(ObserverStatusPresentations.circular(snapshot: finalSnapshot), .journalGap)
+        XCTAssertEqual(finalZeroBacklogPill, .caughtUp)
+        let finalSnapshot = self.makeSnapshot(backlogCount: 0)
+        XCTAssertEqual(ObserverStatusPresentations.small(snapshot: finalSnapshot, sourceKind: .observer), .caughtUp)
+        XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: finalSnapshot), .caughtUp)
+        XCTAssertEqual(ObserverStatusPresentations.circular(snapshot: finalSnapshot), .caughtUp)
     }
 
     private func audioRecoveryFixtureURL(named filename: String) throws -> URL {
@@ -1583,8 +1575,7 @@ final class MobileSegmentReconcileTests: XCTestCase {
     private func makeSnapshot(
         isPaired: Bool = true,
         backlogCount: Int = 0,
-        awaitingMarkConfirmation: Bool = false,
-        journalGap: Bool
+        awaitingMarkConfirmation: Bool = false
     ) -> AppGroupMirror.Snapshot {
         AppGroupMirror.Snapshot(
             schemaVersion: AppGroupMirror.Snapshot.currentSchemaVersion,
@@ -1594,8 +1585,7 @@ final class MobileSegmentReconcileTests: XCTestCase {
             session: .notLive,
             sourceStates: [.observer: .active],
             backlogCount: backlogCount,
-            awaitingMarkConfirmation: awaitingMarkConfirmation,
-            journalGap: journalGap
+            awaitingMarkConfirmation: awaitingMarkConfirmation
         )
     }
 

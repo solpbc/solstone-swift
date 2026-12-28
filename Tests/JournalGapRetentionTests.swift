@@ -5,10 +5,11 @@
 import Foundation
 import XCTest
 
-/// Old rows leave. An unseen loss inside the window, and a writer fault, stay.
+/// Old rows leave and caps evict the oldest strictly.
 @MainActor
 final class JournalGapRetentionTests: XCTestCase {
     private var tempDirectory: URL!
+    private var store: MobileSegmentStore!
     private var events: JournalEventStore!
     private var segmentDirectory: URL!
     private var cachesMarker: URL!
@@ -19,6 +20,7 @@ final class JournalGapRetentionTests: XCTestCase {
         self.tempDirectory = FileManager.default.temporaryDirectory
             .appendingPathComponent("JournalGapRetention-\(UUID().uuidString)", isDirectory: true)
         let mobile = self.tempDirectory.appendingPathComponent("MobileSegment", isDirectory: true)
+        self.store = MobileSegmentStore(rootURL: mobile)
         self.segmentDirectory = mobile.appendingPathComponent("active", isDirectory: true).appendingPathComponent(UUID().uuidString, isDirectory: true)
         self.events = JournalEventStore(rootURL: JournalEventStore.directory(besideMobileSegmentRoot: mobile))
         self.calendar = Calendar(identifier: .gregorian)
@@ -28,7 +30,6 @@ final class JournalGapRetentionTests: XCTestCase {
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         self.cachesMarker = caches.appendingPathComponent("journal-gap-retention-\(UUID().uuidString).marker")
         try Data("caches".utf8).write(to: self.cachesMarker)
-        try self.events.openGate(now: Date())
     }
 
     override func tearDown() async throws {
@@ -36,6 +37,7 @@ final class JournalGapRetentionTests: XCTestCase {
         if let cachesMarker = self.cachesMarker {
             try? FileManager.default.removeItem(at: cachesMarker)
         }
+        self.store = nil
         self.events = nil
         self.segmentDirectory = nil
         self.cachesMarker = nil
@@ -52,8 +54,6 @@ final class JournalGapRetentionTests: XCTestCase {
         let keptID = UUID()
         try self.events.recordLoss(segmentID: expiredID, source: .audio, reason: "audio_capture_unfinished", captureAt: expired, now: expired, calendar: self.calendar)
         try self.events.recordLoss(segmentID: keptID, source: .audio, reason: "audio_capture_unfinished", captureAt: kept, now: kept, calendar: self.calendar)
-        try self.events.markSeen(id: JournalEventStore.lossID(segmentID: expiredID, source: .audio))
-        try self.events.markSeen(id: JournalEventStore.lossID(segmentID: keptID, source: .audio))
         self.events.prune(now: now, calendar: self.calendar)
         let rows = try self.losses()
         XCTAssertFalse(rows.contains { $0.segmentID == expiredID.uuidString })
@@ -62,17 +62,19 @@ final class JournalGapRetentionTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: self.cachesMarker.path))
     }
 
-    func testCapsDropTheOldestAndKeepAnUnseenLossInsideTheWindow() throws {
+    func testCapsStrictlyDropTheOldestRecentLossesAndDiagnostics() throws {
         XCTAssertEqual(JournalEventStore.lossCap, 500)
         XCTAssertEqual(JournalEventStore.diagnosticCap, 1000)
+        let staging = JournalEventStore(rootURL: self.events.rootURL, lossCap: 32, diagnosticCap: 32)
         let capped = JournalEventStore(rootURL: self.events.rootURL, lossCap: 8, diagnosticCap: 8)
-        let now = Date()
-        let outside = try XCTUnwrap(self.calendar.date(byAdding: .day, value: -10, to: now))
-        var oldestSeen: String?
-        for index in 0..<capped.lossCap {
+        let dayStart = self.calendar.startOfDay(for: Date())
+        let now = dayStart.addingTimeInterval(12 * 3600)
+        var oldestLossID: String?
+        var newestLossID: String?
+        for index in 0..<(capped.lossCap + 1) {
             let segmentID = UUID()
-            let found = outside.addingTimeInterval(TimeInterval(index))
-            try capped.recordLoss(
+            let found = dayStart.addingTimeInterval(TimeInterval(index + 1))
+            try staging.recordLoss(
                 segmentID: segmentID,
                 source: .audio,
                 reason: "audio_capture_unfinished",
@@ -81,27 +83,19 @@ final class JournalGapRetentionTests: XCTestCase {
                 calendar: self.calendar
             )
             let id = JournalEventStore.lossID(segmentID: segmentID, source: .audio)
-            try capped.markSeen(id: id)
-            if oldestSeen == nil { oldestSeen = id }
+            if oldestLossID == nil { oldestLossID = id }
+            newestLossID = id
         }
-        let protected = UUID()
-        try capped.recordLoss(
-            segmentID: protected,
-            source: .audio,
-            reason: "audio_capture_unfinished",
-            captureAt: now,
-            now: now,
-            calendar: self.calendar
-        )
+        XCTAssertEqual(try self.losses().count, capped.lossCap + 1)
         capped.prune(now: now, calendar: self.calendar)
         let rows = try self.losses()
         XCTAssertEqual(rows.count, capped.lossCap)
-        XCTAssertTrue(rows.contains { $0.segmentID == protected.uuidString })
-        XCTAssertFalse(capped.isSeen(id: JournalEventStore.lossID(segmentID: protected, source: .audio)))
-        XCTAssertFalse(rows.contains { $0.id == oldestSeen })
+        XCTAssertFalse(rows.contains { $0.id == oldestLossID })
+        XCTAssertTrue(rows.contains { $0.id == newestLossID })
 
+        let outside = try XCTUnwrap(self.calendar.date(byAdding: .day, value: -10, to: now))
         for index in 0..<(capped.diagnosticCap + 1) {
-            try capped.recordDiagnostic(
+            try staging.recordDiagnostic(
                 segmentID: nil,
                 source: .audio,
                 reason: "observer_tap_write_stall_\(index)",
@@ -110,6 +104,7 @@ final class JournalGapRetentionTests: XCTestCase {
                 calendar: self.calendar
             )
         }
+        XCTAssertEqual(try self.diagnostics().count, capped.diagnosticCap + 1)
         capped.prune(now: now, calendar: self.calendar)
         let diagnostics = try self.diagnostics()
         XCTAssertEqual(diagnostics.count, capped.diagnosticCap)
@@ -233,29 +228,35 @@ final class JournalGapRetentionTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(row.lastAt.timeIntervalSince(now), -1)
     }
 
-    func testSeenMarkLeavesWhenTheEventIsGone() throws {
-        let now = Date()
-        let expired = try XCTUnwrap(self.calendar.date(byAdding: .day, value: -31, to: now))
-        let segmentID = UUID()
-        try self.events.recordLoss(
-            segmentID: segmentID,
+    func testRefreshLeavesAnExpiredDiagnosticUntilResume() async throws {
+        let clock = MockObserverClock(now: Date(timeIntervalSince1970: 1_793_199_600))
+        let uploader = MobileSegmentUploader(store: self.store, clock: clock)
+        let expired = clock.now().addingTimeInterval(-40 * 24 * 60 * 60)
+        try uploader.journalEvents.recordDiagnostic(
+            segmentID: nil,
             source: .audio,
-            reason: "audio_capture_unfinished",
-            captureAt: expired,
-            now: expired,
-            calendar: self.calendar
+            reason: "observer_expired_row",
+            captureAt: nil,
+            now: expired
         )
-        let id = JournalEventStore.lossID(segmentID: segmentID, source: .audio)
-        try self.events.markSeen(id: id)
-        let orphan = self.events.rootURL
-            .appendingPathComponent("seen", isDirectory: true)
-            .appendingPathComponent("orphan-mark.json")
-        try JSONSerialization.data(withJSONObject: ["id": "orphan-mark"]).write(to: orphan)
-        self.events.pruneForPass(now: now, calendar: self.calendar)
-        XCTAssertFalse(self.events.isSeen(id: id))
-        XCTAssertFalse(FileManager.default.fileExists(atPath: orphan.path))
-        XCTAssertTrue(FileManager.default.fileExists(atPath: self.segmentDirectory.path))
-        XCTAssertTrue(FileManager.default.fileExists(atPath: self.cachesMarker.path))
+        let id = JournalEventStore.diagnosticID(
+            segmentID: nil,
+            source: .audio,
+            reason: "observer_expired_row",
+            writerFault: false
+        )
+        for _ in 0..<4 {
+            await uploader.refreshCountsAsync()
+            guard case .events(let rows) = uploader.journalEvents.readEvents() else {
+                return XCTFail("journal events unreadable")
+            }
+            XCTAssertTrue(rows.contains { $0.id == id })
+        }
+        await uploader.resumeFromDisk()
+        guard case .events(let rows) = uploader.journalEvents.readEvents() else {
+            return XCTFail("journal events unreadable")
+        }
+        XCTAssertFalse(rows.contains { $0.id == id })
     }
 
     private func losses() throws -> [JournalEventRecord] {

@@ -108,9 +108,8 @@ final class AppConfig {
     @ObservationIgnored private let appGroupMirror: AppGroupMirror
     @ObservationIgnored private let journalMarkStore: JournalMarkStore
     @ObservationIgnored private var journalEvents: JournalEventStore?
-    /// Fires after a different journal's events have been marked seen and the identity file has been updated.
-    @ObservationIgnored var onJournalIdentityCommitted: (@MainActor () -> Void)?
-    /// Advances only after that commit, so a snapshot task can rewrite when the journal changes.
+    @ObservationIgnored private var lastKnownJournalIdentity: String?
+    /// Advances when pairing moves to a different known journal, so observers can refresh for the new journal.
     var journalIdentityEpoch = 0
 
     init(
@@ -257,44 +256,52 @@ final class AppConfig {
         appConfigLog.info("pairing applied for \(pairing.homeLabel, privacy: .public)")
     }
 
-    /// Seeds `journal-identity.json` when the file is absent. A later startup does not rewrite it.
-    /// No pairing stores `unknown`. A pairing whose identity cannot be computed stores nothing.
+    /// Seeds `journal-identity.json` when the file is absent and reconciles stale on-disk identity
+    /// while paired. No pairing stores `unknown`. A pairing whose identity cannot be computed
+    /// stores nothing.
     func attachJournalEvents(_ store: JournalEventStore) {
         self.journalEvents = store
-        let identity: String
         guard !self.pairingStorageUnavailable else { return }
-        do {
-            if let pairing = try self.store.load() {
-                guard let computed = journalGapIdentity(for: pairing) else { return }
-                identity = computed
-            } else {
-                identity = "unknown"
-            }
-        } catch {
-            appConfigLog.error("journal identity seed failed")
-            return
-        }
-        do {
-            try store.seedIdentityIfAbsent(identity)
-        } catch {
-            appConfigLog.error("journal identity seed failed")
-        }
-        self.retryJournalIdentityChange()
-    }
-
-    /// A mark-all that failed on the last pairing apply is tried again at the next launch.
-    private func retryJournalIdentityChange() {
-        guard let events = self.journalEvents else { return }
         let pairing: StoredPairing?
         do {
             pairing = try self.store.load()
         } catch {
+            appConfigLog.error("journal identity seed failed")
             return
         }
-        guard let pairing, let computed = journalGapIdentity(for: pairing) else { return }
-        let stored = events.readIdentity()
-        guard let stored, stored != "unknown", stored != computed else { return }
-        self.noteJournalIdentity(pairing)
+        let stored = store.readIdentity()
+        if let pairing {
+            guard let computed = journalGapIdentity(for: pairing) else { return }
+            let previous = self.lastKnownJournalIdentity ?? stored
+            self.lastKnownJournalIdentity = computed
+            if let previous, previous != "unknown", previous != computed {
+                self.journalIdentityEpoch += 1
+            }
+            if stored == nil {
+                do {
+                    try store.seedIdentityIfAbsent(computed)
+                } catch {
+                    appConfigLog.error("journal identity seed failed")
+                }
+            } else if stored != computed {
+                do {
+                    try store.writeIdentity(computed)
+                } catch {
+                    appConfigLog.error("journal identity write failed")
+                }
+            }
+        } else {
+            if stored == nil {
+                do {
+                    try store.seedIdentityIfAbsent("unknown")
+                } catch {
+                    appConfigLog.error("journal identity seed failed")
+                }
+            }
+            if self.lastKnownJournalIdentity == nil {
+                self.lastKnownJournalIdentity = stored ?? "unknown"
+            }
+        }
     }
 
     func reflectCommittedPairing(_ pairing: StoredPairing) {
@@ -343,28 +350,22 @@ final class AppConfig {
         appConfigLog.info("migrated pairing applied for \(pairing.homeLabel, privacy: .public)")
     }
 
-    /// Same journal, `unknown`, or a missing file: store the new string and mark nothing.
-    /// A different known journal marks every event seen, then stores the new string.
+    /// Same journal, `unknown`, or a missing identity leaves `journalIdentityEpoch` unchanged.
+    /// Switching between two distinct known journals updates memory and advances
+    /// `journalIdentityEpoch` immediately, then persists `journal-identity.json` best-effort.
     /// A pairing whose identity cannot be computed changes nothing.
     private func noteJournalIdentity(_ pairing: StoredPairing) {
-        guard let events = self.journalEvents else { return }
         guard let newIdentity = journalGapIdentity(for: pairing) else { return }
-        let stored = events.readIdentity()
-        if stored == nil || stored == "unknown" || stored == newIdentity {
-            do {
-                try events.writeIdentity(newIdentity)
-            } catch {
-                appConfigLog.error("journal identity write failed")
-            }
-            return
-        }
-        do {
-            try events.markAllEventsSeen()
-            try events.writeIdentity(newIdentity)
-            self.onJournalIdentityCommitted?()
+        let previous = self.lastKnownJournalIdentity ?? self.journalEvents?.readIdentity()
+        self.lastKnownJournalIdentity = newIdentity
+        if let previous, previous != "unknown", previous != newIdentity {
             self.journalIdentityEpoch += 1
+        }
+        guard let events = self.journalEvents else { return }
+        do {
+            try events.writeIdentity(newIdentity)
         } catch {
-            appConfigLog.error("journal identity change failed")
+            appConfigLog.error("journal identity write failed")
         }
     }
 

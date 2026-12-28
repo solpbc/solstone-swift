@@ -251,7 +251,7 @@ nonisolated final class StatusPaneTests: XCTestCase {
 
     func testOnlyAnOwnerActionMovesYourJournalUnderTheLead() {
         let states: [HomeStatusPillState] = [
-            .caughtUp, .syncing, .waiting, .connecting, .offline, .stalled, .journalGap,
+            .caughtUp, .syncing, .waiting, .connecting, .offline, .stalled,
             .refused, .awaitingMarkConfirmation,
         ]
         for state in states {

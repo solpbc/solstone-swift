@@ -158,18 +158,6 @@ ios.app.inyourjournal = 在你的 journal 里
 
 ios.app.journalconnected = 你的 journal · 已连接
 
-ios.app.journalgapheadline = 你的 journal 有一段内容缺失
-
-ios.app.journalgapon = 你在 { $weekday } 分享的内容有一部分没送到。
-
-ios.app.journalgapsince = 自 { $earliest } 以来，你分享的内容有一部分没有送到 journal。
-
-ios.app.journalgaptoday = 你今天分享的内容有一部分没有送到 journal。
-
-ios.app.journalgapundated = 你分享的内容有一部分没有送到 journal。
-
-ios.app.journalgapyesterday = 你昨天分享的内容有一部分没有送到 journal。
-
 ios.app.journallivesconnectaction = 连接
 
 ios.app.journallivesownbody = 与电脑上的 journal 配对。到目前为止你分享的内容都会送到你的 journal。
@@ -4139,13 +4127,6 @@ ios.glow.watch.tap.voice = 返回语音模式
 ios.home.tile.subline.audio = 来自麦克风的声音
 ios.home.tile.subline.location = 你去过的地方
 ios.home.tile.subline.screen = 屏幕上的内容
-ios.journalgap.weekday.friday = 星期五
-ios.journalgap.weekday.monday = 星期一
-ios.journalgap.weekday.saturday = 星期六
-ios.journalgap.weekday.sunday = 星期日
-ios.journalgap.weekday.thursday = 星期四
-ios.journalgap.weekday.tuesday = 星期二
-ios.journalgap.weekday.wednesday = 星期三
 ios.pairing.connecttitle = 连接你的 journal
 ios.pairing.pasteplaceholder = 粘贴配对链接
 ios.pairing.scancode = 扫描配对码
@@ -4611,8 +4592,6 @@ ios.watch.count.waitingfromwatch = { $count ->
 ios.watch.count.waitingtocomeover = { $count ->
    *[other] 手表上有 { $count } 项等待传过来。让手表保持在附近。
     }
-
-ios.app.journalgapsinceyesterday = 自昨天以来，你分享的内容有一部分没有送到 journal。
 
 ios.folders.overlapfact.folder = 与你的 { $name } 文件夹重叠。
 

@@ -1298,20 +1298,6 @@ ios.journalevents.importline3 = 가져오기: 실행하지 않음
 
 ios.journalevents.unreadableline = 저널 이벤트를 읽지 못함
 
-ios.journalgap.weekday.friday = 금요일
-
-ios.journalgap.weekday.monday = 월요일
-
-ios.journalgap.weekday.saturday = 토요일
-
-ios.journalgap.weekday.sunday = 일요일
-
-ios.journalgap.weekday.thursday = 목요일
-
-ios.journalgap.weekday.tuesday = 화요일
-
-ios.journalgap.weekday.wednesday = 수요일
-
 ios.journalwebpanels.ok = 확인
 
 ios.lookup.about.licenses = 라이선스
