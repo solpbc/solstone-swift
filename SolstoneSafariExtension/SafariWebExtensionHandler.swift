@@ -19,17 +19,23 @@ nonisolated final class SafariWebExtensionHandler: NSObject, NSExtensionRequestH
             // The app's launch check stopped or held it: the browser's pages are not taken in.
             guard AgeSignalGate.live.allowsActivity() else { throw CancellationError() }
             let store = try SafariBrowserStore()
-            if message["probe"] as? Bool == true {
+            #if DEBUG
+            let probing = message["probe"] as? Bool == true
+            if probing {
                 reply["inventory"] = try store.inventory()
                 let count = message["replyBytes"] as? Int ?? 0
                 guard (0...65536).contains(count) else { throw SafariBrowserError.malformed }
                 reply["padding"] = String(repeating: "x", count: count)
-            } else {
+            }
+            #else
+            let probing = false
+            #endif
+            if !probing {
                 guard let c = message["c"] as? String,
                     let root = Bundle.main.resourceURL?.appendingPathComponent("browser-contract") else { throw SafariBrowserError.malformed }
                 let frame = message["f"] as? String
-                if let frame, frame.utf8.count > 33554432 { throw SafariBrowserError.full }
                 let projection = try BrowserContractProjection(rootURL: root)
+                if let frame, frame.utf8.count > projection.caps.extensionToHost { throw SafariBrowserError.full }
                 reply["c"] = c
                 #if DEBUG
                 // Development HIL crash cuts. Release builds cannot request a kill.

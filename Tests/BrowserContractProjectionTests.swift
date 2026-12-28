@@ -15,6 +15,25 @@ nonisolated final class BrowserContractProjectionTests: XCTestCase {
         ]
     }
 
+    func testSiteRuleEnvelopeAndDesktopOrder() throws {
+        let root = try XCTUnwrap(Bundle.main.resourceURL).appendingPathComponent("browser-contract")
+        let projection = try BrowserContractProjection(rootURL: root)
+        func decode(_ host: String, id: Int = 1, out: String = "true", direction: String = "extension_to_host") -> BrowserDecodeResult {
+            let json = #"{"type":"site_rule","id":\#(id),"host":"\#(host)","out":\#(out)}"#
+            return BrowserPayloadDecoder.decode(bytes: Data(json.utf8), direction: direction, projection: projection)
+        }
+        guard case .accept(.siteRule(let rule)) = decode("Example.test") else { return XCTFail("site rule refused") }
+        XCTAssertEqual(rule.host, "Example.test")
+        XCTAssertTrue(rule.out)
+        for result in [decode("bad/path"), decode("example.test", id: 0), decode("example.test", out: "1"),
+                       decode("example.test", direction: "host_to_extension")] {
+            guard case .refuse = result else { return XCTFail("invalid site rule accepted") }
+        }
+        let desktop: [String: Any] = ["activity": false, "screen": true, "sites": "on"]
+        let bytes = BrowserPayloadDecoder.canonicalEncode(desktop, projection: projection)
+        XCTAssertEqual(String(decoding: bytes, as: UTF8.self), #"{"screen":true,"activity":false,"sites":"on"}"#)
+    }
+
     func testSchemaBoundsWithoutRustSource() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

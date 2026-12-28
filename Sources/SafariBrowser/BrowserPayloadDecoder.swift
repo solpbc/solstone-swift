@@ -129,9 +129,16 @@ nonisolated public struct BrowserDecodedUnsupported: Sendable, Equatable {
     public let behind: String
 }
 
+nonisolated public struct BrowserDecodedSiteRule: Sendable, Equatable {
+    public let id: Int
+    public let host: String
+    public let out: Bool
+}
+
 nonisolated public enum BrowserDecodedMessage: Sendable, Equatable {
     case hello(BrowserDecodedHello)
     case batch(BrowserDecodedBatch)
+    case siteRule(BrowserDecodedSiteRule)
     case state(BrowserDecodedState)
     case boundary(BrowserDecodedBoundary)
     case accepted(BrowserDecodedAccepted)
@@ -761,12 +768,12 @@ nonisolated public enum BrowserPayloadDecoder {
             return .refuse(BrowserRefusal(code: "missing_field"))
         }
 
-        let knownTypes = ["hello", "batch", "hello_ack", "unsupported", "state", "boundary", "accepted", "bye"]
+        let knownTypes = ["hello", "batch", "site_rule", "hello_ack", "unsupported", "state", "boundary", "accepted", "bye"]
         if !knownTypes.contains(type) {
             return .refuse(BrowserRefusal(code: "bad_type"))
         }
 
-        let extToHostTypes = ["hello", "batch"]
+        let extToHostTypes = ["hello", "batch", "site_rule"]
         let hostToExtTypes = ["hello_ack", "unsupported", "state", "boundary", "accepted", "bye"]
         let allowedTypes = direction == "extension_to_host" ? extToHostTypes : hostToExtTypes
         if !allowedTypes.contains(type) {
@@ -780,6 +787,8 @@ nonisolated public enum BrowserPayloadDecoder {
         switch type {
         case "hello":
             return decodeHello(root: root, projection: projection)
+        case "site_rule":
+            return decodeSiteRule(root: root)
         case "batch":
             return decodeBatch(root: root, rawBytes: bytes, projection: projection)
         case "state", "hello_ack":
@@ -834,6 +843,23 @@ nonisolated public enum BrowserPayloadDecoder {
             return .refuse(BrowserRefusal(code: "bad_record", field: key, cause: "too_long", row: row))
         }
         return nil
+    }
+
+    private static func decodeSiteRule(root: [String: Any]) -> BrowserDecodeResult {
+        guard let idRaw = root["id"], let hostRaw = root["host"], let outRaw = root["out"] else {
+            return .refuse(BrowserRefusal(code: "missing_field"))
+        }
+        guard isNonNegativeInteger(idRaw), (idRaw as! NSNumber).intValue >= 1 else {
+            return .refuse(BrowserRefusal(code: "bad_number"))
+        }
+        guard let out = outRaw as? NSNumber, CFGetTypeID(out) == CFBooleanGetTypeID() else {
+            return .refuse(BrowserRefusal(code: "bad_type"))
+        }
+        guard let host = hostRaw as? String, (1...253).contains(host.utf8.count),
+              host.range(of: #"^(\[[0-9a-fA-F:.]+\]|(?:[0-9]{1,3}\.){3}[0-9]{1,3}|[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*)\z"#, options: .regularExpression) != nil else {
+            return .refuse(BrowserRefusal(code: "invalid_host"))
+        }
+        return .accept(.siteRule(BrowserDecodedSiteRule(id: (idRaw as! NSNumber).intValue, host: host, out: out.boolValue)))
     }
 
     private static func decodeHello(root: [String: Any], projection: BrowserContractProjection) -> BrowserDecodeResult {
@@ -1406,6 +1432,8 @@ nonisolated public enum BrowserPayloadDecoder {
                 order = keyOrderMap["block"] ?? []
             } else if dict["label"] != nil || dict["level"] != nil || dict["linkHost"] != nil {
                 order = keyOrderMap["block_attrs"] ?? []
+            } else if dict["screen"] != nil || dict["activity"] != nil || dict["sites"] != nil {
+                order = keyOrderMap["desktop"] ?? []
             }
 
             let allKeys = Array(dict.keys)

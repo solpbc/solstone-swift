@@ -42,6 +42,18 @@ nonisolated final class SafariBrowserStoreTests: XCTestCase {
 
     private func state(_ frames: [String]) throws -> [String: Any] { try self.object(XCTUnwrap(frames.last)) }
 
+    func testMobileDoesNotAdvertiseOrApplyDesktopSiteRules() throws {
+        let (root, projection) = try self.rig()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = try SafariBrowserStore(root: root)
+        try store.setConfirmed(true)
+        let state = try self.hello(store, projection)
+        XCTAssertNil(state["desktop"])
+        XCTAssertNil(state["left_out"])
+        let rule = #"{"type":"site_rule","id":1,"host":"Example.test","out":true}"#
+        XCTAssertThrowsError(try store.exchange(connection: "test", frame: rule, projection: projection))
+    }
+
     func testFreshInstallClosedAndLostReplyRetriesOnlyOnceAcrossReopen() throws {
         let (root, projection) = try self.rig()
         defer { try? FileManager.default.removeItem(at: root) }

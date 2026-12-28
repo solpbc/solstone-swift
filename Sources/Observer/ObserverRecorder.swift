@@ -432,20 +432,6 @@ private extension LiveObserverRecorder {
         inputNode.installTap(onBus: 0, bufferSize: 1024, format: format, block: self.tapState.makeTapBlock())
     }
 
-    func prepareFile(at url: URL) throws -> ObserverRecordedChunk? {
-        try self.fileManager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-
-        let settings: [String: Any] = [
-            AVFormatIDKey: kAudioFormatMPEG4AAC,
-            AVSampleRateKey: 16_000,
-            AVNumberOfChannelsKey: 1,
-            AVEncoderBitRateKey: 32_000,
-        ]
-        let file = try AVAudioFile(forWriting: url, settings: settings)
-
-        return self.tapState.swap(to: file, url: url)
-    }
-
     func installInterruptionObserver() {
         self.removeInterruptionObserver()
         self.interruptionObserver = self.notificationCenter.addObserver(
