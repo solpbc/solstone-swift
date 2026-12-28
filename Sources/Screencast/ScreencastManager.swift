@@ -372,44 +372,37 @@ nonisolated func screencastDiagnosticResolution(
 
 @MainActor
 protocol ScreencastDarwinNotifying: AnyObject {
-    func start(handler: @escaping @MainActor @Sendable () -> Void)
+    func start(handler: @escaping @MainActor @Sendable (ScreencastDarwinEvent) -> Void)
     func stop()
     func postChanged()
 }
 
 @MainActor
 final class ScreencastDarwinNotificationCenter: ScreencastDarwinNotifying {
-    static let notificationName = MobileSegmentScreencastNotifications.changed
+    private var tokens: [ScreencastDarwinObserverToken] = []
 
-    private var token: ScreencastDarwinObserverToken?
-
-    func start(handler: @escaping @MainActor @Sendable () -> Void) {
+    func start(handler: @escaping @MainActor @Sendable (ScreencastDarwinEvent) -> Void) {
         self.stop()
-        let box = ScreencastDarwinCallbackBox(handler: handler)
-        CFNotificationCenterAddObserver(
-            CFNotificationCenterGetDarwinNotifyCenter(),
-            Unmanaged.passUnretained(box).toOpaque(),
-            screencastDarwinCallback,
-            Self.notificationName as CFString,
-            nil,
-            .deliverImmediately
-        )
-        self.token = ScreencastDarwinObserverToken(box: box, name: Self.notificationName)
+        self.tokens = ScreencastDarwinEvent.allCases.map { event in
+            let box = ScreencastDarwinCallbackBox { handler(event) }
+            CFNotificationCenterAddObserver(
+                CFNotificationCenterGetDarwinNotifyCenter(),
+                Unmanaged.passUnretained(box).toOpaque(),
+                screencastDarwinCallback,
+                event.rawValue as CFString,
+                nil,
+                .deliverImmediately
+            )
+            return ScreencastDarwinObserverToken(box: box, name: event.rawValue)
+        }
     }
 
     func stop() {
-        self.token?.invalidate()
-        self.token = nil
+        self.tokens.removeAll()
     }
 
     func postChanged() {
-        CFNotificationCenterPostNotification(
-            CFNotificationCenterGetDarwinNotifyCenter(),
-            CFNotificationName(Self.notificationName as CFString),
-            nil,
-            nil,
-            true
-        )
+        ScreencastDarwinEvent.changed.post()
     }
 }
 
@@ -526,6 +519,7 @@ final class ScreencastManager {
     @ObservationIgnored private let clock: any ObserverClock
     @ObservationIgnored private let defaults: UserDefaults?
     @ObservationIgnored private let rootURLProvider: () throws -> URL
+    @ObservationIgnored private let localDefaults: UserDefaults
     @ObservationIgnored private let darwin: any ScreencastDarwinNotifying
     @ObservationIgnored private let systemCapture: @MainActor () -> Bool?
     @ObservationIgnored private let startAssertion: any BackgroundTaskAsserting
@@ -543,6 +537,8 @@ final class ScreencastManager {
         static let lastSessionID = "screencast.lastSessionID"
         static let enrolled = "screencast.enrolled"
         static let priorTerminal = "screencast.priorTerminal"
+        static let handlerSignals = "screencast.handlerSignals"
+        static let missingPickerButton = "screencast.missingPickerButton"
         static let attempts = "screencast.attempts"
         static let startingDeadline = "screencast.startingDeadline"
         static let lastAttentionReason = "screencast.lastAttentionReason"
@@ -602,6 +598,7 @@ final class ScreencastManager {
         uploader: any ScreencastFacetResolving,
         clock: any ObserverClock = SystemObserverClock(),
         defaults: UserDefaults? = UserDefaults(suiteName: AppGroupContainer.identifier),
+        localDefaults: UserDefaults = .standard,
         rootURLProvider: @escaping () throws -> URL = { try AppGroupContainer.rootURL() },
         systemCapture: @escaping @MainActor () -> Bool? = { nil },
         startAssertion: any BackgroundTaskAsserting = UIBackgroundTaskAsserter(),
@@ -612,6 +609,7 @@ final class ScreencastManager {
         self.segmentUploader = uploader
         self.clock = clock
         self.defaults = defaults
+        self.localDefaults = localDefaults
         self.rootURLProvider = rootURLProvider
         self.systemCapture = systemCapture
         self.startAssertion = startAssertion
@@ -631,9 +629,18 @@ final class ScreencastManager {
     }
 
     func startObservingDarwin() {
-        self.darwin.start { [weak self] in
-            Task { @MainActor [weak self] in
-                await self?.reconcileScreencast(reason: .darwinNotification)
+        self.darwin.start { [weak self] event in
+            guard let self else { return }
+            switch event {
+            case .handlerInitialized:
+                // Darwin signals can arrive late or coalesce. Keep receipt times separate
+                // from attempts and from the shared files that confirm a recording.
+                let recent = Array(self.handlerSignals.suffix(4)) + [self.clock.now()]
+                self.localDefaults.set(recent, forKey: Key.handlerSignals)
+            case .changed:
+                Task { @MainActor [weak self] in
+                    await self?.reconcileScreencast(reason: .darwinNotification)
+                }
             }
         }
     }
@@ -783,6 +790,14 @@ final class ScreencastManager {
             return custom(root, sessionID, candidateSegmentIDs, now)
         }
         return scanActiveLiveness(root: root, sessionID: sessionID, candidateSegmentIDs: candidateSegmentIDs, now: now)
+    }
+
+    private var handlerSignals: [Date] {
+        self.localDefaults.array(forKey: Key.handlerSignals) as? [Date] ?? []
+    }
+
+    func notePickerButtonMissing() {
+        self.localDefaults.set(self.clock.now(), forKey: Key.missingPickerButton)
     }
 
     func notePickerWillOpen() {
@@ -1595,7 +1610,10 @@ extension ScreencastManager {
         let root = try? self.rootURLProvider()
         let runtime = root.flatMap { self.readRuntime(root: $0) }
         let launch = root.flatMap { self.readLaunch(root: $0) }
-        guard runtime != nil || launch != nil || self.state != .off || self.isEnrolled || !attempts.isEmpty else { return [] }
+        let receipts = self.handlerSignals
+        let missing = self.localDefaults.object(forKey: Key.missingPickerButton) as? Date
+        guard runtime != nil || launch != nil || self.state != .off || self.isEnrolled ||
+            !attempts.isEmpty || !receipts.isEmpty || missing != nil else { return [] }
 
         var head = "screen: state=\(Self.diagnosticLabel(self.state, now: now))"
         head += " enrolled=\(self.isEnrolled)"
@@ -1605,6 +1623,10 @@ extension ScreencastManager {
         if let reason = self.defaults?.string(forKey: Key.lastAttentionReason) {
             let at = (self.defaults?.object(forKey: Key.lastAttentionAt) as? Date).map { " \(Self.age($0, now))" } ?? ""
             head += " lastAttention=\(reason)\(at)"
+        }
+        if let missing { head += " pickerButtonMissing=\(missing.ISO8601Format())" }
+        if !receipts.isEmpty {
+            head += " handlerSignalReceived=" + receipts.map { $0.ISO8601Format() }.joined(separator: ",")
         }
         var lines = [head] + attempts.reversed().map(\.line)
 

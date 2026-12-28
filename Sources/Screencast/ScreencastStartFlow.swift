@@ -11,26 +11,17 @@ private struct ScreencastStartFlow: ViewModifier {
     @Environment(ScreencastManager.self) private var screencastManager
     @AppStorage(UserSettings.screencastPrimerSeenKey) private var primerSeen = false
     @State private var showingPrimer = false
-    @State private var pickerOpenRequest = 0
 
     func body(content: Content) -> some View {
         content
-            .background {
-                // Never seen or tapped itself: it only opens Apple's sheet on request.
-                ScreencastPickerView(openRequest: self.pickerOpenRequest) {
-                    self.screencastManager.notePickerWillOpen()
-                }
-                .frame(width: 1, height: 1)
-                .opacity(0.015)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-            }
             .sheet(isPresented: self.$showingPrimer) {
                 ScreencastPrimerSheet()
             }
             .onChange(of: self.request) { _, _ in
                 if self.primerSeen {
-                    self.pickerOpenRequest += 1
+                    if !ScreencastPickerView.open(onWillOpen: self.screencastManager.notePickerWillOpen) {
+                        self.screencastManager.notePickerButtonMissing()
+                    }
                 } else {
                     self.showingPrimer = true
                 }

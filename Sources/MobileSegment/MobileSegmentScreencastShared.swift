@@ -115,8 +115,17 @@ nonisolated enum MobileSegmentScreencastPaths {
     }
 }
 
-nonisolated enum MobileSegmentScreencastNotifications {
-    static let changed = "app.solstone.swift.screencast.changed"
+nonisolated enum ScreencastDarwinEvent: String, CaseIterable, Sendable {
+    case changed = "app.solstone.swift.screencast.changed"
+    case handlerInitialized = "app.solstone.swift.screencast.handlerInitialized"
+
+    func post() {
+        CFNotificationCenterPostNotification(
+            CFNotificationCenterGetDarwinNotifyCenter(),
+            CFNotificationName(self.rawValue as CFString),
+            nil, nil, true
+        )
+    }
 }
 
 nonisolated enum MobileSegmentScreencastPathError: Error, Equatable, Sendable {

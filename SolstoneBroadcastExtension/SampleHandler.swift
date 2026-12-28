@@ -12,7 +12,7 @@ nonisolated private let screencastHandlerLog = Logger(subsystem: "app.solstone.s
 ///
 /// `nonisolated` keeps ReplayKit sample delivery off the app's default main
 /// actor. Durable App Group JSON is the only cross-process source of truth;
-/// Darwin notifications only wake host reconciliation.
+/// Darwin notifications wake reconciliation or mark receipt of an initialization signal.
 /// Session, writers and timer are confined to workQueue. The debug probe
 /// serializes its own reads. Only ReplayKit's stop request runs off-queue.
 nonisolated final class SampleHandler: RPBroadcastSampleHandler, @unchecked Sendable {
@@ -42,6 +42,7 @@ nonisolated final class SampleHandler: RPBroadcastSampleHandler, @unchecked Send
 
     override init() {
         super.init()
+        ScreencastDarwinEvent.handlerInitialized.post()
         Self.recordLaunch()
     }
 
@@ -66,7 +67,7 @@ nonisolated final class SampleHandler: RPBroadcastSampleHandler, @unchecked Send
                 screencastHandlerLog.error("glow isolation beginBroadcast failed: \(detail, privacy: .public)")
                 if let rootURL = try? AppGroupContainer.rootURL() {
                     Self.writeEarlyFailure(rootURL: rootURL, sessionID: self.sessionID, message: detail, now: startedAt)
-                    Self.postChanged()
+                    ScreencastDarwinEvent.changed.post()
                     diagnostic = EarlyDiagnostic(rootURL: rootURL, reason: "glow_isolation_failed", message: detail, captureAt: startedAt)
                 }
                 stopError = Self.error(MobileSegmentScreencastDiagnosticReason.appGroupUnavailable.ownerSentence)
@@ -81,7 +82,7 @@ nonisolated final class SampleHandler: RPBroadcastSampleHandler, @unchecked Send
                 screencastHandlerLog.notice("broadcast blocked by age signal outcome=\(gateOutcome, privacy: .public)")
                 if let rootURL = try? AppGroupContainer.rootURL() {
                     Self.writeEarlyFinalized(rootURL: rootURL, sessionID: self.sessionID, now: startedAt)
-                    Self.postChanged()
+                    ScreencastDarwinEvent.changed.post()
                     diagnostic = EarlyDiagnostic(rootURL: rootURL, reason: "age_signal_blocked", message: gateOutcome, captureAt: startedAt)
                 }
                 stopError = Self.error(blocked.line)
@@ -95,7 +96,7 @@ nonisolated final class SampleHandler: RPBroadcastSampleHandler, @unchecked Send
                     audioWriter: self.audioWriter,
                     clock: { Date() },
                     postChanged: {
-                        Self.postChanged()
+                        ScreencastDarwinEvent.changed.post()
                     },
                     finishWithError: { [weak self] error in
                         self?.requestStop(error)
@@ -234,16 +235,6 @@ nonisolated final class SampleHandler: RPBroadcastSampleHandler, @unchecked Send
         @unknown default:
             .unknown
         }
-    }
-
-    private static func postChanged() {
-        CFNotificationCenterPostNotification(
-            CFNotificationCenterGetDarwinNotifyCenter(),
-            CFNotificationName(MobileSegmentScreencastNotifications.changed as CFString),
-            nil,
-            nil,
-            true
-        )
     }
 
     private static func ageSignalBlock() -> (outcome: AgeSignalOutcome, line: String)? {

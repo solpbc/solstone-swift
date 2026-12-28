@@ -136,9 +136,9 @@ final class StubScreencastDarwin: ScreencastDarwinNotifying {
     var startCallCount = 0
     var stopCallCount = 0
     var postCallCount = 0
-    private var handler: (@MainActor @Sendable () -> Void)?
+    private var handler: (@MainActor @Sendable (ScreencastDarwinEvent) -> Void)?
 
-    func start(handler: @escaping @MainActor @Sendable () -> Void) {
+    func start(handler: @escaping @MainActor @Sendable (ScreencastDarwinEvent) -> Void) {
         self.startCallCount += 1
         self.handler = handler
     }
@@ -152,8 +152,8 @@ final class StubScreencastDarwin: ScreencastDarwinNotifying {
         self.postCallCount += 1
     }
 
-    func fire() {
-        self.handler?()
+    func fire(_ event: ScreencastDarwinEvent = .changed) {
+        self.handler?(event)
     }
 }
 
