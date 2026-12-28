@@ -492,6 +492,7 @@ nonisolated struct FolderPendingEvent: Codable, Equatable, Sendable {
     var relPath: String
     var previousPath: String? = nil
     var verb: FolderActivityVerb
+    var alreadyThere: Bool? = nil
     var kind: FolderFileKind
     var delivery: FolderDeliveryMode
     var eventMs: Int64
@@ -631,6 +632,42 @@ nonisolated struct FolderTrackedFile: Codable, Equatable, Sendable {
     /// what is waiting for the same bytes keeps its place and its time.
     mutating func checkKindAgain() { self.mtimeMs = -1 }
     var needsKindCheck: Bool { self.mtimeMs == -1 }
+}
+
+/// Only a complete listing can prove absence. The ledger already stores tracked
+/// names, so remember just the exceptions, including whole deferred subtrees.
+nonisolated struct FolderInventory: Codable, Equatable, Sendable {
+    struct Sight: Codable, Equatable, Sendable {
+        var alreadyThere: Bool?
+        var atMs: Int64
+    }
+
+    var through: Int64?
+    var skipped: Set<String> = []
+    var settling: [String: Sight] = [:]
+
+    func sight(_ path: String, modified: Int64, now: Int64, known: Bool = false) -> Sight {
+        if let first = settling[path] { return first }
+        if known || skipped.contains(path) || skipped.contains("") ||
+            path.indices.contains(where: { path[$0] == "/" && skipped.contains(String(path[..<$0])) }) {
+            return Sight(alreadyThere: true, atMs: min(modified, now))
+        }
+        guard let through else { return Sight(alreadyThere: nil, atMs: min(modified, now)) }
+        return Sight(alreadyThere: false, atMs: modified < through ? now : min(modified, now))
+    }
+
+    func recording<File>(
+        _ paths: Set<String>, deferred: Set<String>, files: [String: File], now: Int64,
+        complete: Bool, waiting: [String: Sight] = [:]
+    ) -> Self {
+        var next = complete ? Self(through: now) : self
+        next.skipped.formUnion(deferred)
+        for path in paths {
+            next.settling[path] = waiting[path]
+            if files[path] == nil && waiting[path] == nil { next.skipped.insert(path) }
+        }
+        return next
+    }
 }
 
 /// Durable record for one configured folder. Holds ZERO journal identity.
@@ -857,6 +894,7 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
     var facet: FolderFacet? = nil
     var overlap: FolderOverlapTarget? = nil
     var spanFromMs: Int64? = nil
+    var inventory: FolderInventory?
     var files: [String: FolderTrackedFile] = [:]
     var pending: [FolderPendingEvent] = []
     var backfillTotal: Int = 0
@@ -1011,7 +1049,7 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
         case kinds
         case facet
         case overlap
-        case spanFromMs
+        case spanFromMs, inventory
         case files
         case pending
         case backfillTotal
@@ -1048,6 +1086,7 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
         self.facet = try c.decodeIfPresent(FolderFacet.self, forKey: .facet)
         self.overlap = try c.decodeIfPresent(FolderOverlapTarget.self, forKey: .overlap)
         self.spanFromMs = try c.decodeIfPresent(Int64.self, forKey: .spanFromMs)
+        self.inventory = try c.decodeIfPresent(FolderInventory.self, forKey: .inventory)
         self.files = try c.decodeIfPresent([String: FolderTrackedFile].self, forKey: .files) ?? [:]
         self.pending = try c.decodeIfPresent([FolderPendingEvent].self, forKey: .pending) ?? []
         self.backfillTotal = try c.decodeIfPresent(Int.self, forKey: .backfillTotal) ?? 0

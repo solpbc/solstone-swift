@@ -72,6 +72,7 @@ private nonisolated final class StubFoldersTransport: FoldersTransport, @uncheck
     var onUpload: (@Sendable () async -> Void)?
     /// Prepare each upload as the live client does, so a change that could never be sent isn't taken.
     var buildsBodies = false
+    var bodies: [Data] = []
 
     func fetchEstimate(folderID: String, items: [FolderEstimateItem]) async -> FolderBackfillEstimate? {
         await self.onEstimate?()
@@ -89,9 +90,10 @@ private nonisolated final class StubFoldersTransport: FoldersTransport, @uncheck
     ) async -> FolderDeliveryOutcome {
         if self.buildsBodies {
             do {
-                _ = try FoldersWire.buildMultipartBody(
+                let prepared = try FoldersWire.buildMultipartBody(
                     delivery: delivery, supported: supported, boundary: "BOUNDARY", readContent: readContent
                 )
+                self.lock.withLock { self.bodies.append(prepared.body) }
             } catch FoldersWire.BuildError.refusedContent(let paths) {
                 return .allFilesRefused(paths)
             } catch {
@@ -262,7 +264,7 @@ private final class NoteFolder {
     private(set) var id = ""
     private var taken = 0
 
-    init(in root: URL, _ text: String, startMs: Int64 = 1_795_689_610_000) async throws {
+    init(in root: URL, _ text: String, startMs: Int64 = 1_795_689_610_000, empty: Bool = false) async throws {
         self.dir = root.appendingPathComponent("Notes", isDirectory: true)
         try FileManager.default.createDirectory(at: self.dir, withIntermediateDirectories: true)
         self.clock = StubFolderClock(ms: startMs)
@@ -273,6 +275,7 @@ private final class NoteFolder {
         self.id = try XCTUnwrap(picked)
         let confirmed = await self.engine.confirmFolder(folderID: self.id, range: .fromToday)
         XCTAssertTrue(confirmed)
+        if empty { return }
         try await self.save("a.md", text)
         let first = await self.take()
         XCTAssertEqual(first, ["added a.md = \(text)"])
@@ -877,6 +880,7 @@ final class FoldersTests: XCTestCase {
             id: "ev-note",
             relPath: "notes/plan.md",
             verb: .added,
+            alreadyThere: false,
             kind: .note,
             delivery: .content,
             eventMs: t0,
@@ -898,6 +902,7 @@ final class FoldersTests: XCTestCase {
             id: "ev-gif",
             relPath: "images/tiny.gif",
             verb: .added,
+            alreadyThere: true,
             kind: .photo,
             delivery: .content,
             eventMs: t0 + 1_000,
@@ -986,6 +991,8 @@ final class FoldersTests: XCTestCase {
         XCTAssertEqual(built.partNames, [built.activityFileName, "c_01.md", "c_02.jpg"])
 
         let bodyStr = String(decoding: built.body, as: UTF8.self)
+        XCTAssertTrue(bodyStr.contains("\"already_there\":false"))
+        XCTAssertTrue(bodyStr.contains("\"already_there\":true"))
         XCTAssertTrue(bodyStr.contains("\"source\":\"folder\""))
         XCTAssertTrue(bodyStr.contains("\"id\":\"desktop-b2c3d4e5\""))
         XCTAssertTrue(bodyStr.contains("\"facet\":\"work\""))
@@ -1101,6 +1108,116 @@ final class FoldersTests: XCTestCase {
     }
 
     @MainActor
+    func testEmptyConfirmationSettlingAndWidening() async throws {
+        let partial = FolderInventory().recording(["held"], deferred: [], files: [String: Int](), now: 10, complete: false)
+        XCTAssertNil(partial.sight("unknown", modified: 1, now: 20).alreadyThere)
+        XCTAssertEqual(partial.sight("held", modified: 1, now: 20).alreadyThere, true)
+        let f = try await NoteFolder(in: self.makeTempDir(), "", empty: true)
+        try f.reopen()
+        let start = f.clock.nowMs()
+        try f.write("fresh.md", "fresh")
+        await f.engine.scanAll()
+        try f.reopen()
+        f.nextWindow()
+        await f.look()
+        let first = try XCTUnwrap(f.engine.folder(id: f.id)?.pending.first)
+        XCTAssertEqual(first.alreadyThere, false)
+        XCTAssertEqual(first.eventMs, start)
+        XCTAssertEqual(first.window, f.clock.stamp(at: start).window())
+
+        let root = try self.makeTempDir()
+        let old = start - 864_000_000
+        try self.writeFile(root.appendingPathComponent("Notes/there.md"), data: Data("there".utf8), mtimeMs: old)
+        let g = try await NoteFolder(in: root, "", empty: true)
+        g.engine.isPairedProvider = { false }
+        try g.write("copy.md", "copy", atMs: old)
+        _ = await g.engine.confirmFolder(folderID: g.id, range: .everything)
+        let events = try XCTUnwrap(g.engine.folder(id: g.id)?.pending)
+        XCTAssertEqual(events.first { $0.relPath == "there.md" }?.alreadyThere, true)
+        XCTAssertEqual(events.first { $0.relPath == "there.md" }?.eventMs, old)
+        XCTAssertEqual(events.first { $0.relPath == "copy.md" }?.alreadyThere, false)
+        XCTAssertEqual(events.first { $0.relPath == "copy.md" }?.eventMs, start)
+    }
+
+    @MainActor
+    func testAStaleDocumentReceiptStillAcknowledgesItsSibling() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        try f.write("wait.pdf", "%PDF-1.4")
+        try f.write("other.md", "other")
+        await f.look()
+        f.nextWindow()
+        let prepared = await f.engine.nextDelivery()
+        let delivery = try XCTUnwrap(prepared)
+        XCTAssertEqual(delivery.events.count, 2)
+        f.engine.setKinds(folderID: f.id, kinds: FolderKinds(documents: false, other: true))
+        f.engine.recordOutcome(delivery: delivery, outcome: .allFilesRefused(["wait.pdf"]))
+        XCTAssertEqual(f.engine.folder(id: f.id)?.pending.count, 2)
+        f.engine.recordOutcome(delivery: delivery, outcome: .delivered)
+        let pending = try XCTUnwrap(f.engine.folder(id: f.id)?.pending)
+        XCTAssertEqual(pending.map(\.relPath), ["wait.pdf"])
+        XCTAssertEqual(pending.first?.delivery, .metadataOnly)
+    }
+
+    @MainActor
+    func testArrivalFollowsAWaitingNoteAndDocument() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "a")
+        let old = f.clock.nowMs() - 864_000_000
+        try f.write("copy.md", "text", atMs: old)
+        try f.write("copy.pdf", "%PDF-1.4 one", atMs: old)
+        await f.look()
+        let first = f.clock.nowMs()
+        try f.rename("copy.md", "moved.md")
+        try await f.save("copy.pdf", "%PDF-1.4 second", atMs: old + 5000)
+        _ = await f.take()
+        for name in ["moved.md", "copy.pdf"] {
+            let event = try XCTUnwrap(f.transport.recordedUploads().flatMap(\.events).first { $0.relPath == name })
+            XCTAssertEqual(event.alreadyThere, false)
+            XCTAssertEqual(event.eventMs, first)
+            XCTAssertEqual(event.window, f.clock.stamp(at: first).window())
+        }
+    }
+
+    @MainActor
+    func testOnlyFilesAbsentAtAnEarlierLookArrived() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        let old = f.clock.nowMs() - 864_000_000
+        try f.write(".cloud.md.icloud", "stub", atMs: old)
+        await f.look()
+        try f.reopen()
+        try f.delete(".cloud.md.icloud")
+        try f.write("cloud.md", "cloud", atMs: old)
+        try f.write("copy.md", "copy", atMs: old)
+        f.clock.advance(ms: 10_000)
+        let fresh = f.clock.nowMs()
+        try f.write("fresh.md", "fresh", atMs: fresh)
+        f.clock.advance(ms: 86_400_000)
+        await f.look()
+        let seen = f.clock.nowMs()
+        _ = await f.take()
+        func event(_ path: String) throws -> FolderPendingEvent {
+            try XCTUnwrap(f.transport.recordedUploads().flatMap(\.events).first { $0.relPath == path })
+        }
+        XCTAssertEqual(try event("cloud.md").alreadyThere, true)
+        XCTAssertEqual(try event("cloud.md").eventMs, old)
+        XCTAssertEqual(try event("copy.md").alreadyThere, false)
+        XCTAssertEqual(try event("copy.md").eventMs, seen)
+        let lines = f.transport.bodies.flatMap { String(decoding: $0, as: UTF8.self).components(separatedBy: "\n") }
+        let copy = try XCTUnwrap(lines.first { $0.contains("\"path\":\"copy.md\"") })
+        XCTAssertTrue(copy.contains("\"already_there\":false"))
+        let cloud = try XCTUnwrap(lines.first { $0.contains("\"path\":\"cloud.md\"") })
+        XCTAssertTrue(cloud.contains("\"already_there\":true"))
+        XCTAssertEqual(try event("copy.md").metadata.modifiedMs, old)
+        XCTAssertEqual(try event("fresh.md").alreadyThere, false)
+        XCTAssertEqual(try event("fresh.md").eventMs, fresh)
+
+        try f.reopenAsLeft { $0.inventory = nil }
+        try await f.save("unknown.md", "unknown", atMs: old)
+        _ = await f.take()
+        XCTAssertNil(try event("unknown.md").alreadyThere)
+        XCTAssertEqual(try event("unknown.md").eventMs, old)
+    }
+
+    @MainActor
     func testPreviewSendsNothingConfirmDeliversAndSkipsPartialsJunkAndICloudStubs() async throws {
         let root = try self.makeTempDir()
         let folderDir = root.appendingPathComponent("Downloads", isDirectory: true)
@@ -1144,7 +1261,8 @@ final class FoldersTests: XCTestCase {
         XCTAssertEqual(preview.contentItems, 3)
         XCTAssertEqual(preview.metadataOnlyItems, 0)
         XCTAssertEqual(preview.placeholdersSkipped, 1)
-        // Nothing sent before confirm.
+        // Nothing sent or inventoried before confirm.
+        XCTAssertNil(engine.folder(id: id)?.inventory)
         XCTAssertTrue(transport.recordedUploads().isEmpty)
         XCTAssertFalse(fs.walkedOnMainThread, "Folder walk must execute off MainActor")
 
@@ -1525,12 +1643,13 @@ final class FoldersTests: XCTestCase {
 
     @MainActor
     func testOlderFilesLeaveProgressOnRemovalKindChangeAndFinalRejection() async throws {
-        let f = try await NoteFolder(in: self.makeTempDir(), "one")
-        f.engine.isPairedProvider = { false }
-        let old = f.clock.nowMs() - 86_400_000
+        let root = try self.makeTempDir()
+        let old: Int64 = 1_795_689_610_000 - 86_400_000
         for name in ["gone.md", "skip.md", "doc.pdf"] {
-            try f.write(name, name, atMs: old)
+            try self.writeFile(root.appendingPathComponent("Notes/\(name)"), data: Data(name.utf8), mtimeMs: old)
         }
+        let f = try await NoteFolder(in: root, "one")
+        f.engine.isPairedProvider = { false }
         _ = await f.engine.confirmFolder(folderID: f.id, range: .everything)
         XCTAssertEqual(f.engine.folder(id: f.id)?.backfillTotal, 3)
         try FileManager.default.removeItem(at: f.dir.appendingPathComponent("gone.md"))
@@ -1627,13 +1746,19 @@ final class FoldersTests: XCTestCase {
             mtimeMs: t0 + 60_000
         )
 
+        // Close the window that saw the old file arrive.
+        for _ in 0..<30 {
+            if engine.folder(id: id)?.pending.isEmpty == false { break }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        clock.advance(ms: 310_000)
         // Wait up to 3 seconds for the active poll loop to pick up and deliver without a manual checkNow.
         for _ in 0..<30 {
             if !transport.recordedUploads().isEmpty { break }
             try? await Task.sleep(for: .milliseconds(100))
         }
         XCTAssertEqual(transport.recordedUploads().count, 1)
-        XCTAssertEqual(transport.recordedUploads()[0].events.first?.relPath, "while-open.md")
+        XCTAssertEqual(transport.recordedUploads().first?.events.first?.relPath, "while-open.md")
     }
 
     @MainActor
@@ -3331,8 +3456,9 @@ final class FoldersTests: XCTestCase {
                 await f.look()
             }
             let sent = await f.take()
-            XCTAssertEqual(sent.last, "added photo.png", how)
-            XCTAssertEqual(f.transport.payloads.last, Data("second, cropped".utf8), how)
+            XCTAssertTrue(sent.contains("added photo.png"), how)
+            XCTAssertTrue(f.transport.payloads.contains(Data("second, cropped".utf8)), how)
+            XCTAssertFalse(f.transport.payloads.contains(Data("first".utf8)), how)
             XCTAssertEqual(f.engine.folder(id: f.id)?.pending.count, 0, how)
 
             // Once sent, a later edit to it isn't.
@@ -3505,7 +3631,7 @@ final class FoldersTests: XCTestCase {
         }
         await f.look()
         let sent = await f.take()
-        XCTAssertEqual(sent, ["added report.pdf", "edited a.md = two", "edited a.md = three"])
+        XCTAssertEqual(sent, ["edited a.md = two", "added report.pdf", "edited a.md = three"])
         XCTAssertEqual(f.engine.folder(id: f.id)?.pending.count, 0)
     }
 
@@ -4014,12 +4140,15 @@ final class FoldersTests: XCTestCase {
         try f.reopen()
         try await f.save("plan.docx", "v2")
         try await f.save("new.docx", "new")
-        try await f.save("table.json", "{}")
+        try await f.save("table.json", "{}", atMs: startMs - 864_000_000)
         try await f.save("tide.avif", "a picture")
         XCTAssertEqual(f.engine.folder(id: f.id)?.pending.map(\.isOfUnknownKind), [true, true, true, true])
         f.transport.capability = true
         let sent = await f.takeWithKinds()
         XCTAssertEqual(sent.sorted(), ["document added new.docx", "other details added table.json", "photo added tide.avif"])
+        let table = try XCTUnwrap(f.transport.recordedUploads().flatMap(\.events).first { $0.relPath == "table.json" })
+        XCTAssertEqual(table.alreadyThere, false)
+        XCTAssertGreaterThan(table.eventMs, startMs)
         // A document the journal has still waits its hour.
         await f.finishTheHour()
         let revised = await f.takeWithKinds()

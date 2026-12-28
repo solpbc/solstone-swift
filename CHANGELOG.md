@@ -6,6 +6,10 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Fixed
+
+- when you copied an old file into a folder you'd already turned on, it could show up years back in your journal.
+
 ## [2.0.50 (206)] - 2026-12-28
 
 ### Changed

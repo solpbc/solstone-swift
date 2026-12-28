@@ -434,6 +434,9 @@ nonisolated enum FoldersWire {
                 "size": event.metadata.sizeBytes,
                 "modified_at": FolderStamp.formatRFC3339(ms: event.metadata.modifiedMs, offsetSeconds: event.offsetSeconds),
             ]
+            if event.verb == .added, let known = event.alreadyThere {
+                line["already_there"] = known
+            }
             if event.verb == .renamed, let prev = event.previousPath {
                 line["previous_path"] = prev
             }

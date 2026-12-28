@@ -968,6 +968,7 @@ final class FoldersEngine {
         self.store.ledger.folders[idx].name = probe.name
         self.store.ledger.folders[idx].displayLabel = probe.displayLabel
         self.store.ledger.folders[idx].bookmarkData = probe.bookmarkData
+        if self.store.ledger.folders[idx].canonicalPath != probe.canonicalPath { self.store.ledger.folders[idx].inventory = nil }
         self.store.ledger.folders[idx].canonicalPath = probe.canonicalPath
         self.store.ledger.folders[idx].isCloudProvider = probe.isCloudProvider
         self.store.ledger.folders[idx].attention = nil
@@ -1100,6 +1101,7 @@ final class FoldersEngine {
         guard let idx = self.store.ledger.folders.firstIndex(where: { $0.id == folderID }) else { return }
         let hadPhotoPath = self.store.ledger.folders[idx].photoPathOptedIn
         self.store.ledger.folders[idx].mode = .off
+        self.store.ledger.folders[idx].inventory = nil
         self.store.ledger.folders[idx].pausedBeforeSetup = nil
         self.store.ledger.folders[idx].pending.removeAll()
         // A document edit kept from an earlier pairing was waiting too.
@@ -1180,6 +1182,7 @@ final class FoldersEngine {
             self.store.ledger.folders[idx].backfillDone = 0
             self.store.ledger.folders[idx].refreshBackfillProgress()
             self.store.ledger.folders[idx].spanFromMs = nil
+            self.store.ledger.folders[idx].inventory = nil
             self.store.ledger.folders[idx].photoHistoryOptedIn = false
             for key in self.store.ledger.folders[idx].files.keys {
                 self.store.ledger.folders[idx].files[key]?.deliveredToJournal = false
@@ -1559,6 +1562,7 @@ final class FoldersEngine {
             var refreshedBookmark: Data?
             var newEvents: [FolderPendingEvent]
             var updatedFiles: [String: FolderTrackedFile]
+            var inventory: FolderInventory
             var cloud: FolderCloudOutcome
         }
 
@@ -1582,6 +1586,10 @@ final class FoldersEngine {
                 {
                     continue
                 }
+                let sight = (initial.inventory ?? FolderInventory()).sight(
+                    file.relPath, modified: file.metadata.modifiedMs, now: stamp.ms,
+                    known: initial.mode == .settingUp || initial.files[file.relPath] != nil
+                )
                 if file.metadata.modifiedMs < fromMs {
                     updatedFiles[file.relPath] = FolderTrackedFile(
                         relPath: file.relPath,
@@ -1665,7 +1673,7 @@ final class FoldersEngine {
                     : nil
 
                 let evMs = Self.changeMs(
-                    fileMs: file.metadata.modifiedMs,
+                    fileMs: sight.atMs,
                     last: kind == .note ? leftMs[file.relPath] : nil,
                     nowMs: stamp.ms
                 )
@@ -1680,6 +1688,7 @@ final class FoldersEngine {
                     relPath: file.relPath,
                     previousPath: nil,
                     verb: .added,
+                    alreadyThere: sight.alreadyThere,
                     kind: kind,
                     delivery: delivery,
                     eventMs: evMs,
@@ -1723,6 +1732,10 @@ final class FoldersEngine {
                 refreshedBookmark: walk.refreshedBookmark,
                 newEvents: newEvents,
                 updatedFiles: updatedFiles,
+                inventory: (initial.inventory ?? FolderInventory()).recording(
+                    Set(walk.files.map(\.relPath)), deferred: walk.deferredPaths.union(walk.skippedPaths),
+                    files: updatedFiles, now: stamp.ms, complete: walk.complete
+                ),
                 cloud: cloud
             )
         }
@@ -1756,6 +1769,7 @@ final class FoldersEngine {
             self.store.ledger.folders[freshIdx].spanFromMs = prepared.fromMs
         }
         self.store.ledger.folders[freshIdx].files = prepared.updatedFiles
+        self.store.ledger.folders[freshIdx].inventory = prepared.inventory
         self.store.ledger.folders[freshIdx].cloudRequested = prepared.cloud.requested.isEmpty ? nil : prepared.cloud.requested
         self.store.ledger.folders[freshIdx].cloudWaiting = prepared.cloud.waiting
 
@@ -2013,7 +2027,7 @@ final class FoldersEngine {
         // A confirm can finish during a look, which then knows nothing of the files it brought in or how
         // far back it went. The folder can be chosen again too, and the look has only the earlier access.
         guard live.canonicalPath == snapshot.canonicalPath, live.kinds == snapshot.kinds,
-              live.files == snapshot.files, live.pending == snapshot.pending,
+              live.files == snapshot.files, live.inventory == snapshot.inventory, live.pending == snapshot.pending,
               live.bookmarkData == snapshot.bookmarkData, live.spanFromMs == snapshot.spanFromMs,
               self.pairingGeneration == generation
         else {
@@ -2185,6 +2199,8 @@ final class FoldersEngine {
         }
 
         var changed = walk.refreshedBookmark != nil || input.attention != folder.attention
+        let inventory = folder.inventory ?? FolderInventory()
+        var settling: [String: FolderInventory.Sight] = [:]
         var seenPaths = Set<String>()
         var newCandidates: [FolderWalkedFile] = []
         var modifiedCandidates: [FolderWalkedFile] = []
@@ -2238,6 +2254,9 @@ final class FoldersEngine {
             // would, and what waits for its kind can't go until it is read.
             let isHeldByItsDate = file.metadata.modifiedMs > nowMs && folder.files[file.relPath]?.needsKindCheck == true
             if nowMs - file.metadata.modifiedMs < FolderConstants.settleMs, !isHeldByItsDate {
+                if folder.files[file.relPath] == nil && !file.isPlaceholder {
+                    settling[file.relPath] = inventory.sight(file.relPath, modified: file.metadata.modifiedMs, now: nowMs)
+                }
                 if folder.files[file.relPath] == nil, let identity = file.identity { unsettledNew.append(identity) }
                 continue
             }
@@ -2474,8 +2493,9 @@ final class FoldersEngine {
             let noteText: String? = (kind == .note && delivery == .content)
                 ? noteBytes.flatMap(FoldersClassifier.decodeText)
                 : nil
+            let sight = inventory.sight(file.relPath, modified: file.metadata.modifiedMs, now: nowMs)
             let evMs = Self.changeMs(
-                fileMs: file.metadata.modifiedMs,
+                fileMs: sight.atMs,
                 last: kind == .note ? leftMs[file.relPath] : nil,
                 nowMs: nowMs
             )
@@ -2487,6 +2507,7 @@ final class FoldersEngine {
                 relPath: file.relPath,
                 previousPath: nil,
                 verb: .added,
+                alreadyThere: sight.alreadyThere,
                 kind: kind,
                 delivery: delivery,
                 eventMs: evMs,
@@ -2607,11 +2628,17 @@ final class FoldersEngine {
             }
             tracked.pendingRevisionSaveMs = nil
             tracked.pendingRevisionHash = nil
+            let original = folder.pending.last { $0.relPath == file.relPath && $0.verb == .added }
             var backfill = folder.dropChanges {
                 $0.relPath == file.relPath && ($0.isRevision || (delivery == .content && isOfAnotherKind($0)))
             }
 
-            let evMs = min(file.metadata.modifiedMs, nowMs)
+            let reclassified = original.map {
+                isOfAnotherKind($0) && (isKindCheck || ($0.metadata.modifiedMs == file.metadata.modifiedMs && $0.metadata.sizeBytes == file.sizeBytes))
+            } == true
+            let replacesAddition = delivery == .content && kind != .note && !tracked.deliveredToJournal
+            let evMs = reclassified || (replacesAddition && original?.alreadyThere == false)
+                ? (original?.eventMs ?? nowMs) : min(file.metadata.modifiedMs, nowMs)
             let evStamp = clock.stamp(at: evMs)
             let evWindow = evStamp.window()
             let evWindowEnd = evStamp.windowEndMs()
@@ -2627,7 +2654,8 @@ final class FoldersEngine {
                         contentHash: newHash,
                         metadata: file.metadata,
                         backfill: backfill,
-                        mayHaveGone: mayHaveGone
+                        mayHaveGone: mayHaveGone,
+                        carried: reclassified ? original : nil
                     ),
                     in: &folder, clock: clock, nowMs: nowMs
                 )
@@ -2652,6 +2680,7 @@ final class FoldersEngine {
                     relPath: file.relPath,
                     previousPath: nil,
                     verb: .added,
+                    alreadyThere: original.map { $0.alreadyThere } ?? true,
                     kind: kind,
                     delivery: .content,
                     eventMs: evMs,
@@ -2683,6 +2712,7 @@ final class FoldersEngine {
                     relPath: file.relPath,
                     previousPath: nil,
                     verb: verb,
+                    alreadyThere: isNew ? original?.alreadyThere : nil,
                     kind: kind,
                     delivery: .metadataOnly,
                     eventMs: evMs,
@@ -2772,6 +2802,14 @@ final class FoldersEngine {
             changed = true
         }
 
+        let next = inventory.recording(
+            seenPaths, deferred: walk.deferredPaths.union(walk.skippedPaths),
+            files: folder.files, now: nowMs, complete: walk.complete, waiting: settling
+        )
+        if next != folder.inventory {
+            folder.inventory = next
+            changed = true
+        }
         return FolderLook(
             record: folder,
             walkOutcome: .succeeded,
@@ -2830,6 +2868,7 @@ final class FoldersEngine {
         var backfill = false
         /// Text the journal may have already taken without its reply getting here.
         var mayHaveGone = false
+        var carried: FolderPendingEvent? = nil
     }
 
     /// Waiting changes follow a renamed file. The rename itself is queued plain, once: until it has
@@ -2884,7 +2923,8 @@ final class FoldersEngine {
                     contentHash: newest.contentHash,
                     metadata: file.metadata,
                     backfill: texts.contains(where: \.backfill),
-                    mayHaveGone: texts.contains { $0.tries > 0 }
+                    mayHaveGone: texts.contains { $0.tries > 0 },
+                    carried: newest.verb == .added ? newest : nil
                 ),
                 in: &folder, clock: clock, nowMs: nowMs
             )
@@ -2901,9 +2941,10 @@ final class FoldersEngine {
     ) {
         let relPath = change.relPath
         let tracked = folder.files[relPath]
+        let original = change.carried ?? folder.pending.last { $0.relPath == relPath && $0.verb == .added }
         let waitingMs = folder.pending.filter { $0.paths.contains(relPath) }.map(\.eventMs).max()
         let last = [waitingMs, tracked?.lastNoteMs, folder.leftNames?[relPath]].compactMap { $0 }.max()
-        let stamp = clock.stamp(at: Self.changeMs(fileMs: change.metadata.modifiedMs, last: last, nowMs: nowMs))
+        let stamp = clock.stamp(at: Self.changeMs(fileMs: change.carried?.eventMs ?? change.metadata.modifiedMs, last: last, nowMs: nowMs))
         let window = stamp.window()
 
         // Older text can still be waiting when the file is a document. Its own change is newer.
@@ -2970,6 +3011,7 @@ final class FoldersEngine {
             relPath: relPath,
             previousPath: nil,
             verb: verb,
+            alreadyThere: isNew ? (original.map { $0.alreadyThere } ?? true) : nil,
             kind: change.kind,
             delivery: .content,
             eventMs: stamp.ms,
@@ -3229,9 +3271,14 @@ final class FoldersEngine {
     func recordOutcome(delivery: FolderSegmentDelivery, outcome: FolderDeliveryOutcome) {
         let nowMs = self.clock.nowMs()
         guard let idx = self.store.ledger.folders.firstIndex(where: { $0.id == delivery.folderID }) else { return }
-        let pendingIDs = Set(self.store.ledger.folders[idx].pending.map(\.id))
-        guard delivery.events.allSatisfy({ pendingIDs.contains($0.id) }) else { return }
-        let ids = Set(delivery.events.map(\.id))
+        // A waiting addition can keep its time and ID when its bytes change.
+        let pending = Dictionary(self.store.ledger.folders[idx].pending.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let matching = delivery.events.filter { event in
+            guard let live = pending[event.id] else { return false }
+            return live.delivery == event.delivery && live.contentHash == event.contentHash
+        }
+        guard !matching.isEmpty else { return }
+        let ids = Set(matching.map(\.id))
 
         switch outcome {
         case .delivered, .deliveredWithRefusedContent:
@@ -3246,7 +3293,7 @@ final class FoldersEngine {
             var cloudCopiesDone: [String] = []
             let intakeDate = Date(timeIntervalSince1970: Double(nowMs) / 1_000.0)
 
-            for ev in delivery.events {
+            for ev in matching {
                 if refusedPaths.contains(ev.relPath) && ev.delivery == .content {
                     var metaOnly = ev
                     self.store.ledger.folders[idx].files[ev.relPath]?.lastSentHash = ev.contentHash
@@ -3287,7 +3334,7 @@ final class FoldersEngine {
 
             let refusedIDs = Set(fallbackEvents.map(\.id))
             self.store.ledger.folders[idx].rememberLeftNames(
-                delivery.events.filter { !refusedIDs.contains($0.id) }, noteExtensions: self.supported.noteExtensions
+                matching.filter { !refusedIDs.contains($0.id) }, noteExtensions: self.supported.noteExtensions
             )
             self.store.ledger.folders[idx].pending.removeAll { ids.contains($0.id) }
             self.store.ledger.folders[idx].pending.append(contentsOf: fallbackEvents)
@@ -3311,8 +3358,10 @@ final class FoldersEngine {
                 }
             }
             if converted == 0 {
-                // Already metadata-only and still refused: drop to avoid looping.
-                self.store.ledger.folders[idx].pending.removeAll { ids.contains($0.id) }
+                // A local refusal sent nothing. Keep siblings and any newer replacement.
+                self.store.ledger.folders[idx].pending.removeAll {
+                    ids.contains($0.id) && (refusedSet.isEmpty || refusedSet.contains($0.relPath))
+                }
             }
 
         case .invalidPermanent:

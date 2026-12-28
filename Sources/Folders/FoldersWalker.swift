@@ -42,6 +42,7 @@ nonisolated struct FolderWalkOutcome: Equatable, Sendable {
     var deferredPartials: Int
     var placeholdersSkipped: Int
     var deferredPaths: Set<String> = []
+    var skippedPaths: Set<String> = []
     var mountedDirectories: [String: UInt64] = [:]
     /// Which files deferred paths are, where the listing could tell.
     var deferredIdentities: [String: FolderFileIdentity] = [:]
@@ -404,6 +405,7 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
                     // Metadata only: lstat never downloads, even on an iCloud-only entry.
                     var lstatBuf = stat()
                     guard lstat(entryURL.path, &lstatBuf) == 0 else {
+                        outcome.skippedPaths.insert(relPath)
                         outcome.unreadable += 1
                         outcome.complete = false
                         continue
@@ -420,6 +422,7 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
                             // A link to something that is gone is no file, and will be there at every look.
                             let code = errno
                             if code == ENOENT || code == ENOTDIR || code == ELOOP { continue }
+                            outcome.skippedPaths.insert(relPath)
                             outcome.unreadable += 1
                             outcome.complete = false
                             continue
@@ -438,6 +441,7 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
                         if FolderPhotoMetadataConstants.isPhotoLibraryPackageDirectory(name)
                             || (try? entryURL.resourceValues(forKeys: [.isPackageKey]))?.isPackage == true
                         {
+                            outcome.skippedPaths.insert(relPath)
                             continue
                         }
                         let canonDir = Self.canonicalPath(of: entryURL)
@@ -526,7 +530,10 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
                     let header = isImageExt ? Self.inspectStillHeaderNonHydrating(at: entryURL, under: canonicalRoot)?.0 : nil
                     let isScreenshot = header?.hasScreenshotMark == true
                     if GlowFeature.enabled, isScreenshot,
-                       Self.inGlow(createdMs, localMtimeMs, header: header) { continue }
+                       Self.inGlow(createdMs, localMtimeMs, header: header) {
+                        outcome.skippedPaths.insert(relPath)
+                        continue
+                    }
                     outcome.files.append(FolderWalkedFile(
                         relPath: relPath,
                         identity: identity,
