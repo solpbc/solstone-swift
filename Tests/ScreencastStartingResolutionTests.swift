@@ -928,7 +928,9 @@ final class ScreencastStartingResolutionTests: XCTestCase {
         let launch = clock.now()
         let url = MobileSegmentScreencastPaths.url(root: tempDirectory, relativePath: MobileSegmentScreencastPaths.launchRelativePath())
         try MobileSegmentScreencastJSONStore.write(MobileSegmentScreencastLaunchRecord(initializedAt: launch), to: url)
-        clock.advance(by: 9)
+        // Relaunch after the grace period. Advancing the first process's clock
+        // would wake its timeout and let both managers adopt the same segment.
+        clock = MockObserverClock(now: launch.addingTimeInterval(9))
         var live = runtime(sessionID: UUID(), state: .writerOpen, startedAt: launch, lastSeenAt: clock.now(), segmentID: UUID())
         live.launchedAt = launch
         live.sessionHasVideo = true
