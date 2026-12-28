@@ -6,8 +6,11 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+## [2.0.50 (206)] - 2026-12-28
+
 ### Changed
 
+- on iphone and ipad, the app now gets the screen sharing sheet ready when you ask to share your screen. when the screen recorder tells the app it started, the time goes into the diagnostics you can copy or share.
 - on iphone and ipad, home, status, "on this device" and widgets no longer show the "there's a gap in your journal" notice when something you shared doesn't reach your journal. the diagnostics you copy or share still include those details.
 
 ## [2.0.49 (205)] - 2026-12-28
