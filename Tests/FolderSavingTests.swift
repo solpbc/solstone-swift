@@ -414,6 +414,7 @@ final class FolderSavingTests: XCTestCase {
         f.fs.letGo()
         let confirmed = await confirm.value
         XCTAssertTrue(confirmed)
+        XCTAssertEqual(f.engine.folder(id: f.id)?.inventory?.through, f.clock.nowMs())
         _ = await f.take()
         XCTAssertEqual(f.journal.sent, ["old.md"])
     }

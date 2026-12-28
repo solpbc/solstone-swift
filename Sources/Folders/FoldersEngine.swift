@@ -1749,6 +1749,11 @@ final class FoldersEngine {
         expected.bookmarkData = live.bookmarkData
         expected.lastCheckedMs = live.lastCheckedMs
         expected.cantRead = live.cantRead
+        // A newer scan time alone is harmless. New skipped or settling paths still invalidate the walk.
+        if let through = live.inventory?.through {
+            if expected.inventory == nil { expected.inventory = FolderInventory() }
+            expected.inventory?.through = through
+        }
         guard live == expected else { return false }
 
         if let refreshed = prepared.refreshedBookmark {
@@ -1769,7 +1774,11 @@ final class FoldersEngine {
             self.store.ledger.folders[freshIdx].spanFromMs = prepared.fromMs
         }
         self.store.ledger.folders[freshIdx].files = prepared.updatedFiles
-        self.store.ledger.folders[freshIdx].inventory = prepared.inventory
+        var inventory = prepared.inventory
+        if let through = live.inventory?.through, through > (inventory.through ?? .min) {
+            inventory.through = through
+        }
+        self.store.ledger.folders[freshIdx].inventory = inventory
         self.store.ledger.folders[freshIdx].cloudRequested = prepared.cloud.requested.isEmpty ? nil : prepared.cloud.requested
         self.store.ledger.folders[freshIdx].cloudWaiting = prepared.cloud.waiting
 
@@ -3275,6 +3284,9 @@ final class FoldersEngine {
         let pending = Dictionary(self.store.ledger.folders[idx].pending.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let matching = delivery.events.filter { event in
             guard let live = pending[event.id] else { return false }
+            // A lost reply still costs a try if the same photo now goes as details only.
+            if case .hold = outcome, event.isPhotoContent, live.kind == .photo,
+               live.delivery == .metadataOnly, live.metadata == event.metadata { return true }
             return live.delivery == event.delivery && live.contentHash == event.contentHash
         }
         guard !matching.isEmpty else { return }
