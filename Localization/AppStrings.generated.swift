@@ -1530,6 +1530,25 @@ nonisolated enum AppStrings {
     static func ios_folders_rowsubline(_ items: String, _ when: String) -> String { render("m696f732e666f6c646572732e726f777375626c696e65", [items, when]) }
     static func ios_folders_scopenote() -> String { render("m696f732e666f6c646572732e73636f70656e6f7465", []) }
     static func ios_folders_scopenote_resource() -> LocalizedStringResource { resource("m696f732e666f6c646572732e73636f70656e6f7465") }
+    static func ios_folders_software_confirmaction() -> String { render("m696f732e666f6c646572732e736f6674776172652e636f6e6669726d616374696f6e", []) }
+    static func ios_folders_software_confirmaction_resource() -> LocalizedStringResource { resource("m696f732e666f6c646572732e736f6674776172652e636f6e6669726d616374696f6e") }
+    static func ios_folders_software_confirmbody() -> String { render("m696f732e666f6c646572732e736f6674776172652e636f6e6669726d626f6479", []) }
+    static func ios_folders_software_confirmbody_resource() -> LocalizedStringResource { resource("m696f732e666f6c646572732e736f6674776172652e636f6e6669726d626f6479") }
+    static func ios_folders_software_confirmtitle() -> String { render("m696f732e666f6c646572732e736f6674776172652e636f6e6669726d7469746c65", []) }
+    static func ios_folders_software_confirmtitle_resource() -> LocalizedStringResource { resource("m696f732e666f6c646572732e736f6674776172652e636f6e6669726d7469746c65") }
+    static func ios_folders_software_heading() -> String { render("m696f732e666f6c646572732e736f6674776172652e68656164696e67", []) }
+    static func ios_folders_software_heading_resource() -> LocalizedStringResource { resource("m696f732e666f6c646572732e736f6674776172652e68656164696e67") }
+    static func ios_folders_software_leftout() -> String { render("m696f732e666f6c646572732e736f6674776172652e6c6566746f7574", []) }
+    static func ios_folders_software_leftout_resource() -> LocalizedStringResource { resource("m696f732e666f6c646572732e736f6674776172652e6c6566746f7574") }
+    static func ios_folders_software_offnote() -> String { render("m696f732e666f6c646572732e736f6674776172652e6f66666e6f7465", []) }
+    static func ios_folders_software_offnote_resource() -> LocalizedStringResource { resource("m696f732e666f6c646572732e736f6674776172652e6f66666e6f7465") }
+    static func ios_folders_software_onnote() -> String { render("m696f732e666f6c646572732e736f6674776172652e6f6e6e6f7465", []) }
+    static func ios_folders_software_onnote_resource() -> LocalizedStringResource { resource("m696f732e666f6c646572732e736f6674776172652e6f6e6e6f7465") }
+    static func ios_folders_software_showall(_ count: String) -> String { render("m696f732e666f6c646572732e736f6674776172652e73686f77616c6c", [count]) }
+    static func ios_folders_software_staysnote() -> String { render("m696f732e666f6c646572732e736f6674776172652e73746179736e6f7465", []) }
+    static func ios_folders_software_staysnote_resource() -> LocalizedStringResource { resource("m696f732e666f6c646572732e736f6674776172652e73746179736e6f7465") }
+    static func ios_folders_software_toggle() -> String { render("m696f732e666f6c646572732e736f6674776172652e746f67676c65", []) }
+    static func ios_folders_software_toggle_resource() -> LocalizedStringResource { resource("m696f732e666f6c646572732e736f6674776172652e746f67676c65") }
     static func ios_folders_startfromtoday() -> String { render("m696f732e666f6c646572732e737461727466726f6d746f646179", []) }
     static func ios_folders_startfromtoday_resource() -> LocalizedStringResource { resource("m696f732e666f6c646572732e737461727466726f6d746f646179") }
     static func ios_folders_stays() -> String { render("m696f732e666f6c646572732e7374617973", []) }

@@ -4,6 +4,7 @@
 import CryptoKit
 import Darwin
 import Foundation
+import SolstoneMobile
 import SolstonePhotosCore
 
 /// One regular file discovered during a recursive folder walk.
@@ -46,6 +47,14 @@ nonisolated struct FolderWalkOutcome: Equatable, Sendable {
     var mountedDirectories: [String: UInt64] = [:]
     /// Which files deferred paths are, where the listing could tell.
     var deferredIdentities: [String: FolderFileIdentity] = [:]
+    /// Owner-visible relative paths of non-empty software packages left out during this walk.
+    var excludedPackages: [String] = []
+    /// Silent software caches (`__pycache__`) and empty excluded packages left out during this walk.
+    var silentExcludedPackages: [String] = []
+    /// Merged union of `excludedPackages` and `silentExcludedPackages` retired without `"removed"`.
+    var retirePackages: [String] = []
+    /// Relative prefixes of subdirectories or entries that could not be listed or stat'd.
+    var unreachablePrefixes: [String] = []
     /// Subfolders the app isn't allowed into, which are also counted as unreadable.
     var deniedFolders = 0
     /// Deletion & rename reconciliation only runs when `complete == true`.
@@ -68,6 +77,7 @@ nonisolated enum FolderWalkError: Error, Equatable, Sendable {
     case missing
     case refusedLocal
     case refusedProvider
+    case detectorFailed
     case cancelled
 }
 
@@ -84,6 +94,7 @@ nonisolated struct FolderProbeResult: Equatable, Sendable {
 nonisolated protocol FolderFileSystem: Sendable {
     func probePickedFolder(url: URL) throws -> FolderProbeResult
     func walk(bookmarkData: Data?, fallbackPath: String, isCloudProvider: Bool) throws -> FolderWalkOutcome
+    func walk(bookmarkData: Data?, fallbackPath: String, isCloudProvider: Bool, includeSoftwarePackages: Bool) throws -> FolderWalkOutcome
     func readFile(bookmarkData: Data?, fallbackPath: String, relPath: String, maxBytes: UInt64) throws -> Data?
     /// Whether the file is still there. `requireLocal`: and its bytes are on this device
     /// (content needs them; details-only events need only the file to exist, even in iCloud alone).
@@ -128,6 +139,15 @@ nonisolated protocol FolderFileSystem: Sendable {
 }
 
 nonisolated extension FolderFileSystem {
+    func walk(
+        bookmarkData: Data?,
+        fallbackPath: String,
+        isCloudProvider: Bool,
+        includeSoftwarePackages: Bool
+    ) throws -> FolderWalkOutcome {
+        try self.walk(bookmarkData: bookmarkData, fallbackPath: fallbackPath, isCloudProvider: isCloudProvider)
+    }
+
     func fetchFromCloudResult(bookmarkData: Data?, fallbackPath: String, relPath: String, timeout: TimeInterval) -> FolderCloudFetchResult {
         self.fetchFromCloud(bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: relPath, timeout: timeout) ? .downloaded : .failed
     }
@@ -137,7 +157,12 @@ nonisolated extension FolderFileSystem {
         if !local {
             let existsAnywhere = self.fileExists(bookmarkData: bookmarkData, fallbackPath: fallbackPath, relPath: relPath, requireLocal: false)
             if !existsAnywhere { return .missing }
-            if let walk = try? self.walk(bookmarkData: bookmarkData, fallbackPath: fallbackPath, isCloudProvider: true),
+            if let walk = try? self.walk(
+                bookmarkData: bookmarkData,
+                fallbackPath: fallbackPath,
+                isCloudProvider: true,
+                includeSoftwarePackages: true
+            ),
                let hit = walk.files.first(where: { $0.relPath == relPath })
             {
                 let ino = hit.identity.flatMap { id -> FolderPhotoInode? in
@@ -270,15 +295,18 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
     private let statPhotoOverride: (@Sendable (Data?, String, String) -> FolderPhotoFileStat)?
     private let onReleaseCloudDownload: (@Sendable (String) -> Void)?
     private let isOnlyInICloudOverride: (@Sendable (String) -> Bool)?
+    private let onInspectStillHeader: (@Sendable (String) -> Void)?
 
     init(
         statPhotoOverride: (@Sendable (Data?, String, String) -> FolderPhotoFileStat)? = nil,
         onReleaseCloudDownload: (@Sendable (String) -> Void)? = nil,
-        isOnlyInICloudOverride: (@Sendable (String) -> Bool)? = nil
+        isOnlyInICloudOverride: (@Sendable (String) -> Bool)? = nil,
+        onInspectStillHeader: (@Sendable (String) -> Void)? = nil
     ) {
         self.statPhotoOverride = statPhotoOverride
         self.onReleaseCloudDownload = onReleaseCloudDownload
         self.isOnlyInICloudOverride = isOnlyInICloudOverride
+        self.onInspectStillHeader = onInspectStillHeader
     }
 
     func probePickedFolder(url: URL) throws -> FolderProbeResult {
@@ -340,6 +368,20 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
     }
 
     func walk(bookmarkData: Data?, fallbackPath: String, isCloudProvider: Bool) throws -> FolderWalkOutcome {
+        try self.walk(
+            bookmarkData: bookmarkData,
+            fallbackPath: fallbackPath,
+            isCloudProvider: isCloudProvider,
+            includeSoftwarePackages: false
+        )
+    }
+
+    func walk(
+        bookmarkData: Data?,
+        fallbackPath: String,
+        isCloudProvider: Bool,
+        includeSoftwarePackages: Bool
+    ) throws -> FolderWalkOutcome {
         try Task.checkCancellation()
         return try self.withResolvedRoot(
             bookmarkData: bookmarkData,
@@ -364,48 +406,105 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
                 complete: true,
                 refreshedBookmark: refreshedBookmark
             )
-            var stack: [(URL, String)] = [(accessible, "")]
-            var visitedDirs: Set<String> = [canonicalRoot]
 
-            while let (dirURL, prefix) = stack.popLast() {
+            struct BufferedFile {
+                var url: URL
+                var relPath: String
+                var name: String
+                var statBuf: stat
+                var isDataless: Bool
+            }
+
+            struct ChildDirCandidate {
+                var name: String
+                var relPath: String
+                var url: URL
+                var canonicalPath: String
+                var dev: dev_t
+            }
+
+            var bufferedFiles: [BufferedFile] = []
+            var emptyDirs: [String] = []
+            var phaseAShown: [String] = []
+            var phaseASilent: [String] = []
+            var stubPlaceholderPaths: [String] = []
+            var partialPaths: [String] = []
+            var visitedDirs: Set<String> = [canonicalRoot]
+            let normRoot = FoldersClassifier.normalizedComparablePath(canonicalRoot)
+
+            struct WalkFrame {
+                let dirURL: URL
+                let relPrefix: String
+                let dirName: String
+                let siblingDirs: [String]
+                let siblingFiles: [String]
+            }
+
+            // Stage 1: iterative metadata-only directory traversal + Phase A pruning (zero file opens).
+            var stack: [WalkFrame] = [
+                WalkFrame(dirURL: accessible, relPrefix: "", dirName: "", siblingDirs: [], siblingFiles: []),
+            ]
+            while let frame = stack.popLast() {
+                let dirURL = frame.dirURL
+                let relPrefix = frame.relPrefix
+                let dirName = frame.dirName
+                let siblingDirs = frame.siblingDirs
+                let siblingFiles = frame.siblingFiles
+
                 try Task.checkCancellation()
                 let children: [URL]
                 do {
-                    children = try Self.listDirectory(dirURL)
+                    children = try Self.listDirectory(dirURL).sorted { $0.lastPathComponent < $1.lastPathComponent }
                 } catch {
-                    if prefix.isEmpty {
+                    if relPrefix.isEmpty {
                         throw Self.classifyRefusal(error: error, isCloudProvider: isCloudProvider)
                     }
                     // Not listed yet (offline, provider busy): never treat as empty; try again next check.
                     outcome.unreadable += 1
                     if Self.isPermissionRefusal(error) { outcome.deniedFolders += 1 }
                     outcome.complete = false
-                    outcome.deferredPaths.insert(prefix)
+                    outcome.deferredPaths.insert(relPrefix)
+                    outcome.unreachablePrefixes.append(relPrefix)
                     continue
                 }
+
+                var childDirs: [String] = []
+                var childFiles: [String] = []
+                var dirCandidates: [ChildDirCandidate] = []
+                var dirBufferedFiles: [BufferedFile] = []
+                var dirStubTargets: [String] = []
+                var dirSkipped: [String] = []
+                var dirPartials: [String] = []
+                var dirPhaseASilent: [String] = []
+                var dirComplete = true
 
                 for entryURL in children {
                     try Task.checkCancellation()
                     let name = entryURL.lastPathComponent
-                    let relPath = prefix.isEmpty ? name : "\(prefix)/\(name)"
+                    let relPath = relPrefix.isEmpty ? name : "\(relPrefix)/\(name)"
                     if FoldersClassifier.isICloudStubName(name) {
                         let original = String(name.dropFirst().dropLast(".icloud".count))
-                        outcome.deferredPaths.insert(prefix.isEmpty ? original : "\(prefix)/\(original)")
-                        outcome.placeholdersSkipped += 1
+                        let targetRel = relPrefix.isEmpty ? original : "\(relPrefix)/\(original)"
+                        dirStubTargets.append(targetRel)
+                        if !FoldersClassifier.isJunkEntry(original) {
+                            childFiles.append(original)
+                        }
                         continue
                     }
                     if FoldersClassifier.isJunkEntry(name) {
                         continue
                     }
                     if FoldersClassifier.isPartialDownload(name) {
-                        outcome.deferredPartials += 1
+                        dirPartials.append(relPath)
                         continue
                     }
 
                     // Metadata only: lstat never downloads, even on an iCloud-only entry.
                     var lstatBuf = stat()
                     guard lstat(entryURL.path, &lstatBuf) == 0 else {
+                        dirComplete = false
                         outcome.skippedPaths.insert(relPath)
+                        outcome.unreachablePrefixes.append(relPath)
                         outcome.unreadable += 1
                         outcome.complete = false
                         continue
@@ -422,7 +521,9 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
                             // A link to something that is gone is no file, and will be there at every look.
                             let code = errno
                             if code == ENOENT || code == ENOTDIR || code == ELOOP { continue }
+                            dirComplete = false
                             outcome.skippedPaths.insert(relPath)
+                            outcome.unreachablePrefixes.append(relPath)
                             outcome.unreadable += 1
                             outcome.complete = false
                             continue
@@ -437,21 +538,30 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
                     // is dataless too, and must still be walked.
                     let fileType = statBuf.st_mode & S_IFMT
                     if fileType == S_IFDIR {
+                        // Short-circuit silent cache directories before package checks or descent.
+                        if !includeSoftwarePackages && FolderSoftwarePackages.isSilentCacheDirName(name) {
+                            childDirs.append(name)
+                            dirPhaseASilent.append(relPath)
+                            continue
+                        }
                         // A package (a Pages document, an app, or a photo library package) is skipped.
                         if FolderPhotoMetadataConstants.isPhotoLibraryPackageDirectory(name)
                             || (try? entryURL.resourceValues(forKeys: [.isPackageKey]))?.isPackage == true
                         {
-                            outcome.skippedPaths.insert(relPath)
+                            dirSkipped.append(relPath)
                             continue
                         }
                         let canonDir = Self.canonicalPath(of: entryURL)
-                        let normRoot = FoldersClassifier.normalizedComparablePath(canonicalRoot)
                         let normDir = FoldersClassifier.normalizedComparablePath(canonDir)
-                        if (normDir == normRoot || normDir.hasPrefix(normRoot + "/")),
-                           visitedDirs.insert(canonDir).inserted
-                        {
-                            photoVolumes.directory(relPath, device: statBuf.st_dev)
-                            stack.append((entryURL, relPath))
+                        if normDir == normRoot || normDir.hasPrefix(normRoot + "/") {
+                            childDirs.append(name)
+                            dirCandidates.append(ChildDirCandidate(
+                                name: name,
+                                relPath: relPath,
+                                url: entryURL,
+                                canonicalPath: canonDir,
+                                dev: statBuf.st_dev
+                            ))
                         }
                         continue
                     }
@@ -460,94 +570,241 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
                         continue
                     }
 
-                    let photoIdentity = photoVolumes.identify(statBuf, path: entryURL.path)
-                    let mtimeMs = Self.statMtimeMs(statBuf, fallback: nil)
-                    let sizeBytes = UInt64(max(0, statBuf.st_size))
-                    let ext = FoldersClassifier.extensionLower(for: name)
+                    childFiles.append(name)
+                    let isDataless = (statBuf.st_flags & Self.sfDataless) != 0
+                        || self.isOnlyInICloudOverride?(relPath) == true
+                    dirBufferedFiles.append(BufferedFile(
+                        url: entryURL,
+                        relPath: relPath,
+                        name: name,
+                        statBuf: statBuf,
+                        isDataless: isDataless
+                    ))
+                }
 
-                    if (statBuf.st_flags & Self.sfDataless) != 0 || self.isOnlyInICloudOverride?(relPath) == true {
-                        let identity = FolderFileIdentity(
-                            documentIdentifier: nil,
-                            device: UInt64(bitPattern: Int64(statBuf.st_dev)),
-                            inode: UInt64(statBuf.st_ino)
+                if !dirComplete && !relPrefix.isEmpty {
+                    outcome.deferredPaths.insert(relPrefix)
+                    outcome.unreachablePrefixes.append(relPrefix)
+                    continue
+                }
+
+                if !includeSoftwarePackages && !relPrefix.isEmpty && dirComplete {
+                    let cls: FolderImmediateDirClass
+                    do {
+                        cls = try FolderSoftwarePackages.classifyImmediateDir(
+                            dirName: dirName,
+                            childDirs: childDirs,
+                            childFiles: childFiles,
+                            siblingDirs: siblingDirs,
+                            siblingFiles: siblingFiles
                         )
-                        if GlowFeature.enabled, let ext,
-                           FolderSupportedList.default.acceptedImageExtensions.contains(ext)
-                            || FolderSupportedList.default.convertibleImageExtensions.contains(ext),
-                           Self.inGlow(Self.statBirthMs(statBuf), mtimeMs)
-                        {
-                            // It is there, but it can't be told from a screenshot until it is downloaded.
-                            outcome.deferredPaths.insert(relPath)
-                            outcome.deferredIdentities[relPath] = identity
-                            continue
-                        }
-                        // Only in iCloud. Its name, size and dates are real; its bytes stay untouched.
-                        outcome.placeholdersSkipped += 1
-                        outcome.files.append(FolderWalkedFile(
-                            relPath: relPath,
-                            identity: identity,
-                            sizeBytes: sizeBytes,
-                            mtimeMs: mtimeMs,
-                            metadata: FolderPlatformMetadata(
-                                sizeBytes: sizeBytes,
-                                modifiedMs: mtimeMs,
-                                createdMs: Self.statBirthMs(statBuf),
-                                extensionLower: ext
-                            ),
-                            isScreenshot: false,
-                            isPlaceholder: true,
-                            photoBirth: photoIdentity.birth,
-                            onMount: photoIdentity.onMount
-                        ))
+                    } catch {
+                        throw FolderWalkError.detectorFailed
+                    }
+                    switch cls {
+                    case .keep:
+                        break
+                    case .silentCache, .excludeEmptyPackage:
+                        phaseASilent.append(relPrefix)
+                        continue
+                    case .excludePackage:
+                        phaseAShown.append(relPrefix)
                         continue
                     }
+                }
 
-                    let values = try? entryURL.resourceValues(forKeys: [
-                        .documentIdentifierKey,
-                        .contentModificationDateKey,
-                        .creationDateKey,
-                    ])
-                    let docID: UInt64? = values?.documentIdentifier.flatMap { $0 > 0 ? UInt64($0) : nil }
+                phaseASilent.append(contentsOf: dirPhaseASilent)
+                outcome.deferredPaths.formUnion(dirStubTargets)
+                stubPlaceholderPaths.append(contentsOf: dirStubTargets)
+                outcome.skippedPaths.formUnion(dirSkipped)
+                partialPaths.append(contentsOf: dirPartials)
+                bufferedFiles.append(contentsOf: dirBufferedFiles)
+
+                if !relPrefix.isEmpty
+                    && dirComplete
+                    && childDirs.isEmpty
+                    && childFiles.isEmpty
+                    && dirStubTargets.isEmpty
+                    && dirSkipped.isEmpty
+                    && dirPartials.isEmpty
+                {
+                    emptyDirs.append(relPrefix)
+                }
+
+                for child in dirCandidates.reversed() {
+                    if visitedDirs.insert(child.canonicalPath).inserted {
+                        photoVolumes.directory(child.relPath, device: child.dev)
+                        stack.append(WalkFrame(
+                            dirURL: child.url,
+                            relPrefix: child.relPath,
+                            dirName: child.name,
+                            siblingDirs: childDirs,
+                            siblingFiles: childFiles
+                        ))
+                    }
+                }
+            }
+
+            // Stage 2: Phase B tree detection & filtering before any file/header/xattr probe.
+            if !includeSoftwarePackages {
+                let phaseBStubPaths = stubPlaceholderPaths.filter {
+                    !FoldersClassifier.isJunkEntry(($0 as NSString).lastPathComponent)
+                }
+                let phaseBHits: [FolderPackageHit]
+                do {
+                    phaseBHits = try FolderSoftwarePackages.detectTreePackages(
+                        filePaths: bufferedFiles.map(\.relPath) + phaseBStubPaths,
+                        emptyDirs: emptyDirs
+                    )
+                } catch {
+                    throw FolderWalkError.detectorFailed
+                }
+
+                var phaseBShown: [String] = []
+                var phaseBSilent: [String] = []
+                for hit in phaseBHits {
+                    if outcome.unreachablePrefixes.contains(where: { FolderSoftwarePackages.prefixesOverlapCI(hit.relPath, $0) }) {
+                        continue
+                    }
+                    if hit.silent || hit.empty {
+                        phaseBSilent.append(hit.relPath)
+                    } else {
+                        phaseBShown.append(hit.relPath)
+                    }
+                }
+
+                let excluded = FolderSoftwarePackages.mergePackagePrefixesCI(phaseAShown + phaseBShown)
+                let silent = FolderSoftwarePackages.mergePackagePrefixesCI(phaseASilent + phaseBSilent)
+                    .filter { !FolderSoftwarePackages.pathUnderPrefixesCI($0, prefixes: excluded) }
+                let retire = FolderSoftwarePackages.mergePackagePrefixesCI(excluded + silent)
+                outcome.excludedPackages = excluded
+                outcome.silentExcludedPackages = silent
+                outcome.retirePackages = retire
+
+                if !retire.isEmpty {
+                    bufferedFiles.removeAll { FolderSoftwarePackages.pathUnderPrefixesCI($0.relPath, prefixes: retire) }
+                    outcome.deferredPaths = outcome.deferredPaths.filter {
+                        !FolderSoftwarePackages.pathUnderPrefixesCI($0, prefixes: retire)
+                    }
+                    outcome.skippedPaths = outcome.skippedPaths.filter {
+                        !FolderSoftwarePackages.pathUnderPrefixesCI($0, prefixes: retire)
+                    }
+                    stubPlaceholderPaths.removeAll { FolderSoftwarePackages.pathUnderPrefixesCI($0, prefixes: retire) }
+                    partialPaths.removeAll { FolderSoftwarePackages.pathUnderPrefixesCI($0, prefixes: retire) }
+                }
+            }
+
+            outcome.placeholdersSkipped = stubPlaceholderPaths.count
+            outcome.deferredPartials = partialPaths.count
+
+            // Stage 3: post-filter volume attribution, xattr reads, and Glow/screenshot header probes
+            // strictly on surviving non-package files.
+            if outcome.retirePackages.isEmpty {
+                outcome.mountedDirectories = photoVolumes.mounts
+            } else {
+                outcome.mountedDirectories = photoVolumes.mounts.filter { key, _ in
+                    !FolderSoftwarePackages.pathUnderPrefixesCI(key, prefixes: outcome.retirePackages)
+                }
+            }
+
+            for bf in bufferedFiles {
+                try Task.checkCancellation()
+                let entryURL = bf.url
+                let relPath = bf.relPath
+                let name = bf.name
+                let statBuf = bf.statBuf
+                let photoIdentity = photoVolumes.identify(statBuf, path: entryURL.path)
+                let mtimeMs = Self.statMtimeMs(statBuf, fallback: nil)
+                let sizeBytes = UInt64(max(0, statBuf.st_size))
+                let ext = FoldersClassifier.extensionLower(for: name)
+
+                if bf.isDataless {
                     let identity = FolderFileIdentity(
-                        documentIdentifier: docID,
+                        documentIdentifier: nil,
                         device: UInt64(bitPattern: Int64(statBuf.st_dev)),
                         inode: UInt64(statBuf.st_ino)
                     )
-                    let localMtimeMs = Self.statMtimeMs(statBuf, fallback: values?.contentModificationDate)
-                    let createdMs = values?.creationDate.map { Int64(($0.timeIntervalSince1970 * 1_000.0).rounded(.towardZero)) }
-                    let platformMeta = Self.collectMetadata(
-                        at: entryURL, root: canonicalRoot,
-                        sizeBytes: sizeBytes,
-                        modifiedMs: localMtimeMs,
-                        createdMs: createdMs,
-                        extensionLower: ext
-                    )
-
-                    let isImageExt = ext.map {
-                        FolderSupportedList.default.acceptedImageExtensions.contains($0)
-                            || FolderSupportedList.default.convertibleImageExtensions.contains($0)
-                    } ?? false
-                    let header = isImageExt ? Self.inspectStillHeaderNonHydrating(at: entryURL, under: canonicalRoot)?.0 : nil
-                    let isScreenshot = header?.hasScreenshotMark == true
-                    if GlowFeature.enabled, isScreenshot,
-                       Self.inGlow(createdMs, localMtimeMs, header: header) {
-                        outcome.skippedPaths.insert(relPath)
+                    if GlowFeature.enabled, let ext,
+                       FolderSupportedList.default.acceptedImageExtensions.contains(ext)
+                        || FolderSupportedList.default.convertibleImageExtensions.contains(ext),
+                       Self.inGlow(Self.statBirthMs(statBuf), mtimeMs)
+                    {
+                        // It is there, but it can't be told from a screenshot until it is downloaded.
+                        outcome.deferredPaths.insert(relPath)
+                        outcome.deferredIdentities[relPath] = identity
                         continue
                     }
+                    // Only in iCloud. Its name, size and dates are real; its bytes stay untouched.
+                    outcome.placeholdersSkipped += 1
                     outcome.files.append(FolderWalkedFile(
                         relPath: relPath,
                         identity: identity,
                         sizeBytes: sizeBytes,
-                        mtimeMs: localMtimeMs,
-                        metadata: platformMeta,
-                        isScreenshot: isScreenshot,
-                        isPlaceholder: false,
+                        mtimeMs: mtimeMs,
+                        metadata: FolderPlatformMetadata(
+                            sizeBytes: sizeBytes,
+                            modifiedMs: mtimeMs,
+                            createdMs: Self.statBirthMs(statBuf),
+                            extensionLower: ext
+                        ),
+                        isScreenshot: false,
+                        isPlaceholder: true,
                         photoBirth: photoIdentity.birth,
                         onMount: photoIdentity.onMount
                     ))
+                    continue
                 }
+
+                let values = try? entryURL.resourceValues(forKeys: [
+                    .documentIdentifierKey,
+                    .contentModificationDateKey,
+                    .creationDateKey,
+                ])
+                let docID: UInt64? = values?.documentIdentifier.flatMap { $0 > 0 ? UInt64($0) : nil }
+                let identity = FolderFileIdentity(
+                    documentIdentifier: docID,
+                    device: UInt64(bitPattern: Int64(statBuf.st_dev)),
+                    inode: UInt64(statBuf.st_ino)
+                )
+                let localMtimeMs = Self.statMtimeMs(statBuf, fallback: values?.contentModificationDate)
+                let createdMs = values?.creationDate.map { Int64(($0.timeIntervalSince1970 * 1_000.0).rounded(.towardZero)) }
+                let platformMeta = Self.collectMetadata(
+                    at: entryURL, root: canonicalRoot,
+                    sizeBytes: sizeBytes,
+                    modifiedMs: localMtimeMs,
+                    createdMs: createdMs,
+                    extensionLower: ext
+                )
+
+                let isImageExt = ext.map {
+                    FolderSupportedList.default.acceptedImageExtensions.contains($0)
+                        || FolderSupportedList.default.convertibleImageExtensions.contains($0)
+                } ?? false
+                let header: ExtractedFolderPhotoMetadata?
+                if isImageExt {
+                    self.onInspectStillHeader?(relPath)
+                    header = Self.inspectStillHeaderNonHydrating(at: entryURL, under: canonicalRoot)?.0
+                } else {
+                    header = nil
+                }
+                let isScreenshot = header?.hasScreenshotMark == true
+                if GlowFeature.enabled, isScreenshot,
+                   Self.inGlow(createdMs, localMtimeMs, header: header) {
+                    outcome.skippedPaths.insert(relPath)
+                    continue
+                }
+                outcome.files.append(FolderWalkedFile(
+                    relPath: relPath,
+                    identity: identity,
+                    sizeBytes: sizeBytes,
+                    mtimeMs: localMtimeMs,
+                    metadata: platformMeta,
+                    isScreenshot: isScreenshot,
+                    isPlaceholder: false,
+                    photoBirth: photoIdentity.birth,
+                    onMount: photoIdentity.onMount
+                ))
             }
-            outcome.mountedDirectories = photoVolumes.mounts
             return outcome
         }
     }
@@ -1111,7 +1368,7 @@ nonisolated final class LiveFolderFileSystem: FolderFileSystem, Sendable {
             switch err {
             case .missing, .bookmarkInvalid, .refusedProvider, .refusedLocal:
                 return .unmounted
-            case .cancelled:
+            case .detectorFailed, .cancelled:
                 return .unavailable
             }
         } catch {

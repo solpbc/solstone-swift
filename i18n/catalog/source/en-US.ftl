@@ -4863,3 +4863,14 @@ ios.safari.delete.body.count = { $count ->
 ios.app.choiceunsavedretrying = your choice counts. the solstone app keeps trying to save it.
 
 ios.app.greetinglateafternoon = good afternoon
+
+ios.folders.software.leftout = software packages left out
+ios.folders.software.heading = software packages
+ios.folders.software.toggle = bring in software packages
+ios.folders.software.showall = show all { $count }
+ios.folders.software.offnote = toolkits, code libraries and build output usually aren't your own work, so they stay out unless you turn this on.
+ios.folders.software.onnote = toolkits, code libraries and build output come in too, but only what matches the kinds and range you chose.
+ios.folders.software.staysnote = what's already in your journal stays.
+ios.folders.software.confirmtitle = bring in software packages?
+ios.folders.software.confirmbody = anything inside them that matches the kinds and range you chose will go into your journal. that can be thousands of files, and they stay there if you turn this off later.
+ios.folders.software.confirmaction = bring them in

@@ -178,6 +178,8 @@ struct FolderDetailView: View {
     @State private var showingRemoveDialog = false
     @State private var isConfirming = false
     @State private var showingCloudConfirm = false
+    @State private var showingSoftwareConfirm = false
+    @State private var expandedSoftwarePackages = false
     @State private var now = Date()
 
     private var isPad: Bool {
@@ -197,6 +199,7 @@ struct FolderDetailView: View {
         .onChange(of: self.folderID) { _, _ in
             self.rechooseRefusal = nil
             self.showingOlderChooser = false
+            self.expandedSoftwarePackages = false
         }
         .onChange(of: self.appConfig.journalSendConfirmed) { _, confirmed in
             if !confirmed { self.showingOlderChooser = false }
@@ -228,6 +231,11 @@ struct FolderDetailView: View {
                 }
                 if canSetUp || !isSetup {
                     self.kindsBlock(folder: folder, engine: engine, isSetup: isSetup)
+                    if (folder.mode == .on || folder.mode == .paused)
+                        && self.showsSoftwareSection(folder: folder, engine: engine)
+                    {
+                        self.softwarePackagesBlock(folder: folder, engine: engine)
+                    }
                     if photoPresentation.isVisible {
                         self.photoSelectionBlock(folder: folder, engine: engine, presentation: photoPresentation)
                     }
@@ -293,6 +301,24 @@ struct FolderDetailView: View {
             Button(FoldersVocabulary.cancel, role: .cancel) {}
         } message: {
             Text(self.cloudConfirmMessage(folder: folder, engine: engine))
+        }
+        .confirmationDialog(
+            FoldersVocabulary.softwareConfirmTitle,
+            isPresented: self.$showingSoftwareConfirm,
+            titleVisibility: .visible
+        ) {
+            Button(FoldersVocabulary.softwareConfirmAction) {
+                Task {
+                    await engine.setIncludeSoftwarePackages(folderID: folder.id, on: true)
+                    if self.showingOlderChooser {
+                        await engine.computePreview(folderID: folder.id, range: self.selectedRange)
+                    }
+                }
+            }
+            .accessibilityIdentifier("folders.detail.software.confirm")
+            Button(FoldersVocabulary.cancel, role: .cancel) {}
+        } message: {
+            Text(FoldersVocabulary.softwareConfirmBody)
         }
         .confirmationDialog(
             FoldersVocabulary.removeHeading(folder: folder.name),
@@ -1063,6 +1089,24 @@ struct FolderDetailView: View {
                         }
                     }
 
+                    if folder.mode == .settingUp, !self.showingOlderChooser,
+                       self.showsSoftwareSection(
+                           folder: folder,
+                           engine: engine,
+                           previewExcluded: (!isScanning && preview?.failed == false) ? preview?.excludedPackages : nil
+                       )
+                    {
+                        Divider()
+                        self.softwarePackagesContent(
+                            folder: folder,
+                            engine: engine,
+                            packages: (!isScanning && preview?.failed == false)
+                                ? (preview?.excludedPackages ?? folder.excludedPackagesList)
+                                : folder.excludedPackagesList,
+                            inSetupPreview: true
+                        )
+                    }
+
                     Text(FoldersVocabulary.scopeNote)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -1104,6 +1148,117 @@ struct FolderDetailView: View {
                 .accessibilityIdentifier("folders.detail.confirm")
             }
         }
+    }
+
+    // MARK: - Software Packages Block
+
+    private func showsSoftwareSection(
+        folder: FolderRecord,
+        engine: FoldersEngine,
+        previewExcluded: [String]? = nil
+    ) -> Bool {
+        let excluded = previewExcluded ?? folder.excludedPackagesList
+        return folder.mode != .off
+            && (folder.includesSoftwarePackages
+                || !excluded.isEmpty
+                || engine.isRecheckingSoftwarePackages(for: folder.id))
+    }
+
+    private func softwarePackagesBlock(folder: FolderRecord, engine: FoldersEngine) -> some View {
+        let heading = folder.includesSoftwarePackages
+            ? FoldersVocabulary.softwareHeading
+            : FoldersVocabulary.softwareLeftOut
+        return SourceDetailBlock(title: heading, titleIdentifier: "folders.detail.software.section") {
+            self.softwarePackagesContent(
+                folder: folder,
+                engine: engine,
+                packages: folder.excludedPackagesList,
+                inSetupPreview: false
+            )
+        }
+    }
+
+    private func softwarePackagesContent(
+        folder: FolderRecord,
+        engine: FoldersEngine,
+        packages: [String],
+        inSetupPreview: Bool
+    ) -> some View {
+        let visiblePackages = (packages.count <= 4 || self.expandedSoftwarePackages)
+            ? packages
+            : Array(packages.prefix(3))
+        let showStaysNote = !folder.includesSoftwarePackages && (folder.returning || !inSetupPreview)
+
+        return VStack(alignment: .leading, spacing: 8) {
+            if inSetupPreview && !folder.includesSoftwarePackages {
+                Text(FoldersVocabulary.softwareLeftOut)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityAddTraits(.isHeader)
+            }
+
+            if !folder.includesSoftwarePackages && !visiblePackages.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(visiblePackages, id: \.self) { path in
+                        Text(path)
+                            .font(.footnote.monospaced())
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if packages.count >= 5 && !self.expandedSoftwarePackages {
+                        Button(FoldersVocabulary.softwareShowAll(packages.count)) {
+                            self.expandedSoftwarePackages = true
+                        }
+                        .buttonStyle(.plain)
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(Color.solOrangeAdaptive)
+                        .frame(minHeight: 44, alignment: .leading)
+                        .accessibilityIdentifier("folders.detail.software.showAll")
+                    }
+                }
+            }
+
+            Toggle(FoldersVocabulary.softwareToggle, isOn: Binding(
+                get: { folder.includesSoftwarePackages },
+                set: { wantsOn in
+                    if wantsOn {
+                        if inSetupPreview {
+                            Task {
+                                await engine.setIncludeSoftwarePackages(folderID: folder.id, on: true)
+                                await engine.computePreview(folderID: folder.id, range: self.selectedRange)
+                            }
+                        } else {
+                            self.showingSoftwareConfirm = true
+                        }
+                    } else {
+                        Task {
+                            await engine.setIncludeSoftwarePackages(folderID: folder.id, on: false)
+                            if folder.mode == .settingUp || self.showingOlderChooser {
+                                await engine.computePreview(folderID: folder.id, range: self.selectedRange)
+                            }
+                        }
+                    }
+                }
+            ))
+            .tint(.solOrange)
+            .frame(minHeight: 44)
+            .accessibilityIdentifier("folders.detail.software.toggle")
+
+            Text(folder.includesSoftwarePackages
+                 ? FoldersVocabulary.softwareOnNote
+                 : FoldersVocabulary.softwareOffNote)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if showStaysNote {
+                Text(FoldersVocabulary.softwareStaysNote)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityIdentifier(inSetupPreview ? "folders.detail.software.section" : "folders.detail.software.content")
     }
 
     // MARK: - iCloud Block

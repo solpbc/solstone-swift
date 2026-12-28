@@ -195,6 +195,20 @@ nonisolated enum FoldersVocabulary {
         AppStrings.ios_folders_cloud_confirmsize(Self.formattedByteSize(bytes))
     }
 
+    // Software packages
+    static var softwareLeftOut: String { AppStrings.ios_folders_software_leftout() }
+    static var softwareHeading: String { AppStrings.ios_folders_software_heading() }
+    static var softwareToggle: String { AppStrings.ios_folders_software_toggle() }
+    static func softwareShowAll(_ count: Int, locale: Locale = .current) -> String {
+        AppStrings.ios_folders_software_showall(SourceIntakeFormat.grouped(count, locale: locale))
+    }
+    static var softwareOffNote: String { AppStrings.ios_folders_software_offnote() }
+    static var softwareOnNote: String { AppStrings.ios_folders_software_onnote() }
+    static var softwareStaysNote: String { AppStrings.ios_folders_software_staysnote() }
+    static var softwareConfirmTitle: String { AppStrings.ios_folders_software_confirmtitle() }
+    static var softwareConfirmBody: String { AppStrings.ios_folders_software_confirmbody() }
+    static var softwareConfirmAction: String { AppStrings.ios_folders_software_confirmaction() }
+
     // Errors & Platform Copy
     static func cantRead(_ count: Int) -> String {
         count == 1 ? AppStrings.ios_folders_cantreadone() : AppStrings.ios_folders_cantreadmany(Self.grouped(count))

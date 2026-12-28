@@ -4,6 +4,7 @@
 import Foundation
 import os
 import Observation
+import SolstoneMobile
 import SolstonePhotosCore
 
 nonisolated private let foldersEngineLog = Logger(subsystem: "app.solstone.swift", category: "folders")
@@ -170,12 +171,24 @@ final class FoldersEngine {
     private var photoStates: [String: FolderPhotoSyncState] = [:]
     private var photoSyncTasks: [String: Task<Void, Never>] = [:]
     private var activePhotoSyncTokens: [String: UUID] = [:]
+    private var photoSyncRequestedAgain: [String: Bool] = [:]
     private var pendingPhotoTurnOffTask: Task<Void, Never>? = nil
     private var photoStateEpoch: [String: UInt64] = [:]
     private var photoConfigGen: [String: UInt64] = [:]
+    private var softwareChoiceEpoch: [String: UInt64] = [:]
+    private(set) var softwarePackagesRechecking: Set<String> = []
+
+    func isRecheckingSoftwarePackages(for folderID: String) -> Bool {
+        _ = self.revision
+        return self.softwarePackagesRechecking.contains(folderID)
+    }
 
     private func bumpPhotoStateEpoch(for folderID: String) {
         self.photoStateEpoch[folderID, default: 0] &+= 1
+    }
+
+    private func bumpSoftwareChoiceEpoch(for folderID: String) {
+        self.softwareChoiceEpoch[folderID, default: 0] &+= 1
     }
 
     private func bumpPhotoConfigGen(for folderID: String) {
@@ -215,6 +228,7 @@ final class FoldersEngine {
         case bookmarkInvalid
         case providerRefused
         case unreadable
+        case detectorFailed
     }
 
     nonisolated private enum OffMainWalkOutcome: Sendable {
@@ -480,6 +494,8 @@ final class FoldersEngine {
                 self.store.ledger.folders[idx].photoInventoryOwed = nil
             }
             self.store.ledger.folders[idx].photoHistoryOptedIn = false
+            self.store.ledger.folders[idx].photoAwaitingInitialRange = nil
+            self.store.ledger.folders[idx].photoUncoveredSoftwarePrefixes = nil
             self.photoStates[id] = state
             self.photoStatesToDelete.remove(id)
             let isStateSaved = self.savePhotoState(state, folderID: id, .choice)
@@ -493,7 +509,9 @@ final class FoldersEngine {
         } else {
             self.store.ledger.folders[idx].photoPathOptedIn = false
             self.store.ledger.folders[idx].photoHistoryOptedIn = false
+            self.store.ledger.folders[idx].photoAwaitingInitialRange = nil
             self.store.ledger.folders[idx].photoInventoryOwed = nil
+            self.store.ledger.folders[idx].photoUncoveredSoftwarePrefixes = nil
             self.store.ledger.pendingPhotoTurnOffs.insert(id)
             self.letGoOfPhotoState(folderID: id)
             self.previewsByFolderID.removeValue(forKey: id)
@@ -591,10 +609,15 @@ final class FoldersEngine {
         let id = self.store.ledger.folders[idx].id
         self.photoStates[id] = state
         self.savePhotoState(state, folderID: id, .choice)
-        guard self.store.ledger.folders[idx].photoInventoryOwed != nil else { return }
+        guard self.store.ledger.folders[idx].photoInventoryOwed != nil
+            || self.store.ledger.folders[idx].photoUncoveredSoftwarePrefixes != nil
+            || self.store.ledger.folders[idx].photoAwaitingInitialRange != nil
+        else { return }
         // A look or a photo pass that is running still holds everything out.
         self.bumpPhotoStateEpoch(for: id)
         self.store.ledger.folders[idx].photoInventoryOwed = nil
+        self.store.ledger.folders[idx].photoUncoveredSoftwarePrefixes = nil
+        self.store.ledger.folders[idx].photoAwaitingInitialRange = nil
         self.saveList(.choice)
     }
 
@@ -972,16 +995,25 @@ final class FoldersEngine {
         self.store.ledger.folders[idx].canonicalPath = probe.canonicalPath
         self.store.ledger.folders[idx].isCloudProvider = probe.isCloudProvider
         self.store.ledger.folders[idx].attention = nil
-        if previousCanonical != newCanonical, self.store.ledger.folders[idx].photoPathOptedIn {
-            self.bumpPhotoStateEpoch(for: folderID)
-            // The same folder at a new place: it is scanned again, and what was held out still is.
-            if var state = self.ensurePhotoStateLoaded(folderID: folderID) {
-                state.handleScanRestart()
-                state.needsWalkBeforeFullScan = true
-                self.photoStates[folderID] = state
-                self.savePhotoState(state, folderID: folderID, .choice)
+        if previousCanonical != newCanonical {
+            if self.store.ledger.folders[idx].photoPathOptedIn {
+                self.bumpPhotoStateEpoch(for: folderID)
+                // The same folder at a new place: it is scanned again, and what was held out still is.
+                if var state = self.ensurePhotoStateLoaded(folderID: folderID) {
+                    state.handleScanRestart()
+                    state.needsWalkBeforeFullScan = true
+                    self.photoStates[folderID] = state
+                    self.savePhotoState(state, folderID: folderID, .choice)
+                }
+                self.store.ledger.folders[idx].photoHistoryOptedIn = false
+                self.store.ledger.folders[idx].photoAwaitingInitialRange = nil
             }
-            self.store.ledger.folders[idx].photoHistoryOptedIn = false
+            self.store.ledger.folders[idx].excludedPackages = nil
+            self.store.ledger.folders[idx].silentExcludedPackages = nil
+            self.store.ledger.folders[idx].softwareSpanPrefixes = nil
+            self.store.ledger.folders[idx].photoUncoveredSoftwarePrefixes = nil
+            self.softwarePackagesRechecking.remove(folderID)
+            self.bumpSoftwareChoiceEpoch(for: folderID)
         }
         self.previewsByFolderID.removeValue(forKey: folderID)
         self.transientWalkFailureCount[folderID] = 0
@@ -1019,11 +1051,15 @@ final class FoldersEngine {
         if wasSharedActive && !nowSharedActive {
             self.bumpPhotoStateEpoch(for: folderID)
             self.store.ledger.pendingPhotoTurnOffs.insert(folderID)
+            self.store.ledger.folders[idx].photoUncoveredSoftwarePrefixes = nil
+            self.store.ledger.folders[idx].photoAwaitingInitialRange = nil
             self.photoStates[folderID]?.lastStatus = nil
             self.schedulePendingPhotoTurnOffFlush()
         } else if !wasSharedActive && nowSharedActive {
             self.bumpPhotoStateEpoch(for: folderID)
             self.store.ledger.pendingPhotoTurnOffs.remove(folderID)
+            self.store.ledger.folders[idx].photoUncoveredSoftwarePrefixes = nil
+            self.store.ledger.folders[idx].photoAwaitingInitialRange = nil
             if var state = self.ensurePhotoStateLoaded(folderID: folderID) {
                 state.requestExplicitReenable()
                 self.photoStates[folderID] = state
@@ -1114,6 +1150,10 @@ final class FoldersEngine {
         self.store.ledger.folders[idx].backfillTotal = 0
         self.store.ledger.folders[idx].backfillDone = 0
         self.store.ledger.folders[idx].attention = nil
+        self.store.ledger.folders[idx].softwareSpanPrefixes = nil
+        self.store.ledger.folders[idx].photoUncoveredSoftwarePrefixes = nil
+        self.softwarePackagesRechecking.remove(folderID)
+        self.bumpSoftwareChoiceEpoch(for: folderID)
         self.transientWalkFailureCount[folderID] = 0
         if hadPhotoPath {
             self.bumpPhotoStateEpoch(for: folderID)
@@ -1149,6 +1189,8 @@ final class FoldersEngine {
         self.bumpPhotoStateEpoch(for: folderID)
         self.store.ledger.folders.removeAll { $0.id == folderID }
         self.previewsByFolderID.removeValue(forKey: folderID)
+        self.softwarePackagesRechecking.remove(folderID)
+        self.softwareChoiceEpoch.removeValue(forKey: folderID)
         self.transientWalkFailureCount.removeValue(forKey: folderID)
         self.letGoOfPhotoState(folderID: folderID)
         if hadPhotoPath {
@@ -1184,11 +1226,15 @@ final class FoldersEngine {
             self.store.ledger.folders[idx].spanFromMs = nil
             self.store.ledger.folders[idx].inventory = nil
             self.store.ledger.folders[idx].photoHistoryOptedIn = false
+            self.store.ledger.folders[idx].photoAwaitingInitialRange = nil
+            self.store.ledger.folders[idx].softwareSpanPrefixes = nil
+            self.store.ledger.folders[idx].photoUncoveredSoftwarePrefixes = nil
             for key in self.store.ledger.folders[idx].files.keys {
                 self.store.ledger.folders[idx].files[key]?.deliveredToJournal = false
                 self.store.ledger.folders[idx].files[key]?.lastSentHash = nil
                 self.store.ledger.folders[idx].files[key]?.lastNoteText = nil
                 self.store.ledger.folders[idx].files[key]?.lastNoteMs = nil
+                self.store.ledger.folders[idx].files[key]?.excludedSoftwarePackage = nil
                 if self.store.ledger.folders[idx].pausedBeforeSetup == nil {
                     self.store.ledger.folders[idx].files[key]?.pendingRevisionSaveMs = nil
                     self.store.ledger.folders[idx].files[key]?.pendingRevisionHash = nil
@@ -1205,7 +1251,9 @@ final class FoldersEngine {
         }
         self.store.ledger.pendingPhotoTurnOffs.removeAll()
         self.activePhotoSyncTokens.removeAll()
+        self.photoSyncRequestedAgain.removeAll()
         self.previewsByFolderID.removeAll()
+        self.softwarePackagesRechecking.removeAll()
         self.capabilityListed = nil
         self.folderPhotosCapabilityListed = nil
         self.hasJournalList = false
@@ -1306,11 +1354,17 @@ final class FoldersEngine {
         let request = UUID()
         self.previewRequests[folderID] = request
         let generation = self.pairingGeneration
+        let choiceEpochAtStart = self.softwareChoiceEpoch[folderID] ?? 0
         let needsMetadata = self.previewsByFolderID[folderID] == nil || self.capabilityListed == nil
         self.previewsByFolderID[folderID] = nil
         self.bump()
         defer {
             if self.previewRequests[folderID] == request {
+                if (self.softwareChoiceEpoch[folderID] ?? 0) == choiceEpochAtStart,
+                   self.folder(id: folderID)?.mode == .settingUp
+                {
+                    self.softwarePackagesRechecking.remove(folderID)
+                }
                 self.previewRequests[folderID] = nil
                 self.bump()
             }
@@ -1323,6 +1377,8 @@ final class FoldersEngine {
         let fallbackPath = folder.canonicalPath
         let isCloud = folder.isCloudProvider
         let kinds = folder.kinds
+        let includeSoftware = folder.includesSoftwarePackages
+        let choiceEpoch = self.softwareChoiceEpoch[folderID] ?? 0
         let sharedPhotoPath = folder.sharedPhotoPathActive && self.folderPhotosCapabilityListed == true
         let downloadsFromCloud = folder.downloadsFromCloudOn
         let alreadyDelivered = Set(folder.files.values.filter(\.deliveredToJournal).map(\.relPath))
@@ -1330,16 +1386,52 @@ final class FoldersEngine {
         let clock = self.clock
         let fs = self.fileSystem
 
-        let computed: (FolderPreviewSummary, [FolderEstimateItem], Data?) = await Self.runFolderWork(priority: .userInitiated) {
+        struct PreviewPrepared: Sendable {
+            var summary: FolderPreviewSummary
+            var estimateItems: [FolderEstimateItem]
+            var refreshedBookmark: Data?
+            var excludedPackages: [String]
+            var silentExcludedPackages: [String]
+        }
+
+        let computed: PreviewPrepared = await Self.runFolderWork(priority: .userInitiated) {
             let stamp = clock.now()
             let fromMs = range.startMs(nowMs: stamp.ms, timeZone: clock.timeZone)
-            let walk: FolderWalkOutcome
+            var walk: FolderWalkOutcome
             do {
-                walk = try fs.walk(bookmarkData: bookmark, fallbackPath: fallbackPath, isCloudProvider: isCloud)
+                walk = try fs.walk(
+                    bookmarkData: bookmark,
+                    fallbackPath: fallbackPath,
+                    isCloudProvider: isCloud,
+                    includeSoftwarePackages: includeSoftware
+                )
             } catch {
                 var failed = FolderPreviewSummary(range: range)
                 failed.failed = true
-                return (failed, [], nil)
+                return PreviewPrepared(
+                    summary: failed,
+                    estimateItems: [],
+                    refreshedBookmark: nil,
+                    excludedPackages: [],
+                    silentExcludedPackages: []
+                )
+            }
+
+            let previewExcluded: [String]
+            let previewSilent: [String]
+            if !includeSoftware {
+                let (mergedExcluded, mergedSilent, effectiveRetire) = Self.reconcileExcludedPackages(
+                    folder: folder,
+                    walk: walk
+                )
+                if !effectiveRetire.isEmpty {
+                    walk.files.removeAll { FolderSoftwarePackages.pathUnderPrefixesCI($0.relPath, prefixes: effectiveRetire) }
+                }
+                previewExcluded = mergedExcluded
+                previewSilent = mergedSilent
+            } else {
+                previewExcluded = []
+                previewSilent = []
             }
 
             var summary = FolderPreviewSummary(
@@ -1347,7 +1439,8 @@ final class FoldersEngine {
                 oldestMs: range == .everything ? nil : fromMs,
                 newestMs: range == .everything ? nil : stamp.ms,
                 unreadable: walk.unreadable,
-                placeholdersSkipped: walk.placeholdersSkipped
+                placeholdersSkipped: walk.placeholdersSkipped,
+                excludedPackages: previewExcluded
             )
             var windows = Set<FolderWindow>()
             var days = Set<String>()
@@ -1355,7 +1448,15 @@ final class FoldersEngine {
             var estimateItems: [FolderEstimateItem] = []
 
             for file in walk.files {
-                if Task.isCancelled { return (summary, [], nil) }
+                if Task.isCancelled {
+                    return PreviewPrepared(
+                        summary: summary,
+                        estimateItems: [],
+                        refreshedBookmark: nil,
+                        excludedPackages: previewExcluded,
+                        silentExcludedPackages: previewSilent
+                    )
+                }
                 if file.metadata.modifiedMs < fromMs { continue }
                 if alreadyDelivered.contains(file.relPath) { continue }
                 if file.isPlaceholder && FoldersClassifier.couldBeContent(
@@ -1483,22 +1584,55 @@ final class FoldersEngine {
                 alreadyInJournal: 0,
                 fromJournal: false
             )
-            return (summary, estimateItems, walk.refreshedBookmark)
+            return PreviewPrepared(
+                summary: summary,
+                estimateItems: estimateItems,
+                refreshedBookmark: walk.refreshedBookmark,
+                excludedPackages: previewExcluded,
+                silentExcludedPackages: previewSilent
+            )
         }
 
         guard !Task.isCancelled, self.previewRequests[folderID] == request, self.pairingGeneration == generation,
+              (self.softwareChoiceEpoch[folderID] ?? 0) == choiceEpoch,
               self.folder(id: folderID)?.kinds == kinds else { return nil }
         if self.supported != supported {
             guard retryMetadata else { return nil }
             return await self.computePreview(folderID: folderID, range: range, retryMetadata: false)
         }
-        var summary = computed.0
-        let estimateItems = computed.1
-        if let refreshed = computed.2,
-           let idx = self.store.ledger.folders.firstIndex(where: { $0.id == folderID })
-        {
-            self.store.ledger.folders[idx].bookmarkData = refreshed
-            self.saveList()
+        var summary = computed.summary
+        let estimateItems = computed.estimateItems
+        if let idx = self.store.ledger.folders.firstIndex(where: { $0.id == folderID }) {
+            var ledgerDirty = false
+            if let refreshed = computed.refreshedBookmark {
+                self.store.ledger.folders[idx].bookmarkData = refreshed
+                ledgerDirty = true
+            }
+            if self.store.ledger.folders[idx].mode == .settingUp {
+                self.softwarePackagesRechecking.remove(folderID)
+                if !summary.failed {
+                    if !includeSoftware {
+                        let nextExcluded: [String]? = computed.excludedPackages.isEmpty ? nil : computed.excludedPackages
+                        let nextSilent: [String]? = computed.silentExcludedPackages.isEmpty ? nil : computed.silentExcludedPackages
+                        if self.store.ledger.folders[idx].excludedPackages != nextExcluded
+                            || self.store.ledger.folders[idx].silentExcludedPackages != nextSilent
+                        {
+                            self.store.ledger.folders[idx].excludedPackages = nextExcluded
+                            self.store.ledger.folders[idx].silentExcludedPackages = nextSilent
+                            ledgerDirty = true
+                        }
+                    } else if self.store.ledger.folders[idx].excludedPackages != nil
+                        || self.store.ledger.folders[idx].silentExcludedPackages != nil
+                    {
+                        self.store.ledger.folders[idx].excludedPackages = nil
+                        self.store.ledger.folders[idx].silentExcludedPackages = nil
+                        ledgerDirty = true
+                    }
+                }
+            }
+            if ledgerDirty {
+                self.saveList()
+            }
         }
 
         if !summary.failed && self.isPaired {
@@ -1510,6 +1644,7 @@ final class FoldersEngine {
         }
 
         guard !Task.isCancelled, self.previewRequests[folderID] == request, self.pairingGeneration == generation,
+              (self.softwareChoiceEpoch[folderID] ?? 0) == choiceEpoch,
               self.folder(id: folderID)?.kinds == kinds,
               self.folder(id: folderID)?.downloadsFromCloudOn == downloadsFromCloud else { return nil }
         if self.supported != supported {
@@ -1537,6 +1672,8 @@ final class FoldersEngine {
 
         let initial = self.store.ledger.folders[idx]
         let generation = self.pairingGeneration
+        let includeSoftware = initial.includesSoftwarePackages
+        let choiceEpoch = self.softwareChoiceEpoch[folderID] ?? 0
         let bookmark = self.store.ledger.folders[idx].bookmarkData
         let fallbackPath = self.store.ledger.folders[idx].canonicalPath
         let isCloud = self.store.ledger.folders[idx].isCloudProvider
@@ -1564,15 +1701,49 @@ final class FoldersEngine {
             var updatedFiles: [String: FolderTrackedFile]
             var inventory: FolderInventory
             var cloud: FolderCloudOutcome
+            var excludedPackages: [String]?
+            var silentExcludedPackages: [String]?
+            var effectiveRetire: [String]
+            var softwareSpanPrefixes: [String]?
+            var retiredCloudCopies: [(path: String, size: UInt64, mtimeMs: Int64)]
         }
 
         let prepared: ConfirmPrepared? = await Self.runFolderWork(priority: .userInitiated) {
             let stamp = clock.now()
             let fromMs = range.startMs(nowMs: stamp.ms, timeZone: clock.timeZone)
-            guard let walk = try? fs.walk(bookmarkData: bookmark, fallbackPath: fallbackPath, isCloudProvider: isCloud) else {
+            guard var walk = try? fs.walk(
+                bookmarkData: bookmark,
+                fallbackPath: fallbackPath,
+                isCloudProvider: isCloud,
+                includeSoftwarePackages: includeSoftware
+            ) else {
                 return nil
             }
-            var updatedFiles = existingFiles
+            var workingRecord = initial
+            workingRecord.files = existingFiles
+            let nextExcluded: [String]?
+            let nextSilent: [String]?
+            let effectiveRetire: [String]
+            let retiredCloudCopies: [(path: String, size: UInt64, mtimeMs: Int64)]
+            if !includeSoftware {
+                let (mergedExcluded, mergedSilent, retire) = Self.reconcileExcludedPackages(
+                    folder: initial,
+                    walk: walk
+                )
+                if !retire.isEmpty {
+                    walk.files.removeAll { FolderSoftwarePackages.pathUnderPrefixesCI($0.relPath, prefixes: retire) }
+                }
+                nextExcluded = mergedExcluded.isEmpty ? nil : mergedExcluded
+                nextSilent = mergedSilent.isEmpty ? nil : mergedSilent
+                effectiveRetire = retire
+                retiredCloudCopies = Self.retireSoftwarePackages(in: &workingRecord, retirePrefixes: retire).cloudReleases
+            } else {
+                nextExcluded = nil
+                nextSilent = nil
+                effectiveRetire = []
+                retiredCloudCopies = []
+            }
+            var updatedFiles = workingRecord.files
             var cantRead = walk.unreadable
             var newEvents: [FolderPendingEvent] = []
             var cloudCandidates: [FolderWalkedFile] = []
@@ -1584,6 +1755,9 @@ final class FoldersEngine {
                 if let existing = updatedFiles[file.relPath],
                    existing.deliveredToJournal || existing.pendingRevisionSaveMs != nil
                 {
+                    if includeSoftware && existing.isExcludedSoftwarePackage {
+                        updatedFiles[file.relPath]?.excludedSoftwarePackage = nil
+                    }
                     continue
                 }
                 let sight = (initial.inventory ?? FolderInventory()).sight(
@@ -1715,7 +1889,7 @@ final class FoldersEngine {
                 )
             }
 
-            var planned = initial
+            var planned = workingRecord
             planned.files = updatedFiles
             let cloud = Self.planCloudDownloads(
                 candidates: cloudCandidates,
@@ -1723,6 +1897,78 @@ final class FoldersEngine {
                 fromMs: fromMs,
                 fileSystem: fs
             )
+
+            let walkedPaths = Set(walk.files.map(\.relPath))
+            var confirmDeferred = walk.deferredPaths
+                .union(walk.skippedPaths)
+                .union(walk.unreachablePrefixes)
+            var confirmClearableSpan: [String] = []
+            if !includeSoftware {
+                confirmDeferred.formUnion(effectiveRetire)
+            } else {
+                let spanPrefixes = initial.softwareSpanPrefixSet
+                var keptSpan: Set<String> = []
+                for prefix in spanPrefixes {
+                    let blocked = walk.unreachablePrefixes.contains { FolderSoftwarePackages.prefixesOverlapCI(prefix, $0) }
+                    if blocked {
+                        keptSpan.insert(prefix)
+                    } else {
+                        confirmClearableSpan.append(prefix)
+                    }
+                }
+                confirmDeferred.formUnion(keptSpan)
+            }
+            var nextInventory = (initial.inventory ?? FolderInventory()).recording(
+                walkedPaths,
+                deferred: confirmDeferred,
+                files: updatedFiles,
+                now: stamp.ms,
+                complete: walk.complete
+            )
+            var nextSpanPrefixes = initial.softwareSpanPrefixes
+            if includeSoftware && !confirmClearableSpan.isEmpty {
+                let dropKeys = updatedFiles.compactMap { key, tracked -> String? in
+                    guard tracked.isExcludedSoftwarePackage,
+                          !walkedPaths.contains(key),
+                          !walk.deferredPaths.contains(key),
+                          !walk.skippedPaths.contains(where: { FolderSoftwarePackages.pathInPrefixCI(key, prefix: $0) }),
+                          FolderSoftwarePackages.pathUnderPrefixesCI(key, prefixes: confirmClearableSpan)
+                    else { return nil }
+                    return key
+                }
+                for key in dropKeys {
+                    updatedFiles.removeValue(forKey: key)
+                }
+                for key in Array(updatedFiles.keys)
+                where updatedFiles[key]?.isExcludedSoftwarePackage == true
+                    && walk.deferredPaths.contains(key)
+                    && FolderSoftwarePackages.pathUnderPrefixesCI(key, prefixes: confirmClearableSpan)
+                {
+                    updatedFiles[key]?.excludedSoftwarePackage = nil
+                }
+                var remainingSpan = initial.softwareSpanPrefixSet
+                for prefix in confirmClearableSpan {
+                    remainingSpan.remove(prefix)
+                    nextInventory.coverPrefix(prefix)
+                }
+                nextSpanPrefixes = remainingSpan.isEmpty ? nil : remainingSpan.sorted()
+            }
+            if includeSoftware && walk.complete {
+                let remainingSpanList = nextSpanPrefixes ?? []
+                let staleRetired = updatedFiles.compactMap { key, tracked -> String? in
+                    guard tracked.isExcludedSoftwarePackage,
+                          !walkedPaths.contains(key),
+                          !walk.deferredPaths.contains(key),
+                          !walk.skippedPaths.contains(where: { FolderSoftwarePackages.pathInPrefixCI(key, prefix: $0) }),
+                          !walk.unreachablePrefixes.contains(where: { FolderSoftwarePackages.pathInPrefixCI(key, prefix: $0) }),
+                          !FolderSoftwarePackages.pathUnderPrefixesCI(key, prefixes: remainingSpanList)
+                    else { return nil }
+                    return key
+                }
+                for key in staleRetired {
+                    updatedFiles.removeValue(forKey: key)
+                }
+            }
 
             return ConfirmPrepared(
                 nowMs: stamp.ms,
@@ -1732,15 +1978,19 @@ final class FoldersEngine {
                 refreshedBookmark: walk.refreshedBookmark,
                 newEvents: newEvents,
                 updatedFiles: updatedFiles,
-                inventory: (initial.inventory ?? FolderInventory()).recording(
-                    Set(walk.files.map(\.relPath)), deferred: walk.deferredPaths.union(walk.skippedPaths),
-                    files: updatedFiles, now: stamp.ms, complete: walk.complete
-                ),
-                cloud: cloud
+                inventory: nextInventory,
+                cloud: cloud,
+                excludedPackages: nextExcluded,
+                silentExcludedPackages: nextSilent,
+                effectiveRetire: effectiveRetire,
+                softwareSpanPrefixes: nextSpanPrefixes,
+                retiredCloudCopies: retiredCloudCopies
             )
         }
 
-        guard !Task.isCancelled, let prepared, generation == self.pairingGeneration, self.supported == supported,
+        guard !Task.isCancelled, let prepared, generation == self.pairingGeneration,
+              (self.softwareChoiceEpoch[folderID] ?? 0) == choiceEpoch,
+              self.supported == supported,
               let freshIdx = self.store.ledger.folders.firstIndex(where: { $0.id == folderID })
         else { return false }
         // A look that finished meanwhile and found nothing new changes no more than these.
@@ -1764,9 +2014,19 @@ final class FoldersEngine {
         self.store.ledger.folders[freshIdx].pausedBeforeSetup = nil
         self.store.ledger.folders[freshIdx].returning = true
         self.store.ledger.folders[freshIdx].attention = nil
+        self.softwarePackagesRechecking.remove(folderID)
         self.transientWalkFailureCount[folderID] = 0
         self.store.ledger.folders[freshIdx].lastCheckedMs = prepared.nowMs
         self.store.ledger.folders[freshIdx].cantRead = prepared.unreadable
+        self.store.ledger.folders[freshIdx].excludedPackages = prepared.excludedPackages
+        self.store.ledger.folders[freshIdx].silentExcludedPackages = prepared.silentExcludedPackages
+        self.store.ledger.folders[freshIdx].softwareSpanPrefixes = prepared.softwareSpanPrefixes
+        if !prepared.effectiveRetire.isEmpty {
+            _ = Self.retireSoftwarePackages(in: &self.store.ledger.folders[freshIdx], retirePrefixes: prepared.effectiveRetire)
+        }
+        if !prepared.retiredCloudCopies.isEmpty {
+            self.enqueueCloudReleases(folder: self.store.ledger.folders[freshIdx], copies: prepared.retiredCloudCopies)
+        }
         self.lastPlaceholdersSkipped = prepared.placeholdersSkipped
         if let prev = self.store.ledger.folders[freshIdx].spanFromMs {
             self.store.ledger.folders[freshIdx].spanFromMs = min(prev, prepared.fromMs)
@@ -1794,6 +2054,17 @@ final class FoldersEngine {
             self.store.ledger.folders[freshIdx].downgradePendingPhotoContentToMetadataOnly()
         }
         self.store.ledger.folders[freshIdx].refreshBackfillProgress()
+
+        if !self.store.ledger.folders[freshIdx].includesSoftwarePackages,
+           self.store.ledger.folders[freshIdx].sharedPhotoPathActive,
+           !prepared.effectiveRetire.isEmpty,
+           var pState = self.ensurePhotoStateLoaded(folderID: folderID),
+           Self.retireSoftwarePhotos(in: &pState, prefixes: prepared.effectiveRetire)
+        {
+            self.photoStates[folderID] = pState
+            self.bumpPhotoStateEpoch(for: folderID)
+            self.savePhotoState(pState, folderID: folderID)
+        }
 
         self.saveList(.choice)
         self.bump()
@@ -1988,6 +2259,7 @@ final class FoldersEngine {
         let photoState = self.folder(id: folderID)?.sharedPhotoPathActive == true
             ? self.ensurePhotoStateLoaded(folderID: folderID) : nil
         let photoEpoch = self.photoStateEpoch[folderID]
+        let choiceEpoch = self.softwareChoiceEpoch[folderID] ?? 0
         let generation = self.pairingGeneration
         guard let snapshot = self.store.ledger.folders.first(where: { $0.id == folderID }),
               snapshot.mode == .on || snapshot.mode == .paused
@@ -2020,7 +2292,18 @@ final class FoldersEngine {
                 cloudSkipPaths: skip
             )
         }
-        guard !Task.isCancelled, self.supported == supported else { return }
+        if Task.isCancelled {
+            if (self.softwareChoiceEpoch[folderID] ?? 0) == choiceEpoch && !self.scanRequestedAgain {
+                if self.softwarePackagesRechecking.remove(folderID) != nil {
+                    self.bump()
+                }
+            }
+            return
+        }
+        if self.supported != supported {
+            self.scanRequestedAgain = true
+            return
+        }
         if result.cloudFailed {
             self.cloudFetchPausedUntil = Date().addingTimeInterval(self.cloudFetchBackoffSeconds)
         }
@@ -2038,6 +2321,7 @@ final class FoldersEngine {
         guard live.canonicalPath == snapshot.canonicalPath, live.kinds == snapshot.kinds,
               live.files == snapshot.files, live.inventory == snapshot.inventory, live.pending == snapshot.pending,
               live.bookmarkData == snapshot.bookmarkData, live.spanFromMs == snapshot.spanFromMs,
+              (self.softwareChoiceEpoch[folderID] ?? 0) == choiceEpoch,
               self.pairingGeneration == generation
         else {
             if live.canonicalPath == snapshot.canonicalPath {
@@ -2069,9 +2353,11 @@ final class FoldersEngine {
         merged.downloadsFromCloud = live.downloadsFromCloud
         merged.photoPathOptedIn = live.photoPathOptedIn
         merged.photoHistoryOptedIn = live.photoHistoryOptedIn
+        merged.photoAwaitingInitialRange = live.photoAwaitingInitialRange
         merged.keepOriginals = live.keepOriginals
         merged.photoInterpretation = live.photoInterpretation
         merged.photoInventoryOwed = live.photoInventoryOwed
+        merged.photoUncoveredSoftwarePrefixes = live.photoUncoveredSoftwarePrefixes
         merged.itemsTakenIn = max(merged.itemsTakenIn, live.itemsTakenIn)
         merged.lastTakenInMs = [merged.lastTakenInMs, live.lastTakenInMs].compactMap { $0 }.max()
         merged.fallbackToDetails = max(merged.fallbackToDetails, live.fallbackToDetails)
@@ -2079,13 +2365,24 @@ final class FoldersEngine {
         switch result.walkOutcome {
         case .succeeded:
             self.transientWalkFailureCount[folderID] = 0
+            self.softwarePackagesRechecking.remove(folderID)
         case .cancelled:
+            if !self.scanRequestedAgain {
+                self.softwarePackagesRechecking.remove(folderID)
+            }
             merged.attention = live.attention
         case .failed(.bookmarkInvalid):
             self.transientWalkFailureCount[folderID] = 0
+            self.softwarePackagesRechecking.remove(folderID)
             merged.attention = .bookmarkInvalid
             shouldSave = true
+        case .failed(.detectorFailed):
+            self.transientWalkFailureCount[folderID] = 0
+            self.softwarePackagesRechecking.remove(folderID)
+            merged.attention = .unreadable
+            shouldSave = true
         case .failed(.providerRefused):
+            self.softwarePackagesRechecking.remove(folderID)
             let streak = (self.transientWalkFailureCount[folderID] ?? 0) + 1
             self.transientWalkFailureCount[folderID] = streak
             if streak >= 2 {
@@ -2095,6 +2392,7 @@ final class FoldersEngine {
                 merged.attention = live.attention
             }
         case .failed(.unreadable):
+            self.softwarePackagesRechecking.remove(folderID)
             let streak = (self.transientWalkFailureCount[folderID] ?? 0) + 1
             self.transientWalkFailureCount[folderID] = streak
             if streak >= 2 {
@@ -2121,6 +2419,20 @@ final class FoldersEngine {
         {
             shouldSave = true
         }
+        if !merged.includesSoftwarePackages,
+           merged.sharedPhotoPathActive,
+           !result.effectiveRetirePackages.isEmpty,
+           var pState = self.ensurePhotoStateLoaded(folderID: folderID),
+           Self.retireSoftwarePhotos(in: &pState, prefixes: result.effectiveRetirePackages)
+        {
+            self.photoStates[folderID] = pState
+            self.bumpPhotoStateEpoch(for: folderID)
+            self.savePhotoState(pState, folderID: folderID)
+        }
+        if !result.retiredCloudCopies.isEmpty {
+            self.enqueueCloudReleases(folder: merged, copies: result.retiredCloudCopies)
+            shouldSave = true
+        }
         if shouldSave {
             self.saveList()
         }
@@ -2141,6 +2453,10 @@ final class FoldersEngine {
         /// The files this look keeps out of the folder's photo choices, and whether it saw them all.
         var heldOut: [FolderPhotoPreOptInEntry]? = nil
         var isInventorySettled = false
+        /// App-downloaded iCloud copies retired under excluded software packages to evict after save.
+        var retiredCloudCopies: [(path: String, size: UInt64, mtimeMs: Int64)] = []
+        /// Package prefixes retired during this OFF scan so shared-photo state retires them immediately.
+        var effectiveRetirePackages: [String] = []
     }
 
     /// Saves which files stay out of a folder's photo choices. Returns whether the folder itself changed.
@@ -2161,6 +2477,77 @@ final class FoldersEngine {
         return isSettled
     }
 
+    nonisolated private static func reconcileExcludedPackages(
+        folder: FolderRecord,
+        walk: FolderWalkOutcome
+    ) -> (excluded: [String], silent: [String], retire: [String]) {
+        let blocked = walk.unreachablePrefixes
+        let keptExcluded = folder.excludedPackagesList.filter { prefix in
+            blocked.contains { FolderSoftwarePackages.prefixesOverlapCI(prefix, $0) }
+        }
+        let keptSilent = folder.silentExcludedPackagesList.filter { prefix in
+            blocked.contains { FolderSoftwarePackages.prefixesOverlapCI(prefix, $0) }
+        }
+        let mergedExcluded = FolderSoftwarePackages.mergePackagePrefixesCI(walk.excludedPackages + keptExcluded)
+        let mergedSilent = FolderSoftwarePackages.mergePackagePrefixesCI(walk.silentExcludedPackages + keptSilent)
+            .filter { !FolderSoftwarePackages.pathUnderPrefixesCI($0, prefixes: mergedExcluded) }
+        let retire = FolderSoftwarePackages.mergePackagePrefixesCI(mergedExcluded + mergedSilent)
+        return (mergedExcluded, mergedSilent, retire)
+    }
+
+    @discardableResult
+    nonisolated private static func retireSoftwarePackages(
+        in folder: inout FolderRecord,
+        retirePrefixes: [String]
+    ) -> (changed: Bool, cloudReleases: [(path: String, size: UInt64, mtimeMs: Int64)]) {
+        guard !retirePrefixes.isEmpty else { return (false, []) }
+        let matches: (String) -> Bool = { rel in
+            FolderSoftwarePackages.pathUnderPrefixesCI(rel, prefixes: retirePrefixes)
+        }
+        var changed = false
+        var cloudReleases: [(path: String, size: UInt64, mtimeMs: Int64)] = []
+
+        let beforePending = folder.pending.count
+        folder.pending.removeAll { matches($0.relPath) }
+        if folder.pending.count != beforePending {
+            changed = true
+        }
+
+        for key in Array(folder.files.keys) where matches(key) {
+            guard var tracked = folder.files[key] else { continue }
+            if tracked.fetchedFromCloud == true {
+                cloudReleases.append((path: key, size: tracked.sizeBytes, mtimeMs: tracked.mtimeMs))
+            }
+            if !tracked.deliveredToJournal {
+                folder.files.removeValue(forKey: key)
+                changed = true
+            } else {
+                let wasMarked = tracked.isExcludedSoftwarePackage
+                    && tracked.pendingRevisionSaveMs == nil
+                    && tracked.pendingRevisionHash == nil
+                    && tracked.fetchedFromCloud == nil
+                if !wasMarked {
+                    tracked.excludedSoftwarePackage = true
+                    tracked.pendingRevisionSaveMs = nil
+                    tracked.pendingRevisionHash = nil
+                    tracked.fetchedFromCloud = nil
+                    folder.files[key] = tracked
+                    changed = true
+                }
+            }
+        }
+
+        if var requested = folder.cloudRequested {
+            let beforeReq = requested.count
+            requested.removeAll(where: matches)
+            if requested.count != beforeReq {
+                folder.cloudRequested = requested.isEmpty ? nil : requested
+                changed = true
+            }
+        }
+        return (changed, cloudReleases)
+    }
+
     nonisolated private static func performScanOffMain(
         folder input: FolderRecord,
         supported: FolderSupportedList,
@@ -2175,13 +2562,15 @@ final class FoldersEngine {
         var folder = input
         let nowStamp = clock.now()
         let nowMs = nowStamp.ms
+        let includeSoftware = folder.includesSoftwarePackages
 
-        let walk: FolderWalkOutcome
+        var walk: FolderWalkOutcome
         do {
             walk = try fileSystem.walk(
                 bookmarkData: folder.bookmarkData,
                 fallbackPath: folder.canonicalPath,
-                isCloudProvider: folder.isCloudProvider
+                isCloudProvider: folder.isCloudProvider,
+                includeSoftwarePackages: includeSoftware
             )
             folder.attention = nil
             folder.lastCheckedMs = nowMs
@@ -2195,6 +2584,9 @@ final class FoldersEngine {
             case .bookmarkInvalid, .missing:
                 folder.attention = .bookmarkInvalid
                 return FolderLook(record: folder, walkOutcome: .failed(.bookmarkInvalid), changed: true, walkError: "\(error)")
+            case .detectorFailed:
+                folder.attention = .unreadable
+                return FolderLook(record: folder, walkOutcome: .failed(.detectorFailed), changed: true, walkError: "\(error)")
             case .refusedProvider:
                 return FolderLook(record: folder, walkOutcome: .failed(.providerRefused), walkError: "\(error)")
             case .refusedLocal:
@@ -2208,6 +2600,39 @@ final class FoldersEngine {
         }
 
         var changed = walk.refreshedBookmark != nil || input.attention != folder.attention
+        let effectiveRetirePackages: [String]
+        let retiredCloudCopies: [(path: String, size: UInt64, mtimeMs: Int64)]
+        if !includeSoftware {
+            let (mergedExcluded, mergedSilent, retire) = Self.reconcileExcludedPackages(
+                folder: folder,
+                walk: walk
+            )
+            if !retire.isEmpty {
+                walk.files.removeAll { FolderSoftwarePackages.pathUnderPrefixesCI($0.relPath, prefixes: retire) }
+            }
+            let nextExcluded: [String]? = mergedExcluded.isEmpty ? nil : mergedExcluded
+            let nextSilent: [String]? = mergedSilent.isEmpty ? nil : mergedSilent
+            if folder.excludedPackages != nextExcluded || folder.silentExcludedPackages != nextSilent {
+                folder.excludedPackages = nextExcluded
+                folder.silentExcludedPackages = nextSilent
+                changed = true
+            }
+            let retired = Self.retireSoftwarePackages(in: &folder, retirePrefixes: retire)
+            if retired.changed {
+                changed = true
+            }
+            retiredCloudCopies = retired.cloudReleases
+            effectiveRetirePackages = retire
+        } else {
+            if folder.excludedPackages != nil || folder.silentExcludedPackages != nil {
+                folder.excludedPackages = nil
+                folder.silentExcludedPackages = nil
+                changed = true
+            }
+            retiredCloudCopies = []
+            effectiveRetirePackages = []
+        }
+        let spanPrefixes = includeSoftware ? folder.softwareSpanPrefixSet : []
         let inventory = folder.inventory ?? FolderInventory()
         var settling: [String: FolderInventory.Sight] = [:]
         var seenPaths = Set<String>()
@@ -2217,6 +2642,7 @@ final class FoldersEngine {
         let previouslyRequested = Set(folder.cloudRequested ?? [])
         var arrivedFromCloud: [String] = []
         var unsettledNew = Array(walk.deferredIdentities.values)
+        var unsettledPaths = Set<String>()
         var heldRequested: [String] = []
         var photosWaiting = 0
         var isInventorySettled = false
@@ -2238,13 +2664,43 @@ final class FoldersEngine {
                 // A new or changed photo waits unread until the journal says how it may go.
                 let known = folder.files[file.relPath]
                 if known?.sizeBytes != file.sizeBytes || known?.mtimeMs != file.mtimeMs {
-                    if known == nil, let identity = file.identity { unsettledNew.append(identity) }
+                    if known == nil {
+                        unsettledPaths.insert(file.relPath)
+                        if let identity = file.identity { unsettledNew.append(identity) }
+                    }
                     if previouslyRequested.contains(file.relPath) { heldRequested.append(file.relPath) }
                     photosWaiting += 1
                     continue
                 }
             }
             if file.isPlaceholder {
+                if includeSoftware, folder.files[file.relPath]?.isExcludedSoftwarePackage == true {
+                    folder.files[file.relPath]?.excludedSoftwarePackage = nil
+                    changed = true
+                }
+                // Pre-span cloud placeholders newly uncovered under `softwareSpanPrefixes` must be
+                // recorded as `excludedBeforeSpan` without opening them, matching `confirmFolder`,
+                // so later hydration never bypasses `spanFromMs` once the prefix clears.
+                if folder.files[file.relPath] == nil,
+                   !spanPrefixes.isEmpty,
+                   FolderSoftwarePackages.pathUnderPrefixesCI(file.relPath, prefixes: spanPrefixes),
+                   let spanFrom = folder.spanFromMs,
+                   file.metadata.modifiedMs < spanFrom
+                {
+                    folder.files[file.relPath] = FolderTrackedFile(
+                        relPath: file.relPath,
+                        identity: file.identity,
+                        sizeBytes: file.sizeBytes,
+                        mtimeMs: file.mtimeMs,
+                        contentHash: nil,
+                        kind: .other,
+                        delivery: .ignore,
+                        deliveredToJournal: false,
+                        excludedBeforeSpan: true
+                    )
+                    changed = true
+                    continue
+                }
                 if FoldersClassifier.couldBeContent(
                     extensionLower: file.metadata.extensionLower,
                     sizeBytes: file.sizeBytes,
@@ -2263,6 +2719,7 @@ final class FoldersEngine {
             // would, and what waits for its kind can't go until it is read.
             let isHeldByItsDate = file.metadata.modifiedMs > nowMs && folder.files[file.relPath]?.needsKindCheck == true
             if nowMs - file.metadata.modifiedMs < FolderConstants.settleMs, !isHeldByItsDate {
+                unsettledPaths.insert(file.relPath)
                 if folder.files[file.relPath] == nil && !file.isPlaceholder {
                     settling[file.relPath] = inventory.sight(file.relPath, modified: file.metadata.modifiedMs, now: nowMs)
                 }
@@ -2270,6 +2727,10 @@ final class FoldersEngine {
                 continue
             }
             if let tracked = folder.files[file.relPath] {
+                if includeSoftware && tracked.isExcludedSoftwarePackage {
+                    folder.files[file.relPath]?.excludedSoftwarePackage = nil
+                    changed = true
+                }
                 if tracked.sizeBytes != file.sizeBytes || tracked.mtimeMs != file.mtimeMs {
                     modifiedCandidates.append(file)
                 }
@@ -2279,11 +2740,28 @@ final class FoldersEngine {
         }
 
         // Only a complete listing may treat disappeared paths as renames or deletions. A file now at
-        // a path that hasn't settled, or a photo that is held, waits for the look that can match the two.
+        // a path that hasn't settled, a photo that is held, or a retired software package waits.
+        if walk.complete && !includeSoftware {
+            let reclaimable = folder.files.compactMap { rel, tracked -> String? in
+                guard tracked.isExcludedSoftwarePackage else { return nil }
+                if seenPaths.contains(rel) { return nil }
+                if FolderSoftwarePackages.pathUnderPrefixesCI(rel, prefixes: effectiveRetirePackages) { return nil }
+                if walk.deferredPaths.contains(where: { FolderSoftwarePackages.pathInPrefixCI(rel, prefix: $0) }) { return nil }
+                if walk.unreachablePrefixes.contains(where: { FolderSoftwarePackages.pathInPrefixCI(rel, prefix: $0) }) { return nil }
+                return rel
+            }
+            for rel in reclaimable {
+                folder.files.removeValue(forKey: rel)
+                changed = true
+            }
+        }
         let disappearedPaths: [String] = walk.complete
             ? folder.files.filter { path, tracked in
                 !seenPaths.contains(path)
-                    && !walk.deferredPaths.contains(where: { path == $0 || path.hasPrefix($0 + "/") })
+                    && !tracked.isExcludedSoftwarePackage
+                    && !FolderSoftwarePackages.pathUnderPrefixesCI(path, prefixes: effectiveRetirePackages)
+                    && !walk.deferredPaths.contains(where: { FolderSoftwarePackages.pathInPrefixCI(path, prefix: $0) })
+                    && !walk.unreachablePrefixes.contains(where: { FolderSoftwarePackages.pathInPrefixCI(path, prefix: $0) })
                     && !unsettledNew.contains(where: { tracked.identity?.matches($0) == true })
             }.keys.sorted()
             : []
@@ -2455,6 +2933,23 @@ final class FoldersEngine {
         let leftMs = folder.timesLeft
         for file in remainingNew {
             if Task.isCancelled { return FolderLook(record: input, walkOutcome: .cancelled) }
+            let inSpanPrefix = !spanPrefixes.isEmpty
+                && FolderSoftwarePackages.pathUnderPrefixesCI(file.relPath, prefixes: spanPrefixes)
+            if inSpanPrefix, let spanFrom = folder.spanFromMs, file.metadata.modifiedMs < spanFrom {
+                folder.files[file.relPath] = FolderTrackedFile(
+                    relPath: file.relPath,
+                    identity: file.identity,
+                    sizeBytes: file.sizeBytes,
+                    mtimeMs: file.mtimeMs,
+                    contentHash: nil,
+                    kind: .other,
+                    delivery: .ignore,
+                    deliveredToJournal: false,
+                    excludedBeforeSpan: true
+                )
+                changed = true
+                continue
+            }
             let noteBytes: Data?
             do {
                 noteBytes = try Self.bytesToClassify(
@@ -2464,6 +2959,7 @@ final class FoldersEngine {
             } catch {
                 // Nothing is noted down, so the next look tries again.
                 folder.cantRead += 1
+                unsettledPaths.insert(file.relPath)
                 continue
             }
             guard let (kind, delivery) = FoldersClassifier.classifyFile(
@@ -2476,6 +2972,7 @@ final class FoldersEngine {
                 sharedPhotoPath: sharedPhotoPath
             ) else {
                 folder.cantRead += 1
+                unsettledPaths.insert(file.relPath)
                 continue
             }
             if delivery == .ignore { continue }
@@ -2493,6 +2990,7 @@ final class FoldersEngine {
                     contentHash = folderSHA256Hex(raw)
                 } else {
                     folder.cantRead += 1
+                    unsettledPaths.insert(file.relPath)
                     continue
                 }
             } else {
@@ -2526,7 +3024,8 @@ final class FoldersEngine {
                 windowEndMs: evStamp.windowEndMs(),
                 metadata: file.metadata,
                 contentHash: contentHash,
-                notePayload: noteText
+                notePayload: noteText,
+                backfill: inSpanPrefix && evStamp.windowEndMs() <= nowMs
             ))
             folder.files[file.relPath] = FolderTrackedFile(
                 relPath: file.relPath,
@@ -2811,10 +3310,80 @@ final class FoldersEngine {
             changed = true
         }
 
-        let next = inventory.recording(
-            seenPaths, deferred: walk.deferredPaths.union(walk.skippedPaths),
+        var scanDeferred = walk.deferredPaths
+            .union(walk.skippedPaths)
+            .union(walk.unreachablePrefixes)
+        var clearableSpanPrefixes: [String] = []
+        if !includeSoftware {
+            scanDeferred.formUnion(effectiveRetirePackages)
+        } else if !spanPrefixes.isEmpty {
+            var keptSpan: Set<String> = []
+            for prefix in spanPrefixes {
+                let blocked = walk.unreachablePrefixes.contains { FolderSoftwarePackages.prefixesOverlapCI(prefix, $0) }
+                    || unsettledPaths.contains { FolderSoftwarePackages.pathInPrefixCI($0, prefix: prefix) }
+                if blocked {
+                    keptSpan.insert(prefix)
+                } else {
+                    clearableSpanPrefixes.append(prefix)
+                }
+            }
+            scanDeferred.formUnion(keptSpan)
+        }
+
+        var next = inventory.recording(
+            seenPaths, deferred: scanDeferred,
             files: folder.files, now: nowMs, complete: walk.complete, waiting: settling
         )
+        if includeSoftware && !clearableSpanPrefixes.isEmpty {
+            let dropKeys = folder.files.compactMap { key, tracked -> String? in
+                guard tracked.isExcludedSoftwarePackage,
+                      !seenPaths.contains(key),
+                      !walk.deferredPaths.contains(key),
+                      !walk.skippedPaths.contains(where: { FolderSoftwarePackages.pathInPrefixCI(key, prefix: $0) }),
+                      FolderSoftwarePackages.pathUnderPrefixesCI(key, prefixes: clearableSpanPrefixes)
+                else { return nil }
+                return key
+            }
+            for key in dropKeys {
+                folder.files.removeValue(forKey: key)
+                changed = true
+            }
+            for key in Array(folder.files.keys)
+            where folder.files[key]?.isExcludedSoftwarePackage == true
+                && walk.deferredPaths.contains(key)
+                && FolderSoftwarePackages.pathUnderPrefixesCI(key, prefixes: clearableSpanPrefixes)
+            {
+                folder.files[key]?.excludedSoftwarePackage = nil
+                changed = true
+            }
+            var remainingSpan = folder.softwareSpanPrefixSet
+            for prefix in clearableSpanPrefixes {
+                remainingSpan.remove(prefix)
+                next.coverPrefix(prefix)
+            }
+            let encodedSpan: [String]? = remainingSpan.isEmpty ? nil : remainingSpan.sorted()
+            if folder.softwareSpanPrefixes != encodedSpan {
+                folder.softwareSpanPrefixes = encodedSpan
+                changed = true
+            }
+        }
+        if includeSoftware && walk.complete {
+            let remainingSpanList = folder.softwareSpanPrefixes ?? []
+            let staleRetired = folder.files.compactMap { key, tracked -> String? in
+                guard tracked.isExcludedSoftwarePackage,
+                      !seenPaths.contains(key),
+                      !walk.deferredPaths.contains(key),
+                      !walk.skippedPaths.contains(where: { FolderSoftwarePackages.pathInPrefixCI(key, prefix: $0) }),
+                      !walk.unreachablePrefixes.contains(where: { FolderSoftwarePackages.pathInPrefixCI(key, prefix: $0) }),
+                      !FolderSoftwarePackages.pathUnderPrefixesCI(key, prefixes: remainingSpanList)
+                else { return nil }
+                return key
+            }
+            for key in staleRetired {
+                folder.files.removeValue(forKey: key)
+                changed = true
+            }
+        }
         if next != folder.inventory {
             folder.inventory = next
             changed = true
@@ -2829,7 +3398,9 @@ final class FoldersEngine {
             listedAll: walk.complete,
             photosWaiting: photosWaiting,
             heldOut: heldOut,
-            isInventorySettled: isInventorySettled
+            isInventorySettled: isInventorySettled,
+            retiredCloudCopies: retiredCloudCopies,
+            effectiveRetirePackages: effectiveRetirePackages
         )
     }
 
@@ -3111,7 +3682,7 @@ final class FoldersEngine {
         var available: [(folder: FolderRecord, window: FolderWindow, order: FolderSendOrder)] = []
 
         for folder in self.store.ledger.folders {
-            guard folder.canDeliver, folder.attention == nil else { continue }
+            guard folder.canDeliver, folder.attention == nil, !self.softwarePackagesRechecking.contains(folder.id) else { continue }
             let order = await self.sendOrder(for: folder, nowMs: nowMs)
             for window in Set(order.ready.map(\.window)) { available.append((folder, window, order)) }
         }
@@ -3264,6 +3835,7 @@ final class FoldersEngine {
     /// longer allow it.
     private func isCurrent(_ delivery: FolderSegmentDelivery, path: String) -> Bool {
         guard let live = self.folder(id: delivery.folderID), live.canDeliver, live.attention == nil,
+              !self.softwarePackagesRechecking.contains(live.id),
               live.canonicalPath == path, live.kinds == delivery.kinds, live.facet?.name == delivery.facet
         else { return false }
         let waiting = Dictionary(live.pending.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -3423,11 +3995,19 @@ final class FoldersEngine {
         for item in done {
             self.store.ledger.folders[idx].files[item.path]?.fetchedFromCloud = nil
         }
+        self.enqueueCloudReleases(folder: folder, copies: done)
+    }
+
+    private func enqueueCloudReleases(
+        folder: FolderRecord,
+        copies: [(path: String, size: UInt64, mtimeMs: Int64)]
+    ) {
+        guard !copies.isEmpty else { return }
         let fs = self.fileSystem
         let bookmark = folder.bookmarkData
         let fallbackPath = folder.canonicalPath
         self.cloudReleasesOwed.append {
-            for item in done {
+            for item in copies {
                 fs.releaseCloudDownload(
                     bookmarkData: bookmark,
                     fallbackPath: fallbackPath,
@@ -3437,6 +4017,102 @@ final class FoldersEngine {
                 )
             }
         }
+    }
+
+    /// The owner's choice to include or leave out software packages for a folder.
+    /// Turning it on for an active or paused folder immediately re-scans and syncs;
+    /// turning it off keeps the section visible until the next walk finishes.
+    func setIncludeSoftwarePackages(folderID: String, on: Bool) async {
+        guard let idx = self.store.ledger.folders.firstIndex(where: { $0.id == folderID }) else { return }
+        guard self.store.ledger.folders[idx].includesSoftwarePackages != on else { return }
+
+        self.bumpSoftwareChoiceEpoch(for: folderID)
+        self.bumpPhotoStateEpoch(for: folderID)
+
+        let mode = self.store.ledger.folders[idx].mode
+        if on {
+            self.store.ledger.folders[idx].includeSoftwarePackages = true
+            self.softwarePackagesRechecking.remove(folderID)
+            if mode == .on || mode == .paused {
+                let uncovered = FolderSoftwarePackages.mergePackagePrefixesCI(
+                    self.store.ledger.folders[idx].excludedPackagesList
+                        + self.store.ledger.folders[idx].silentExcludedPackagesList
+                )
+                if !uncovered.isEmpty {
+                    let mergedSpan = FolderSoftwarePackages.mergePackagePrefixesCI(
+                        (self.store.ledger.folders[idx].softwareSpanPrefixes ?? []) + uncovered
+                    )
+                    self.store.ledger.folders[idx].softwareSpanPrefixes = mergedSpan.isEmpty ? nil : mergedSpan
+                    var inv = self.store.ledger.folders[idx].inventory ?? FolderInventory()
+                    inv.addSkipped(uncovered)
+                    self.store.ledger.folders[idx].inventory = inv
+
+                    if self.store.ledger.folders[idx].sharedPhotoPathActive {
+                        let mergedPhoto = FolderSoftwarePackages.mergePackagePrefixesCI(
+                            self.store.ledger.folders[idx].photoUncoveredSoftwarePrefixList + uncovered
+                        )
+                        self.store.ledger.folders[idx].photoUncoveredSoftwarePrefixes = mergedPhoto.isEmpty ? nil : mergedPhoto
+                        if var pState = self.ensurePhotoStateLoaded(folderID: folderID) {
+                            pState.needsWalkBeforeFullScan = true
+                            self.photoStates[folderID] = pState
+                            self.savePhotoState(pState, folderID: folderID, .choice)
+                        }
+                    }
+                }
+            }
+            self.store.ledger.folders[idx].excludedPackages = nil
+            self.store.ledger.folders[idx].silentExcludedPackages = nil
+        } else {
+            self.store.ledger.folders[idx].includeSoftwarePackages = nil
+            let carriedPending = FolderSoftwarePackages.mergePackagePrefixesCI(
+                self.store.ledger.folders[idx].silentExcludedPackagesList
+                    + (self.store.ledger.folders[idx].softwareSpanPrefixes ?? [])
+                    + self.store.ledger.folders[idx].photoUncoveredSoftwarePrefixList
+            )
+            self.store.ledger.folders[idx].silentExcludedPackages = carriedPending.isEmpty ? nil : carriedPending
+            self.store.ledger.folders[idx].softwareSpanPrefixes = nil
+            let hadPhotoUncovered = !self.store.ledger.folders[idx].photoUncoveredSoftwarePrefixList.isEmpty
+            self.store.ledger.folders[idx].photoUncoveredSoftwarePrefixes = nil
+            self.softwarePackagesRechecking.insert(folderID)
+            if self.store.ledger.folders[idx].sharedPhotoPathActive,
+               var pState = self.ensurePhotoStateLoaded(folderID: folderID)
+            {
+                var photoChanged = Self.retireSoftwarePhotos(in: &pState, prefixes: carriedPending)
+                if hadPhotoUncovered && (!pState.needsFullScan || pState.bootstrapZeroScanPending) && pState.needsWalkBeforeFullScan {
+                    pState.needsWalkBeforeFullScan = false
+                    photoChanged = true
+                }
+                if photoChanged {
+                    self.photoStates[folderID] = pState
+                    self.savePhotoState(pState, folderID: folderID, .choice)
+                }
+            }
+        }
+        self.previewsByFolderID.removeValue(forKey: folderID)
+        self.saveList(.choice)
+        self.bump()
+
+        if mode == .on || mode == .paused {
+            await self.scanFolder(folderID: folderID)
+            await self.drainPending()
+        }
+    }
+
+    nonisolated fileprivate static func retireSoftwarePhotos(
+        in state: inout FolderPhotoSyncState,
+        prefixes: [String]
+    ) -> Bool {
+        guard !prefixes.isEmpty else { return false }
+        var changed = false
+        for (cid, item) in state.items where FolderSoftwarePackages.pathUnderPrefixesCI(item.relPath, prefixes: prefixes) {
+            state.items.removeValue(forKey: cid)
+            state.pendingWanted.removeValue(forKey: cid)
+            if item.syncedRevision != nil || item.syncedRelPath != nil {
+                state.pendingRemovedIDs.insert(cid)
+            }
+            changed = true
+        }
+        return changed
     }
 
     /// The owner's choice to download a folder's iCloud-only files. Turning it on checks the folder now.
@@ -3724,19 +4400,11 @@ final class FoldersEngine {
         guard self.folderPhotosCapabilityListed == true else { return }
         if !self.hasJournalList { await self.loadSupportedList() }
         guard self.hasJournalList else { return }
-        guard self.activePhotoSyncTokens[folderID] == nil else { return }
-        guard let initialFolder = self.folder(id: folderID),
-              initialFolder.mode == .on || initialFolder.mode == .paused,
-              initialFolder.sharedPhotoPathActive,
-              initialFolder.attention == nil
-        else { return }
-        guard let initialState = self.ensurePhotoStateLoaded(folderID: folderID) else {
-            return // Its photos wait until the state can be read.
-        }
-        let nowMs = self.clock.nowMs()
-        if let retryAfter = initialState.retryAfterMs, nowMs < retryAfter {
+        if self.activePhotoSyncTokens[folderID] != nil {
+            self.photoSyncRequestedAgain[folderID] = (self.photoSyncRequestedAgain[folderID] ?? false) || allowRemote
             return
         }
+        guard !self.softwarePackagesRechecking.contains(folderID) else { return }
 
         let passToken = UUID()
         self.activePhotoSyncTokens[folderID] = passToken
@@ -3746,27 +4414,62 @@ final class FoldersEngine {
             }
         }
 
-        let expectedEpoch = self.photoStateEpoch[folderID] ?? 0
-        let host = IOSFolderPhotoSyncHost(
-            engine: self,
-            folderID: folderID,
-            expectedEpoch: expectedEpoch,
-            generation: self.pairingGeneration,
-            expectedCanonicalPath: initialFolder.canonicalPath,
-            bookmarkData: initialFolder.bookmarkData,
-            isCloudProvider: initialFolder.isCloudProvider,
-            allowRemotePass: allowRemote,
-            fileSystem: self.fileSystem,
-            supported: self.supported,
-            counters: self.photoIOCounters
-        )
-        let adapter = IOSFolderPhotoTransportAdapter(transport: self.transport)
-        await FolderPhotoSyncRunner.runPass(
-            deviceName: self.deviceNameProvider(),
-            deviceKind: self.deviceKind,
-            host: host,
-            transport: adapter
-        )
+        var nextAllowRemote: Bool? = allowRemote
+        while let currentAllowRemote = nextAllowRemote, !Task.isCancelled {
+            nextAllowRemote = nil
+            guard self.isPaired,
+                  self.folderPhotosCapabilityListed == true,
+                  self.hasJournalList,
+                  !self.softwarePackagesRechecking.contains(folderID),
+                  let initialFolder = self.folder(id: folderID),
+                  initialFolder.mode == .on || initialFolder.mode == .paused,
+                  initialFolder.sharedPhotoPathActive,
+                  initialFolder.attention == nil,
+                  let initialState = self.ensurePhotoStateLoaded(folderID: folderID)
+            else {
+                self.photoSyncRequestedAgain.removeValue(forKey: folderID)
+                return
+            }
+            let nowMs = self.clock.nowMs()
+            if let retryAfter = initialState.retryAfterMs, nowMs < retryAfter {
+                self.photoSyncRequestedAgain.removeValue(forKey: folderID)
+                return
+            }
+
+            let expectedEpoch = self.photoStateEpoch[folderID] ?? 0
+            let preservedExcluded = initialFolder.includesSoftwarePackages
+                ? []
+                : FolderSoftwarePackages.mergePackagePrefixesCI(
+                    initialFolder.excludedPackagesList + initialFolder.silentExcludedPackagesList
+                )
+            let host = IOSFolderPhotoSyncHost(
+                engine: self,
+                folderID: folderID,
+                expectedEpoch: expectedEpoch,
+                generation: self.pairingGeneration,
+                expectedCanonicalPath: initialFolder.canonicalPath,
+                bookmarkData: initialFolder.bookmarkData,
+                isCloudProvider: initialFolder.isCloudProvider,
+                allowRemotePass: currentAllowRemote,
+                includeSoftwarePackages: initialFolder.includesSoftwarePackages,
+                photoHistoryOptedIn: initialFolder.photoHistoryOptedIn,
+                photoAwaitingInitialRange: initialFolder.photoAwaitingInitialRange == true,
+                photoUncoveredSoftwarePrefixes: initialFolder.photoUncoveredSoftwarePrefixList,
+                preservedExcludedPackages: preservedExcluded,
+                fileSystem: self.fileSystem,
+                supported: self.supported,
+                counters: self.photoIOCounters
+            )
+            let adapter = IOSFolderPhotoTransportAdapter(transport: self.transport)
+            await FolderPhotoSyncRunner.runPass(
+                deviceName: self.deviceNameProvider(),
+                deviceKind: self.deviceKind,
+                host: host,
+                transport: adapter
+            )
+            guard self.activePhotoSyncTokens[folderID] == passToken else { return }
+            nextAllowRemote = self.photoSyncRequestedAgain.removeValue(forKey: folderID)
+        }
     }
 
     fileprivate func livePhotoPolicy(
@@ -3780,6 +4483,7 @@ final class FoldersEngine {
               self.folderPhotosCapabilityListed == true,
               self.pairingGeneration == generation,
               (self.photoStateEpoch[folderID] ?? 0) == expectedEpoch,
+              !self.softwarePackagesRechecking.contains(folderID),
               let live = self.folder(id: folderID),
               live.canonicalPath == expectedCanonicalPath,
               live.mode == .on || live.mode == .paused,
@@ -3825,7 +4529,8 @@ final class FoldersEngine {
         expectedEpoch: UInt64,
         generation: UInt64,
         expectedCanonicalPath: String,
-        status: PhotoCollectionStatus?
+        status: PhotoCollectionStatus?,
+        uncoveredSoftwarePrefixes: [String]? = nil
     ) -> Bool {
         guard self.pairingGeneration == generation,
               (self.photoStateEpoch[folderID] ?? 0) == expectedEpoch,
@@ -3845,12 +4550,30 @@ final class FoldersEngine {
         }
         self.unsavedPhotoStates[folderID] = nil
         self.photoStates[folderID] = next
+        var ledgerDirty = false
         if let status {
             let opted = status.isPhotoHistoryOptedIn
             if self.store.ledger.folders[idx].photoHistoryOptedIn != opted {
                 self.store.ledger.folders[idx].photoHistoryOptedIn = opted
-                self.saveList()
+                ledgerDirty = true
             }
+            let awaiting: Bool? = (status.substate == "choose" || status.substate == "awaiting_range") ? true : nil
+            if self.store.ledger.folders[idx].photoAwaitingInitialRange != awaiting {
+                self.store.ledger.folders[idx].photoAwaitingInitialRange = awaiting
+                ledgerDirty = true
+            }
+        }
+        if let uncoveredSoftwarePrefixes {
+            let normalized: [String]? = uncoveredSoftwarePrefixes.isEmpty
+                ? nil
+                : FolderSoftwarePackages.mergePackagePrefixesCI(uncoveredSoftwarePrefixes)
+            if self.store.ledger.folders[idx].photoUncoveredSoftwarePrefixes != normalized {
+                self.store.ledger.folders[idx].photoUncoveredSoftwarePrefixes = normalized
+                ledgerDirty = true
+            }
+        }
+        if ledgerDirty {
+            self.saveList()
         }
         self.bump()
         return true
@@ -4043,6 +4766,23 @@ private nonisolated struct IOSFolderPhotoTransportAdapter: FolderPhotoSyncTransp
     }
 }
 
+private nonisolated final class PhotoUncoveredPrefixBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value: [String]?
+
+    func set(_ prefixes: [String]) {
+        self.lock.withLock { self.value = prefixes }
+    }
+
+    func take() -> [String]? {
+        self.lock.withLock {
+            let out = self.value
+            self.value = nil
+            return out
+        }
+    }
+}
+
 /// Thin iOS host binding bridging `FoldersEngine` + `FolderFileSystem` to `FolderPhotoSyncHost`
 /// with live epoch/folder checks at every effect and commit.
 private nonisolated struct IOSFolderPhotoSyncHost: FolderPhotoSyncHost, @unchecked Sendable {
@@ -4054,9 +4794,15 @@ private nonisolated struct IOSFolderPhotoSyncHost: FolderPhotoSyncHost, @uncheck
     let bookmarkData: Data?
     let isCloudProvider: Bool
     let allowRemotePass: Bool
+    let includeSoftwarePackages: Bool
+    let photoHistoryOptedIn: Bool
+    let photoAwaitingInitialRange: Bool
+    let photoUncoveredSoftwarePrefixes: [String]
+    let preservedExcludedPackages: [String]
     let fileSystem: any FolderFileSystem
     let supported: FolderSupportedList
     let counters: FolderPhotoIOCounters
+    let uncoveredBox = PhotoUncoveredPrefixBox()
 
     func livePolicy() async -> FolderPhotoLivePolicy? {
         await MainActor.run {
@@ -4086,14 +4832,16 @@ private nonisolated struct IOSFolderPhotoSyncHost: FolderPhotoSyncHost, @uncheck
     }
 
     func commitState(_ state: FolderPhotoSyncState, status: PhotoCollectionStatus?) async -> Bool {
-        await MainActor.run {
+        let updatedUncovered = self.uncoveredBox.take()
+        return await MainActor.run {
             self.engine?.commitPhotoStateFromRunner(
                 state,
                 folderID: self.folderID,
                 expectedEpoch: self.expectedEpoch,
                 generation: self.generation,
                 expectedCanonicalPath: self.expectedCanonicalPath,
-                status: status
+                status: status,
+                uncoveredSoftwarePrefixes: updatedUncovered
             ) ?? false
         }
     }
@@ -4104,6 +4852,12 @@ private nonisolated struct IOSFolderPhotoSyncHost: FolderPhotoSyncHost, @uncheck
         let bookmark = self.bookmarkData
         let fallbackPath = self.expectedCanonicalPath
         let isCloud = self.isCloudProvider
+        let includeSoftware = self.includeSoftwarePackages
+        let photoHistoryOptedIn = self.photoHistoryOptedIn
+        let photoAwaitingInitialRange = self.photoAwaitingInitialRange
+        let uncovered = self.photoUncoveredSoftwarePrefixes
+        let preservedExcluded = self.preservedExcludedPackages
+        let uncoveredBox = self.uncoveredBox
         let edge = FolderPhotoEdgeIOS(
             fileSystem: fs,
             bookmarkData: bookmark,
@@ -4113,12 +4867,22 @@ private nonisolated struct IOSFolderPhotoSyncHost: FolderPhotoSyncHost, @uncheck
         )
         let isInventoryOwed = await MainActor.run { self.engine?.folder(id: self.folderID)?.photoInventoryOwed == true }
         return await Task.detached(priority: .utility) { () -> FolderPhotoWalkProbeOutcome? in
-            guard let walk = try? fs.walk(
+            guard var walk = try? fs.walk(
                 bookmarkData: bookmark,
                 fallbackPath: fallbackPath,
-                isCloudProvider: isCloud
+                isCloudProvider: isCloud,
+                includeSoftwarePackages: includeSoftware
             ) else {
                 return nil
+            }
+            var keptPreserved: [String] = []
+            if !includeSoftware && !preservedExcluded.isEmpty && !walk.unreachablePrefixes.isEmpty {
+                keptPreserved = preservedExcluded.filter { prefix in
+                    walk.unreachablePrefixes.contains { FolderSoftwarePackages.prefixesOverlapCI(prefix, $0) }
+                }
+                if !keptPreserved.isEmpty {
+                    walk.files.removeAll { FolderSoftwarePackages.pathUnderPrefixesCI($0.relPath, prefixes: keptPreserved) }
+                }
             }
             let allWalked = walk.files.map(\.photoListing)
             let photoFiles: [FolderPhotoWalkedFile] = walk.files.compactMap { file -> FolderPhotoWalkedFile? in
@@ -4128,7 +4892,56 @@ private nonisolated struct IOSFolderPhotoSyncHost: FolderPhotoSyncHost, @uncheck
                 return file.photoListing
             }
             var working = state
+            var retiredPhotoStateChanged = false
+            if !includeSoftware {
+                let photoRetire = FolderSoftwarePackages.mergePackagePrefixesCI(walk.retirePackages + keptPreserved)
+                if FoldersEngine.retireSoftwarePhotos(in: &working, prefixes: photoRetire) {
+                    retiredPhotoStateChanged = true
+                }
+            }
             if isInventoryOwed { working.reconcileHeldOut(walk, inventory: true) }
+
+            let pendingHistoricalRange =
+                (working.pendingRange != nil && working.pendingRange != .newOnly)
+                || (working.pendingWidenRange != nil && working.pendingWidenRange != .newOnly)
+            let awaitingInitialSetupScan =
+                !working.scanCompleted && !working.bootstrapZeroScanPending && working.pendingInitialRange == nil
+            let awaitingJournalRangeChoice =
+                photoAwaitingInitialRange
+                || working.lastStatus?.substate == "choose"
+                || working.lastStatus?.substate == "awaiting_range"
+            let hasHistory = working.olderPhotoHistoryScanRequested
+                || photoHistoryOptedIn
+                || (working.lastStatus?.isPhotoHistoryOptedIn ?? false)
+                || pendingHistoricalRange
+                || awaitingInitialSetupScan
+                || awaitingJournalRangeChoice
+            let existingCandidateIDs = Set(working.items.keys)
+            var uncoveredStateChanged = false
+
+            if !uncovered.isEmpty && !hasHistory {
+                let existingItemPaths = Set(working.items.values.map(\.relPath))
+                var existingExcluded = Set(working.preOptInExcluded.map(\.relPath))
+                for file in photoFiles where FolderSoftwarePackages.pathUnderPrefixesCI(file.relativePath, prefixes: uncovered) {
+                    if !existingItemPaths.contains(file.relativePath) && existingExcluded.insert(file.relativePath).inserted {
+                        working.preOptInExcluded.append(FolderPhotoPreOptInEntry(relPath: file.relativePath, inode: file.inode))
+                        uncoveredStateChanged = true
+                    }
+                }
+                for deferredPath in walk.deferredPaths.sorted()
+                where FolderSoftwarePackages.pathUnderPrefixesCI(deferredPath, prefixes: uncovered) {
+                    if !existingItemPaths.contains(deferredPath) && existingExcluded.insert(deferredPath).inserted {
+                        working.preOptInExcluded.append(
+                            FolderPhotoPreOptInEntry(
+                                relPath: deferredPath,
+                                inode: walk.deferredIdentities[deferredPath]?.photoInode
+                            )
+                        )
+                        uncoveredStateChanged = true
+                    }
+                }
+            }
+
             // A folder this app isn't allowed into can't hold up a scan of older photos the owner asked for.
             let isWhole = walk.complete || ((state.olderPhotoHistoryScanRequested || !state.scanCompleted) && walk.isWholeButForDeniedFolders)
             let probes = working.planMetadataProbes(
@@ -4151,14 +4964,90 @@ private nonisolated struct IOSFolderPhotoSyncHost: FolderPhotoSyncHost, @uncheck
             // A photo that waits for its download under a new name is still in the folder.
             let deferred = Set(walk.deferredIdentities.values.compactMap(\.photoInode))
             let waiting = working.items.values.filter { $0.inode.map(deferred.contains) ?? false }.map(\.relPath)
-            let changed = working.applyWalkAndProbes(
+            let preExistingExcludedPaths = Set(working.preOptInExcluded.map(\.relPath))
+            var changed = working.applyWalkAndProbes(
                 allWalkedFiles: allWalked,
                 photoFiles: photoFiles,
                 probeResults: results,
                 completeListing: isWhole,
-                downedSubmounts: Array(walk.deferredPaths) + waiting,
+                downedSubmounts: Array(walk.deferredPaths) + walk.unreachablePrefixes + waiting,
                 mountedDirectories: walk.verifiedVolumes(inventory: isInventoryOwed)
-            ) || working.preOptInExcluded != state.preOptInExcluded
+            ) || working.preOptInExcluded != state.preOptInExcluded || uncoveredStateChanged || retiredPhotoStateChanged
+
+            if !uncovered.isEmpty {
+                let remaining: [String]
+                if !hasHistory {
+                    remaining = uncovered.filter { prefix in
+                        walk.unreachablePrefixes.contains { FolderSoftwarePackages.prefixesOverlapCI(prefix, $0) }
+                    }
+                    if remaining.isEmpty
+                        && (!working.needsFullScan || working.bootstrapZeroScanPending)
+                        && working.needsWalkBeforeFullScan
+                    {
+                        working.needsWalkBeforeFullScan = false
+                        changed = true
+                    }
+                } else {
+                    // When history is opted in (including `olderPhotoHistoryScanRequested`), a transient
+                    // `.unavailable` probe inside an uncovered package must stay retryable instead of being
+                    // moved into `preOptInExcluded` by `applyWalkAndProbes`.
+                    let beforeRestore = working.preOptInExcluded.count
+                    working.preOptInExcluded.removeAll { entry in
+                        !preExistingExcludedPaths.contains(entry.relPath)
+                            && FolderSoftwarePackages.pathUnderPrefixesCI(entry.relPath, prefixes: uncovered)
+                    }
+                    if working.preOptInExcluded.count != beforeRestore {
+                        changed = true
+                    }
+                    let completedProbePaths = Set(results.compactMap { res -> String? in
+                        if case .unavailable = res.outcome { return nil }
+                        return res.relativePath
+                    })
+                    let pendingProbePaths = Set(probes.map(\.relativePath)).subtracting(completedProbePaths)
+                    let anyBlockedOrPending = uncovered.contains { prefix in
+                        walk.unreachablePrefixes.contains { FolderSoftwarePackages.prefixesOverlapCI(prefix, $0) }
+                            || pendingProbePaths.contains { FolderSoftwarePackages.pathInPrefixCI($0, prefix: prefix) }
+                    }
+                    if anyBlockedOrPending {
+                        // Keep the entire uncovered set atomic and defer `needsFullScan = true` until
+                        // every uncovered prefix finishes probing with zero blocked directories. That
+                        // way flipping OFF between passes retires every already-probed prefix cleanly
+                        // and never leaves `needsWalkBeforeFullScan` wedged by a partial `needsFullScan`.
+                        remaining = uncovered
+                        if !working.needsWalkBeforeFullScan {
+                            working.needsWalkBeforeFullScan = true
+                            changed = true
+                        }
+                    } else {
+                        remaining = []
+                        let uncoveredAnyPhoto = working.items.values.contains { item in
+                            FolderSoftwarePackages.pathUnderPrefixesCI(item.relPath, prefixes: uncovered)
+                                && (!existingCandidateIDs.contains(item.candidateID) || item.syncedRevision == nil)
+                        }
+                        if uncoveredAnyPhoto && !working.needsFullScan {
+                            working.needsFullScan = true
+                            changed = true
+                        }
+                        if working.needsWalkBeforeFullScan
+                            && (isWhole
+                                || !state.needsFullScan
+                                || (working.scanCompleted
+                                    && !working.olderPhotoHistoryScanRequested
+                                    && working.pendingRange == nil
+                                    && working.pendingWidenRange == nil
+                                    && !working.pendingActivate))
+                        {
+                            working.needsWalkBeforeFullScan = false
+                            changed = true
+                        }
+                    }
+                }
+                if remaining != uncovered {
+                    uncoveredBox.set(remaining)
+                    changed = true
+                }
+            }
+
             return FolderPhotoWalkProbeOutcome(state: working, completeListing: isWhole, changed: changed)
         }.value
     }

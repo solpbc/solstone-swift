@@ -3,6 +3,7 @@
 
 import CryptoKit
 import Foundation
+import SolstoneMobile
 import SolstonePhotosCore
 
 typealias RecognizedExportHint = PhotoRecognizedExportHint
@@ -312,6 +313,7 @@ nonisolated struct FolderPreviewSummary: Codable, Equatable, Sendable {
     /// Counted in the totals above only when the owner chose to download from iCloud.
     var cloudItems: Int = 0
     var cloudBytes: UInt64 = 0
+    var excludedPackages: [String] = []
     var failed: Bool = false
     var estimate: FolderBackfillEstimate? = nil
 }
@@ -613,6 +615,11 @@ nonisolated struct FolderTrackedFile: Codable, Equatable, Sendable {
     /// True when this app downloaded the file from iCloud to read it, so the download
     /// is removed again once the journal has it.
     var fetchedFromCloud: Bool? = nil
+    /// True when a previously delivered file fell under a retired software-package prefix.
+    /// Omitted from disk when false/nil.
+    var excludedSoftwarePackage: Bool? = nil
+
+    var isExcludedSoftwarePackage: Bool { self.excludedSoftwarePackage == true }
 
     /// Lists saved before `lastNoteMs` have only the file time that was sent.
     mutating func fillLastNoteMs() {
@@ -643,17 +650,77 @@ nonisolated struct FolderInventory: Codable, Equatable, Sendable {
     }
 
     var through: Int64?
-    var skipped: Set<String> = []
+    private(set) var skipped: Set<String> = []
     var settling: [String: Sight] = [:]
+    private var skippedLower: Set<String> = []
+
+    enum CodingKeys: String, CodingKey {
+        case through, skipped, settling
+    }
+
+    init(through: Int64? = nil, skipped: Set<String> = [], settling: [String: Sight] = [:]) {
+        self.through = through
+        self.skipped = skipped
+        self.settling = settling
+        self.skippedLower = Set(skipped.map(FolderSoftwarePackages.asciiLower))
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.through = try c.decodeIfPresent(Int64.self, forKey: .through)
+        let decodedSkipped = try c.decodeIfPresent(Set<String>.self, forKey: .skipped) ?? []
+        self.skipped = decodedSkipped
+        self.settling = try c.decodeIfPresent([String: Sight].self, forKey: .settling) ?? [:]
+        self.skippedLower = Set(decodedSkipped.map(FolderSoftwarePackages.asciiLower))
+    }
+
+    static func == (lhs: FolderInventory, rhs: FolderInventory) -> Bool {
+        lhs.through == rhs.through && lhs.skipped == rhs.skipped && lhs.settling == rhs.settling
+    }
+
+    mutating func addSkipped(_ path: String) {
+        if self.skipped.insert(path).inserted {
+            self.skippedLower.insert(FolderSoftwarePackages.asciiLower(path))
+        }
+    }
+
+    mutating func addSkipped<S: Sequence>(_ paths: S) where S.Element == String {
+        for path in paths {
+            self.addSkipped(path)
+        }
+    }
+
+    private func isSkipped(_ path: String) -> Bool {
+        if self.skippedLower.isEmpty { return false }
+        if self.skippedLower.contains("") { return true }
+        let lower = FolderSoftwarePackages.asciiLower(path)
+        if self.skippedLower.contains(lower) { return true }
+        let utf8 = lower.utf8
+        var i = utf8.endIndex
+        while i > utf8.startIndex {
+            i = utf8.index(before: i)
+            if utf8[i] == 0x2F, i > utf8.startIndex {
+                if self.skippedLower.contains(String(decoding: utf8[..<i], as: UTF8.self)) {
+                    return true
+                }
+            }
+        }
+        return false
+    }
 
     func sight(_ path: String, modified: Int64, now: Int64, known: Bool = false) -> Sight {
         if let first = settling[path] { return first }
-        if known || skipped.contains(path) || skipped.contains("") ||
-            path.indices.contains(where: { path[$0] == "/" && skipped.contains(String(path[..<$0])) }) {
+        if known || self.isSkipped(path) {
             return Sight(alreadyThere: true, atMs: min(modified, now))
         }
         guard let through else { return Sight(alreadyThere: nil, atMs: min(modified, now)) }
         return Sight(alreadyThere: false, atMs: modified < through ? now : min(modified, now))
+    }
+
+    mutating func coverPrefix(_ prefix: String) {
+        let target = FolderSoftwarePackages.asciiLower(prefix)
+        self.skipped = self.skipped.filter { FolderSoftwarePackages.asciiLower($0) != target }
+        self.skippedLower.remove(target)
     }
 
     func recording<File>(
@@ -661,10 +728,10 @@ nonisolated struct FolderInventory: Codable, Equatable, Sendable {
         complete: Bool, waiting: [String: Sight] = [:]
     ) -> Self {
         var next = complete ? Self(through: now) : self
-        next.skipped.formUnion(deferred)
+        next.addSkipped(deferred)
         for path in paths {
             next.settling[path] = waiting[path]
-            if files[path] == nil && waiting[path] == nil { next.skipped.insert(path) }
+            if files[path] == nil && waiting[path] == nil { next.addSkipped(path) }
         }
         return next
     }
@@ -916,6 +983,9 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
     var photoPathOptedIn: Bool = false
     /// True once a historical photo range wider than `"none"` has been confirmed on the journal.
     var photoHistoryOptedIn: Bool = false
+    /// True while the journal is awaiting the owner's initial range choice (`choose` / `awaiting_range`).
+    /// Omitted from disk when nil/false.
+    var photoAwaitingInitialRange: Bool? = nil
     /// Forward-only opt-in to keep supported original photo files (up to 64 MiB); default `false`.
     var keepOriginals: Bool = false
     /// Safe default `.mixed`; owner may choose `.personalPhotoCollection`.
@@ -926,9 +996,24 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
     /// True while no look has seen the whole folder since it opted in, so which photos were already
     /// there isn't known. `nil` once one has, and in a list saved by an earlier version.
     var photoInventoryOwed: Bool? = nil
+    /// Owner opt-in to include software packages for this folder. Default off (`nil`).
+    var includeSoftwarePackages: Bool? = nil
+    /// Sorted relative paths of non-empty software packages left out while the switch is off.
+    var excludedPackages: [String]? = nil
+    /// Silent software caches (`__pycache__`) and empty excluded packages left out while off.
+    var silentExcludedPackages: [String]? = nil
+    /// Previously excluded prefixes awaiting span/arrival coverage after flipping ON.
+    var softwareSpanPrefixes: [String]? = nil
+    /// Photo-side copy of newly uncovered software prefixes decoupled from folder-side scans.
+    var photoUncoveredSoftwarePrefixes: [String]? = nil
 
     var downloadsFromCloudOn: Bool { self.downloadsFromCloud == true }
     var sharedPhotoPathActive: Bool { self.photoPathOptedIn && self.kinds.photos }
+    var includesSoftwarePackages: Bool { self.includeSoftwarePackages == true }
+    var excludedPackagesList: [String] { self.excludedPackages ?? [] }
+    var silentExcludedPackagesList: [String] { self.silentExcludedPackages ?? [] }
+    var softwareSpanPrefixSet: Set<String> { Set(self.softwareSpanPrefixes ?? []) }
+    var photoUncoveredSoftwarePrefixList: [String] { self.photoUncoveredSoftwarePrefixes ?? [] }
 
     /// When a file last left each name, whether or not the journal has heard yet.
     var timesLeft: [String: Int64] {
@@ -1002,7 +1087,12 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
         photoPathOptedIn: Bool = false,
         photoHistoryOptedIn: Bool = false,
         keepOriginals: Bool = false,
-        photoInterpretation: FolderPhotoInterpretation = .mixed
+        photoInterpretation: FolderPhotoInterpretation = .mixed,
+        includeSoftwarePackages: Bool? = nil,
+        excludedPackages: [String]? = nil,
+        silentExcludedPackages: [String]? = nil,
+        softwareSpanPrefixes: [String]? = nil,
+        photoUncoveredSoftwarePrefixes: [String]? = nil
     ) {
         self.id = id
         self.name = name
@@ -1034,6 +1124,11 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
         self.photoHistoryOptedIn = photoHistoryOptedIn
         self.keepOriginals = keepOriginals
         self.photoInterpretation = photoInterpretation
+        self.includeSoftwarePackages = includeSoftwarePackages
+        self.excludedPackages = excludedPackages
+        self.silentExcludedPackages = silentExcludedPackages
+        self.softwareSpanPrefixes = softwareSpanPrefixes
+        self.photoUncoveredSoftwarePrefixes = photoUncoveredSoftwarePrefixes
     }
 
     enum CodingKeys: String, CodingKey {
@@ -1065,10 +1160,16 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
         case cloudWaiting
         case photoPathOptedIn
         case photoHistoryOptedIn
+        case photoAwaitingInitialRange
         case keepOriginals
         case photoInterpretation
         case leftNames
         case photoInventoryOwed
+        case includeSoftwarePackages
+        case excludedPackages
+        case silentExcludedPackages
+        case softwareSpanPrefixes
+        case photoUncoveredSoftwarePrefixes
     }
 
     init(from decoder: Decoder) throws {
@@ -1103,10 +1204,16 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
         // Backwards-compatible defaults for pre-upgrade ledger.json files:
         self.photoPathOptedIn = try c.decodeIfPresent(Bool.self, forKey: .photoPathOptedIn) ?? false
         self.photoHistoryOptedIn = try c.decodeIfPresent(Bool.self, forKey: .photoHistoryOptedIn) ?? false
+        self.photoAwaitingInitialRange = try c.decodeIfPresent(Bool.self, forKey: .photoAwaitingInitialRange)
         self.keepOriginals = try c.decodeIfPresent(Bool.self, forKey: .keepOriginals) ?? false
         self.photoInterpretation = try c.decodeIfPresent(FolderPhotoInterpretation.self, forKey: .photoInterpretation) ?? .mixed
         self.leftNames = try c.decodeIfPresent([String: Int64].self, forKey: .leftNames)
         self.photoInventoryOwed = try c.decodeIfPresent(Bool.self, forKey: .photoInventoryOwed)
+        self.includeSoftwarePackages = try c.decodeIfPresent(Bool.self, forKey: .includeSoftwarePackages)
+        self.excludedPackages = try c.decodeIfPresent([String].self, forKey: .excludedPackages)
+        self.silentExcludedPackages = try c.decodeIfPresent([String].self, forKey: .silentExcludedPackages)
+        self.softwareSpanPrefixes = try c.decodeIfPresent([String].self, forKey: .softwareSpanPrefixes)
+        self.photoUncoveredSoftwarePrefixes = try c.decodeIfPresent([String].self, forKey: .photoUncoveredSoftwarePrefixes)
     }
 }
 
