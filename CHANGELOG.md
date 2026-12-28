@@ -6,6 +6,8 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+## [2.0.49 (205)] - 2026-12-28
+
 ### Changed
 
 - on iphone, a closed iphone duo or a narrow ipad window, once your journal is updated, pulling down on the top bar closes only the dialog or photo you have open in your journal. pull down again to go home. the X always closes your journal.
@@ -14,7 +16,9 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 - in a folder, renaming an older photo could bring it into your journal even if you chose to leave it out. a new photo with the old name could get skipped.
 - if you cropped a screenshot in Photos while it was waiting to go to your journal, the uncropped version could still turn up there. the app now checks for edits first.
-- in Safari, the last changes to a page could be missing from your journal if you closed the tab or went to another page.
+- while screenshots are coming in, the count now says "done" instead of "in your journal", because it also counted ones that couldn't come in.
+- in Safari, what the solstone extension had just taken in from a page could be missing from your journal if you closed the tab or went to another page.
+- after an update, when Safari doesn't allow any of the sites on your list, the solstone extension now says how to allow them.
 - in the solstone extension in Safari, long site names now wrap in the note about what you're leaving out and in the question you see after an update.
 - on apple watch, the solstone complication could cut off the line that says how many recordings are still on your watch or didn't reach your iphone. now it wraps onto a second line when there's room.
 - in German, Italian, Japanese and Spanish, the steps for Safari now call its settings by the names Safari shows.
