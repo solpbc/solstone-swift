@@ -439,6 +439,13 @@ nonisolated final class LoopbackGuard: @unchecked Sendable {
         return self.state.withLockUnchecked { $0.link }.flatMap { $0.port == port ? $0 : nil }
     }
 
+    /// Whether the app is currently known to hold `port`, sharing `backgroundLife` and
+    /// `appMoved`/`timeCalled` invalidation with `pass(for:)` and `send(_:in:)`.
+    func confirmPortHeld(_ port: Int) async -> Bool {
+        guard let link = self.link(at: port) else { return false }
+        return await self.isHeld(link)
+    }
+
     /// Whether the app has been seen to hold the port of this very bridge. Requests that ask
     /// together share one look.
     private func isHeld(_ link: Link) async -> Bool {

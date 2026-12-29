@@ -142,7 +142,7 @@ struct JournalPagePreparer: ViewModifier {
                 if !isAllowed { self.keeper.abandonPreparation() }
             }
             .onChange(of: self.scenePhase) { _, phase in
-                if phase == .background { self.keeper.abandonPreparation() }
+                if phase == .background { self.keeper.dropPreparedPageForBackground() }
             }
             .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)
                 .receive(on: RunLoop.main)) { _ in

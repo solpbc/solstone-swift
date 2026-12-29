@@ -120,7 +120,7 @@ final class ObserverManager {
     @ObservationIgnored private let clock: any ObserverClock
     @ObservationIgnored private let liveActivity: any ObserverLiveActivitying
     @ObservationIgnored private let defaults: UserDefaults
-    @ObservationIgnored private let onLiveHeartbeat: (@MainActor () -> Result<Void, AppGroupMirror.StorageError>)?
+    @ObservationIgnored private let onLiveHeartbeat: (@MainActor () async -> Result<Void, AppGroupMirror.StorageError>)?
     @ObservationIgnored private let onSessionStateChanged: (@MainActor (ObserverState) -> Void)?
     @ObservationIgnored private let microphonePermissionProvider: @MainActor () -> AppGroupMirror.MicrophonePermissionSnapshot
     @ObservationIgnored private var lastPublishedLiveSession: ObserverSession?
@@ -153,7 +153,7 @@ final class ObserverManager {
         liveActivity: any ObserverLiveActivitying = ObserverLiveActivity(),
         defaults: UserDefaults = .standard,
         ageGate: AgeSignalGate = .live,
-        onLiveHeartbeat: (@MainActor () -> Result<Void, AppGroupMirror.StorageError>)? = nil,
+        onLiveHeartbeat: (@MainActor () async -> Result<Void, AppGroupMirror.StorageError>)? = nil,
         onSessionStateChanged: (@MainActor (ObserverState) -> Void)? = nil,
         microphonePermissionProvider: @escaping @MainActor () -> AppGroupMirror.MicrophonePermissionSnapshot = {
             ObserverManager.liveMicrophonePermission()
@@ -552,7 +552,14 @@ private extension ObserverManager {
                 else {
                     return
                 }
-                switch onLiveHeartbeat() {
+                let result = await onLiveHeartbeat()
+                guard !Task.isCancelled,
+                      case .active(let activeSession) = self.state,
+                      activeSession.sessionID == sessionID
+                else {
+                    return
+                }
+                switch result {
                 case .success:
                     nextDelay = observerLiveHeartbeatPeriod
                 case .failure:

@@ -54,12 +54,43 @@ nonisolated enum LoopbackPort {
 
     static func countFromElsewhere(to port: Int) -> Int {
         guard let port = UInt16(exactly: port), port != 0 else { return 0 }
-        var count = 0
+        var incomingPeerPorts: [UInt16] = []
+        var pairCounts: [UInt32: Int] = [:]
         for descriptor in 0..<min(getdtablesize(), 10_240) {
-            guard self.port(of: descriptor, using: getsockname) == port else { continue }
-            guard let peerPort = self.port(of: descriptor, using: getpeername),
-                  !self.holdsSocket(localPort: peerPort, peerPort: port, besides: descriptor) else { continue }
-            count += 1
+            guard let localPort = self.port(of: descriptor, using: getsockname),
+                  let peerPort = self.port(of: descriptor, using: getpeername) else { continue }
+            pairCounts[Self.pairKey(localPort: localPort, peerPort: peerPort), default: 0] += 1
+            if localPort == port { incomingPeerPorts.append(peerPort) }
+        }
+        return Self.countUnmatched(to: port, incomingPeerPorts: incomingPeerPorts, pairCounts: pairCounts)
+    }
+
+    static func countFromElsewhere(to port: UInt16, pairs: [(localPort: UInt16, peerPort: UInt16)]) -> Int {
+        guard port != 0 else { return 0 }
+        var incomingPeerPorts: [UInt16] = []
+        var pairCounts: [UInt32: Int] = [:]
+        for pair in pairs {
+            pairCounts[Self.pairKey(localPort: pair.localPort, peerPort: pair.peerPort), default: 0] += 1
+            if pair.localPort == port { incomingPeerPorts.append(pair.peerPort) }
+        }
+        return Self.countUnmatched(to: port, incomingPeerPorts: incomingPeerPorts, pairCounts: pairCounts)
+    }
+
+    private static func pairKey(localPort: UInt16, peerPort: UInt16) -> UInt32 {
+        (UInt32(localPort) << 16) | UInt32(peerPort)
+    }
+
+    private static func countUnmatched(
+        to port: UInt16,
+        incomingPeerPorts: [UInt16],
+        pairCounts: [UInt32: Int]
+    ) -> Int {
+        var count = 0
+        for peerPort in incomingPeerPorts {
+            let reverseCount = pairCounts[Self.pairKey(localPort: peerPort, peerPort: port), default: 0]
+            if peerPort == port ? reverseCount <= 1 : reverseCount == 0 {
+                count += 1
+            }
         }
         return count
     }

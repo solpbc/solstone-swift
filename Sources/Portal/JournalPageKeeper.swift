@@ -310,6 +310,13 @@ final class JournalPageKeeper {
         if self.preparation == .loading { self.dropHiddenPage(because: "conditions") }
     }
 
+    /// The app moved to the background before anyone ever opened the prepared page, so drop it
+    /// whether it is still loading or already ready. Owner-opened pages (visible or closed-kept,
+    /// where `preparation == nil`) are untouched.
+    func dropPreparedPageForBackground() {
+        if self.preparation != nil { self.dropHiddenPage(because: "background") }
+    }
+
     /// The page was prepared over a connection that is no longer the one in use, or for a journal
     /// that no longer says its pages can wait.
     func preparedLinkChanged() {

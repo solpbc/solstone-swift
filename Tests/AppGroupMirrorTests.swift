@@ -789,6 +789,186 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
         }
         XCTAssertEqual(chmod(unreadablePath, 0o644), 0)
     }
+
+    @MainActor
+    func testRefreshLiveHeartbeatOffMainRunsOffMainAndHonorsCancellation() async throws {
+        let baseNow = Date(timeIntervalSince1970: 1_776_144_000)
+        let lockedNow = OSAllocatedUnfairLock<Date>(initialState: baseNow)
+        let reloadCount = OSAllocatedUnfairLock<Int>(initialState: 0)
+        let offMainObserved = OSAllocatedUnfairLock<[Bool]>(initialState: [])
+        let rootURL = try XCTUnwrap(self.rootURL)
+
+        let mirror = AppGroupMirror(
+            rootURLProvider: {
+                offMainObserved.withLock { $0.append(!Thread.isMainThread) }
+                return rootURL
+            },
+            now: { lockedNow.withLock { $0 } },
+            reloadTimelines: { reloadCount.withLock { $0 += 1 } }
+        )
+        let live = AppGroupMirror.SessionState.live(mode: .meeting, startedAt: baseNow)
+
+        self.assertSuccess(mirror.updateSessionAndSources(
+            pairing: self.pairedPairing,
+            microphonePermission: .granted,
+            session: live,
+            sourceStates: [.observer: .active],
+            backlogCount: 1,
+            awaitingMarkConfirmation: false
+        ))
+        XCTAssertEqual(reloadCount.withLock { $0 }, 1)
+
+        // Off-main heartbeat advances writtenAt off the main thread without reloading timelines.
+        lockedNow.withLock { $0 = baseNow.addingTimeInterval(25) }
+        offMainObserved.withLock { $0 = [] }
+        self.assertSuccess(await mirror.refreshLiveHeartbeatOffMain())
+        XCTAssertEqual(offMainObserved.withLock { $0 }, [true], "refreshLiveHeartbeatOffMain must run off the main thread")
+        XCTAssertEqual(mirror.snapshot()?.writtenAt, baseNow.addingTimeInterval(25))
+        XCTAssertEqual(reloadCount.withLock { $0 }, 1)
+
+        // Already-cancelled task skips disk I/O completely.
+        lockedNow.withLock { $0 = baseNow.addingTimeInterval(40) }
+        offMainObserved.withLock { $0 = [] }
+        let preCancelled = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return await mirror.refreshLiveHeartbeatOffMain()
+        }
+        self.assertSuccess(await preCancelled.value)
+        XCTAssertEqual(offMainObserved.withLock { $0 }, [], "pre-cancelled heartbeat must not touch disk")
+        XCTAssertEqual(mirror.snapshot()?.writtenAt, baseNow.addingTimeInterval(25))
+
+        // Mid-flight cancellation between read and write prevents writing a stale timestamp.
+        let enteredNow = DispatchSemaphore(value: 0)
+        let releaseNow = DispatchSemaphore(value: 0)
+        let gatedMirror = AppGroupMirror(
+            rootURLProvider: { rootURL },
+            now: {
+                if !Thread.isMainThread {
+                    enteredNow.signal()
+                    releaseNow.wait()
+                }
+                return lockedNow.withLock { $0 }
+            },
+            reloadTimelines: {}
+        )
+        let inFlight = Task { await gatedMirror.refreshLiveHeartbeatOffMain() }
+        var released = false
+        defer {
+            if !released { releaseNow.signal() }
+        }
+        let reachedNow = await TestSemaphore.wait(enteredNow, timeout: .now() + 5)
+        XCTAssertEqual(reachedNow, .success)
+        inFlight.cancel()
+        try await Task.sleep(for: .milliseconds(20))
+        released = true
+        releaseNow.signal()
+        self.assertSuccess(await inFlight.value)
+        XCTAssertEqual(mirror.snapshot()?.writtenAt, baseNow.addingTimeInterval(25), "cancelled heartbeat must not write after cancel")
+    }
+
+    @MainActor
+    func testConcurrentOffMainHeartbeatNeverResurrectsNotLiveOrClearedPairing() async throws {
+        let baseNow = Date(timeIntervalSince1970: 1_776_144_000)
+        let lockedNow = OSAllocatedUnfairLock<Date>(initialState: baseNow)
+        let gateState = OSAllocatedUnfairLock<(entered: DispatchSemaphore?, release: DispatchSemaphore?)>(
+            initialState: (nil, nil)
+        )
+        let rootURL = try XCTUnwrap(self.rootURL)
+        let mirror = AppGroupMirror(
+            rootURLProvider: { rootURL },
+            now: {
+                let current = lockedNow.withLock { $0 }
+                // Intercept the off-main heartbeat inside `refreshLiveHeartbeatLocked` after
+                // `Data(contentsOf:)` has already decoded `.live` and before `writeLocked`.
+                if !Thread.isMainThread {
+                    let gates = gateState.withLock { $0 }
+                    if let entered = gates.entered, let release = gates.release {
+                        entered.signal()
+                        _ = release.wait(timeout: .now() + .seconds(2))
+                    }
+                }
+                return current
+            },
+            reloadTimelines: {}
+        )
+        let live = AppGroupMirror.SessionState.live(mode: .meeting, startedAt: baseNow)
+
+        // Deterministically overlap off-main heartbeat read->write with @MainActor transition to .notLive.
+        // Without `ioLock`, @MainActor writes `.notLive` immediately while the heartbeat is paused at `now()`,
+        // and the heartbeat then overwrites it with its stale `.live` snapshot upon release.
+        for iteration in 0..<10 {
+            let start = baseNow.addingTimeInterval(Double(iteration) * 100)
+            gateState.withLock { $0 = (nil, nil) }
+            lockedNow.withLock { $0 = start }
+            self.assertSuccess(mirror.updateSessionAndSources(
+                pairing: self.pairedPairing,
+                microphonePermission: .granted,
+                session: live,
+                sourceStates: [.observer: .active],
+                backlogCount: 1,
+                awaitingMarkConfirmation: false
+            ))
+
+            let entered = DispatchSemaphore(value: 0)
+            let release = DispatchSemaphore(value: 0)
+            gateState.withLock { $0 = (entered, release) }
+            lockedNow.withLock { $0 = start.addingTimeInterval(25) }
+
+            let heartbeat = Task.detached { await mirror.refreshLiveHeartbeatOffMain() }
+            let waited = await TestSemaphore.wait(entered, timeout: .now() + .seconds(2))
+            XCTAssertEqual(waited, .success, "iteration \(iteration): heartbeat did not reach now()")
+            DispatchQueue.global().asyncAfter(deadline: .now() + .milliseconds(30)) {
+                release.signal()
+            }
+            self.assertSuccess(mirror.updateSessionAndSources(
+                pairing: self.pairedPairing,
+                microphonePermission: .granted,
+                session: .notLive,
+                sourceStates: [.observer: .off],
+                backlogCount: 1,
+                awaitingMarkConfirmation: false
+            ))
+            self.assertSuccess(await heartbeat.value)
+            gateState.withLock { $0 = (nil, nil) }
+
+            let finalSnapshot = try XCTUnwrap(mirror.snapshot())
+            XCTAssertEqual(finalSnapshot.session, .notLive, "iteration \(iteration): heartbeat resurrected .live")
+        }
+
+        // Deterministically overlap off-main heartbeat read->write with @MainActor clearPairing().
+        for iteration in 0..<10 {
+            let start = baseNow.addingTimeInterval(5_000 + Double(iteration) * 100)
+            gateState.withLock { $0 = (nil, nil) }
+            lockedNow.withLock { $0 = start }
+            self.assertSuccess(mirror.updateSessionAndSources(
+                pairing: self.pairedPairing,
+                microphonePermission: .granted,
+                session: live,
+                sourceStates: [.observer: .active],
+                backlogCount: 1,
+                awaitingMarkConfirmation: false
+            ))
+
+            let entered = DispatchSemaphore(value: 0)
+            let release = DispatchSemaphore(value: 0)
+            gateState.withLock { $0 = (entered, release) }
+            lockedNow.withLock { $0 = start.addingTimeInterval(25) }
+
+            let heartbeat = Task.detached { await mirror.refreshLiveHeartbeatOffMain() }
+            let waited = await TestSemaphore.wait(entered, timeout: .now() + .seconds(2))
+            XCTAssertEqual(waited, .success, "iteration \(iteration): heartbeat did not reach now()")
+            DispatchQueue.global().asyncAfter(deadline: .now() + .milliseconds(30)) {
+                release.signal()
+            }
+            self.assertSuccess(mirror.clearPairing())
+            self.assertSuccess(await heartbeat.value)
+            gateState.withLock { $0 = (nil, nil) }
+
+            let finalSnapshot = try XCTUnwrap(mirror.snapshot())
+            XCTAssertFalse(finalSnapshot.pairing.isPaired, "iteration \(iteration): heartbeat resurrected pairing")
+            XCTAssertNil(finalSnapshot.pairing.journalName, "iteration \(iteration): heartbeat resurrected journalName")
+        }
+    }
 }
 
 @MainActor

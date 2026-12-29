@@ -2,6 +2,8 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
+import Network
+import os
 import XCTest
 import SolstoneSPL
 @testable import solstone_swift
@@ -849,5 +851,293 @@ extension AuthenticatedHomeClientTests {
             keyStore: .memory()
         )
         XCTAssertTrue(push.session === shared)
+    }
+
+    @MainActor
+    func testDefaultClientReusesSharedRedirectRefusingSessionAndRefusesRedirects() async throws {
+        let shared = AuthenticatedHomeClient.sharedRedirectRefusingLoopbackSession
+        XCTAssertTrue(shared.delegate is JournalVersionRedirectDelegate)
+        XCTAssertNil(shared.configuration.urlCache)
+        XCTAssertNil(shared.configuration.httpCookieStorage)
+        XCTAssertFalse(shared.configuration.waitsForConnectivity)
+        XCTAssertEqual(shared.configuration.requestCachePolicy, .reloadIgnoringLocalCacheData)
+        XCTAssertEqual(shared.configuration.connectionProxyDictionary?.isEmpty, true)
+        XCTAssertGreaterThanOrEqual(shared.configuration.timeoutIntervalForRequest, 60)
+        XCTAssertGreaterThanOrEqual(shared.configuration.timeoutIntervalForResource, 60)
+
+        let client = AuthenticatedHomeClient()
+        let acquiredDefault = client.acquireSession(timeout: .seconds(60))
+        XCTAssertTrue(acquiredDefault.session === shared, "default client must reuse sharedRedirectRefusingLoopbackSession")
+        XCTAssertFalse(acquiredDefault.ownsSession, "default client must not own/invalidate the shared session")
+
+        let server = try FenceServer(page: "ok")
+        _ = try await server.start()
+        defer { server.stop() }
+        let (_, firstStatus) = try await client.sourceRequest(localPort: server.port, path: "/first", timeout: .seconds(5))
+        XCTAssertEqual(firstStatus, 200)
+        let (_, secondStatus) = try await AuthenticatedHomeClient().sourceRequest(localPort: server.port, path: "/second", timeout: .seconds(5))
+        XCTAssertEqual(secondStatus, 200)
+
+        let capped = try await client.cappedSourceRequest(localPort: server.port, path: "/third", timeout: .seconds(5))
+        XCTAssertEqual(capped.status, 200)
+        XCTAssertFalse(capped.truncated)
+
+        // Redirects are refused by the shared session without following Location.
+        let (_, redirectStatus) = try await client.sourceRequest(localPort: server.port, path: "/redirect", timeout: .seconds(5))
+        XCTAssertEqual(redirectStatus, 302)
+        XCTAssertEqual(server.count(of: "/ping"), 0, "shared loopback session must refuse HTTP redirects")
+
+        server.redirects = true
+        let declareRedirectStatus = try await client.declareSources(
+            localPort: server.port,
+            body: Data("[]".utf8),
+            timeout: .seconds(5),
+            admit: { $0(); return true }
+        )
+        XCTAssertEqual(declareRedirectStatus, 302)
+        XCTAssertEqual(server.count(of: "/ping"), 0, "declareSources must refuse HTTP redirects")
+    }
+
+    @MainActor
+    func testCancellingDeclareSourcesLeavesSharedSessionHealthy() async throws {
+        let server = try FenceServer(page: "ok")
+        _ = try await server.start()
+        defer {
+            server.dropConnections()
+            server.stop()
+        }
+        server.delay = 10
+
+        let client = AuthenticatedHomeClient()
+        let inFlight = Task { @MainActor in
+            try await client.declareSources(
+                localPort: server.port,
+                body: Data("[]".utf8),
+                timeout: .seconds(10),
+                admit: { $0(); return true }
+            )
+        }
+        let deadline = ContinuousClock.now + .seconds(5)
+        while server.count(of: "/app/network/api/clients/self/sources") == 0, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertEqual(server.count(of: "/app/network/api/clients/self/sources"), 1)
+        let activeSharedTasks = await AuthenticatedHomeClient.sharedRedirectRefusingLoopbackSession.allTasks
+        XCTAssertTrue(
+            activeSharedTasks.contains { $0.originalRequest?.url?.path == "/app/network/api/clients/self/sources" },
+            "default declareSources must execute on sharedRedirectRefusingLoopbackSession"
+        )
+
+        inFlight.cancel()
+        do {
+            _ = try await inFlight.value
+            XCTFail("cancelled declareSources must throw")
+        } catch {
+            let isExpectedCancel = (error as? URLError)?.code == .cancelled || error is CancellationError
+            XCTAssertTrue(isExpectedCancel, "unexpected error on cancel: \(error)")
+        }
+
+        // Subsequent calls on the shared session succeed immediately.
+        server.delay = 0
+        let (_, getStatus) = try await client.sourceRequest(localPort: server.port, path: "/after-cancel", timeout: .seconds(5))
+        XCTAssertEqual(getStatus, 200)
+        let putStatus = try await client.declareSources(
+            localPort: server.port,
+            body: Data("[]".utf8),
+            timeout: .seconds(5),
+            admit: { $0(); return true }
+        )
+        XCTAssertEqual(putStatus, 200)
+    }
+
+    @MainActor
+    func testDefaultSharedSessionEnforcesTotalTransferTimeoutOnStalledAndTricklingResponses() async throws {
+        let server = try FenceServer(page: "ok")
+        _ = try await server.start()
+        defer { server.stop() }
+
+        let client = AuthenticatedHomeClient()
+
+        // Stalled response with no headers times out within the caller's timeout, not 45s.
+        let stalledStart = ContinuousClock.now
+        do {
+            _ = try await client.sourceRequest(localPort: server.port, path: "/hang", timeout: .milliseconds(250))
+            XCTFail("stalled sourceRequest must time out")
+        } catch {
+            XCTAssertEqual((error as? URLError)?.code, .timedOut)
+            XCTAssertLessThan(stalledStart.duration(to: .now), .seconds(2))
+        }
+
+        // Stalled declareSources times out within the caller's timeout and leaves shared session healthy.
+        server.delay = 10
+        let declareStart = ContinuousClock.now
+        do {
+            _ = try await client.declareSources(
+                localPort: server.port,
+                body: Data("[]".utf8),
+                timeout: .milliseconds(250),
+                admit: { $0(); return true }
+            )
+            XCTFail("stalled declareSources must time out")
+        } catch {
+            XCTAssertEqual((error as? URLError)?.code, .timedOut)
+            XCTAssertLessThan(declareStart.duration(to: .now), .seconds(2))
+        }
+
+        // Trickling body that keeps resetting per-chunk idle timeout still hits the total deadline.
+        let trickler = try TricklingLoopbackServer()
+        let tricklerPort = try await trickler.start()
+        defer { trickler.stop() }
+        let trickleStart = ContinuousClock.now
+        do {
+            _ = try await client.sourceRequest(localPort: Int(tricklerPort), path: "/trickle", timeout: .milliseconds(400))
+            XCTFail("trickling sourceRequest must hit total transfer deadline")
+        } catch {
+            XCTAssertEqual((error as? URLError)?.code, .timedOut)
+            XCTAssertLessThan(trickleStart.duration(to: .now), .seconds(2))
+        }
+
+        // Shared session remains healthy after timeouts.
+        server.delay = 0
+        let (_, status) = try await client.sourceRequest(localPort: server.port, path: "/healthy", timeout: .seconds(5))
+        XCTAssertEqual(status, 200)
+    }
+
+    @MainActor
+    func testCustomSessionFactoryStillInvalidatesPerCall() async throws {
+        let spy = SessionInvalidationSpyDelegate()
+        let createdCount = OSAllocatedUnfairLock<Int>(initialState: 0)
+        MockURLProtocol.requestHandler = { request in
+            (
+                HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                Data("ok".utf8)
+            )
+        }
+        let client = AuthenticatedHomeClient(sessionFactory: { _ in
+            createdCount.withLock { $0 += 1 }
+            let config = URLSessionConfiguration.ephemeral
+            config.protocolClasses = [MockURLProtocol.self]
+            config.connectionProxyDictionary = [:]
+            return URLSession(configuration: config, delegate: spy, delegateQueue: nil)
+        })
+
+        let (_, getStatus) = try await client.sourceRequest(localPort: 7071, path: "/one", timeout: .seconds(5))
+        XCTAssertEqual(getStatus, 200)
+        let capped = try await client.cappedSourceRequest(localPort: 7071, path: "/two", timeout: .seconds(5))
+        XCTAssertEqual(capped.status, 200)
+        let putStatus = try await client.declareSources(
+            localPort: 7071,
+            body: Data("[]".utf8),
+            timeout: .seconds(5),
+            admit: { $0(); return true }
+        )
+        XCTAssertEqual(putStatus, 200)
+
+        XCTAssertEqual(createdCount.withLock { $0 }, 3)
+        let deadline = ContinuousClock.now + .seconds(3)
+        while spy.invalidationCount < 3, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertEqual(spy.invalidationCount, 3, "custom sessionFactory sessions must still invalidate per call")
+    }
+}
+
+private nonisolated final class SessionInvalidationSpyDelegate: NSObject, URLSessionDelegate, Sendable {
+    private let count = OSAllocatedUnfairLock<Int>(initialState: 0)
+
+    var invalidationCount: Int { self.count.withLock { $0 } }
+
+    func urlSession(_ session: URLSession, didBecomeInvalidWithError error: (any Error)?) {
+        self.count.withLock { $0 += 1 }
+    }
+}
+
+/// Sends HTTP 200 headers immediately, then trickles one byte every 50 ms forever so a
+/// per-chunk idle timeout never fires and only a total transfer deadline cuts the transfer.
+private nonisolated final class TricklingLoopbackServer: @unchecked Sendable {
+    private struct State {
+        var startup: CheckedContinuation<UInt16, any Error>?
+        var connections: [NWConnection] = []
+        var stopped = false
+    }
+
+    private let listener: NWListener
+    private let queue = DispatchQueue(label: "app.solstone.swift.tests.trickling-loopback")
+    private let state = OSAllocatedUnfairLock(uncheckedState: State())
+
+    init() throws {
+        let parameters = NWParameters.tcp
+        parameters.allowLocalEndpointReuse = true
+        parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
+        self.listener = try NWListener(using: parameters)
+        self.listener.newConnectionHandler = { [weak self] connection in
+            guard let self else { return }
+            self.state.withLockUnchecked { $0.connections.append(connection) }
+            connection.start(queue: self.queue)
+            self.receiveAndTrickle(on: connection, buffered: Data())
+        }
+        self.listener.stateUpdateHandler = { [weak self] update in
+            guard let self else { return }
+            switch update {
+            case .ready:
+                let port = self.listener.port?.rawValue ?? 0
+                self.takeStartup()?.resume(returning: port)
+            case .failed(let error):
+                self.takeStartup()?.resume(throwing: error)
+            default:
+                break
+            }
+        }
+    }
+
+    func start() async throws -> UInt16 {
+        try await withCheckedThrowingContinuation { continuation in
+            self.state.withLockUnchecked { $0.startup = continuation }
+            self.listener.start(queue: self.queue)
+        }
+    }
+
+    func stop() {
+        let connections = self.state.withLockUnchecked { s -> [NWConnection] in
+            s.stopped = true
+            defer { s.connections = [] }
+            return s.connections
+        }
+        self.listener.cancel()
+        connections.forEach { $0.cancel() }
+    }
+
+    private func takeStartup() -> CheckedContinuation<UInt16, any Error>? {
+        self.state.withLockUnchecked { s in
+            defer { s.startup = nil }
+            return s.startup
+        }
+    }
+
+    private func receiveAndTrickle(on connection: NWConnection, buffered: Data) {
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 65_536) { [weak self] data, _, ended, error in
+            guard let self else { return connection.cancel() }
+            let request = buffered + (data ?? Data())
+            guard request.range(of: Data("\r\n\r\n".utf8)) != nil else {
+                if ended || error != nil { return connection.cancel() }
+                return self.receiveAndTrickle(on: connection, buffered: request)
+            }
+            let head = "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 10000\r\nConnection: close\r\n\r\n"
+            connection.send(content: Data(head.utf8), completion: .contentProcessed { [weak self] sendError in
+                guard let self, sendError == nil else { return connection.cancel() }
+                self.drip(on: connection)
+            })
+        }
+    }
+
+    private func drip(on connection: NWConnection) {
+        guard !self.state.withLockUnchecked({ $0.stopped }) else { return connection.cancel() }
+        self.queue.asyncAfter(deadline: .now() + .milliseconds(50)) { [weak self] in
+            guard let self, !self.state.withLockUnchecked({ $0.stopped }) else { return connection.cancel() }
+            connection.send(content: Data([0x78]), completion: .contentProcessed { [weak self] error in
+                guard let self, error == nil else { return connection.cancel() }
+                self.drip(on: connection)
+            })
+        }
     }
 }

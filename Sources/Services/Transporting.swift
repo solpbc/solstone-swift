@@ -19,6 +19,8 @@ public protocol Transporting: Sendable {
     func inboundActivitySnapshot() async -> UInt64
     /// Whether a connection to the port `connect` returned still arrives in this app.
     func servesLoopbackPort(_ port: Int) async -> Bool
+    /// Whether `servesLoopbackPort(_:)` already retries a transient miss once itself.
+    var retriesLoopbackPortCheck: Bool { get }
     /// Whether the app is in the background, where nothing shows the connection and its
     /// keepalive can ping far less often. Holds for the current connection and later ones.
     func setInBackground(_ inBackground: Bool) async
@@ -26,6 +28,7 @@ public protocol Transporting: Sendable {
 
 public extension Transporting {
     func servesLoopbackPort(_ port: Int) async -> Bool { true }
+    var retriesLoopbackPortCheck: Bool { false }
 }
 
 public struct TransportGenerationSnapshot: Sendable, Equatable {

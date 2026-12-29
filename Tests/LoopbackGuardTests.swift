@@ -692,6 +692,14 @@ final class LoopbackGuardTests: XCTestCase {
     /// A connection manager as the app has it. Each bridge it starts is a server of these tests.
     @MainActor
     private func tunnel(over sut: LoopbackGuard, servers: OSAllocatedUnfairLock<[FenceServer]>) throws -> TunnelManager {
+        try self.tunnelAndTransport(over: sut, servers: servers).0
+    }
+
+    @MainActor
+    private func tunnelAndTransport(
+        over sut: LoopbackGuard,
+        servers: OSAllocatedUnfairLock<[FenceServer]>
+    ) throws -> (TunnelManager, CFTunnelTransport) {
         let pairing = StoredPairing(
             instanceID: "made-up", homeLabel: "sol", relayEndpoint: "wss://relay.example.com",
             fingerprint: "sha256:\(String(repeating: "a", count: 64))", clientCertPEM: "cert", clientKeyPEM: "key", caChainPEM: "ca",
@@ -717,12 +725,13 @@ final class LoopbackGuardTests: XCTestCase {
             portBound: { fence.bound($0) },
             loopback: sut
         )
-        return TunnelManager(
+        let manager = TunnelManager(
             transport: transport,
             endpointCache: EndpointCache(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(suite)),
             loadPairing: { pairing }, savePairing: { _ in }, deletePairing: {},
             loopback: sut
         )
+        return (manager, transport)
     }
 
     // MARK: Transfers
@@ -859,6 +868,111 @@ final class LoopbackGuardTests: XCTestCase {
             XCTAssertEqual((error as? URLError)?.code, .cannotConnectToHost)
         }
         XCTAssertEqual(server.total, 1, "it went to a port that isn't ours")
+    }
+
+    @MainActor
+    func testConfirmPortHeldSharesVerificationAcrossStillHoldsPortAndSendAndInvalidates() async throws {
+        let port = self.port
+        let sut = LoopbackGuard(isOurs: { _ in await port.look() }, time: self.time.time, allowsAnyPort: false)
+        let servers = OSAllocatedUnfairLock<[FenceServer]>(initialState: [])
+        let (tunnel, transport) = try self.tunnelAndTransport(over: sut, servers: servers)
+        defer { servers.withLock { $0 }.forEach { $0.stop() } }
+
+        await tunnel.connect()
+        let boundPort = try XCTUnwrap(tunnel.activeConnection?.port)
+
+        // Directly verify CFTunnelTransport.servesLoopbackPort routes through sut.confirmPortHeld
+        // and warms the cache for a subsequent sut.send(...) (fails if servesLoopbackPort bypasses LoopbackGuard).
+        tunnel.receiveScenePhase(.background)
+        let beforeDirectServeCheck = self.port.looks
+        let served = await transport.servesLoopbackPort(boundPort)
+        XCTAssertTrue(served)
+        XCTAssertEqual(self.port.looks - beforeDirectServeCheck, 1, "CFTunnelTransport.servesLoopbackPort must invoke LoopbackGuard.isOurs")
+        let session = try XCTUnwrap(self.session)
+        let directReply = try await sut.send(Self.request(port: boundPort, path: "/warm"), in: session)
+        XCTAssertEqual((directReply.response as? HTTPURLResponse)?.statusCode, 200)
+        XCTAssertEqual(self.port.looks - beforeDirectServeCheck, 1, "servesLoopbackPort must warm the cache for loopback.send")
+
+        // Background probe within backgroundLife reuses the cached verification from above.
+        let cachedProbe = await tunnel.probeConnection()
+        XCTAssertEqual(cachedProbe?.alive, true)
+        XCTAssertEqual(self.port.looks - beforeDirectServeCheck, 1, "stillHoldsPort + send must reuse cached verification")
+
+        // Past backgroundLife (> 1s) in background, the cached verification expires and re-scans once.
+        try await Task.sleep(for: .milliseconds(1_050))
+        let beforeExpired = self.port.looks
+        let afterExpiry = await tunnel.probeConnection()
+        XCTAssertEqual(afterExpiry?.alive, true)
+        XCTAssertEqual(self.port.looks - beforeExpired, 1)
+
+        // timeCalled invalidates the verification even within backgroundLife.
+        let heldPass = try await sut.pass(for: Self.request(port: boundPort).url)
+        self.time.call()
+        heldPass.end()
+        await self.settle()
+        let beforeAfterTimeCalled = self.port.looks
+        let afterTimeCalled = await sut.confirmPortHeld(boundPort)
+        XCTAssertTrue(afterTimeCalled)
+        XCTAssertEqual(self.port.looks - beforeAfterTimeCalled, 1, "timeCalled must invalidate confirmPortHeld")
+
+        // appMoved to foreground invalidates background verification, then caches across foreground probes.
+        tunnel.receiveScenePhase(.active)
+        let beforeForeground = self.port.looks
+        let fgProbe = await tunnel.probeConnection()
+        XCTAssertEqual(fgProbe?.alive, true)
+        XCTAssertEqual(self.port.looks - beforeForeground, 1)
+        let fgProbeSecond = await tunnel.probeConnection()
+        XCTAssertEqual(fgProbeSecond?.alive, true)
+        XCTAssertEqual(self.port.looks - beforeForeground, 1)
+
+        // appMoved back to background invalidates foreground verification.
+        tunnel.receiveScenePhase(.background)
+        let beforeBackToBg = self.port.looks
+        let bgConfirm = await sut.confirmPortHeld(boundPort)
+        XCTAssertTrue(bgConfirm)
+        XCTAssertEqual(self.port.looks - beforeBackToBg, 1)
+
+        await tunnel.disconnect(reason: .backgroundDrain)
+    }
+
+    @MainActor
+    func testMissingPortViaCFTunnelTransportScansAtMostTwice() async throws {
+        let port = self.port
+        let sut = LoopbackGuard(isOurs: { _ in await port.look() }, time: self.time.time, allowsAnyPort: false)
+        let servers = OSAllocatedUnfairLock<[FenceServer]>(initialState: [])
+        let (tunnel, transport) = try self.tunnelAndTransport(over: sut, servers: servers)
+        defer { servers.withLock { $0 }.forEach { $0.stop() } }
+
+        await tunnel.connect()
+        let boundPort = try XCTUnwrap(tunnel.activeConnection?.port)
+        tunnel.receiveScenePhase(.background)
+
+        // Directly verify CFTunnelTransport.servesLoopbackPort fails closed through LoopbackGuard with 2 looks.
+        self.port.isOurs(false)
+        let beforeDirectMissing = self.port.looks
+        let directMissing = await transport.servesLoopbackPort(boundPort)
+        XCTAssertFalse(directMissing, "servesLoopbackPort must fail closed when LoopbackGuard reports port is not ours")
+        XCTAssertEqual(self.port.looks - beforeDirectMissing, 2, "missing port via servesLoopbackPort must scan at most twice")
+
+        // Missing port on probeConnection must stop in stillHoldsPort without issuing a loopback HTTP request,
+        // and scan at most twice (no 2x2 retry stacking between TunnelManager and LoopbackGuard).
+        let requestsBeforeMissing = servers.withLock { $0.reduce(0) { $0 + $1.total } }
+        let beforeMissing = self.port.looks
+        let missingProbe = await tunnel.probeConnection()
+        XCTAssertEqual(missingProbe?.alive, false)
+        XCTAssertEqual(self.port.looks - beforeMissing, 2, "missing port must invoke isOurs at most twice")
+        let requestsAfterMissing = servers.withLock { $0.reduce(0) { $0 + $1.total } }
+        XCTAssertEqual(requestsAfterMissing, requestsBeforeMissing, "stillHoldsPort must stop probe before loopback.send")
+
+        // Single transient miss still recovers on the second scan and shares that result with send.
+        self.port.isOurs(true)
+        self.port.missOnce()
+        let beforeTransientMiss = self.port.looks
+        let recoveredProbe = await tunnel.probeConnection()
+        XCTAssertEqual(recoveredProbe?.alive, true)
+        XCTAssertEqual(self.port.looks - beforeTransientMiss, 2)
+
+        await tunnel.disconnect(reason: .backgroundDrain)
     }
 
     private func takeOver(_ port: Int) async throws -> FenceServer {

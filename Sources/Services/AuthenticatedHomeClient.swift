@@ -237,35 +237,58 @@ nonisolated final class AuthenticatedHomeClient: Sendable {
         )
     }
 
-    private let sessionFactory: @Sendable (Duration) -> URLSession
+    private let customSessionFactory: (@Sendable (Duration) -> URLSession)?
 
     private let statusReads = InFlightStatusReads()
     private let pairingGeneration: @Sendable () -> UInt64
 
     init(pairingGeneration: @escaping @Sendable () -> UInt64 = { 0 }, sessionFactory: (@Sendable (Duration) -> URLSession)? = nil) {
         self.pairingGeneration = pairingGeneration
-        self.sessionFactory = sessionFactory ?? Self.defaultSessionFactory
+        self.customSessionFactory = sessionFactory
     }
 
-    private static func fetchCappedData(
+    func acquireSession(timeout: Duration) -> (session: URLSession, ownsSession: Bool) {
+        if let customSessionFactory = self.customSessionFactory {
+            return (customSessionFactory(timeout), true)
+        }
+        return (Self.sharedRedirectRefusingLoopbackSession, false)
+    }
+
+    private func fetchCappedData(
         for request: URLRequest,
-        in session: URLSession,
+        timeout: Duration,
         maxBytes: Int = AuthenticatedHomeClient.maxBodyBytes
     ) async throws -> (Data, HTTPURLResponse) {
-        let reply = try await LoopbackGuard.shared.send(request, in: session, maxBytes: maxBytes)
-        guard let response = reply.response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
-        guard !reply.isTruncated else { throw URLError(.dataLengthExceedsMaximum) }
-        return (reply.data, response)
+        let (session, ownsSession) = self.acquireSession(timeout: timeout)
+        defer {
+            if ownsSession { session.invalidateAndCancel() }
+        }
+        let outbound = request
+        return try await withThrowingTaskGroup(of: (Data, HTTPURLResponse).self) { group in
+            group.addTask {
+                let reply = try await LoopbackGuard.shared.send(outbound, in: session, maxBytes: maxBytes)
+                guard let response = reply.response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+                guard !reply.isTruncated else { throw URLError(.dataLengthExceedsMaximum) }
+                return (reply.data, response)
+            }
+            group.addTask {
+                try await Task.sleep(for: timeout)
+                throw URLError(.timedOut)
+            }
+            defer { group.cancelAll() }
+            guard let result = try await group.next() else {
+                throw CancellationError()
+            }
+            return result
+        }
     }
 
     func sourceRequest(localPort: Int, path: String, timeout: Duration = .seconds(5)) async throws -> (Data, Int) {
         guard (1...65535).contains(localPort),
               let url = URL(string: "http://127.0.0.1:\(localPort)\(path)") else { throw URLError(.badURL) }
-        let session = self.sessionFactory(timeout)
-        defer { session.invalidateAndCancel() }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: Self.timeInterval(for: timeout))
         request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
-        let (data, response) = try await Self.fetchCappedData(for: request, in: session)
+        let (data, response) = try await self.fetchCappedData(for: request, timeout: timeout)
         return (data, response.statusCode)
     }
 
@@ -280,6 +303,26 @@ nonisolated final class AuthenticatedHomeClient: Sendable {
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
         configuration.connectionProxyDictionary = [:]
         return URLSession(configuration: configuration)
+    }()
+
+    /// Process-wide ephemeral `URLSession` for internal `127.0.0.1` loopback callers that refuse
+    /// HTTP redirects via `JournalVersionRedirectDelegate`. Reused by default across
+    /// `AuthenticatedHomeClient` requests to avoid per-request session creation and teardown.
+    /// Does not impose a tighter session-wide `timeoutIntervalForResource` / `timeoutIntervalForRequest`
+    /// ceiling than Darwin defaults (60 s / 7 d) so callers such as `WebTileClient.blob(cid:)`
+    /// (`timeout: .seconds(60)`) are bounded solely by their explicit per-request deadline.
+    static let sharedRedirectRefusingLoopbackSession: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.waitsForConnectivity = false
+        configuration.urlCache = nil
+        configuration.httpCookieStorage = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        configuration.connectionProxyDictionary = [:]
+        return URLSession(
+            configuration: configuration,
+            delegate: JournalVersionRedirectDelegate(),
+            delegateQueue: nil
+        )
     }()
 
     public static func makeReusableLoopbackSession() -> URLSession {
@@ -342,45 +385,90 @@ nonisolated final class AuthenticatedHomeClient: Sendable {
         timeout: Duration = .seconds(5),
         maxBytes: Int = AuthenticatedHomeClient.maxBodyBytes
     ) async throws -> (data: Data?, status: Int, truncated: Bool) {
-        let session = self.sessionFactory(timeout)
-        defer { session.invalidateAndCancel() }
+        let (session, ownsSession) = self.acquireSession(timeout: timeout)
+        defer {
+            if ownsSession { session.invalidateAndCancel() }
+        }
         return try await Self.cappedLoopbackGET(
             in: session, localPort: localPort, path: path, timeout: timeout, maxBytes: maxBytes
         )
     }
 
+    private static func startDeclareSourcesTimeout(
+        _ timeout: Duration,
+        state: DeclareSourcesTransferState,
+        pass: LoopbackGuard.Pass
+    ) -> Task<Void, Never> {
+        Task {
+            do {
+                try await Task.sleep(for: timeout)
+            } catch {
+                return
+            }
+            state.cancel(pass: pass, timedOut: true)
+            state.finish(.failure(URLError(.timedOut)))
+        }
+    }
+
     /// Resume the PUT inside the same ownership lock that admits the other paired uploads.
     @MainActor
-    func declareSources(localPort: Int, body: Data, admit: (@Sendable () -> Void) -> Bool) async throws -> Int {
+    func declareSources(
+        localPort: Int,
+        body: Data,
+        timeout: Duration = .seconds(5),
+        admit: (@Sendable () -> Void) -> Bool
+    ) async throws -> Int {
         guard (1...65535).contains(localPort),
               let url = URL(string: "http://127.0.0.1:\(localPort)/app/network/api/clients/self/sources") else { throw URLError(.badURL) }
-        let session = sessionFactory(.seconds(5))
-        defer { session.invalidateAndCancel() }
-        var request = URLRequest(url: url)
+        let (session, ownsSession) = self.acquireSession(timeout: timeout)
+        defer {
+            if ownsSession { session.invalidateAndCancel() }
+        }
+        var request = URLRequest(
+            url: url,
+            cachePolicy: .reloadIgnoringLocalCacheData,
+            timeoutInterval: Self.timeInterval(for: timeout)
+        )
         request.httpMethod = "PUT"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = body
         let outbound = request
         let pass = try await LoopbackGuard.shared.pass(for: url)
+        let transferState = DeclareSourcesTransferState()
+        let timeoutTask = Self.startDeclareSourcesTimeout(timeout, state: transferState, pass: pass)
+        defer { timeoutTask.cancel() }
         do {
-            return try await withTaskCancellationHandler {
+            let status = try await withTaskCancellationHandler {
                 try await withCheckedThrowingContinuation { continuation in
+                    guard transferState.install(continuation) else { return }
                     let isAdmitted = admit {
                         let task = LoopbackGuard.shared.start(outbound, with: pass) { request in
                             session.dataTask(with: request) { _, response, error in
-                                if let http = response as? HTTPURLResponse, !LoopbackCapability.isRefused(http) { continuation.resume(returning: http.statusCode) }
-                                else if response is HTTPURLResponse { continuation.resume(throwing: LoopbackGuard.refusal) }
-                                else { continuation.resume(throwing: error ?? URLError(.badServerResponse)) }
+                                if let http = response as? HTTPURLResponse, !LoopbackCapability.isRefused(http) {
+                                    transferState.finish(.success(http.statusCode))
+                                } else if response is HTTPURLResponse {
+                                    transferState.finish(.failure(LoopbackGuard.refusal))
+                                } else {
+                                    let didTimeout = transferState.didTimeout
+                                    transferState.finish(.failure(didTimeout ? URLError(.timedOut) : (error ?? URLError(.badServerResponse))))
+                                }
                             }
                         }
-                        if task == nil { continuation.resume(throwing: pass.refusal) }
+                        if let task {
+                            transferState.attach(task)
+                        } else {
+                            let didTimeout = transferState.didTimeout
+                            transferState.finish(.failure(didTimeout ? URLError(.timedOut) : pass.refusal))
+                        }
                     }
-                    if !isAdmitted { continuation.resume(throwing: CancellationError()) }
+                    if !isAdmitted { transferState.finish(.failure(CancellationError())) }
                 }
             } onCancel: {
-                pass.cancel()
-                session.invalidateAndCancel()
+                timeoutTask.cancel()
+                transferState.cancel(pass: pass, timedOut: false)
             }
+            pass.end()
+            return status
         } catch {
             throw pass.outcome(of: error)
         }
@@ -388,12 +476,10 @@ nonisolated final class AuthenticatedHomeClient: Sendable {
 
     /// A tiles route: the status code is the caller's to read, and none of them is a revoked pairing.
     func tilesRequest(_ request: URLRequest, timeout: Duration, maxBytes: Int) async throws -> (Data, Int) {
-        let session = self.sessionFactory(timeout)
-        defer { session.invalidateAndCancel() }
         var request = request
         request.timeoutInterval = Self.timeInterval(for: timeout)
         request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
-        let (data, response) = try await Self.fetchCappedData(for: request, in: session, maxBytes: maxBytes)
+        let (data, response) = try await self.fetchCappedData(for: request, timeout: timeout, maxBytes: maxBytes)
         return (data, response.statusCode)
     }
 
@@ -457,13 +543,11 @@ nonisolated final class AuthenticatedHomeClient: Sendable {
     func fetchObsidianVaults(localPort: Int, timeout: Duration = .seconds(5)) async -> [ObsidianSameNameAdvisory]? {
         guard (1...65535).contains(localPort),
               let url = URL(string: "http://127.0.0.1:\(localPort)/app/devices/ingest/obsidian/vaults") else { return nil }
-        let session = self.sessionFactory(timeout)
-        defer { session.invalidateAndCancel() }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: Self.timeInterval(for: timeout))
         request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
         request.setValue(ObserverServerURL.ingestProtocolVersion, forHTTPHeaderField: ObserverServerURL.protocolVersionHeaderName)
         do {
-            let (data, httpResponse) = try await Self.fetchCappedData(for: request, in: session)
+            let (data, httpResponse) = try await self.fetchCappedData(for: request, timeout: timeout)
             if httpResponse.statusCode == 404 {
                 return []
             }
@@ -489,12 +573,10 @@ nonisolated final class AuthenticatedHomeClient: Sendable {
     func fetchAbout(localPort: Int, timeout: Duration = .seconds(5)) async -> JournalAboutFetchResult {
         guard (1...65535).contains(localPort),
               let url = URL(string: "http://127.0.0.1:\(localPort)/api/system/about") else { return .failed }
-        let session = self.sessionFactory(timeout)
-        defer { session.invalidateAndCancel() }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: Self.timeInterval(for: timeout))
         request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
         do {
-            let (data, httpResponse) = try await Self.fetchCappedData(for: request, in: session)
+            let (data, httpResponse) = try await self.fetchCappedData(for: request, timeout: timeout)
             guard httpResponse.statusCode != 404 else { return .notFound }
             guard httpResponse.statusCode == 200 else { return .failed }
             guard let resource = try? JSONDecoder().decode(JournalAboutResource.self, from: data),
@@ -533,12 +615,10 @@ nonisolated final class AuthenticatedHomeClient: Sendable {
               let url = URL(string: "http://127.0.0.1:\(localPort)/app/network/api/clients/self") else {
             return .malformedOrFailed
         }
-        let session = self.sessionFactory(timeout)
-        defer { session.invalidateAndCancel() }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: Self.timeInterval(for: timeout))
         request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
         do {
-            let (data, httpResponse) = try await Self.fetchCappedData(for: request, in: session)
+            let (data, httpResponse) = try await self.fetchCappedData(for: request, timeout: timeout)
             if httpResponse.statusCode == 200 {
                 guard let resource = try? JSONDecoder().decode(ClientsSelfResource.self, from: data) else {
                     return .malformedOrFailed
@@ -564,8 +644,6 @@ nonisolated final class AuthenticatedHomeClient: Sendable {
               let url = URL(string: "http://127.0.0.1:\(localPort)/app/network/api/clients/self") else {
             return .failed
         }
-        let session = self.sessionFactory(timeout)
-        defer { session.invalidateAndCancel() }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: Self.timeInterval(for: timeout))
         request.httpMethod = "PUT"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -575,7 +653,7 @@ nonisolated final class AuthenticatedHomeClient: Sendable {
         }
         request.httpBody = encoded
         do {
-            let (data, httpResponse) = try await Self.fetchCappedData(for: request, in: session)
+            let (data, httpResponse) = try await self.fetchCappedData(for: request, timeout: timeout)
             if httpResponse.statusCode == 200 || httpResponse.statusCode == 204 {
                 guard let resource = try? JSONDecoder().decode(ClientsSelfResource.self, from: data) else {
                     return .failed
@@ -603,12 +681,10 @@ nonisolated final class AuthenticatedHomeClient: Sendable {
               let url = URL(string: "http://127.0.0.1:\(localPort)/app/network/api/relay/access") else {
             return .malformedOrFailed
         }
-        let session = self.sessionFactory(timeout)
-        defer { session.invalidateAndCancel() }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: Self.timeInterval(for: timeout))
         request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
         do {
-            let (data, httpResponse) = try await Self.fetchCappedData(for: request, in: session)
+            let (data, httpResponse) = try await self.fetchCappedData(for: request, timeout: timeout)
             if httpResponse.statusCode == 200 {
                 do {
                     let status = try RelayAccessValidation.decode(data, expectedInstanceID: expectedInstanceID, now: now)
@@ -818,8 +894,6 @@ extension AuthenticatedHomeClient {
         else {
             return .unreachable
         }
-        let session = self.sessionFactory(timeout)
-        defer { session.invalidateAndCancel() }
         var request = URLRequest(
             url: url,
             cachePolicy: .reloadIgnoringLocalCacheData,
@@ -828,7 +902,7 @@ extension AuthenticatedHomeClient {
         request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         do {
-            let (data, httpResponse) = try await Self.fetchCappedData(for: request, in: session)
+            let (data, httpResponse) = try await self.fetchCappedData(for: request, timeout: timeout)
             return Self.classifySocialStatus(statusCode: httpResponse.statusCode, body: data)
         } catch {
             return .unreachable
@@ -845,8 +919,6 @@ extension AuthenticatedHomeClient {
         else {
             return .unavailable
         }
-        let session = self.sessionFactory(timeout)
-        defer { session.invalidateAndCancel() }
         var request = URLRequest(
             url: url,
             cachePolicy: .reloadIgnoringLocalCacheData,
@@ -856,9 +928,9 @@ extension AuthenticatedHomeClient {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.attachJournalLocale(language: localeLanguage)
         do {
-            let (data, httpResponse) = try await Self.fetchCappedData(
+            let (data, httpResponse) = try await self.fetchCappedData(
                 for: request,
-                in: session,
+                timeout: timeout,
                 maxBytes: Self.maxCatalogBodyBytes
             )
             switch httpResponse.statusCode {
@@ -916,8 +988,6 @@ extension AuthenticatedHomeClient {
         else {
             return .transientOrUnexpected(nil)
         }
-        let session = self.sessionFactory(timeout)
-        defer { session.invalidateAndCancel() }
         var request = URLRequest(
             url: url,
             cachePolicy: .reloadIgnoringLocalCacheData,
@@ -925,7 +995,7 @@ extension AuthenticatedHomeClient {
         )
         request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
         do {
-            let (data, httpResponse) = try await Self.fetchCappedData(for: request, in: session)
+            let (data, httpResponse) = try await self.fetchCappedData(for: request, timeout: timeout)
             let loopbackRefused = httpResponse.value(forHTTPHeaderField: "X-SPL-Loopback-Refused") != nil
             return Self.parseImportStatusResponse(
                 statusCode: httpResponse.statusCode,
@@ -936,6 +1006,68 @@ extension AuthenticatedHomeClient {
         } catch {
             return .transientOrUnexpected(nil)
         }
+    }
+}
+
+/// Tracks an in-flight `declareSources` task so cancellation or timeout cancels only the
+/// individual `URLSessionDataTask` without invalidating a shared `URLSession`.
+private nonisolated final class DeclareSourcesTransferState: @unchecked Sendable {
+    private struct State {
+        var task: URLSessionDataTask?
+        var continuation: CheckedContinuation<Int, any Error>?
+        var cancelled = false
+        var timedOut = false
+        var finished = false
+    }
+
+    private let state = OSAllocatedUnfairLock(uncheckedState: State())
+
+    func install(_ continuation: CheckedContinuation<Int, any Error>) -> Bool {
+        let outcome: (installed: Bool, error: (any Error)?) = self.state.withLockUnchecked { s in
+            if s.timedOut { return (false, URLError(.timedOut)) }
+            if s.cancelled { return (false, URLError(.cancelled)) }
+            s.continuation = continuation
+            return (true, nil)
+        }
+        if let error = outcome.error {
+            continuation.resume(throwing: error)
+        }
+        return outcome.installed
+    }
+
+    func attach(_ task: URLSessionDataTask) {
+        let shouldCancel = self.state.withLockUnchecked { s -> Bool in
+            guard !s.finished else { return false }
+            s.task = task
+            return s.cancelled || s.timedOut
+        }
+        if shouldCancel { task.cancel() }
+    }
+
+    var didTimeout: Bool {
+        self.state.withLockUnchecked { $0.timedOut }
+    }
+
+    func cancel(pass: LoopbackGuard.Pass, timedOut: Bool) {
+        let action: (shouldCancel: Bool, task: URLSessionDataTask?) = self.state.withLockUnchecked { s in
+            if timedOut { s.timedOut = true } else { s.cancelled = true }
+            guard !s.finished else { return (false, nil) }
+            return (true, s.task)
+        }
+        guard action.shouldCancel else { return }
+        pass.cancel()
+        action.task?.cancel()
+    }
+
+    func finish(_ result: Result<Int, any Error>) {
+        let continuation = self.state.withLockUnchecked { s -> CheckedContinuation<Int, any Error>? in
+            s.finished = true
+            let current = s.continuation
+            s.continuation = nil
+            s.task = nil
+            return current
+        }
+        continuation?.resume(with: result)
     }
 }
 

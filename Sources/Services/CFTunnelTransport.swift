@@ -589,8 +589,10 @@ final class CFTunnelTransport: Transporting {
         return await session.inboundActivitySnapshot()
     }
 
+    public var retriesLoopbackPortCheck: Bool { true }
+
     public func servesLoopbackPort(_ port: Int) async -> Bool {
-        await LoopbackPort.isServedByThisApp(port)
+        await self.loopback.confirmPortHeld(port)
     }
 
     func observeConnectionModeUpdates(_ updates: AsyncStream<ConnectionMode?>) {
@@ -700,7 +702,8 @@ final class CFTunnelTransport: Transporting {
     static func makeTransport(
         appConfig: AppConfig? = nil,
         store: PairingCredentialStore,
-        diagnosticLog: DiagnosticLog? = nil
+        diagnosticLog: DiagnosticLog? = nil,
+        loopback: LoopbackGuard = .shared
     ) -> CFTunnelTransport {
         CFTunnelTransport(
             appConfig: appConfig,
@@ -738,7 +741,8 @@ final class CFTunnelTransport: Transporting {
                     )
                 }
                 return makeProductionSession(pairing: pairing)
-            }
+            },
+            loopback: loopback
         )
     }
 }

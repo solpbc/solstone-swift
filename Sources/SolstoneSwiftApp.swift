@@ -1077,7 +1077,7 @@ struct SolstoneSwiftApp: App {
             journalEvents: journalEvents,
             diagnosticLog: log,
             clock: observerClock,
-            onLiveHeartbeat: { appGroupMirror.refreshLiveHeartbeat() },
+            onLiveHeartbeat: { await appGroupMirror.refreshLiveHeartbeatOffMain() },
             onSessionStateChanged: { state in
                 ObserverManagerMirrorBridge.handleStateChange(state, mirror: appGroupMirror)
             }

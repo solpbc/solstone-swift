@@ -12,25 +12,25 @@ nonisolated private let appGroupMirrorLog = Logger(subsystem: "app.solstone.swif
 @MainActor
 @Observable
 final class AppGroupMirror {
-    struct PairingSnapshot: Codable, Equatable, Sendable {
+    nonisolated struct PairingSnapshot: Codable, Equatable, Sendable {
         let journalName: String?
         let isPaired: Bool
         // An interrupted comparison is not a pairing. Older snapshots omit this field.
         var pendingKeyedMark: Bool? = nil
     }
 
-    enum MicrophonePermissionSnapshot: Codable, Equatable, Sendable {
+    nonisolated enum MicrophonePermissionSnapshot: Codable, Equatable, Sendable {
         case granted
         case undetermined
         case denied
     }
 
-    enum SessionState: Codable, Equatable, Sendable {
+    nonisolated enum SessionState: Codable, Equatable, Sendable {
         case notLive
         case live(mode: ObserverMode, startedAt: Date)
     }
 
-    struct Snapshot: Equatable, Sendable {
+    nonisolated struct Snapshot: Equatable, Sendable {
         static let currentSchemaVersion = 1
         static let maximumAge: Duration = .seconds(60)
         static let activeSessionHeartbeatInterval: Duration = .seconds(30)
@@ -48,15 +48,21 @@ final class AppGroupMirror {
         var awaitingMarkConfirmation: Bool = false
     }
 
-    enum StorageError: Error, Equatable, Sendable {
+    nonisolated enum StorageError: Error, Equatable, Sendable {
         case containerUnavailable
         case encodingFailed
         case writeFailed
     }
 
-    @ObservationIgnored private let rootURLProvider: @Sendable () throws -> URL
-    @ObservationIgnored private let now: @Sendable () -> Date
-    @ObservationIgnored private let reloadTimelines: @Sendable () -> Void
+    private nonisolated static let ioLock = OSAllocatedUnfairLock<Void>(initialState: ())
+    private nonisolated static let heartbeatQueue = DispatchQueue(
+        label: "app.solstone.swift.app-group-mirror.heartbeat",
+        qos: .utility
+    )
+
+    nonisolated private let rootURLProvider: @Sendable () throws -> URL
+    nonisolated private let now: @Sendable () -> Date
+    nonisolated private let reloadTimelines: @Sendable () -> Void
 
     init(
         rootURLProvider: @escaping @Sendable () throws -> URL = { try AppGroupContainer.rootURL() },
@@ -70,21 +76,27 @@ final class AppGroupMirror {
 
     /// A missing, unreadable, malformed, or stale file is one uniform unknown.
     func snapshot() -> Snapshot? {
-        let now = self.now()
-        guard let snapshot = self.readStoredSnapshot(), self.isFresh(snapshot, now: now) else {
-            return nil
+        Self.ioLock.withLock {
+            let now = self.now()
+            guard let snapshot = Self.readStoredSnapshotLocked(rootURLProvider: self.rootURLProvider),
+                  Self.isFresh(snapshot, now: now)
+            else {
+                return nil
+            }
+            return snapshot
         }
-        return snapshot
     }
 
     /// Returns the stored snapshot together with its freshness verdict without discarding
     /// snapshots past `Snapshot.maximumAge`. Controls use this so an idle or closed app
     /// stays activatable while still treating any stale `.live` session as off.
     func latestStoredSnapshot() -> (snapshot: Snapshot, isFresh: Bool)? {
-        guard let snapshot = self.readStoredSnapshot() else {
-            return nil
+        Self.ioLock.withLock {
+            guard let snapshot = Self.readStoredSnapshotLocked(rootURLProvider: self.rootURLProvider) else {
+                return nil
+            }
+            return (snapshot, Self.isFresh(snapshot, now: self.now()))
         }
-        return (snapshot, self.isFresh(snapshot, now: self.now()))
     }
 
     @discardableResult
@@ -122,41 +134,44 @@ final class AppGroupMirror {
         backlogKnown: Bool = true,
         hasPendingFolderFiles: Bool = false
     ) -> Result<Void, StorageError> {
-        let now = self.now()
-        let existing = self.freshSnapshotOrDefault(now: now)
-        let contentUnchanged = existing.isStoredSnapshot
-            && existing.snapshot.session == session
-            && existing.snapshot.sourceStates == sourceStates
-            && existing.snapshot.backlogCount == backlogCount
-            && existing.snapshot.backlogKnown == backlogKnown
-            && existing.snapshot.hasPendingFolderFiles == hasPendingFolderFiles
-            && existing.snapshot.pairing == pairing
-            && existing.snapshot.microphonePermission == microphonePermission
-            && existing.snapshot.awaitingMarkConfirmation == awaitingMarkConfirmation
-        if contentUnchanged, self.isWithinHeartbeatInterval(existing.snapshot, now: now) {
-            return .success(())
-        }
-
-        var snapshot = existing.snapshot
-        snapshot.pairing = pairing
-        snapshot.microphonePermission = microphonePermission
-        snapshot.session = session
-        snapshot.sourceStates = sourceStates
-        snapshot.backlogCount = backlogCount
-        snapshot.backlogKnown = backlogKnown
-        snapshot.hasPendingFolderFiles = hasPendingFolderFiles
-        snapshot.awaitingMarkConfirmation = awaitingMarkConfirmation
-        snapshot.writtenAt = now
-
-        switch self.write(snapshot) {
-        case .success:
-            if !contentUnchanged {
-                self.reloadTimelines()
+        let outcome: (result: Result<Void, StorageError>, shouldReload: Bool) = Self.ioLock.withLock {
+            let now = self.now()
+            let existing = Self.freshSnapshotOrDefaultLocked(rootURLProvider: self.rootURLProvider, now: now)
+            let contentUnchanged = existing.isStoredSnapshot
+                && existing.snapshot.session == session
+                && existing.snapshot.sourceStates == sourceStates
+                && existing.snapshot.backlogCount == backlogCount
+                && existing.snapshot.backlogKnown == backlogKnown
+                && existing.snapshot.hasPendingFolderFiles == hasPendingFolderFiles
+                && existing.snapshot.pairing == pairing
+                && existing.snapshot.microphonePermission == microphonePermission
+                && existing.snapshot.awaitingMarkConfirmation == awaitingMarkConfirmation
+            if contentUnchanged, Self.isWithinHeartbeatInterval(existing.snapshot, now: now) {
+                return (.success(()), false)
             }
-            return .success(())
-        case .failure(let error):
-            return .failure(error)
+
+            var snapshot = existing.snapshot
+            snapshot.pairing = pairing
+            snapshot.microphonePermission = microphonePermission
+            snapshot.session = session
+            snapshot.sourceStates = sourceStates
+            snapshot.backlogCount = backlogCount
+            snapshot.backlogKnown = backlogKnown
+            snapshot.hasPendingFolderFiles = hasPendingFolderFiles
+            snapshot.awaitingMarkConfirmation = awaitingMarkConfirmation
+            snapshot.writtenAt = now
+
+            switch Self.writeLocked(snapshot, rootURLProvider: self.rootURLProvider) {
+            case .success:
+                return (.success(()), !contentUnchanged)
+            case .failure(let error):
+                return (.failure(error), false)
+            }
         }
+        if outcome.shouldReload {
+            self.reloadTimelines()
+        }
+        return outcome.result
     }
 
     /// Refreshes only `writtenAt` while a stored snapshot is fresh and live so widgets and
@@ -164,47 +179,45 @@ final class AppGroupMirror {
     /// without burning `WidgetCenter` timeline reloads when semantic state is unchanged.
     @discardableResult
     func refreshLiveHeartbeat() -> Result<Void, StorageError> {
-        let rootURL: URL
-        do {
-            rootURL = try self.rootURLProvider()
-        } catch {
-            appGroupMirrorLog.error("app group heartbeat failed: container unavailable")
-            return .failure(.containerUnavailable)
+        Self.ioLock.withLock {
+            Self.refreshLiveHeartbeatLocked(
+                rootURLProvider: self.rootURLProvider,
+                now: self.now,
+                isCancelled: { false }
+            )
         }
-        let url = rootURL.appendingPathComponent(Snapshot.fileName)
-        let data: Data
-        do {
-            data = try Data(contentsOf: url)
-        } catch {
-            let nsError = error as NSError
-            let isMissing = (nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileReadNoSuchFileError)
-                || (nsError.domain == NSPOSIXErrorDomain && nsError.code == Int(ENOENT))
-                || ((nsError.userInfo[NSUnderlyingErrorKey] as? NSError).map {
-                    $0.domain == NSPOSIXErrorDomain && $0.code == Int(ENOENT)
-                } ?? false)
-            if isMissing {
-                return .success(())
+    }
+
+    /// Off-main counterpart to `refreshLiveHeartbeat()`. Serializes against all `@MainActor`
+    /// snapshot I/O through `ioLock` on a dedicated serial utility queue while preserving
+    /// structured task cancellation, so a concurrent stop or unpair can never be overwritten.
+    @discardableResult
+    nonisolated func refreshLiveHeartbeatOffMain() async -> Result<Void, StorageError> {
+        guard !Task.isCancelled else { return .success(()) }
+        let cancelled = OSAllocatedUnfairLock<Bool>(initialState: false)
+        let rootURLProvider = self.rootURLProvider
+        let now = self.now
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                Self.heartbeatQueue.async {
+                    let result: Result<Void, StorageError> = Self.ioLock.withLock {
+                        guard !cancelled.withLock({ $0 }) else { return .success(()) }
+                        return Self.refreshLiveHeartbeatLocked(
+                            rootURLProvider: rootURLProvider,
+                            now: now,
+                            isCancelled: { cancelled.withLock { $0 } }
+                        )
+                    }
+                    continuation.resume(returning: result)
+                }
             }
-            appGroupMirrorLog.error("app group heartbeat failed: snapshot read failed")
-            return .failure(.writeFailed)
+        } onCancel: {
+            cancelled.withLock { $0 = true }
         }
-        guard var snapshot = try? JSONDecoder().decode(Snapshot.self, from: data),
-              snapshot.schemaVersion == Snapshot.currentSchemaVersion
-        else {
-            return .success(())
-        }
-        let now = self.now()
-        guard self.isFresh(snapshot, now: now),
-              case .live = snapshot.session
-        else {
-            return .success(())
-        }
-        snapshot.writtenAt = now
-        return self.write(snapshot)
     }
 }
 
-extension AppGroupMirror.Snapshot: Codable {
+nonisolated extension AppGroupMirror.Snapshot: Codable {
     private enum CodingKeys: String, CodingKey {
         case schemaVersion
         case writtenAt
@@ -251,21 +264,77 @@ extension AppGroupMirror.Snapshot: Codable {
 
 private extension AppGroupMirror {
     func write(_ update: (inout Snapshot, Date) -> Void) -> Result<Void, StorageError> {
-        let now = self.now()
-        var snapshot = self.freshSnapshotOrDefault(now: now).snapshot
-        update(&snapshot, now)
-        return self.write(snapshot)
+        Self.ioLock.withLockUnchecked {
+            let now = self.now()
+            var snapshot = Self.freshSnapshotOrDefaultLocked(rootURLProvider: self.rootURLProvider, now: now).snapshot
+            update(&snapshot, now)
+            return Self.writeLocked(snapshot, rootURLProvider: self.rootURLProvider)
+        }
     }
+}
 
-    func write(_ snapshot: Snapshot) -> Result<Void, StorageError> {
+private nonisolated extension AppGroupMirror {
+    static func refreshLiveHeartbeatLocked(
+        rootURLProvider: @Sendable () throws -> URL,
+        now: @Sendable () -> Date,
+        isCancelled: @Sendable () -> Bool
+    ) -> Result<Void, StorageError> {
+        guard !isCancelled() else { return .success(()) }
         let rootURL: URL
         do {
-            rootURL = try self.rootURLProvider()
+            rootURL = try rootURLProvider()
+        } catch {
+            appGroupMirrorLog.error("app group heartbeat failed: container unavailable")
+            return .failure(.containerUnavailable)
+        }
+        let url = rootURL.appendingPathComponent(Snapshot.fileName)
+        let data: Data
+        do {
+            data = try Data(contentsOf: url)
+        } catch {
+            let nsError = error as NSError
+            let isMissing = (nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileReadNoSuchFileError)
+                || (nsError.domain == NSPOSIXErrorDomain && nsError.code == Int(ENOENT))
+                || ((nsError.userInfo[NSUnderlyingErrorKey] as? NSError).map {
+                    $0.domain == NSPOSIXErrorDomain && $0.code == Int(ENOENT)
+                } ?? false)
+            if isMissing {
+                return .success(())
+            }
+            appGroupMirrorLog.error("app group heartbeat failed: snapshot read failed")
+            return .failure(.writeFailed)
+        }
+        guard var snapshot = try? JSONDecoder().decode(Snapshot.self, from: data),
+              snapshot.schemaVersion == Snapshot.currentSchemaVersion
+        else {
+            return .success(())
+        }
+        let currentNow = now()
+        guard Self.isFresh(snapshot, now: currentNow),
+              case .live = snapshot.session,
+              !isCancelled()
+        else {
+            return .success(())
+        }
+        snapshot.writtenAt = currentNow
+        return Self.writeLocked(snapshot, to: rootURL)
+    }
+
+    static func writeLocked(
+        _ snapshot: Snapshot,
+        rootURLProvider: @Sendable () throws -> URL
+    ) -> Result<Void, StorageError> {
+        let rootURL: URL
+        do {
+            rootURL = try rootURLProvider()
         } catch {
             appGroupMirrorLog.error("app group snapshot write failed: container unavailable")
             return .failure(.containerUnavailable)
         }
+        return Self.writeLocked(snapshot, to: rootURL)
+    }
 
+    static func writeLocked(_ snapshot: Snapshot, to rootURL: URL) -> Result<Void, StorageError> {
         let data: Data
         do {
             data = try JSONEncoder().encode(snapshot)
@@ -299,10 +368,10 @@ private extension AppGroupMirror {
         }
     }
 
-    func readStoredSnapshot() -> Snapshot? {
+    static func readStoredSnapshotLocked(rootURLProvider: @Sendable () throws -> URL) -> Snapshot? {
         let rootURL: URL
         do {
-            rootURL = try self.rootURLProvider()
+            rootURL = try rootURLProvider()
         } catch {
             return nil
         }
@@ -318,14 +387,19 @@ private extension AppGroupMirror {
         return snapshot
     }
 
-    func freshSnapshotOrDefault(now: Date) -> (snapshot: Snapshot, isStoredSnapshot: Bool) {
-        guard let snapshot = self.readStoredSnapshot(), self.isFresh(snapshot, now: now) else {
-            return (self.defaultSnapshot(writtenAt: now), false)
+    static func freshSnapshotOrDefaultLocked(
+        rootURLProvider: @Sendable () throws -> URL,
+        now: Date
+    ) -> (snapshot: Snapshot, isStoredSnapshot: Bool) {
+        guard let snapshot = Self.readStoredSnapshotLocked(rootURLProvider: rootURLProvider),
+              Self.isFresh(snapshot, now: now)
+        else {
+            return (Self.defaultSnapshot(writtenAt: now), false)
         }
         return (snapshot, true)
     }
 
-    func defaultSnapshot(writtenAt: Date) -> Snapshot {
+    static func defaultSnapshot(writtenAt: Date) -> Snapshot {
         Snapshot(
             schemaVersion: Snapshot.currentSchemaVersion,
             writtenAt: writtenAt,
@@ -338,11 +412,11 @@ private extension AppGroupMirror {
         )
     }
 
-    func isFresh(_ snapshot: Snapshot, now: Date) -> Bool {
+    static func isFresh(_ snapshot: Snapshot, now: Date) -> Bool {
         now <= snapshot.writtenAt.addingTimeInterval(Self.seconds(Snapshot.maximumAge))
     }
 
-    func isWithinHeartbeatInterval(_ snapshot: Snapshot, now: Date) -> Bool {
+    static func isWithinHeartbeatInterval(_ snapshot: Snapshot, now: Date) -> Bool {
         now <= snapshot.writtenAt.addingTimeInterval(Self.seconds(Snapshot.activeSessionHeartbeatInterval))
     }
 

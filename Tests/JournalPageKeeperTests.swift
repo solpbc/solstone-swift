@@ -65,6 +65,7 @@ final class JournalPageKeeperTests: XCTestCase {
     final class Shell {
         var isOpen = true
         var isOpenAbove = false
+        var scenePhase: ScenePhase = .active
         /// Whether anything ends a kept page once there is no more reason to keep it.
         var isGuarded = true
         var path = "/"
@@ -135,6 +136,7 @@ final class JournalPageKeeperTests: XCTestCase {
                     )
                 }
             }
+            .environment(\.scenePhase, self.shell.scenePhase)
         }
 
         private var pane: some View {
@@ -181,7 +183,6 @@ final class JournalPageKeeperTests: XCTestCase {
             tunnel.forceNetworkStatus(isSatisfied: true, isWiFi: true)
             self.shell = shell
             let root = ShellView(shell: shell)
-                .environment(\.scenePhase, .active)
                 .environment(appConfig)
                 .environment(tunnel)
                 .environment(PairFlowRouter())
@@ -3736,6 +3737,73 @@ final class JournalPageKeeperTests: XCTestCase {
         XCTAssertTrue(JournalPreparation.allows(lowPower: false, thermal: .fair))
         XCTAssertFalse(JournalPreparation.allows(lowPower: true, thermal: .nominal))
         XCTAssertFalse(JournalPreparation.allows(lowPower: false, thermal: .serious))
+    }
+
+    /// Moving to the background drops an unopened prepared page even after it reaches `.ready`,
+    /// while strictly preserving any owner-opened page — whether visible or closed-kept.
+    func testBackgroundDropsPreparedReadyPageWhilePreservingOwnerOpenedVisibleAndClosedKeptPages() async throws {
+        // 1. Prepared `.ready` page is preserved by `!isAllowed` (`abandonPreparation`),
+        //    dropped when the scene moves to `.background`, and not prepared again on return.
+        do {
+            let stage = try await self.stage(isOpen: false)
+            defer { stage.end() }
+            self.prepare(on: stage)
+            try await self.waitUntil { stage.keeper.preparation == .ready }
+            let preparedWebView = try XCTUnwrap(stage.keeper.page?.webView)
+            XCTAssertEqual(stage.keeper.preparation, .ready)
+
+            stage.keeper.abandonPreparation()
+            XCTAssertEqual(stage.keeper.preparation, .ready, "abandonPreparation only drops .loading pages")
+            XCTAssertTrue(stage.keeper.page?.webView === preparedWebView)
+
+            stage.shell.scenePhase = .background
+            try await self.waitUntil { stage.keeper.page == nil && preparedWebView.url?.absoluteString == "about:blank" }
+            XCTAssertNil(stage.keeper.page, "background must drop a .ready prepared page")
+            XCTAssertNil(stage.keeper.preparation)
+            XCTAssertEqual(preparedWebView.url?.absoluteString, "about:blank")
+
+            stage.shell.scenePhase = .active
+            try await Task.sleep(for: .milliseconds(150))
+            XCTAssertNil(stage.keeper.page, "spent preparation must not run again on foreground return")
+        }
+
+        // 2. Owner-opened visible page (`preparation == nil`) is strictly preserved on `.background`.
+        do {
+            let stage = try await self.stage(isOpen: true)
+            defer { stage.end() }
+            let (visibleWebView, _) = try await self.readyPage(on: stage)
+            stage.shell.preparation = JournalPreparation(isOn: true, isQuiet: true, quietDelay: .milliseconds(20))
+            XCTAssertNil(stage.keeper.preparation)
+            XCTAssertFalse(stage.keeper.hasHiddenPage)
+
+            stage.shell.scenePhase = .background
+            try await Task.sleep(for: .milliseconds(100))
+            stage.keeper.dropPreparedPageForBackground()
+            XCTAssertTrue(stage.keeper.page?.webView === visibleWebView, "background must never drop an owner-opened visible page")
+            XCTAssertNil(stage.keeper.preparation)
+            XCTAssertFalse(stage.keeper.hasHiddenPage)
+        }
+
+        // 3. Owner-opened closed-kept hidden page (`keepsPages == true, preparation == nil`) is strictly preserved on `.background`.
+        do {
+            let stage = try await self.stage(isOpen: true)
+            defer { stage.end() }
+            let (keptWebView, _) = try await self.readyPage(on: stage)
+            stage.shell.preparation = JournalPreparation(isOn: true, isQuiet: true, quietDelay: .milliseconds(20))
+            stage.shell.close()
+            try await self.waitUntil { stage.keeper.hasHiddenPage }
+            XCTAssertTrue(stage.keeper.keepsPages)
+            XCTAssertTrue(stage.keeper.hasHiddenPage)
+            XCTAssertNil(stage.keeper.preparation)
+
+            stage.shell.scenePhase = .background
+            try await Task.sleep(for: .milliseconds(100))
+            stage.keeper.dropPreparedPageForBackground()
+            XCTAssertTrue(stage.keeper.hasHiddenPage, "background must never drop an owner-opened closed-kept page")
+            XCTAssertTrue(stage.keeper.page?.webView === keptWebView)
+            XCTAssertNil(stage.keeper.preparation)
+            XCTAssertNotEqual(keptWebView.url?.absoluteString, "about:blank")
+        }
     }
 
     // MARK: - Dropping it

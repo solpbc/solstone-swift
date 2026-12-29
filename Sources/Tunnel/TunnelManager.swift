@@ -474,7 +474,7 @@ final class TunnelManager {
         self.homeJobs = homeJobs
         self.migrationCoordinator = migrationCoordinator
         self.journalVersion = journalVersion
-        self.transport = transport ?? CFTunnelTransport.makeTransport(store: effectiveStore, diagnosticLog: diagnosticLog)
+        self.transport = transport ?? CFTunnelTransport.makeTransport(store: effectiveStore, diagnosticLog: diagnosticLog, loopback: loopback)
         self.ageGate = ageGate
         self.endpointCache = endpointCache
         self.pathMonitor = pathMonitor
@@ -2100,7 +2100,9 @@ final class TunnelManager {
             // A busy device can miss a listener that is still there, and giving it up ends every
             // transfer on it. So it is lost only if a second look doesn't find it either.
             var isServed = await self.transport.servesLoopbackPort(port)
-            if !isServed { isServed = await self.transport.servesLoopbackPort(port) }
+            if !isServed, !self.transport.retriesLoopbackPortCheck {
+                isServed = await self.transport.servesLoopbackPort(port)
+            }
             guard isServed else {
                 log.notice("[solstone-swift] the loopback port is no longer this app's")
                 return false
