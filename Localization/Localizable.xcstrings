@@ -89364,7 +89364,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "bring them in"
+            "value": "取り込む"
           }
         },
         "ko": {
@@ -89458,7 +89458,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "anything inside them that matches the kinds and range you chose will go into your journal. that can be thousands of files, and they stay there if you turn this off later."
+            "value": "ソフトウェアパッケージの中にあるもののうち、選んだ種類と期間に合うものがジャーナルに入ります。数千個のファイルになることもあり、あとでこれをオフにしても、ジャーナルに残ります。"
           }
         },
         "ko": {
@@ -89552,7 +89552,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "bring in software packages?"
+            "value": "ソフトウェアパッケージを取り込みますか？"
           }
         },
         "ko": {
@@ -89646,7 +89646,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "software packages"
+            "value": "ソフトウェアパッケージ"
           }
         },
         "ko": {
@@ -89740,7 +89740,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "software packages left out"
+            "value": "除外中のソフトウェアパッケージ"
           }
         },
         "ko": {
@@ -89834,7 +89834,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "toolkits, code libraries and build output usually aren't your own work, so they stay out unless you turn this on."
+            "value": "ツールキット、コードライブラリ、ビルドの生成物は、通常は自分で作ったものではないため、これをオンにしない限り除外されます。"
           }
         },
         "ko": {
@@ -89928,7 +89928,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "toolkits, code libraries and build output come in too, but only what matches the kinds and range you chose."
+            "value": "ツールキット、コードライブラリ、ビルドの生成物も入りますが、選んだ種類と期間に合うものだけです。"
           }
         },
         "ko": {
@@ -90022,7 +90022,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "show all ⁨%1$@⁩"
+            "value": "⁨%1$@⁩個をすべて表示"
           }
         },
         "ko": {
@@ -90116,7 +90116,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "what's already in your journal stays."
+            "value": "すでにジャーナルにあるものは残ります。"
           }
         },
         "ko": {
@@ -90210,7 +90210,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "bring in software packages"
+            "value": "ソフトウェアパッケージを取り込む"
           }
         },
         "ko": {

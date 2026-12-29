@@ -2588,3 +2588,23 @@ ios.webtile.menu.reload = タイルを再読み込み
 ios.webtile.offline = 現在ジャーナルに接続できません。このタイルを開くには再接続してください。
 
 ios.app.greetinglateafternoon = こんにちは
+
+ios.folders.software.confirmaction = 取り込む
+
+ios.folders.software.confirmbody = ソフトウェアパッケージの中にあるもののうち、選んだ種類と期間に合うものがジャーナルに入ります。数千個のファイルになることもあり、あとでこれをオフにしても、ジャーナルに残ります。
+
+ios.folders.software.confirmtitle = ソフトウェアパッケージを取り込みますか？
+
+ios.folders.software.heading = ソフトウェアパッケージ
+
+ios.folders.software.leftout = 除外中のソフトウェアパッケージ
+
+ios.folders.software.offnote = ツールキット、コードライブラリ、ビルドの生成物は、通常は自分で作ったものではないため、これをオンにしない限り除外されます。
+
+ios.folders.software.onnote = ツールキット、コードライブラリ、ビルドの生成物も入りますが、選んだ種類と期間に合うものだけです。
+
+ios.folders.software.showall = { $count }個をすべて表示
+
+ios.folders.software.staysnote = すでにジャーナルにあるものは残ります。
+
+ios.folders.software.toggle = ソフトウェアパッケージを取り込む
