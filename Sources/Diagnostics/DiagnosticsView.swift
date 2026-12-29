@@ -328,6 +328,7 @@ private struct EventRow: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
                 Image(systemName: self.categoryIconName)
+                    .font(.body)
                     .foregroundStyle(self.iconTint)
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .frame(width: 20)

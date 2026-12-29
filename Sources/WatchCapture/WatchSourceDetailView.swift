@@ -377,6 +377,7 @@ private extension WatchSourceDetailView {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: self.setupStepSymbol(step.state))
                 .foregroundStyle(self.setupStepColor(step.state))
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .frame(width: 22)
 
             VStack(alignment: .leading, spacing: 6) {
