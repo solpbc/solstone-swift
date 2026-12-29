@@ -306,6 +306,160 @@ final class JournalGapDiagnosticsTests: XCTestCase {
         XCTAssertEqual(row.reason, "audio_writer_failed")
     }
 
+    func testDiagnosticSectionScansOnceEvictsExpiredAndOverflowAndExcludesThemFromOutput() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        let now = Date(timeIntervalSince1970: 1_780_480_800)
+        let expiredAt = try XCTUnwrap(calendar.date(byAdding: .day, value: -31, to: now))
+        let recentBase = try XCTUnwrap(calendar.date(byAdding: .day, value: -10, to: now))
+        let root = self.events.rootURL
+        let staging = JournalEventStore(rootURL: root, lossCap: 20, diagnosticCap: 20)
+
+        try staging.recordDiagnostic(
+            segmentID: nil,
+            source: .audio,
+            reason: "observer_expired_export",
+            captureAt: nil,
+            now: expiredAt,
+            calendar: calendar
+        )
+        try staging.recordLoss(
+            segmentID: UUID(),
+            source: .audio,
+            reason: "loss_expired_export",
+            captureAt: expiredAt,
+            now: expiredAt,
+            calendar: calendar
+        )
+        for index in 0..<5 {
+            try staging.recordDiagnostic(
+                segmentID: nil,
+                source: .audio,
+                reason: "observer_recent_export_\(index)",
+                captureAt: nil,
+                now: recentBase.addingTimeInterval(TimeInterval(index)),
+                calendar: calendar
+            )
+        }
+        for index in 0..<4 {
+            try staging.recordLoss(
+                segmentID: UUID(),
+                source: .audio,
+                reason: "loss_recent_export_\(index)",
+                captureAt: recentBase.addingTimeInterval(TimeInterval(index)),
+                now: recentBase.addingTimeInterval(TimeInterval(index)),
+                calendar: calendar
+            )
+        }
+
+        guard case .events(let beforeRows) = staging.readEvents() else {
+            return XCTFail("journal events unreadable")
+        }
+        XCTAssertEqual(beforeRows.count, 11)
+
+        // Single-pass diagnosticSection reads losses/ + diagnostics/ once (directoryReadCount delta == 1).
+        let capped = JournalEventStore(rootURL: root, lossCap: 2, diagnosticCap: 3)
+        let readsBefore = JournalEventStore.directoryReadCount(for: root)
+        let section = capped.diagnosticSection(now: now, calendar: calendar)
+        XCTAssertEqual(JournalEventStore.directoryReadCount(for: root) - readsBefore, 1)
+
+        XCTAssertFalse(section.contains("observer_expired_export"), section)
+        XCTAssertFalse(section.contains("loss_expired_export"), section)
+        XCTAssertFalse(section.contains("observer_recent_export_0"), section)
+        XCTAssertFalse(section.contains("observer_recent_export_1"), section)
+        XCTAssertFalse(section.contains("loss_recent_export_0"), section)
+        XCTAssertFalse(section.contains("loss_recent_export_1"), section)
+
+        XCTAssertTrue(section.contains("observer_recent_export_2"), section)
+        XCTAssertTrue(section.contains("observer_recent_export_3"), section)
+        XCTAssertTrue(section.contains("observer_recent_export_4"), section)
+        XCTAssertTrue(section.contains("loss_recent_export_2"), section)
+        XCTAssertTrue(section.contains("loss_recent_export_3"), section)
+
+        guard case .events(let afterRows) = capped.readEvents() else {
+            return XCTFail("journal events unreadable")
+        }
+        let survivingDiagnostics = afterRows.filter { $0.kind == .diagnostic || $0.kind == .legacy }
+        let survivingLosses = afterRows.filter { $0.kind == .loss }
+        XCTAssertEqual(Set(survivingDiagnostics.map(\.reason)), [
+            "observer_recent_export_2",
+            "observer_recent_export_3",
+            "observer_recent_export_4",
+        ])
+        XCTAssertEqual(Set(survivingLosses.map(\.reason)), [
+            "loss_recent_export_2",
+            "loss_recent_export_3",
+        ])
+
+        // Because diagnosticSection evicted expired/overflow rows (mutating both directories),
+        // the gate cache stays unset until the next clean scan re-warms it.
+        XCTAssertFalse(JournalEventStore.hasCachedPruneState(for: root))
+        let readsBeforeWarm = JournalEventStore.directoryReadCount(for: root)
+        try capped.recordDiagnostic(
+            segmentID: nil,
+            source: .audio,
+            reason: "observer_recent_export_4",
+            captureAt: nil,
+            now: now,
+            calendar: calendar
+        )
+        XCTAssertEqual(JournalEventStore.directoryReadCount(for: root) - readsBeforeWarm, 1)
+        XCTAssertTrue(JournalEventStore.hasCachedPruneState(for: root))
+
+        let readsBeforeRepeat = JournalEventStore.directoryReadCount(for: root)
+        try capped.recordDiagnostic(
+            segmentID: nil,
+            source: .audio,
+            reason: "observer_recent_export_4",
+            captureAt: nil,
+            now: now,
+            calendar: calendar
+        )
+        XCTAssertEqual(JournalEventStore.directoryReadCount(for: root) - readsBeforeRepeat, 0)
+    }
+
+    func testDiagnosticSectionReturnsUnreadableLineAndClearsCacheWhenDirectoryIsUnreadable() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        let now = Date(timeIntervalSince1970: 1_780_480_800)
+        let root = self.events.rootURL
+
+        try self.events.recordDiagnostic(
+            segmentID: nil,
+            source: .audio,
+            reason: "observer_cached_before_unreadable",
+            captureAt: nil,
+            now: now,
+            calendar: calendar
+        )
+        XCTAssertTrue(JournalEventStore.hasCachedPruneState(for: root))
+
+        // Placing a regular file at losses/ makes directory enumeration fail with .unreadable.
+        let lossesBlocker = root.appendingPathComponent("losses", isDirectory: false)
+        try Data().write(to: lossesBlocker)
+
+        let readsBefore = JournalEventStore.directoryReadCount(for: root)
+        let section = self.events.diagnosticSection(now: now, calendar: calendar)
+        XCTAssertEqual(section, JournalEventStore.unreadableLine)
+        XCTAssertEqual(JournalEventStore.directoryReadCount(for: root) - readsBefore, 1)
+        XCTAssertFalse(JournalEventStore.hasCachedPruneState(for: root))
+
+        // Removing the blocker returns losses/ to .missing while diagnostics/ is unchanged;
+        // the next repeat increment must still scan because the cache was cleared on unreadable.
+        try FileManager.default.removeItem(at: lossesBlocker)
+        let readsAfterUnblock = JournalEventStore.directoryReadCount(for: root)
+        try self.events.recordDiagnostic(
+            segmentID: nil,
+            source: .audio,
+            reason: "observer_cached_before_unreadable",
+            captureAt: nil,
+            now: now.addingTimeInterval(5),
+            calendar: calendar
+        )
+        XCTAssertEqual(JournalEventStore.directoryReadCount(for: root) - readsAfterUnblock, 1)
+        XCTAssertTrue(JournalEventStore.hasCachedPruneState(for: root))
+    }
+
     private func diagnosticFile(id: String) -> URL {
         self.events.rootURL
             .appendingPathComponent("diagnostics", isDirectory: true)

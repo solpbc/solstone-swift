@@ -1,35 +1,97 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
+import Darwin
 import Foundation
 import os
 
 nonisolated private let journalEventLog = Logger(subsystem: "app.solstone.swift", category: "journal-events")
 
+nonisolated fileprivate struct DirStat: Equatable, Sendable {
+    let exists: Bool
+    let dev: dev_t
+    let ino: ino_t
+    let size: off_t
+    let mtimeSec: Int
+    let mtimeNsec: Int
+    let ctimeSec: Int
+    let ctimeNsec: Int
+
+    static let missing = DirStat(
+        exists: false,
+        dev: 0,
+        ino: 0,
+        size: 0,
+        mtimeSec: 0,
+        mtimeNsec: 0,
+        ctimeSec: 0,
+        ctimeNsec: 0
+    )
+}
+
+nonisolated fileprivate struct PruneState: Sendable {
+    var lossesStat: DirStat
+    var diagnosticsStat: DirStat
+    var lossCount: Int
+    var diagnosticCount: Int
+    var minAgedAt: Date?
+}
+
 /// One serial queue per journal-event directory. A write that prunes re-enters the same queue.
-nonisolated private final class JournalEventWriteGate: @unchecked Sendable {
+nonisolated fileprivate final class JournalEventWriteGate: @unchecked Sendable {
     private let queue = DispatchQueue(label: "app.solstone.swift.journal-events")
     private let key = DispatchSpecificKey<UInt8>()
+    private let readCount = OSAllocatedUnfairLock(initialState: 0)
+    /// Accessed only while serialized on `self.queue`.
+    var pruneState: PruneState?
 
     init() {
         self.queue.setSpecific(key: self.key, value: 1)
     }
 
-    func sync<T>(_ body: () throws -> T) rethrows -> T {
+    var directoryReadCount: Int {
+        self.readCount.withLock { $0 }
+    }
+
+    func incrementDirectoryReadCount() {
+        self.readCount.withLock { $0 += 1 }
+    }
+
+    func sync<T>(_ body: (JournalEventWriteGate) throws -> T) rethrows -> T {
         if DispatchQueue.getSpecific(key: self.key) != nil {
-            return try body()
+            return try body(self)
         }
-        return try self.queue.sync(execute: body)
+        return try self.queue.sync {
+            try body(self)
+        }
     }
 }
 
-nonisolated private final class JournalEventWriteRegistry: @unchecked Sendable {
+nonisolated fileprivate final class JournalEventWriteRegistry: @unchecked Sendable {
     static let shared = JournalEventWriteRegistry()
     private let registry = DispatchQueue(label: "app.solstone.swift.journal-events.registry")
     private var gates: [String: JournalEventWriteGate] = [:]
 
-    func sync<T>(root: URL, _ body: () throws -> T) rethrows -> T {
+    func sync<T>(root: URL, _ body: (JournalEventWriteGate) throws -> T) rethrows -> T {
         try self.gate(for: root).sync(body)
+    }
+
+    func incrementDirectoryReadCount(for root: URL) {
+        self.gate(for: root).incrementDirectoryReadCount()
+    }
+
+    func directoryReadCount(for root: URL) -> Int {
+        let path = root.standardizedFileURL.path
+        let gate = self.registry.sync { self.gates[path] }
+        return gate?.directoryReadCount ?? 0
+    }
+
+    func hasCachedPruneState(for root: URL) -> Bool {
+        let path = root.standardizedFileURL.path
+        guard let gate = self.registry.sync(execute: { self.gates[path] }) else {
+            return false
+        }
+        return gate.sync { $0.pruneState != nil }
     }
 
     private func gate(for root: URL) -> JournalEventWriteGate {
@@ -145,7 +207,7 @@ nonisolated struct JournalImportRun: Sendable, Equatable {
     var skipped: Int
 }
 
-/// Synchronous journal-event directory. Foundation and os only. Callers on the main actor
+/// Synchronous journal-event directory. Darwin, Foundation, and os only. Callers on the main actor
 /// and the broadcast extension's queue both use it. Writes for one directory run one at a time,
 /// including a write that prunes before it returns.
 nonisolated struct JournalEventStore: Sendable {
@@ -169,7 +231,23 @@ nonisolated struct JournalEventStore: Sendable {
     private var fileManager: FileManager { .default }
 
     private func withWrite<T>(_ body: () throws -> T) rethrows -> T {
+        try JournalEventWriteRegistry.shared.sync(root: self.rootURL) { _ in
+            try body()
+        }
+    }
+
+    private func withWriteGate<T>(_ body: (JournalEventWriteGate) throws -> T) rethrows -> T {
         try JournalEventWriteRegistry.shared.sync(root: self.rootURL, body)
+    }
+
+    /// Number of full `losses/` + `diagnostics/` directory scans performed for `root` in this process.
+    static func directoryReadCount(for root: URL) -> Int {
+        JournalEventWriteRegistry.shared.directoryReadCount(for: root)
+    }
+
+    /// Whether the serialized gate for `root` currently holds a cached prune summary.
+    static func hasCachedPruneState(for root: URL) -> Bool {
+        JournalEventWriteRegistry.shared.hasCachedPruneState(for: root)
     }
 
     static func directory(inAppGroupRoot root: URL) -> URL {
@@ -207,8 +285,9 @@ nonisolated struct JournalEventStore: Sendable {
         now: Date,
         calendar: Calendar = .current
     ) throws {
-        try self.withWrite {
+        try self.withWriteGate { gate in
             try self.recordLossWhileLocked(
+                gate: gate,
                 segmentID: segmentID,
                 source: source,
                 reason: reason,
@@ -220,6 +299,7 @@ nonisolated struct JournalEventStore: Sendable {
     }
 
     private func recordLossWhileLocked(
+        gate: JournalEventWriteGate,
         segmentID: UUID,
         source: JournalEventSource,
         reason: String,
@@ -230,7 +310,7 @@ nonisolated struct JournalEventStore: Sendable {
         let id = Self.lossID(segmentID: segmentID, source: source)
         let url = self.eventURL(kind: .loss, id: id)
         if self.fileManager.fileExists(atPath: url.path) {
-            self.prune(now: now, calendar: calendar)
+            self.pruneWhileLocked(gate: gate, now: now, calendar: calendar)
             return
         }
         let record = JournalEventRecord(
@@ -245,8 +325,9 @@ nonisolated struct JournalEventStore: Sendable {
             count: 1,
             detail: nil
         )
+        gate.pruneState = nil
         try self.writeRecord(record, to: url)
-        self.prune(now: now, calendar: calendar)
+        self.pruneWhileLocked(gate: gate, now: now, calendar: calendar)
     }
 
     func recordDiagnostic(
@@ -259,8 +340,9 @@ nonisolated struct JournalEventStore: Sendable {
         detail: JournalEventDetail? = nil,
         calendar: Calendar = .current
     ) throws {
-        try self.withWrite {
+        try self.withWriteGate { gate in
             try self.recordDiagnosticWhileLocked(
+                gate: gate,
                 segmentID: segmentID,
                 source: source,
                 reason: reason,
@@ -274,6 +356,7 @@ nonisolated struct JournalEventStore: Sendable {
     }
 
     private func recordDiagnosticWhileLocked(
+        gate: JournalEventWriteGate,
         segmentID: UUID?,
         source: JournalEventSource,
         reason: String,
@@ -299,10 +382,48 @@ nonisolated struct JournalEventStore: Sendable {
                 updated.lastAt = now
                 updated.count += 1
                 updated.detail = (existing.detail ?? JournalEventDetail()).merging(detail)
+
+                let preLossesStat = Self.statDirectory(self.directoryURL("losses"))
+                let preDiagStat = Self.statDirectory(self.directoryURL("diagnostics"))
+                let ageCutoff = calendar.date(byAdding: .day, value: -Self.retentionDays, to: now) ?? now
+                let cachedBeforeWrite: PruneState?
+                if let state = gate.pruneState,
+                   let preLossesStat,
+                   let preDiagStat,
+                   preLossesStat == state.lossesStat,
+                   preDiagStat == state.diagnosticsStat,
+                   state.lossCount <= self.lossCap,
+                   state.diagnosticCount <= self.diagnosticCap,
+                   (state.minAgedAt.map { $0 >= ageCutoff } ?? true),
+                   now >= ageCutoff {
+                    cachedBeforeWrite = state
+                } else {
+                    cachedBeforeWrite = nil
+                }
+                gate.pruneState = nil
+
                 try self.writeRecord(updated, to: url)
-                self.prune(now: now, calendar: calendar)
+
+                if var state = cachedBeforeWrite,
+                   let preLossesStat,
+                   let preDiagStat,
+                   let afterLossesStat = Self.statDirectory(self.directoryURL("losses")),
+                   let afterDiagStat = Self.statDirectory(self.directoryURL("diagnostics")),
+                   afterLossesStat == preLossesStat,
+                   afterDiagStat.exists,
+                   afterDiagStat.dev == preDiagStat.dev,
+                   afterDiagStat.ino == preDiagStat.ino,
+                   afterDiagStat.size == preDiagStat.size {
+                    let writtenLastAt = Date(timeIntervalSince1970: floor(now.timeIntervalSince1970))
+                    state.diagnosticsStat = afterDiagStat
+                    state.minAgedAt = state.minAgedAt.map { min($0, writtenLastAt) } ?? writtenLastAt
+                    gate.pruneState = state
+                    return
+                }
+                self.pruneWhileLocked(gate: gate, now: now, calendar: calendar)
                 return
             }
+            gate.pruneState = nil
             self.moveAside(url)
             guard !self.fileManager.fileExists(atPath: url.path) else { return }
         }
@@ -318,8 +439,9 @@ nonisolated struct JournalEventStore: Sendable {
             count: 1,
             detail: detail
         )
+        gate.pruneState = nil
         try self.writeRecord(record, to: url)
-        self.prune(now: now, calendar: calendar)
+        self.pruneWhileLocked(gate: gate, now: now, calendar: calendar)
     }
 
     /// Writes a new legacy row dated at `now` for retention. The record's own time is `recordedAt`.
@@ -331,8 +453,9 @@ nonisolated struct JournalEventStore: Sendable {
         recordedAt: Date,
         now: Date
     ) throws -> Bool {
-        try self.withWrite {
+        try self.withWriteGate { gate in
             try self.recordLegacyWhileLocked(
+                gate: gate,
                 segmentID: segmentID,
                 reason: reason,
                 recordedAt: recordedAt,
@@ -342,6 +465,7 @@ nonisolated struct JournalEventStore: Sendable {
     }
 
     private func recordLegacyWhileLocked(
+        gate: JournalEventWriteGate,
         segmentID: UUID,
         reason: String,
         recordedAt: Date,
@@ -365,6 +489,7 @@ nonisolated struct JournalEventStore: Sendable {
             count: 1,
             detail: nil
         )
+        gate.pruneState = nil
         try self.writeRecord(record, to: url)
         return true
     }
@@ -484,30 +609,50 @@ nonisolated struct JournalEventStore: Sendable {
             )
         }
         if isCancelled() { return nil }
-        self.withWrite {
-            self.pruneWhileLocked(now: now, calendar: calendar)
+        self.withWriteGate { gate in
+            self.pruneWhileLocked(gate: gate, now: now, calendar: calendar)
         }
         return JournalImportRun(imported: imported, skipped: skipped)
     }
 
     // MARK: - Reads
 
+    private enum DetailedEventsRead {
+        case events([JournalEventRecord], skippedFile: Bool)
+        case unreadable
+    }
+
     func readEvents() -> JournalEventsRead {
+        switch self.readEventsDetailed() {
+        case .unreadable:
+            return .unreadable
+        case .events(let records, _):
+            return .events(records)
+        }
+    }
+
+    private func readEventsDetailed() -> DetailedEventsRead {
+        JournalEventWriteRegistry.shared.incrementDirectoryReadCount(for: self.rootURL)
         var records: [JournalEventRecord] = []
+        var skippedFile = false
         for kind in [JournalEventKind.loss, JournalEventKind.diagnostic] {
             switch self.readDirectory(self.directoryURL(kind == .loss ? "losses" : "diagnostics"), into: &records) {
             case .unreadable:
                 return .unreadable
-            case .ok:
-                break
+            case .ok(let skipped):
+                if skipped {
+                    skippedFile = true
+                }
             }
         }
-        return .events(records)
+        return .events(records, skippedFile: skippedFile)
     }
 
     func diagnosticSection(now: Date, calendar: Calendar = .current) -> String {
-        self.prune(now: now, calendar: calendar)
-        switch self.readEvents() {
+        let result = self.withWriteGate { gate in
+            self.pruneWhileLockedReturningEvents(gate: gate, now: now, calendar: calendar)
+        }
+        switch result {
         case .unreadable:
             return Self.unreadableLine
         case .events(let events):
@@ -525,20 +670,73 @@ nonisolated struct JournalEventStore: Sendable {
     }
 
     func prune(now: Date, calendar: Calendar = .current) {
-        self.withWrite {
-            self.pruneWhileLocked(now: now, calendar: calendar)
+        self.withWriteGate { gate in
+            self.pruneWhileLocked(gate: gate, now: now, calendar: calendar)
         }
     }
 
-    private func pruneWhileLocked(now: Date, calendar: Calendar) {
-        guard case .events(let events) = self.readEvents() else { return }
+    private func pruneWhileLocked(gate: JournalEventWriteGate, now: Date, calendar: Calendar) {
+        _ = self.pruneWhileLockedReturningEvents(gate: gate, now: now, calendar: calendar)
+    }
+
+    private func pruneWhileLockedReturningEvents(
+        gate: JournalEventWriteGate,
+        now: Date,
+        calendar: Calendar
+    ) -> JournalEventsRead {
+        let preLossesStat = Self.statDirectory(self.directoryURL("losses"))
+        let preDiagnosticsStat = Self.statDirectory(self.directoryURL("diagnostics"))
+        let scan = self.readEventsDetailed()
+        guard case .events(let events, let skippedFile) = scan else {
+            gate.pruneState = nil
+            return .unreadable
+        }
         let ageCutoff = calendar.date(byAdding: .day, value: -Self.retentionDays, to: now) ?? now
         var losses = events.filter { $0.kind == .loss }
         var diagnostics = events.filter { $0.kind == .diagnostic || $0.kind == .legacy }
-        losses.removeAll { self.removeIfExpired($0, ageCutoff: ageCutoff) }
-        diagnostics.removeAll { self.removeIfExpired($0, ageCutoff: ageCutoff) }
-        self.removeOverflow(losses, cap: self.lossCap)
-        self.removeOverflow(diagnostics, cap: self.diagnosticCap)
+        let initialLossCount = losses.count
+        let initialDiagnosticCount = diagnostics.count
+        var deleteFailed = false
+        losses.removeAll { event in
+            self.removeIfExpired(event, ageCutoff: ageCutoff, deleteFailed: &deleteFailed)
+        }
+        diagnostics.removeAll { event in
+            self.removeIfExpired(event, ageCutoff: ageCutoff, deleteFailed: &deleteFailed)
+        }
+        let survivingLosses = self.removeOverflow(losses, cap: self.lossCap, deleteFailed: &deleteFailed)
+        let survivingDiagnostics = self.removeOverflow(diagnostics, cap: self.diagnosticCap, deleteFailed: &deleteFailed)
+        let mutatedLosses = survivingLosses.count != initialLossCount
+        let mutatedDiagnostics = survivingDiagnostics.count != initialDiagnosticCount
+
+        if !skippedFile,
+           !deleteFailed,
+           !mutatedLosses,
+           !mutatedDiagnostics,
+           let preLossesStat,
+           let preDiagnosticsStat,
+           let lossesStat = Self.statDirectory(self.directoryURL("losses")),
+           let diagnosticsStat = Self.statDirectory(self.directoryURL("diagnostics")),
+           lossesStat == preLossesStat,
+           diagnosticsStat == preDiagnosticsStat {
+            var minAgedAt: Date?
+            for loss in survivingLosses {
+                minAgedAt = minAgedAt.map { min($0, loss.foundAt) } ?? loss.foundAt
+            }
+            for diagnostic in survivingDiagnostics {
+                minAgedAt = minAgedAt.map { min($0, diagnostic.lastAt) } ?? diagnostic.lastAt
+            }
+            gate.pruneState = PruneState(
+                lossesStat: lossesStat,
+                diagnosticsStat: diagnosticsStat,
+                lossCount: survivingLosses.count,
+                diagnosticCount: survivingDiagnostics.count,
+                minAgedAt: minAgedAt
+            )
+        } else {
+            gate.pruneState = nil
+        }
+
+        return .events(survivingLosses + survivingDiagnostics)
     }
 
     // MARK: - Import walk
@@ -704,32 +902,73 @@ nonisolated struct JournalEventStore: Sendable {
 
     private func removeIfExpired(
         _ event: JournalEventRecord,
-        ageCutoff: Date
+        ageCutoff: Date,
+        deleteFailed: inout Bool
     ) -> Bool {
         let agedAt = event.kind == .loss ? event.foundAt : event.lastAt
         guard agedAt < ageCutoff else { return false }
-        self.deleteEvent(event)
+        if !self.deleteEvent(event) {
+            deleteFailed = true
+        }
         return true
     }
 
-    private func removeOverflow(_ events: [JournalEventRecord], cap: Int) {
-        guard events.count > cap else { return }
+    private func removeOverflow(
+        _ events: [JournalEventRecord],
+        cap: Int,
+        deleteFailed: inout Bool
+    ) -> [JournalEventRecord] {
+        guard events.count > cap else { return events }
         let oldest = events.sorted { lhs, rhs in
             let left = lhs.kind == .loss ? lhs.foundAt : lhs.lastAt
             let right = rhs.kind == .loss ? rhs.foundAt : rhs.lastAt
             return left == right ? lhs.id < rhs.id : left < right
         }
-        for event in oldest.prefix(events.count - cap) {
-            self.deleteEvent(event)
+        let overflowCount = events.count - max(0, cap)
+        for event in oldest.prefix(overflowCount) {
+            if !self.deleteEvent(event) {
+                deleteFailed = true
+            }
+        }
+        return Array(oldest.dropFirst(overflowCount))
+    }
+
+    @discardableResult
+    private func deleteEvent(_ event: JournalEventRecord) -> Bool {
+        let url = self.eventURL(kind: event.kind == .loss ? .loss : .diagnostic, id: event.id)
+        do {
+            try self.fileManager.removeItem(at: url)
+            return true
+        } catch {
+            return !self.fileManager.fileExists(atPath: url.path)
         }
     }
 
-    private func deleteEvent(_ event: JournalEventRecord) {
-        let url = self.eventURL(kind: event.kind == .loss ? .loss : .diagnostic, id: event.id)
-        try? self.fileManager.removeItem(at: url)
-    }
-
     // MARK: - Files
+
+    private static func statDirectory(_ url: URL) -> DirStat? {
+        var st = stat()
+        let rc: Int32 = url.path.withCString { cPath in
+            Darwin.lstat(cPath, &st) == 0 ? 0 : errno
+        }
+        if rc == 0 {
+            guard (st.st_mode & S_IFMT) == S_IFDIR else { return nil }
+            return DirStat(
+                exists: true,
+                dev: st.st_dev,
+                ino: ino_t(st.st_ino),
+                size: st.st_size,
+                mtimeSec: Int(st.st_mtimespec.tv_sec),
+                mtimeNsec: Int(st.st_mtimespec.tv_nsec),
+                ctimeSec: Int(st.st_ctimespec.tv_sec),
+                ctimeNsec: Int(st.st_ctimespec.tv_nsec)
+            )
+        }
+        if rc == ENOENT {
+            return .missing
+        }
+        return nil
+    }
 
     private func writeRecord(_ record: JournalEventRecord, to url: URL) throws {
         try self.atomicWrite(try Self.makeEncoder().encode(record), to: url)
@@ -756,33 +995,38 @@ nonisolated struct JournalEventStore: Sendable {
     }
 
     private enum DirectoryRead {
-        case ok
+        case ok(skippedFile: Bool)
         case unreadable
     }
 
     private func readDirectory(_ url: URL, into records: inout [JournalEventRecord]) -> DirectoryRead {
         switch self.childURLs(url) {
         case .missing:
-            return .ok
+            return .ok(skippedFile: false)
         case .unreadable:
             journalEventLog.error("journal events directory unreadable")
             return .unreadable
         case .urls(let urls):
+            let decoder = Self.makeDecoder()
+            var skippedFile = false
             for file in urls where file.pathExtension == "json" {
                 let data: Data
                 do {
                     data = try Data(contentsOf: file)
                 } catch {
                     journalEventLog.error("journal event unreadable name=\(file.lastPathComponent, privacy: .public)")
+                    skippedFile = true
                     continue
                 }
                 do {
-                    records.append(try Self.makeDecoder().decode(JournalEventRecord.self, from: data))
+                    records.append(try decoder.decode(JournalEventRecord.self, from: data))
                 } catch {
-                    self.moveAside(file)
+                    if !self.moveAside(file) {
+                        skippedFile = true
+                    }
                 }
             }
-            return .ok
+            return .ok(skippedFile: skippedFile)
         }
     }
 
@@ -807,15 +1051,18 @@ nonisolated struct JournalEventStore: Sendable {
         }
     }
 
-    private func moveAside(_ url: URL) {
+    @discardableResult
+    private func moveAside(_ url: URL) -> Bool {
         let aside = self.rootURL.appendingPathComponent("aside", isDirectory: true)
         do {
             try self.fileManager.createDirectory(at: aside, withIntermediateDirectories: true)
             let destination = aside.appendingPathComponent("\(UUID().uuidString)-\(url.lastPathComponent)", isDirectory: false)
             try self.fileManager.moveItem(at: url, to: destination)
             journalEventLog.error("journal event undecodable moved aside name=\(url.lastPathComponent, privacy: .public)")
+            return true
         } catch {
             journalEventLog.error("journal event aside failed name=\(url.lastPathComponent, privacy: .public)")
+            return !self.fileManager.fileExists(atPath: url.path)
         }
     }
 
