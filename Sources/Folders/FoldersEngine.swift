@@ -2433,8 +2433,12 @@ final class FoldersEngine {
             self.enqueueCloudReleases(folder: merged, copies: result.retiredCloudCopies)
             shouldSave = true
         }
-        if shouldSave {
+        if shouldSave || self.unsavedList != nil {
             self.saveList()
+        } else if result.throughOnlyChanged {
+            if !self.store.saveInventoryThrough() {
+                self.saveList(.record)
+            }
         }
         self.bump()
     }
@@ -2444,6 +2448,7 @@ final class FoldersEngine {
         var record: FolderRecord
         var walkOutcome: OffMainWalkOutcome
         var changed = false
+        var throughOnlyChanged = false
         var walkError: String? = nil
         var placeholdersSkipped = 0
         var cloudFailed = false
@@ -3114,6 +3119,7 @@ final class FoldersEngine {
                     changed = true
                 }
                 folder.files[file.relPath] = tracked
+                changed = true
                 continue
             }
             tracked.contentHash = newHash
@@ -3236,6 +3242,7 @@ final class FoldersEngine {
 
             default:
                 folder.files[file.relPath] = tracked
+                changed = true
             }
         }
 
@@ -3384,14 +3391,36 @@ final class FoldersEngine {
                 changed = true
             }
         }
-        if next != folder.inventory {
-            folder.inventory = next
+        if folder.cantRead != input.cantRead {
             changed = true
+        }
+        var throughOnlyChanged = false
+        if next != folder.inventory {
+            let isThroughOnly: Bool
+            if !changed,
+               let previous = input.inventory,
+               previous.through != nil,
+               next.through != nil,
+               next.through != previous.through,
+               next.skipped == previous.skipped,
+               next.settling == previous.settling
+            {
+                isThroughOnly = true
+            } else {
+                isThroughOnly = false
+            }
+            folder.inventory = next
+            if isThroughOnly {
+                throughOnlyChanged = true
+            } else {
+                changed = true
+            }
         }
         return FolderLook(
             record: folder,
             walkOutcome: .succeeded,
             changed: changed,
+            throughOnlyChanged: throughOnlyChanged,
             placeholdersSkipped: walk.placeholdersSkipped,
             cloudFailed: cloud.failed,
             cloudFailedPath: cloud.failedPath,

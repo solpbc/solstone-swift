@@ -26,6 +26,16 @@ final class FoldersStore {
     private(set) var fault: Fault?
     var isLoaded: Bool { self.fault == nil }
 
+    var inventoryThroughURL: URL {
+        self.fileURL.deletingLastPathComponent().appendingPathComponent("inventory-through.json")
+    }
+
+    nonisolated private struct InventoryThroughSidecar: Codable, Sendable {
+        static let currentVersion = 1
+        let v: Int
+        let throughByFolderID: [String: Int64]
+    }
+
     var photosDirectoryURL: URL {
         self.fileURL.deletingLastPathComponent().appendingPathComponent("photos", isDirectory: true)
     }
@@ -76,17 +86,49 @@ final class FoldersStore {
             return
         }
         do {
-            let decoded = try JSONDecoder().decode(FolderLedger.self, from: data)
+            var decoded = try JSONDecoder().decode(FolderLedger.self, from: data)
             guard decoded.v == FolderLedger.currentVersion else {
                 foldersStoreLog.error("unsupported folders ledger version \(decoded.v, privacy: .public)")
                 self.fault = .unusable
                 return
             }
+            self.mergeInventoryThroughSidecar(into: &decoded)
             self.ledger = decoded
             self.fault = nil
         } catch {
             foldersStoreLog.error("failed to load folders ledger: \(String(describing: type(of: error)), privacy: .public)")
             self.fault = .unusable
+        }
+    }
+
+    private func mergeInventoryThroughSidecar(into ledger: inout FolderLedger) {
+        let data: Data
+        do {
+            data = try Data(contentsOf: self.inventoryThroughURL)
+        } catch CocoaError.fileReadNoSuchFile {
+            return
+        } catch {
+            foldersStoreLog.error("failed to read folders inventory sidecar: \(DiagnosticErrorCode.describe(error), privacy: .public)")
+            return
+        }
+        let sidecar: InventoryThroughSidecar
+        do {
+            sidecar = try JSONDecoder().decode(InventoryThroughSidecar.self, from: data)
+        } catch {
+            foldersStoreLog.error("failed to decode folders inventory sidecar: \(String(describing: type(of: error)), privacy: .public)")
+            return
+        }
+        guard sidecar.v == InventoryThroughSidecar.currentVersion else {
+            foldersStoreLog.error("unsupported folders inventory sidecar version \(sidecar.v, privacy: .public)")
+            return
+        }
+        for idx in ledger.folders.indices {
+            let folderID = ledger.folders[idx].id
+            guard let sidecarThrough = sidecar.throughByFolderID[folderID],
+                  let existing = ledger.folders[idx].inventory?.through,
+                  sidecarThrough > existing
+            else { continue }
+            ledger.folders[idx].inventory?.through = sidecarThrough
         }
     }
 
@@ -167,11 +209,89 @@ final class FoldersStore {
             fileValues.isExcludedFromBackup = true
             var mutableFile = self.fileURL
             try? mutableFile.setResourceValues(fileValues)
-            return true
         } catch {
             foldersStoreLog.error("failed to save folders ledger: \(String(describing: type(of: error)), privacy: .public)")
             return false
         }
+        self.removeInventoryThroughSidecar()
+        return true
+    }
+
+    /// Persists only per-folder `inventory.through` timestamps beside `ledger.json` so clean scans
+    /// avoid rewriting the full ledger.
+    @discardableResult
+    func saveInventoryThrough() -> Bool {
+        guard self.isLoaded else { return false }
+        var throughByFolderID: [String: Int64] = [:]
+        throughByFolderID.reserveCapacity(self.ledger.folders.count)
+        for folder in self.ledger.folders {
+            if let through = folder.inventory?.through {
+                throughByFolderID[folder.id] = through
+            }
+        }
+        do {
+            let dir = self.inventoryThroughURL.deletingLastPathComponent()
+            try self.fileManager.createDirectory(at: dir, withIntermediateDirectories: true)
+            var dirValues = URLResourceValues()
+            dirValues.isExcludedFromBackup = true
+            var mutableDir = dir
+            try? mutableDir.setResourceValues(dirValues)
+
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.sortedKeys]
+            let sidecar = InventoryThroughSidecar(
+                v: InventoryThroughSidecar.currentVersion,
+                throughByFolderID: throughByFolderID
+            )
+            let data = try encoder.encode(sidecar)
+            let url = self.inventoryThroughURL
+            try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+
+            var fileValues = URLResourceValues()
+            fileValues.isExcludedFromBackup = true
+            var mutableFile = url
+            try? mutableFile.setResourceValues(fileValues)
+            return true
+        } catch {
+            foldersStoreLog.error("failed to save folders inventory sidecar: \(String(describing: type(of: error)), privacy: .public)")
+            return false
+        }
+    }
+
+    private func removeInventoryThroughSidecar() {
+        do {
+            try self.fileManager.removeItem(at: self.inventoryThroughURL)
+        } catch {
+            if Self.isMissingFileError(error) { return }
+            foldersStoreLog.error("failed to remove folders inventory sidecar: \(DiagnosticErrorCode.describe(error), privacy: .public)")
+        }
+    }
+
+    nonisolated private static func isMissingFileError(_ error: any Error) -> Bool {
+        if let cocoa = error as? CocoaError,
+           cocoa.code == .fileNoSuchFile || cocoa.code == .fileReadNoSuchFile
+        {
+            return true
+        }
+        if let posix = error as? POSIXError, posix.code == .ENOENT {
+            return true
+        }
+        let nsError = error as NSError
+        if nsError.domain == NSCocoaErrorDomain,
+           nsError.code == CocoaError.fileNoSuchFile.rawValue
+            || nsError.code == CocoaError.fileReadNoSuchFile.rawValue
+        {
+            return true
+        }
+        if nsError.domain == NSPOSIXErrorDomain,
+           nsError.code == Int(POSIXErrorCode.ENOENT.rawValue)
+        {
+            return true
+        }
+        if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? NSError, underlying !== nsError {
+            return Self.isMissingFileError(underlying)
+        }
+        return false
     }
 
     enum SavedPhotoSyncState {

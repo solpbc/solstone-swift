@@ -622,6 +622,34 @@ final class FolderPhotoChoiceTests: XCTestCase {
         XCTAssertEqual(f.journal.photos, ["known.jpg", "later.jpg"])
         XCTAssertEqual(f.journal.photoIDs["known.jpg"]?.count, 1)
     }
+
+    func testSettlingPhotoInventoryOwedRewritesLedgerAndDeletesSidecar() async throws {
+        let f = try await PhotoFolder(in: self.makeTempDir(), ["old.jpg"])
+        f.fs.change = { listing in
+            listing.complete = false
+            listing.unreadable += 1
+        }
+        await f.optIn()
+        XCTAssertTrue(try f.owesInventory())
+        XCTAssertNotNil(f.engine.folder(id: f.id)?.inventory?.through)
+
+        // Put an inventory-through sidecar on disk before the settling scan.
+        let sidecarURL = f.engine.store.inventoryThroughURL
+        XCTAssertTrue(f.engine.store.saveInventoryThrough())
+        XCTAssertTrue(FileManager.default.fileExists(atPath: sidecarURL.path))
+
+        // With no file changes, settling photoInventoryOwed must still rewrite ledger.json and delete the sidecar.
+        f.fs.change = nil
+        f.clock.advance(ms: 60_000)
+        await f.engine.scanAll()
+        let settledAt = f.clock.nowMs()
+
+        XCTAssertFalse(try f.owesInventory())
+        XCTAssertFalse(FileManager.default.fileExists(atPath: sidecarURL.path))
+        let persisted = try JSONDecoder().decode(FolderLedger.self, from: Data(contentsOf: f.engine.store.fileURL))
+        XCTAssertEqual(persisted.folders.first?.inventory?.through, settledAt)
+        XCTAssertNil(persisted.folders.first?.photoInventoryOwed)
+    }
 }
 
 /// A folder that is on, with its first files already in the journal, and a clock the test moves.

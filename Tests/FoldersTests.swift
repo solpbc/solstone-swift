@@ -4315,4 +4315,359 @@ final class FoldersTests: XCTestCase {
         let nothing = await off.take()
         XCTAssertEqual(nothing, [])
     }
+
+    // MARK: - Inventory-Through Sidecar & Transcript Layout Parity
+
+    @MainActor
+    func testCleanScanUpdatesInventoryThroughSidecarWithoutRewritingLedger() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "hello")
+        let ledgerURL = f.engine.store.fileURL
+        let sidecarURL = f.engine.store.inventoryThroughURL
+        XCTAssertFalse(FileManager.default.fileExists(atPath: sidecarURL.path))
+
+        let t0 = try XCTUnwrap(f.engine.folder(id: f.id)?.inventory?.through)
+        let ledgerBefore = try Data(contentsOf: ledgerURL)
+        let inodeBefore = (try FileManager.default.attributesOfItem(atPath: ledgerURL.path)[.systemFileNumber] as? NSNumber)?.uint64Value
+
+        f.clock.advance(ms: 60_000)
+        await f.engine.scanAll()
+        let t1 = f.clock.nowMs()
+        XCTAssertEqual(f.engine.folder(id: f.id)?.inventory?.through, t1)
+        XCTAssertEqual(try Data(contentsOf: ledgerURL), ledgerBefore)
+        let inodeAfter1 = (try FileManager.default.attributesOfItem(atPath: ledgerURL.path)[.systemFileNumber] as? NSNumber)?.uint64Value
+        XCTAssertEqual(inodeAfter1, inodeBefore)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: sidecarURL.path))
+
+        let sidecarValues = try sidecarURL.resourceValues(forKeys: [.isExcludedFromBackupKey])
+        XCTAssertEqual(sidecarValues.isExcludedFromBackup, true)
+        let dirValues = try sidecarURL.deletingLastPathComponent().resourceValues(forKeys: [.isExcludedFromBackupKey])
+        XCTAssertEqual(dirValues.isExcludedFromBackup, true)
+        let sidecarAttrs = try FileManager.default.attributesOfItem(atPath: sidecarURL.path)
+        if let protection = sidecarAttrs[.protectionKey] as? FileProtectionType {
+            XCTAssertTrue(
+                protection == .completeUntilFirstUserAuthentication || protection == .none,
+                "unexpected file protection: \(protection)"
+            )
+        }
+
+        // A second clean scan advances the sidecar again without touching ledger.json.
+        f.clock.advance(ms: 60_000)
+        await f.engine.scanAll()
+        let t2 = f.clock.nowMs()
+        XCTAssertEqual(try Data(contentsOf: ledgerURL), ledgerBefore)
+        let inodeAfter2 = (try FileManager.default.attributesOfItem(atPath: ledgerURL.path)[.systemFileNumber] as? NSNumber)?.uint64Value
+        XCTAssertEqual(inodeAfter2, inodeBefore)
+
+        // Fresh reload preserves the advanced inventory.through from the sidecar.
+        let reloadedStore = FoldersStore(fileURL: ledgerURL)
+        XCTAssertTrue(reloadedStore.isLoaded)
+        XCTAssertEqual(reloadedStore.ledger.folders.first?.inventory?.through, t2)
+
+        try f.reopen()
+        XCTAssertEqual(f.engine.folder(id: f.id)?.inventory?.through, t2)
+
+        // A file backdated between ledger.json's t0 and sidecar's t2 still arrives with alreadyThere == false
+        // and eventMs == nowMs, and that structural scan rewrites ledger.json and deletes the sidecar.
+        let backdatedMs = t0 + 10_000
+        try f.write("copy.md", "backdated", atMs: backdatedMs)
+        f.clock.advance(ms: 5_000)
+        await f.engine.scanAll()
+        let t3 = f.clock.nowMs()
+
+        let arrival = try XCTUnwrap(f.engine.folder(id: f.id)?.pending.first { $0.relPath == "copy.md" })
+        XCTAssertEqual(arrival.alreadyThere, false)
+        XCTAssertEqual(arrival.eventMs, t3)
+        XCTAssertEqual(arrival.metadata.modifiedMs, backdatedMs)
+        XCTAssertNotEqual(try Data(contentsOf: ledgerURL), ledgerBefore)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: sidecarURL.path))
+        let persisted = try JSONDecoder().decode(FolderLedger.self, from: Data(contentsOf: ledgerURL))
+        XCTAssertEqual(persisted.folders.first?.inventory?.through, t3)
+    }
+
+    @MainActor
+    func testUpgradedNilInventoryAndNilThroughTriggerOneTimeFullSave() async throws {
+        // Upgraded ledger with inventory == nil rewrites ledger.json once, then uses the sidecar.
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        let ledgerURL = f.engine.store.fileURL
+        let sidecarURL = f.engine.store.inventoryThroughURL
+        try f.reopenAsLeft { $0.inventory = nil }
+        XCTAssertNil(f.engine.folder(id: f.id)?.inventory)
+
+        await f.look()
+        let t1 = f.clock.nowMs()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: sidecarURL.path))
+        let persisted1 = try JSONDecoder().decode(FolderLedger.self, from: Data(contentsOf: ledgerURL))
+        XCTAssertEqual(persisted1.folders.first?.inventory?.through, t1)
+
+        try f.reopen()
+        XCTAssertEqual(f.engine.folder(id: f.id)?.inventory?.through, t1)
+
+        // Subsequent clean scan now takes the sidecar fast path.
+        let ledgerAfterUpgrade = try Data(contentsOf: ledgerURL)
+        await f.look()
+        XCTAssertEqual(try Data(contentsOf: ledgerURL), ledgerAfterUpgrade)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: sidecarURL.path))
+
+        // Inventory with through == nil also performs a one-time full ledger.json save when through advances.
+        let g = try await NoteFolder(in: self.makeTempDir(), "two")
+        let gLedgerURL = g.engine.store.fileURL
+        let gSidecarURL = g.engine.store.inventoryThroughURL
+        try g.reopenAsLeft { $0.inventory = FolderInventory(through: nil, skipped: [], settling: [:]) }
+        XCTAssertNil(g.engine.folder(id: g.id)?.inventory?.through)
+
+        await g.look()
+        let gt1 = g.clock.nowMs()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: gSidecarURL.path))
+        let gPersisted = try JSONDecoder().decode(FolderLedger.self, from: Data(contentsOf: gLedgerURL))
+        XCTAssertEqual(gPersisted.folders.first?.inventory?.through, gt1)
+
+        try g.reopen()
+        XCTAssertEqual(g.engine.folder(id: g.id)?.inventory?.through, gt1)
+    }
+
+    @MainActor
+    func testStaleSidecarNeverResurrectsNilInventoryOrNilThroughAndIgnoresMalformedSidecar() throws {
+        let root = try self.makeTempDir()
+        let ledgerURL = root.appendingPathComponent("ledger.json")
+        let store = FoldersStore(fileURL: ledgerURL)
+
+        var fNil = FolderRecord(id: "f-nil", name: "Nil", displayLabel: "Nil", bookmarkData: nil, canonicalPath: "/tmp/nil")
+        fNil.inventory = nil
+
+        var fNilThrough = FolderRecord(
+            id: "f-nil-through", name: "NilThrough", displayLabel: "NilThrough", bookmarkData: nil, canonicalPath: "/tmp/nil-through"
+        )
+        fNilThrough.inventory = FolderInventory(through: nil, skipped: ["sub"])
+
+        var fAdvance = FolderRecord(
+            id: "f-advance", name: "Advance", displayLabel: "Advance", bookmarkData: nil, canonicalPath: "/tmp/advance"
+        )
+        fAdvance.inventory = FolderInventory(through: 1_000, skipped: ["keep"])
+
+        var fNoRegress = FolderRecord(
+            id: "f-no-regress", name: "NoRegress", displayLabel: "NoRegress", bookmarkData: nil, canonicalPath: "/tmp/no-regress"
+        )
+        fNoRegress.inventory = FolderInventory(through: 5_000)
+
+        store.ledger.folders = [fNil, fNilThrough, fAdvance, fNoRegress]
+        XCTAssertTrue(store.save())
+
+        // Simulate a stale crash-window sidecar left beside ledger.json.
+        let sidecarURL = store.inventoryThroughURL
+        let staleJSON = """
+        {"v":1,"throughByFolderID":{"f-nil":9999,"f-nil-through":9999,"f-advance":2000,"f-no-regress":4000,"f-deleted":9999}}
+        """
+        try Data(staleJSON.utf8).write(to: sidecarURL, options: .atomic)
+
+        let reloaded = FoldersStore(fileURL: ledgerURL)
+        XCTAssertTrue(reloaded.isLoaded)
+        XCTAssertNil(reloaded.fault)
+        let byID = Dictionary(uniqueKeysWithValues: reloaded.ledger.folders.map { ($0.id, $0) })
+        XCTAssertNil(byID["f-nil"]?.inventory)
+        XCTAssertEqual(byID["f-nil-through"]?.inventory, FolderInventory(through: nil, skipped: ["sub"]))
+        XCTAssertEqual(byID["f-advance"]?.inventory, FolderInventory(through: 2_000, skipped: ["keep"]))
+        XCTAssertEqual(byID["f-no-regress"]?.inventory, FolderInventory(through: 5_000))
+
+        // Corrupt JSON, unsupported version, and unreadable sidecar are ignored without faulting the ledger.
+        for bad in ["{", #"{"v":99,"throughByFolderID":{"f-advance":9999}}"#] {
+            try Data(bad.utf8).write(to: sidecarURL, options: .atomic)
+            let fresh = FoldersStore(fileURL: ledgerURL)
+            XCTAssertTrue(fresh.isLoaded)
+            XCTAssertNil(fresh.fault)
+            XCTAssertEqual(fresh.ledger.folders.first { $0.id == "f-advance" }?.inventory?.through, 1_000)
+        }
+
+        try FileManager.default.removeItem(at: sidecarURL)
+        try FileManager.default.createDirectory(at: sidecarURL.appendingPathComponent("in-the-way"), withIntermediateDirectories: true)
+        let withUnreadableSidecar = FoldersStore(fileURL: ledgerURL)
+        XCTAssertTrue(withUnreadableSidecar.isLoaded)
+        XCTAssertNil(withUnreadableSidecar.fault)
+        XCTAssertEqual(withUnreadableSidecar.ledger.folders.first { $0.id == "f-advance" }?.inventory?.through, 1_000)
+    }
+
+    func testFolderTranscriptLayoutParityAndEdgeCases() {
+        let border = String(repeating: "=", count: 62)
+        let otterFooter = "Transcribed by https://otter.ai"
+
+        // IRC messages containing Discord border or Otter footer must still fall through to IRC.
+        let ircWithBorder = """
+        00:01 <@lio> \(border)
+        00:02 < val> Nice divider line.
+        00:03 <@lio> Thanks.
+        """
+        XCTAssertEqual(FolderTranscriptLayout.recognize("log", data: Data(ircWithBorder.utf8)), .transcript)
+
+        let ircWithOtterFooter = """
+        00:01 <@lio> \(otterFooter)
+        00:02 < val> Got the link.
+        00:03 <@lio> Same here.
+        """
+        XCTAssertEqual(FolderTranscriptLayout.recognize("txt", data: Data(ircWithOtterFooter.utf8)), .transcript)
+
+        let ircWithBoth = """
+        00:01 <@lio> \(border)
+        00:02 < val> \(otterFooter)
+        00:03 <@lio> Both markers in chat.
+        """
+        XCTAssertEqual(FolderTranscriptLayout.recognize("log", data: Data(ircWithBoth.utf8)), .transcript)
+
+        // Multi-byte UTF-8 IRC speakers and content, plus system lines and HH:MM:SS timestamps.
+        let ircUnicode = """
+        --- Log opened Tue Sep 3 00:00:00 2024
+        00:00 -!- ピア has joined
+        00:01:05 <@café🔥> Héllo world
+        00:02:10 < ピア> こんにちは
+        00:03 <@café🔥> 👋
+        """
+        XCTAssertEqual(FolderTranscriptLayout.recognize("log", data: Data(ircUnicode.utf8)), .transcript)
+
+        // IRC negatives: bad line, single speaker, fewer than 3 turns, > 200,000 non-empty lines.
+        let ircBadTail = "00:01 <@lio> One\n00:02 < val> Two\n00:03 <@lio> Three\nNot an IRC line"
+        XCTAssertEqual(FolderTranscriptLayout.recognize("log", data: Data(ircBadTail.utf8)), .noMatch)
+        let ircOneSpeaker = "00:01 <@lio> One\n00:02 <@lio> Two\n00:03 <@lio> Three"
+        XCTAssertEqual(FolderTranscriptLayout.recognize("log", data: Data(ircOneSpeaker.utf8)), .noMatch)
+        let ircTwoTurns = "00:01 <@lio> One\n00:02 < val> Two"
+        XCTAssertEqual(FolderTranscriptLayout.recognize("log", data: Data(ircTwoTurns.utf8)), .noMatch)
+
+        let hugeIRC = String(repeating: "00:01 <@a> x\n00:02 <@b> y\n", count: 100_000) + "00:01 <@a> x\n"
+        XCTAssertEqual(FolderTranscriptLayout.recognize("log", data: Data(hugeIRC.utf8)), .noMatch)
+
+        // Role-prefix boundary: 255 whitespace-only lines consume 255 of the 256 non-empty line budget
+        // (leaving only User: inside the 256-line window), whereas 255 empty lines are skipped.
+        let spaces255 = String(repeating: "   \n", count: 255) + "User: Hello\nAssistant: Hi there.\n"
+        XCTAssertEqual(FolderTranscriptLayout.recognize("md", data: Data(spaces255.utf8)), .noMatch)
+
+        let spaces254 = String(repeating: "   \n", count: 254) + "User: Hello\nAssistant: Hi there.\n"
+        XCTAssertEqual(FolderTranscriptLayout.recognize("md", data: Data(spaces254.utf8)), .transcript)
+
+        let empty255 = String(repeating: "\n", count: 255) + "User: Hello\nAssistant: Hi there.\n"
+        XCTAssertEqual(FolderTranscriptLayout.recognize("md", data: Data(empty255.utf8)), .transcript)
+
+        let roleEmptyBody = "User:\nAssistant: Hi there."
+        XCTAssertEqual(FolderTranscriptLayout.recognize("md", data: Data(roleEmptyBody.utf8)), .noMatch)
+
+        // Multi-byte UTF-8 and directional-mark-prefixed timestamped transcripts (including past line 256).
+        let directionalWhatsApp = "\u{200e}[17/08/2025, 09:01:01] ピア🔥: こんにちは\n\u{200f}[17/08/2025, 09:01:03] café: Salut!"
+        XCTAssertEqual(FolderTranscriptLayout.recognize("txt", data: Data(directionalWhatsApp.utf8)), .transcript)
+
+        let bomAndDash = "\u{feff}\u{200e}8/17/25, 9:01 AM - ピア: First\n8/17/25, 9:02\u{202f}AM - イヴォ: Second"
+        XCTAssertEqual(FolderTranscriptLayout.recognize("txt", data: Data(bomAndDash.utf8)), .transcript)
+
+        let lateTimestamps = String(repeating: "Ordinary paragraph line.\n", count: 260)
+            + "10:07:10 From ピア : Hold it.\n10:07:12 From café : Holding.\n"
+        XCTAssertEqual(FolderTranscriptLayout.recognize("txt", data: Data(lateTimestamps.utf8)), .transcript)
+
+        let isoChat = "2025-08-17 09:01 ピア: Hello\n2025-08-17 09:02 café: Hi"
+        XCTAssertEqual(FolderTranscriptLayout.recognize("txt", data: Data(isoChat.utf8)), .transcript)
+
+        let whisperRange = "[00:00:01.000 --> 00:00:02.500] Hello\n[00:00:02.500 --> 00:00:04.000] World"
+        XCTAssertEqual(FolderTranscriptLayout.recognize("txt", data: Data(whisperRange.utf8)), .transcript)
+
+        let singleTimestamp = "\u{200e}[17/08/2025, 09:01:01] ピア: Just one line"
+        XCTAssertEqual(FolderTranscriptLayout.recognize("txt", data: Data(singleTimestamp.utf8)), .noMatch)
+
+        let doubleDirectional = "\u{200e}\u{200e}[17/08/2025, 09:01:01] Pia: One\n\u{200e}\u{200e}[17/08/2025, 09:01:02] Ivo: Two"
+        XCTAssertEqual(FolderTranscriptLayout.recognize("txt", data: Data(doubleDirectional.utf8)), .noMatch)
+
+        // Discord positive and negatives.
+        let discordValid = "\(border)\nGuild: Potters\nChannel: firing\n\(border)\n[4/7/2025 10:02 AM] lio\nReady.\n\(border)\nExported 1 message(s)\n\(border)"
+        XCTAssertEqual(FolderTranscriptLayout.recognize("txt", data: Data(discordValid.utf8)), .transcript)
+
+        let discordNoBracketBody = "\(border)\nGuild: Potters\nChannel: firing\n\(border)\nlio\nReady.\n\(border)\nExported 1 message(s)\n\(border)"
+        XCTAssertEqual(FolderTranscriptLayout.recognize("txt", data: Data(discordNoBracketBody.utf8)), .noMatch)
+
+        // Otter positive and negatives.
+        let otterValid = "0:04\nFirst line.\nSpeaker 2  1:02:03\nSecond line.\n\(otterFooter)"
+        XCTAssertEqual(FolderTranscriptLayout.recognize("txt", data: Data(otterValid.utf8)), .transcript)
+
+        let otterConsecutiveClocks = "Speaker 1  0:04\nSpeaker 2  0:10\nOnly one body.\n\(otterFooter)"
+        XCTAssertEqual(FolderTranscriptLayout.recognize("txt", data: Data(otterConsecutiveClocks.utf8)), .noMatch)
+
+        let otterOneTurn = "Speaker 1  0:04\nOnly one turn.\n\(otterFooter)"
+        XCTAssertEqual(FolderTranscriptLayout.recognize("txt", data: Data(otterOneTurn.utf8)), .noMatch)
+
+        // Non-transcript markdown negatives, NUL rejection, unsupported extension, and subtitle fast paths.
+        let ordinaryMarkdown = """
+        # Field Notes — café
+
+        1. First item with comparison `if a < b && c < d`
+        2. Second item with [link]: https://example.com
+
+        Note: remember to check kiln temperature.
+        Summary: glaze batch looked steady.
+        """
+        XCTAssertEqual(FolderTranscriptLayout.recognize("md", data: Data(ordinaryMarkdown.utf8)), .noMatch)
+        XCTAssertEqual(FolderTranscriptLayout.recognize("markdown", data: Data(ordinaryMarkdown.utf8)), .noMatch)
+        XCTAssertEqual(FolderTranscriptLayout.recognize("swift", data: Data("User: hi\nAssistant: hello".utf8)), .noMatch)
+        XCTAssertEqual(FolderTranscriptLayout.recognize("txt", data: Data("User: hi\0\nAssistant: hello".utf8)), .noMatch)
+        XCTAssertEqual(FolderTranscriptLayout.recognize("vtt", data: nil), .transcript)
+        XCTAssertEqual(FolderTranscriptLayout.recognize("srt", data: nil), .transcript)
+    }
+
+    @MainActor
+    func testSameHashTouchEditedDeliveredPhotoAndCantReadRewriteLedgerAndSurviveReopen() async throws {
+        // 1. Same-hash mtime touch on a tracked note must rewrite ledger.json (not sidecar-only)
+        //    so relaunch preserves the refreshed mtimeMs instead of re-reading and re-hashing.
+        let f = try await NoteFolder(in: self.makeTempDir(), "one")
+        await f.look() // settle inventory so subsequent clean scans are through-only
+        let beforeTouchLedgerData = try Data(contentsOf: f.engine.store.fileURL)
+        let touchedMs = f.clock.nowMs()
+        try f.write("a.md", "one", atMs: touchedMs)
+        await f.look()
+        XCTAssertEqual(f.engine.folder(id: f.id)?.files["a.md"]?.mtimeMs, touchedMs)
+        let afterTouchLedgerData = try Data(contentsOf: f.engine.store.fileURL)
+        XCTAssertNotEqual(afterTouchLedgerData, beforeTouchLedgerData, "same-hash metadata refresh must rewrite ledger.json")
+        try f.reopen()
+        XCTAssertEqual(f.engine.folder(id: f.id)?.files["a.md"]?.mtimeMs, touchedMs)
+
+        // 2. In-place edit to an already-delivered non-shared photo (`default:` branch in modifiedCandidates)
+        //    must rewrite ledger.json so updated sizeBytes/contentHash survive reopen.
+        let p = try await NoteFolder(in: self.makeTempDir(), "seed", empty: true)
+        p.engine.store.ledger.folders[0].photoPathOptedIn = false
+        p.engine.store.save()
+        let photoV1 = Data([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0x01, 0x02])
+        let photoV2 = Data([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0x03, 0x04, 0x05, 0x06])
+        try p.write("pic.jpg", photoV1)
+        await p.look()
+        _ = await p.take()
+        await p.look()
+        XCTAssertEqual(p.engine.folder(id: p.id)?.files["pic.jpg"]?.deliveredToJournal, true)
+        let hashV1 = try XCTUnwrap(p.engine.folder(id: p.id)?.files["pic.jpg"]?.contentHash)
+
+        let beforePhotoEditLedger = try Data(contentsOf: p.engine.store.fileURL)
+        let photoEditMs = p.clock.nowMs()
+        try p.write("pic.jpg", photoV2, atMs: photoEditMs)
+        await p.look()
+        let hashV2 = try XCTUnwrap(p.engine.folder(id: p.id)?.files["pic.jpg"]?.contentHash)
+        XCTAssertNotEqual(hashV2, hashV1)
+        let afterPhotoEditLedger = try Data(contentsOf: p.engine.store.fileURL)
+        XCTAssertNotEqual(afterPhotoEditLedger, beforePhotoEditLedger, "delivered photo edit must rewrite ledger.json")
+        try p.reopen()
+        XCTAssertEqual(p.engine.folder(id: p.id)?.files["pic.jpg"]?.contentHash, hashV2)
+        XCTAssertEqual(p.engine.folder(id: p.id)?.files["pic.jpg"]?.sizeBytes, UInt64(photoV2.count))
+
+        // 3. cantRead transitions (0 -> 1 and 1 -> 0) on an unreadable modified file must rewrite ledger.json.
+        let u = try await NoteFolder(in: self.makeTempDir(), "readable")
+        await u.look()
+        let origMtimeMs = try XCTUnwrap(u.engine.folder(id: u.id)?.files["a.md"]?.mtimeMs)
+        let fileURL = u.dir.appendingPathComponent("a.md")
+        try u.write("a.md", "changed-but-unreadable", atMs: u.clock.nowMs())
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: fileURL.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: fileURL.path) }
+        await u.look()
+        XCTAssertEqual(u.engine.folder(id: u.id)?.cantRead, 1)
+        try u.reopen()
+        XCTAssertEqual(u.engine.folder(id: u.id)?.cantRead, 1)
+
+        // Restore original bytes and original mtimeMs so modifiedCandidates is empty and ONLY
+        // cantRead (1 -> 0) distinguishes this scan from a through-only check.
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: fileURL.path)
+        try u.write("a.md", "readable", atMs: origMtimeMs)
+        let beforeRecoveryLedger = try Data(contentsOf: u.engine.store.fileURL)
+        await u.look()
+        XCTAssertEqual(u.engine.folder(id: u.id)?.cantRead, 0)
+        XCTAssertNotEqual(try Data(contentsOf: u.engine.store.fileURL), beforeRecoveryLedger, "cantRead recovery must rewrite ledger.json")
+        try u.reopen()
+        XCTAssertEqual(u.engine.folder(id: u.id)?.cantRead, 0)
+    }
 }

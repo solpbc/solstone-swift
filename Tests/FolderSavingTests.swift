@@ -436,6 +436,66 @@ final class FolderSavingTests: XCTestCase {
         XCTAssertFalse(isOn)
         XCTAssertEqual(f.modes, [.off])
     }
+
+    func testUnsavedChoiceForcesFullLedgerSaveOnCleanScanAndPreservesChoiceOnFailure() async throws {
+        let f = try await SavedFolders(in: self.makeTempDir())
+        let sidecarURL = f.engine.store.inventoryThroughURL
+
+        // Lock ledger.json while the directory stays writable so a clean scan must not bypass
+        // unsavedList by writing only the sidecar, and must preserve .choice when full save fails.
+        try f.lockList(true)
+        defer { try? f.lockList(false) }
+        f.engine.pause(folderID: f.id)
+        XCTAssertTrue(f.engine.isChoiceUnsaved)
+
+        f.clock.advance(ms: 60_000)
+        await f.engine.scanFolder(folderID: f.id)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: sidecarURL.path))
+        XCTAssertTrue(f.engine.isChoiceUnsaved)
+
+        // Once ledger.json is writable again, the next clean scan flushes both the choice and through.
+        try f.lockList(false)
+        f.clock.advance(ms: 60_000)
+        await f.engine.scanFolder(folderID: f.id)
+        let expectedThrough = f.clock.nowMs()
+        XCTAssertFalse(f.engine.isChoiceUnsaved)
+        XCTAssertEqual(try f.savedModes(), [.paused])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: sidecarURL.path))
+        let persisted = try JSONDecoder().decode(FolderLedger.self, from: Data(contentsOf: f.list))
+        XCTAssertEqual(persisted.folders.first?.inventory?.through, expectedThrough)
+    }
+
+    func testFailedSidecarSaveFallsBackToFullLedgerSave() async throws {
+        // When only the sidecar path fails, clean scan falls back to saveList(.record) and writes ledger.json.
+        let f = try await SavedFolders(in: self.makeTempDir())
+        let sidecarURL = f.engine.store.inventoryThroughURL
+        try FileManager.default.createDirectory(
+            at: sidecarURL.appendingPathComponent("in-the-way"),
+            withIntermediateDirectories: true
+        )
+
+        f.clock.advance(ms: 60_000)
+        await f.engine.scanAll()
+        let t1 = f.clock.nowMs()
+        XCTAssertFalse(f.engine.isChoiceUnsaved)
+        let persisted1 = try JSONDecoder().decode(FolderLedger.self, from: Data(contentsOf: f.list))
+        XCTAssertEqual(persisted1.folders.first?.inventory?.through, t1)
+
+        // When both sidecar and full save fail, fallback records .record (not .choice) and retries on catch-up.
+        try f.blockSaving(true)
+        f.clock.advance(ms: 60_000)
+        await f.engine.scanAll()
+        let t2 = f.clock.nowMs()
+        XCTAssertFalse(f.engine.isChoiceUnsaved)
+        XCTAssertTrue(f.engine.wantsBackgroundRefresh)
+
+        try f.blockSaving(false)
+        let beforeCatchUp = try JSONDecoder().decode(FolderLedger.self, from: Data(contentsOf: f.list))
+        XCTAssertEqual(beforeCatchUp.folders.first?.inventory?.through, t1)
+        f.engine.setAppActive(false)
+        let persisted2 = try JSONDecoder().decode(FolderLedger.self, from: Data(contentsOf: f.list))
+        XCTAssertEqual(persisted2.folders.first?.inventory?.through, t2)
+    }
 }
 
 /// A folder that is on, a clock the test moves, and a disk that can stop taking or giving anything.
