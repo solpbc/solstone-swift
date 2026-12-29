@@ -824,7 +824,8 @@ private struct UnpairThisDeviceAlert: ViewModifier {
 
     func body(content: Content) -> some View {
         content.alert(AppStrings.ios_home_body62(), isPresented: self.$isPresented) {
-            Button(AppStrings.ios_migration_picker_cancel(), role: .cancel) {}
+            // The wording for leaving a confirmation, so it can differ from "unpair" where "cancel" starts the same way.
+            Button(AppStrings.ios_lookup_migration_replace_confirm_cancel(), role: .cancel) {}
             Button(AppStrings.ios_home_body61(), role: .destructive) {
                 Task {
                     await self.unpair()

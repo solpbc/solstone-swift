@@ -1,6 +1,6 @@
 {
   "description": "cancel",
-  "context": "Existing native lookup migration.replace_confirm.cancel. Mac counterpart: macos.desktop.shared.setup.cancel. Keep translations consistent. Android counterpart: android.phone.cancel. Keep translations consistent.",
+  "context": "Existing native lookup migration.replace_confirm.cancel. The way out of two confirmations: replacing the selected device, and unpairing this device, where it sits beside ios.home.body61 (unpair). If the usual word for cancel also begins the word for unpair, use a different one here, such as go back. Otherwise match the Mac counterpart macos.desktop.shared.setup.cancel and the Android counterpart android.phone.cancel.",
   "surfaces": [
     "native-app"
   ],
