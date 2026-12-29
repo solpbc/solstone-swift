@@ -120,8 +120,7 @@ private struct WelcomeLayoutView<Actions: View>: View {
                     layout {
                         WelcomeIllustration()
                         VStack(alignment: wide ? .leading : .center, spacing: compactHeight ? 6 : 14) {
-                            Text(self.title)
-                                .font(ShellFont.display(compactHeight ? 24 : (wide ? 34 : 29), relativeTo: .largeTitle))
+                            ShellTitle(self.title, size: compactHeight ? 24 : (wide ? 34 : 29), relativeTo: .largeTitle)
                                 .tracking(-0.8)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .accessibilityAddTraits(.isHeader)

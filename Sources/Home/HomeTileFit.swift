@@ -220,20 +220,14 @@ struct HomeTileText: View {
                 .lineSpacing(fit.leading)
                 .padding(.bottom, fit.leading / 2)
                 .accessibilityLabel(self.text)
+        } else if self.role == .name {
+            ShellTitle(self.text)
         } else {
-            Text(verbatim: self.text).font(self.usualFont)
+            Text(verbatim: self.text).font(self.role == .state ? .subheadline.weight(.medium) : .footnote)
         }
     }
 
     static let language = Bundle.main.preferredLocalizations.first ?? "en"
-
-    private var usualFont: Font {
-        switch self.role {
-        case .name: ShellFont.tileName
-        case .state: .subheadline.weight(.medium)
-        case .line: .footnote
-        }
-    }
 
     private func font(size: CGFloat) -> Font {
         switch self.role {

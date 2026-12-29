@@ -223,8 +223,7 @@ private struct JournalSetupDoor<Actions: View>: View {
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
-                Text(self.title)
-                    .font(ShellFont.tileName)
+                ShellTitle(self.title)
                     .foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)

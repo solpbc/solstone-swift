@@ -156,8 +156,7 @@ struct SafariSourceDetailView: View {
                 .foregroundStyle(isDone ? Color.green : (isCurrent ? Color.solOrange : Color.secondary))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 8) {
-                Text(title)
-                    .font(ShellFont.sectionTitle)
+                ShellTitle(title, size: 18)
                     .foregroundStyle(isCurrent || isDone ? .primary : .secondary)
                 if isCurrent { content() }
             }
@@ -353,8 +352,7 @@ struct SafariSourceDetailView: View {
                 .font(.largeTitle)
                 .foregroundStyle(Color.solOrange)
                 .accessibilityHidden(true)
-            Text(SafariVocabulary.working)
-                .font(ShellFont.sectionTitle)
+            ShellTitle(SafariVocabulary.working, size: 18)
             Text(SafariVocabulary.workingBody)
                 .font(.subheadline)
                 .multilineTextAlignment(.center)

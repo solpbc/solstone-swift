@@ -582,8 +582,7 @@ struct FolderDetailView: View {
     private func kindToggle(title: String, description: String, id: String, isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(ShellFont.tileName)
+                ShellTitle(title)
                     .foregroundStyle(.primary)
                 Text(description)
                     .font(.footnote)

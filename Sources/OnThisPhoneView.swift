@@ -687,7 +687,7 @@ private extension OnThisPhoneMomentsView {
     func waitingLabel(_ source: String, detail: String) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
-                Text(source).font(ShellFont.tileName)
+                ShellTitle(source)
                 Text(detail).font(.subheadline).foregroundStyle(Color(uiColor: .label))
             }
             Spacer()

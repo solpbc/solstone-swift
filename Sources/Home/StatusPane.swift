@@ -546,8 +546,7 @@ struct StatusPane: View {
             case .headline(let headline):
                 HStack(spacing: 8) {
                     HomeStatusDot(state: self.pillState)
-                    Text(headline)
-                        .font(ShellFont.display(26, relativeTo: .title))
+                    ShellTitle(headline, size: 26, relativeTo: .title)
                         .foregroundStyle(.primary)
                 }
             }
@@ -582,8 +581,7 @@ struct StatusPane: View {
                                 .foregroundStyle(Color.solOrangeAdaptive)
                                 .frame(width: 26)
                                 .accessibilityHidden(true)
-                            Text(row.name)
-                                .font(ShellFont.tileName)
+                            ShellTitle(row.name)
                             Spacer(minLength: 8)
                         }
                         .frame(minHeight: 44)
@@ -597,8 +595,7 @@ struct StatusPane: View {
                     NavigationLink {
                         GlowSettings()
                     } label: {
-                        Text(AppStrings.ios_glow_settings_title())
-                            .font(ShellFont.tileName)
+                        ShellTitle(AppStrings.ios_glow_settings_title())
                             .frame(minHeight: 44)
                     }
                     .accessibilityIdentifier("shell.pane.status.waiting.glow")
@@ -612,8 +609,7 @@ struct StatusPane: View {
                                 .frame(width: 26)
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(SourceVocabulary.importTitle)
-                                    .font(ShellFont.tileName)
+                                ShellTitle(SourceVocabulary.importTitle)
                                 Text(importSubline)
                                     .font(.footnote)
                                     .foregroundStyle(.secondary)
@@ -751,8 +747,7 @@ struct StatusPane: View {
     private func intakeRow(_ row: SourceIntakeStatusRow, widest: String) -> some View {
         if self.stacksIntakeRows {
             VStack(alignment: .leading, spacing: 6) {
-                Text(row.name)
-                    .font(ShellFont.tileName)
+                ShellTitle(row.name)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 LabeledContent(SourceIntakePhrases.soFar, value: row.soFar)
                 if let last = row.last {

@@ -571,8 +571,7 @@ struct ImportView: View {
 
     private var waitingForReviewSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(AppStrings.ios_app_importwaitingforreviewheading())
-                .font(ShellFont.sectionTitle)
+            ShellTitle(AppStrings.ios_app_importwaitingforreviewheading(), size: 18)
                 .foregroundStyle(.primary)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("import.section.waitingForReview")

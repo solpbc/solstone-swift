@@ -325,8 +325,7 @@ struct AddMoreView: View {
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(sync.name)
-                        .font(ShellFont.tileName)
+                    ShellTitle(sync.name)
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
 
@@ -471,8 +470,7 @@ struct AddMoreView: View {
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(AppStrings.ios_addmore_import_choosefiles())
-                        .font(ShellFont.tileName)
+                    ShellTitle(AppStrings.ios_addmore_import_choosefiles())
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(AppStrings.ios_addmore_import_choosefiles_detail())
@@ -546,8 +544,7 @@ struct AddMoreView: View {
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(importer.name)
-                        .font(ShellFont.tileName)
+                    ShellTitle(importer.name)
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
 
@@ -610,8 +607,7 @@ struct AddMoreView: View {
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(AppStrings.ios_addmore_import_browseall())
-                        .font(ShellFont.tileName)
+                    ShellTitle(AppStrings.ios_addmore_import_browseall())
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(AppStrings.ios_addmore_import_browseall_detail())
@@ -685,8 +681,7 @@ struct AddMoreView: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 5) {
-                Text(row.source.name)
-                    .font(ShellFont.tileName)
+                ShellTitle(row.source.name)
                     .foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -734,8 +729,7 @@ struct AddMoreView: View {
     private var catalogFallbackSection: some View {
         if !self.appConfig.isPaired {
             VStack(alignment: .leading, spacing: 10) {
-                Text(AppStrings.ios_addmore_fallback_unpaired_title())
-                    .font(ShellFont.tileName)
+                ShellTitle(AppStrings.ios_addmore_fallback_unpaired_title())
                     .foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(AppStrings.ios_addmore_fallback_unpaired_body())
@@ -937,8 +931,7 @@ private struct AddMoreSuggestionsCard: View {
                     .frame(width: 28, height: 24, alignment: .center)
 
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(SourceVocabulary.addMoreSuggestionsTitle)
-                        .font(ShellFont.tileName)
+                    ShellTitle(SourceVocabulary.addMoreSuggestionsTitle)
                         .foregroundStyle(.primary)
                     Text(SourceVocabulary.addMoreSuggestionsBody)
                         .font(.subheadline)

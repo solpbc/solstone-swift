@@ -164,8 +164,7 @@ struct FoldersListView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .center, spacing: 8) {
-                    Text(folder.name)
-                        .font(ShellFont.tileName)
+                    ShellTitle(folder.name)
                         .foregroundStyle(.primary)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)

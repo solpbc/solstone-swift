@@ -374,14 +374,6 @@ struct DayHomeView: View {
         greeting(forHour: Calendar.current.component(.hour, from: self.now))
     }
 
-    /// Beside the journal the greeting can take a second line.
-    private var greetingLeading: CGFloat {
-        guard self.inSplitSidebar, let font = UIFont(name: "Comfortaa-Bold", size: 32) else { return 0 }
-        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(self.dynamicTypeSize))
-        let scaled = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: font, compatibleWith: traits)
-        return HomeTileFit.leading(of: self.greetingText, font: scaled)
-    }
-
     /// In regular width (split sidebar or wide full-width stack), the system bar
     /// either squeezes the title inline beside the shelf, status, and sidebar
     /// controls (truncating longer greetings) or drops large-title expansion across
@@ -398,9 +390,7 @@ struct DayHomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: ShellMetrics.gutter) {
                 if self.usesInContentGreeting {
-                    Text(self.greetingText)
-                        .font(ShellFont.largeTitle)
-                        .lineSpacing(self.greetingLeading)
+                    ShellTitle(self.greetingText, size: 32, relativeTo: .largeTitle)
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
@@ -1042,8 +1032,7 @@ private extension DayHomeView {
                 // The name fills the row itself, so a single long word keeps the room a
                 // spacer would take and doesn't break in the middle at large text.
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(item.source.displayName)
-                        .font(ShellFont.tileName)
+                    ShellTitle(item.source.displayName)
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                     if statusSitsBelow { status }

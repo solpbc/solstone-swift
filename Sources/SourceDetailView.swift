@@ -377,8 +377,7 @@ private struct AudioEnrollmentContent: View {
                     await self.confirm()
                 }
             } label: {
-                Text(self.presentation.turnOnAudio)
-                    .font(ShellFont.tileName)
+                ShellTitle(self.presentation.turnOnAudio)
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(BrandProminentButtonStyle())

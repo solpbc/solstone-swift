@@ -21,14 +21,12 @@ struct SourceDetailBlock<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let titleIdentifier = self.titleIdentifier {
-                Text(self.title)
-                    .font(ShellFont.sectionTitle)
+                ShellTitle(self.title, size: 18)
                     .foregroundStyle(.primary)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier(titleIdentifier)
             } else {
-                Text(self.title)
-                    .font(ShellFont.sectionTitle)
+                ShellTitle(self.title, size: 18)
                     .foregroundStyle(.primary)
             }
 

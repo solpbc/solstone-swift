@@ -405,8 +405,17 @@ nonisolated enum ShellFont {
     static var tileName: Font { self.display(17, relativeTo: .headline) }
     /// A section heading inside a pane or a detail view.
     static var sectionTitle: Font { self.display(18, relativeTo: .headline) }
-    /// The navigation large title.
-    static var largeTitle: Font { self.display(32, relativeTo: .largeTitle) }
+
+    /// The room lines of `text` need beyond what the brand face asks for. None where Comfortaa
+    /// draws the letters itself.
+    static func leading(
+        of text: String, size: CGFloat, relativeTo style: Font.TextStyle, dynamicTypeSize: DynamicTypeSize
+    ) -> CGFloat {
+        guard let font = UIFont(name: "Comfortaa-Bold", size: size) else { return 0 }
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize))
+        let scaled = UIFontMetrics(forTextStyle: style.uiKit).scaledFont(for: font, compatibleWith: traits)
+        return HomeTileFit.leading(of: text, font: scaled)
+    }
 
     /// Capped, the way Apple's own large titles are: a navigation title is a
     /// single truncating line, so letting it grow the full accessibility range
@@ -438,6 +447,46 @@ nonisolated enum ShellFont {
         UINavigationBar.appearance().standardAppearance = appearance
         UINavigationBar.appearance().compactAppearance = appearance
         UINavigationBar.appearance().scrollEdgeAppearance = appearance
+    }
+}
+
+private nonisolated extension Font.TextStyle {
+    var uiKit: UIFont.TextStyle {
+        switch self {
+        case .largeTitle: .largeTitle
+        case .title: .title1
+        case .title2: .title2
+        case .title3: .title3
+        case .callout: .callout
+        default: .headline
+        }
+    }
+}
+
+/// A name or heading in the brand face that can take more than one line.
+///
+/// Comfortaa has no letters for most scripts, so another font draws those, and the lines are still
+/// set only as far apart as Comfortaa asks. In Marathi and Hindi the signs above one line then touch
+/// the line before it. This gives each text the room its own letters need.
+struct ShellTitle: View {
+    private let text: String
+    private let size: CGFloat
+    private let style: Font.TextStyle
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// A tile's or a row's name, unless told otherwise.
+    init(_ text: String, size: CGFloat = 17, relativeTo style: Font.TextStyle = .headline) {
+        self.text = text
+        self.size = size
+        self.style = style
+    }
+
+    var body: some View {
+        Text(verbatim: self.text)
+            .font(ShellFont.display(self.size, relativeTo: self.style))
+            .lineSpacing(ShellFont.leading(
+                of: self.text, size: self.size, relativeTo: self.style, dynamicTypeSize: self.dynamicTypeSize
+            ))
     }
 }
 

@@ -94,12 +94,10 @@ struct OnboardingScaffold<Content: View>: View {
     @ViewBuilder
     private var titleText: some View {
         if self.isCentered {
-            Text(self.title)
-                .font(ShellFont.display(30, relativeTo: .largeTitle))
+            ShellTitle(self.title, size: 30, relativeTo: .largeTitle)
                 .multilineTextAlignment(.center)
         } else {
-            Text(self.title)
-                .font(ShellFont.display(30, relativeTo: .largeTitle))
+            ShellTitle(self.title, size: 30, relativeTo: .largeTitle)
         }
     }
 

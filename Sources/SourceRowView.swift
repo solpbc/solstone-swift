@@ -50,8 +50,7 @@ struct SourceRowView: View {
                     .frame(width: 28, height: 24, alignment: .center)
 
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(self.source.displayName)
-                        .font(ShellFont.tileName)
+                    ShellTitle(self.source.displayName)
                         .foregroundStyle(.primary)
 
                     VStack(alignment: .leading, spacing: 3) {

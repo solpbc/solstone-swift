@@ -66,6 +66,19 @@ final class HomeTileFitTests: XCTestCase {
         XCTAssertEqual(self.fit("屏幕上的内容", "zh-Hans", role: .line).text, "屏幕上的内容")
     }
 
+    /// Another font draws the letters Comfortaa doesn't have, and some are taller than its lines.
+    func testATitleGivesTallerLettersRoomBetweenItsLines() {
+        for size in [DynamicTypeSize.large, .accessibility5] {
+            func leading(_ text: String) -> CGFloat {
+                ShellFont.leading(of: text, size: 18, relativeTo: .headline, dynamicTypeSize: size)
+            }
+            XCTAssertEqual(leading("which sites do you want in your journal?"), 0)
+            for text in ["तुम्हाला तुमच्या जर्नलमध्ये कोणत्या साइट हव्या आहेत?", "support@solstone.app पर ईमेल करें"] {
+                XCTAssertGreaterThan(leading(text), 0, text)
+            }
+        }
+    }
+
     /// The same tile at the same width: held to a few lines where Home has the window, whole beside the journal.
     func testNoLineOfATileIsCutBesideTheJournal() {
         func height(_ tile: some View, narrow: Bool) -> CGFloat {
