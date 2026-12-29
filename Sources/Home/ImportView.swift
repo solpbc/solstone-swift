@@ -1133,6 +1133,7 @@ struct ImportView: View {
                 Image(systemName: systemImage)
                     .font(.body.weight(.medium))
                     .foregroundStyle(Color.solOrangeAdaptive)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .frame(width: 24, alignment: .center)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {

@@ -1027,6 +1027,7 @@ private extension DayHomeView {
                     .font(.body.weight(.medium))
                     .foregroundStyle(glyphColor)
                     .symbolRenderingMode(.hierarchical)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .frame(width: 24, alignment: .center)
                     .accessibilityHidden(true)
                 // The name fills the row itself, so a single long word keeps the room a

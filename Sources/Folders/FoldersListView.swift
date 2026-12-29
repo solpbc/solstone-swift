@@ -13,6 +13,7 @@ struct FoldersListView: View {
     @Environment(FoldersSourceHandle.self) private var handle
     @Environment(ShellNavModel.self) private var nav: ShellNavModel?
     @Environment(\.pushShellDestination) private var pushShellDestination
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var showingPicker = false
     @State private var now = Date()
@@ -163,7 +164,10 @@ struct FoldersListView: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .center, spacing: 8) {
+                let line = self.dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                    : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
+                line {
                     ShellTitle(folder.name)
                         .foregroundStyle(.primary)
                         .lineLimit(2)

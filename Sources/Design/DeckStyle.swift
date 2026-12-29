@@ -118,6 +118,7 @@ struct BrandProminentButtonStyle: ButtonStyle {
         let large = self.controlSize == .large || self.controlSize == .extraLarge
         configuration.label
             .foregroundStyle(self.isEnabled ? Color.inkOnBrand : Color.secondary)
+            .multilineTextAlignment(.center)
             .padding(.horizontal, large ? 20 : 14)
             .padding(.vertical, large ? 14 : 8)
             .background(Capsule().fill(self.isEnabled
@@ -139,6 +140,7 @@ struct BrandQuietButtonStyle: ButtonStyle {
         let ink: Color = configuration.role == .destructive ? .red : .primary
         configuration.label
             .foregroundStyle(self.isEnabled ? ink : Color.secondary)
+            .multilineTextAlignment(.center)
             .padding(.horizontal, large ? 20 : 14)
             .padding(.vertical, large ? 14 : 8)
             .background(Capsule().fill(Color.deckSurfaceRaised.opacity(configuration.isPressed ? 0.6 : 1)))

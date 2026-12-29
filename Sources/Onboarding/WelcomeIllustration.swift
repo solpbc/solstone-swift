@@ -41,6 +41,8 @@ struct WelcomeIllustration: View {
             .font(.footnote.weight(.semibold))
             .foregroundStyle(Color.inkSoft)
             .multilineTextAlignment(.center)
+            // Each caption has half the picture's width, too narrow for a long word at the largest sizes.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility3)
         }
         .frame(maxWidth: 410)
         .task(id: self.replay) {

@@ -289,6 +289,7 @@ private extension LocationSourceDetailView {
             HStack(spacing: 10) {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .foregroundStyle(isSelected ? Color.solOrange : .secondary)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .frame(width: 24)
 
                 Text(tier.label)
@@ -432,6 +433,7 @@ private extension LocationEnrollmentContent {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(isSelected ? Color.solOrange : .secondary)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .frame(width: 28)
 
                 VStack(alignment: .leading, spacing: 5) {

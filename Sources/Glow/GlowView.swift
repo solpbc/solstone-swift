@@ -240,9 +240,10 @@ struct GlowSettings: View {
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
                 }
-                HStack {
-                    Text(label)
-                    if selected { Image(systemName: "checkmark").accessibilityHidden(true) }
+                // At the largest sizes the check would leave the name no room beside it.
+                ViewThatFits(in: .horizontal) {
+                    HStack { self.name(label, selected: selected) }
+                    VStack { self.name(label, selected: selected) }
                 }
                 .padding(.top, self.config.glow.bundle == nil ? 8 : 0)
                 .padding(.bottom, 8)
@@ -255,6 +256,12 @@ struct GlowSettings: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("glow.settings.scene.\(scene.rawValue)")
+    }
+
+    @ViewBuilder
+    private func name(_ label: String, selected: Bool) -> some View {
+        Text(label)
+        if selected { Image(systemName: "checkmark").accessibilityHidden(true) }
     }
 }
 
