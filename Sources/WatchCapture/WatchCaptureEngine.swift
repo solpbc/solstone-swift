@@ -1385,10 +1385,27 @@ extension WatchCaptureEngine {
         // `.captured` is the durable intent record written before either media
         // side effect; `.persisted` proves the segment finished opening.
         let openingFailure = manifest.state == .captured
+        // Both normal stop and launch recovery pass here, after the recorder
+        // has stopped and before a missing M4A can drop the audio declaration.
+        var packagedDuration: TimeInterval?
+        if let audioURL = segment.audioURL {
+            do {
+                packagedDuration = try await self.storageActor.publishRecording(at: audioURL)
+            } catch {
+                watchCaptureLog.error("watch audio packaging failed: \(String(describing: error), privacy: .private)")
+                manifest.partial = true
+                manifest.failureReason = SourceVocabulary.watchStatusSaveFailed
+                self.status = .needsAttention(.unavailable(reason: SourceVocabulary.watchStatusSaveFailed))
+                return PreparedFinalization(
+                    segment: segment, manifest: manifest, verifiedAudioAt: nil, disposition: .retain
+                )
+            }
+        }
         let declaredSensorEvidence = await self.retainDeclaredSensors(
             &manifest,
             directory: segment.directoryURL,
-            requirePositiveSize: openingFailure
+            requirePositiveSize: openingFailure,
+            hasPackagedAudio: packagedDuration != nil
         )
         var declaredSensors = declaredSensorEvidence.sensors
         var hasUncertainMedia = !declaredSensorEvidence.unknownPresence.isEmpty
@@ -1400,7 +1417,10 @@ extension WatchCaptureEngine {
 
         if declaredSensors.contains(.audio) {
             let audioURL = self.paths.audioURL(directory: segment.directoryURL)
-            if declaredSensorEvidence.unknownPresence.contains(.audio) {
+            if let packagedDuration {
+                manifest.duration = packagedDuration
+                verifiedAudioAt = manifest.startedAt.addingTimeInterval(packagedDuration)
+            } else if declaredSensorEvidence.unknownPresence.contains(.audio) {
                 manifest.partial = true
             } else {
                 switch await self.audioProbeResult(at: audioURL) {
@@ -1636,7 +1656,8 @@ extension WatchCaptureEngine {
     func retainDeclaredSensors(
         _ manifest: inout WatchSegmentManifest,
         directory: URL,
-        requirePositiveSize: Bool
+        requirePositiveSize: Bool,
+        hasPackagedAudio: Bool
     ) async -> DeclaredSensorEvidence {
         var unknownPresence: [WatchSensor] = []
         var retainedSensors: [WatchSensor] = []
@@ -1644,6 +1665,10 @@ extension WatchCaptureEngine {
             let url: URL
             switch sensor {
             case .audio:
+                if hasPackagedAudio {
+                    retainedSensors.append(sensor)
+                    continue
+                }
                 url = self.paths.audioURL(directory: directory)
             case .location:
                 url = self.paths.locationURL(directory: directory)

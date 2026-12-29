@@ -82,7 +82,7 @@ final class LiveWatchAudioRecorder: NSObject, WatchAudioRecording {
             AVNumberOfChannelsKey: 1,
             AVEncoderBitRateKey: 32_000,
         ]
-        let recorder = try self.recorderFactory(url, settings)
+        let recorder = try self.recorderFactory(WatchAudioPackaging.recordingURL(for: url), settings)
         self.terminalRetention.enroll(recorder: recorder, source: source, sink: self.eventSink)
         guard recorder.record() else {
             _ = self.terminalRetention.stopCurrent()

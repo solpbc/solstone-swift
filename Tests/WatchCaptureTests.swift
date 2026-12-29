@@ -1263,6 +1263,96 @@ final class WatchCaptureTests: XCTestCase {
         XCTAssertNil(harness.engine.sunArcPresentationCoordinate)
     }
 
+    // One silent AAC-LC packet from a synthetic 16 kHz mono source.
+    private var silentPacket: Data {
+        Data([0xff, 0xf1, 0x60, 0x40, 0x01, 0x7f, 0xfc, 0x01, 0x18, 0x20, 0x07])
+    }
+
+    func testKilledRecordingReachesPhoneAsOnePlayablePartial() async throws {
+        let harness = try self.makeHarness()
+        let directory = try await self.writeManifest(
+            storage: harness.storage, startedAt: Date(timeIntervalSince1970: 1_713_624_000), state: .persisted, sensors: [.audio]
+        )
+        let original = await self.catalogEntries(for: harness.storage)
+        let id = try XCTUnwrap(original.first?.manifest.id)
+        let output = harness.storage.audioURL(directory: directory)
+        let input = WatchAudioPackaging.recordingURL(for: output)
+        var audio = Data()
+        for _ in 0..<32 { audio.append(self.silentPacket) }
+        try WatchAudioPackaging.package(audio).file.write(to: output)
+        for _ in 0..<32 { audio.append(self.silentPacket) }
+        audio.append(self.silentPacket.dropLast())
+        try audio.write(to: input)
+        harness.engine.reconcileOnLaunch()
+        await harness.engine.settled()
+
+        let entries = await self.catalogEntries(for: harness.storage)
+        XCTAssertEqual(entries.count, 1)
+        let entry = try XCTUnwrap(entries.first)
+        XCTAssertEqual(entry.manifest.id, id)
+        XCTAssertTrue(entry.manifest.partial)
+        XCTAssertFalse(entry.manifest.lost)
+        XCTAssertEqual(entry.manifest.state, .queued)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: entry.directoryURL.appendingPathComponent("audio.aac").path))
+        let promoted = try await harness.storageActor.promoteQueuedForRelay(entry)
+        let bundle = self.tempDirectory.appendingPathComponent("transfer.plist")
+        _ = try await harness.storageActor.prepareRelayTransfer(
+            promoted.entry, bundleURL: bundle,
+            attempt: WatchRelayAttemptRecord(segmentID: id, generation: 1, attemptID: UUID(), attemptStartedAt: Date())
+        )
+        let phone = self.tempDirectory.appendingPathComponent("phone")
+        try await WatchSegmentBundleCodec.decode(
+            bundleURL: bundle, expectedID: id, destinationDirectory: phone, fileWriter: harness.storage.fileWriter
+        )
+        let file = try AVAudioFile(forReading: phone.appendingPathComponent("audio.m4a"))
+        let pcm = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 70_000))
+        try file.read(into: pcm)
+        XCTAssertEqual(file.fileFormat.sampleRate, 16_000)
+        XCTAssertEqual(Double(pcm.frameLength) / 16_000, 4.096, accuracy: 0.15)
+        XCTAssertEqual(entry.manifest.duration, Double(file.length) / 16_000, accuracy: 0.001)
+    }
+
+    func testFailedPackagingKeepsAudioForRelaunch() async throws {
+        let harness = try self.makeHarness()
+        let directory = try await self.writeManifest(
+            storage: harness.storage, startedAt: Date(timeIntervalSince1970: 1_713_624_000), state: .captured, sensors: [.audio, .location]
+        )
+        let input = WatchAudioPackaging.recordingURL(for: harness.storage.audioURL(directory: directory))
+        var audio = Data()
+        for _ in 0..<32 { audio.append(self.silentPacket) }
+        var incompatible = audio
+        incompatible[13] = 0x50
+        var damagedLength = audio
+        damagedLength[16 * self.silentPacket.count + 3] = 0x41
+        var badPayload = audio
+        for offset in stride(from: 7, to: audio.count, by: self.silentPacket.count) {
+            badPayload.replaceSubrange(offset..<(offset + 4), with: [0xff, 0xff, 0xff, 0xff])
+        }
+        let original = await self.catalogEntries(for: harness.storage)
+        let id = try XCTUnwrap(original.first?.manifest.id)
+        for damaged in [incompatible, damagedLength, badPayload] {
+            try damaged.write(to: input)
+            let engine = self.relaunchEngine(for: harness)
+            engine.reconcileOnLaunch()
+            await engine.settled()
+            let retained = await self.catalogEntries(for: harness.storage)
+            XCTAssertEqual(retained.count, 1)
+            let manifest = try XCTUnwrap(retained.first?.manifest)
+            XCTAssertEqual(manifest.id, id)
+            XCTAssertEqual(manifest.state, .captured)
+            XCTAssertTrue(manifest.sensors.contains(.audio))
+            XCTAssertEqual(try Data(contentsOf: input), damaged)
+        }
+        try audio.write(to: input)
+        let next = self.relaunchEngine(for: harness)
+        next.reconcileOnLaunch()
+        await next.settled()
+        let recovered = await self.catalogEntries(for: harness.storage)
+        XCTAssertEqual(recovered.first?.manifest.id, id)
+        XCTAssertEqual(recovered.first?.manifest.state, .queued)
+        XCTAssertEqual(recovered.first?.manifest.sensors, [.audio])
+    }
+
     func testPreFinalReadableAudioRecoversPartialQueued() async throws {
         let harness = try self.makeHarness()
         let startedAt = Date(timeIntervalSince1970: 1_713_624_000)
@@ -1993,7 +2083,7 @@ final class WatchCaptureTests: XCTestCase {
         await harness.engine.settled()
         let handle = try XCTUnwrap(harness.recorders.latest)
         handle.telemetry.reportedCurrentTime = 42
-        let audioURL = try XCTUnwrap(handle.recorder?.url)
+        let audioURL = try XCTUnwrap(handle.recorder?.url).deletingPathExtension().appendingPathExtension("m4a")
         await harness.audioProbe.setDuration(nil, forPath: audioURL.path)
         handle.recorder?.stopCallback = .unsuccessfulFinish
         let publications = WatchCapturePublicationRecord()
@@ -2021,7 +2111,7 @@ final class WatchCaptureTests: XCTestCase {
         await harness.engine.settled()
         let handle = try XCTUnwrap(harness.recorders.latest)
         handle.telemetry.reportedCurrentTime = 42
-        let audioURL = try XCTUnwrap(handle.recorder?.url)
+        let audioURL = try XCTUnwrap(handle.recorder?.url).deletingPathExtension().appendingPathExtension("m4a")
         await harness.audioProbe.setDuration(nil, forPath: audioURL.path)
         handle.recorder?.stopCallback = .unsuccessfulFinish
         let publications = WatchCapturePublicationRecord()
@@ -2049,7 +2139,7 @@ final class WatchCaptureTests: XCTestCase {
         harness.engine.start(); await harness.engine.settled()
         let handle = try XCTUnwrap(harness.recorders.latest)
         handle.telemetry.reportedCurrentTime = 42
-        let audioURL = try XCTUnwrap(handle.recorder?.url)
+        let audioURL = try XCTUnwrap(handle.recorder?.url).deletingPathExtension().appendingPathExtension("m4a")
         await harness.audioProbe.setDuration(nil, forPath: audioURL.path)
 
         handle.recorder?.fireEncodeError()
@@ -4116,6 +4206,7 @@ final class WatchCaptureTests: XCTestCase {
 
         XCTAssertThrowsError(try recorder.start(url: audioURL, source: WatchCaptureSourceToken(sessionID: "test")))
         XCTAssertEqual(createdRecorder?.deleteRecordingCalled, true)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: WatchAudioPackaging.recordingURL(for: audioURL).path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: audioURL.path))
     }
 
@@ -6737,7 +6828,9 @@ fileprivate final class ProductionRecorderStore {
             settings: settings,
             telemetry: telemetry
         )
-        try Data("aac".utf8).write(to: url)
+        // The callback double emits no packets. Exercise the empty-file
+        // transition and let the path-keyed probe supply the final verdict.
+        try Data().write(to: url)
         let handle = WeakRecorderHandle(telemetry: telemetry)
         handle.recorder = recorder
         self.handles.append(handle)

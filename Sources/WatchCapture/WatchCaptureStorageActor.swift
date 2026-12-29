@@ -646,6 +646,8 @@ actor WatchCaptureStorageActor {
 
     func removeSegmentDirectoryIfMediaIsProvablyEmpty(at directory: URL) async -> Bool {
         await self.withTransaction(transactionClass: .captureSafety) {
+            let recording = WatchAudioPackaging.recordingURL(for: self.paths.audioURL(directory: directory))
+            guard (try? await self.fileWriter.itemKind(at: recording)) == .missing else { return false }
             let mediaURLs = self.withSynchronousActorWork(.captureFinalization) {
                 [
                     self.paths.audioURL(directory: directory),
@@ -667,6 +669,19 @@ actor WatchCaptureStorageActor {
                 return true
             } catch {
                 return false
+            }
+        }
+    }
+
+    func publishRecording(at output: URL) async throws -> TimeInterval? {
+        try await self.withTransaction(transactionClass: .captureSafety) {
+            let input = WatchAudioPackaging.recordingURL(for: output)
+            switch try await self.fileWriter.itemKind(at: input) {
+            case .missing: return nil // Already packaged, or recorded by an older version.
+            case .file:
+                defer { self.bumpRelevantMutationGeneration() }
+                return try WatchAudioPackaging.publish(input, to: output)
+            default: throw CocoaError(.fileReadCorruptFile)
             }
         }
     }
@@ -1928,6 +1943,7 @@ actor WatchCaptureStorageActor {
             let mediaURLs = self.withSynchronousActorWork(boundary) {
                 [
                     self.paths.audioURL(directory: segmentURL),
+                    WatchAudioPackaging.recordingURL(for: self.paths.audioURL(directory: segmentURL)),
                     self.paths.locationURL(directory: segmentURL),
                 ]
             }
