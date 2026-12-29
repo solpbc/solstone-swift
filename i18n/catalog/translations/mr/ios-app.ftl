@@ -68,7 +68,7 @@ ios.app.addmoresubline = स्रोत
 
 ios.app.addmoresuggestionsbody = येथे हवे असलेले इतर स्रोत सुचवा
 
-ios.app.addmoresuggestionstitle = सुचवलेले
+ios.app.addmoresuggestionstitle = सुचवा
 
 ios.app.addmoretitle = आणखी जोडा
 
@@ -92,9 +92,9 @@ ios.app.audioattentionstoragefull = स्टोरेज भरले आहे
 
 ios.app.audiocouldnotbesaved = ऑडिओ सेव्ह करता आला नाही
 
-ios.app.audioenrollmentvalue = तुम्ही जे बोलता ते आणि तुमच्या सभोवतालचा आवाज, तुम्ही जर्नल कनेक्ट करेपर्यंत या डिव्हाइसवर राहतो. तुम्हाला ऑडिओ शेअर करायचा असेल तेव्हाच हे चालू करा.
+ios.app.audioenrollmentvalue = तुम्ही जे बोलता ते आणि तुमच्या सभोवतालचा आवाज, तुम्ही जर्नल कनेक्ट करेपर्यंत या डिव्हाइसवर राहतात. तुम्हाला ऑडिओ शेअर करायचा असेल तेव्हाच हे चालू करा.
 
-ios.app.audioenrollmentvaluepaired = तुम्ही जे बोलता ते आणि तुमच्या सभोवतालचा आवाज, तुमच्या जर्नलमध्ये ठेवला जातो. तुम्हाला ऑडिओ शेअर करायचा असेल तेव्हाच हे चालू करा.
+ios.app.audioenrollmentvaluepaired = तुम्ही जे बोलता ते आणि तुमच्या सभोवतालचा आवाज, तुमच्या जर्नलमध्ये ठेवले जातात. तुम्हाला ऑडिओ शेअर करायचा असेल तेव्हाच हे चालू करा.
 
 ios.app.audioplaybackhint = या डिव्हाइसवरून हा ऑडिओ प्ले करते.
 
@@ -106,7 +106,7 @@ ios.app.audioplaybackplaylabel = ऑडिओ प्ले करा
 
 ios.app.audiostoppeditself = ऑडिओ आपोआप थांबला
 
-ios.app.awaitingmarkconfirmationline = तुम्ही तुमच्या जर्नलच्या खुणेची पुष्टी करण्याच्या प्रतीक्षेत
+ios.app.awaitingmarkconfirmationline = तुम्ही तुमच्या जर्नलच्या खुणेची पुष्टी करण्याची प्रतीक्षा
 
 ios.app.awaitingmarkconfirmationsubline = तुम्ही पुष्टी करेपर्यंत प्रतीक्षेत असलेले काहीही तुमच्या जर्नलमध्ये जात नाही.
 
@@ -134,7 +134,7 @@ ios.app.buttonlabel = पुन्हा प्रयत्न करा
 
 ios.app.checkconnection = कनेक्शन तपासा
 
-ios.app.choiceunsavedretrying = तुमची निवड ग्राह्य आहे. solstone ॲप ती सेव्ह करण्याचा प्रयत्न करत राहते.
+ios.app.choiceunsavedretrying = तुमची निवड लागू आहे. solstone ॲप ती सेव्ह करण्याचा प्रयत्न करत राहते.
 
 ios.app.confirmthemarkaction = खुणेची पुष्टी करा
 
@@ -162,7 +162,7 @@ ios.app.dropbutton = हे या डिव्हाइसवरून का�
 
 ios.app.elapsedaccessibilitylabel = { $observerActiveSubtext }, कालावधी { $formatted }
 
-ios.app.enrolledcontent = मायक्रोफोन ॲक्सेससाठी ios सेटिंग्ज उघडते.
+ios.app.enrolledcontent = मायक्रोफोन ॲक्सेससाठी ios सेटिंग उघडते.
 
 ios.app.enrollingsubtextpaired = तयार होत आहे…
 
@@ -180,7 +180,7 @@ ios.app.exportbgsystempausedtitle = सेव्ह करणे पॉज क�
 
 ios.app.exportbgsystempreparing = कॉपी तयार होत आहे
 
-ios.app.exportbgsystemstoppedsubtitle = सेव्ह केले नाही
+ios.app.exportbgsystemstoppedsubtitle = सेव्ह झाले नाही
 
 ios.app.exportbgsystemstoppedtitle = सेव्ह करणे थांबले
 
@@ -234,7 +234,7 @@ ios.app.gethelp = मदत घ्या
 
 ios.app.gettingready = तयार होत आहे…
 
-ios.app.givethisatileonhome = याला होमवर टाइल द्या
+ios.app.givethisatileonhome = होमवर याची टाइल ठेवा
 
 ios.app.greetingafternoon = नमस्कार
 
@@ -252,11 +252,11 @@ ios.app.importcancelaction = रद्द करा
 
 ios.app.importcancelactionlabel = { $name } रद्द करा
 
-ios.app.importcancelbody = यामुळे पाठवणे थांबते, या डिव्हाइसवरील कॉपी काढून टाकली जाते आणि तुमचे जर्नल उपलब्ध असल्यास त्यातील अपूर्ण इंपोर्ट काढून टाकला जातो.
+ios.app.importcancelbody = यामुळे पाठवणे थांबते, या डिव्हाइसवरील कॉपी काढून टाकली जाते आणि तुमच्या जर्नलशी संपर्क होत असल्यास त्यातील अपूर्ण इंपोर्ट काढून टाकला जातो.
 
 ios.app.importcancelconfirm = इंपोर्ट रद्द करा
 
-ios.app.importcancelkeep = पाठवत रहा
+ios.app.importcancelkeep = पाठवत राहा
 
 ios.app.importcanceltitle = { $name } रद्द करायचे का?
 
@@ -268,7 +268,7 @@ ios.app.importfaultintegrity = फाइल नीट पोहोचली न�
 
 ios.app.importfaultspace = तुमचे जर्नल जिथे आहे तिथे या { $total } फाइलसाठी पुरेशी जागा नाही. तिथे जागा मोकळी करा किंवा इतर इंपोर्ट पूर्ण होण्याची वाट पहा, मग पुन्हा प्रयत्न करा.
 
-ios.app.importfaultunreadable = या डिव्हाइसवर ही फाइल यापुढे वाचता आली नाही. ती काढून टाका आणि फाइल पुन्हा निवडा.
+ios.app.importfaultunreadable = या डिव्हाइसवर ही फाइल आता वाचता येत नाही. ती काढून टाका आणि फाइल पुन्हा निवडा.
 
 ios.app.importfileshint = इंपोर्ट करण्यासाठी फाइल निवडते.
 
@@ -278,21 +278,21 @@ ios.app.importholdmark = तुम्ही तुमच्या जर्न�
 
 ios.app.importholdoffline = तुमचे जर्नल पुन्हा कनेक्ट होण्याची वाट पाहत आहे.
 
-ios.app.importholdrefused = तुमच्या जर्नलने या डिव्हाइसला स्वीकारणे थांबवले आहे. तुम्ही पुन्हा पेअर करेपर्यंत इंपोर्ट येथेच प्रतीक्षेत राहतात.
+ios.app.importholdrefused = तुमच्या जर्नलने हे डिव्हाइस स्वीकारणे थांबवले आहे. तुम्ही पुन्हा पेअर करेपर्यंत इंपोर्ट येथेच प्रतीक्षेत राहतात.
 
 ios.app.importholdunpaired = तुम्ही जर्नल कनेक्ट करेपर्यंत इंपोर्ट या डिव्हाइसवर प्रतीक्षेत राहतात.
 
 ios.app.importholdupdate = तुमचे जर्नल अपडेट होईपर्यंत इंपोर्ट प्रतीक्षेत राहतात.
 
-ios.app.importmoreimportsdetail = तुमच्या जर्नलमध्ये मार्गदर्शक, पर्याय आणि इंपोर्टचा इतिहास
+ios.app.importmoreimportsdetail = तुमच्या जर्नलमधील मार्गदर्शक, पर्याय आणि इंपोर्टचा इतिहास
 
 ios.app.importneedsattentionfallback = तुमच्या जर्नलमध्ये पाठवता आले नाही.
 
-ios.app.importrecentcomplete = इंपोर्ट पूर्ण झाले · { $relative }
+ios.app.importrecentcomplete = इंपोर्ट पूर्ण झाला · { $relative }
 
-ios.app.importrecentcompletelabel = { $name }, इंपोर्ट पूर्ण झाले, { $relative }.
+ios.app.importrecentcompletelabel = { $name }, इंपोर्ट पूर्ण झाला, { $relative }.
 
-ios.app.importrecentcompleteopen = { $name }, इंपोर्ट पूर्ण झाले, { $relative }. तुमच्या जर्नलमध्ये उघडा.
+ios.app.importrecentcompleteopen = { $name }, इंपोर्ट पूर्ण झाला, { $relative }. तुमच्या जर्नलमध्ये उघडा.
 
 ios.app.importrecentdetail = तुमच्या जर्नलमध्ये पोहोचले · { $relative }
 
@@ -314,7 +314,7 @@ ios.app.importremoveactionlabel = { $name } काढून टाका
 
 ios.app.importremovebodylocal = यामुळे या डिव्हाइसवरील कॉपी काढून टाकली जाते, त्यामुळे ती तुमच्या जर्नलमध्ये पोहोचणार नाही.
 
-ios.app.importremovebodymissing = कॉपी आधीच नाही, त्यामुळे हे फक्त येथून काढून टाकते.
+ios.app.importremovebodymissing = कॉपी आधीच निघून गेली आहे, त्यामुळे हे फक्त येथून काढून टाकते.
 
 ios.app.importremovebodyreview = यामुळे या डिव्हाइसवरील कॉपी काढून टाकली जाते. तुम्ही टाकून देईपर्यंत किंवा मुदत संपेपर्यंत तुमच्या जर्नलमधील प्रतीक्षेत असलेली कॉपी तिथेच राहते.
 
@@ -346,7 +346,7 @@ ios.app.importsendagainactionlabel = पुन्हा तपासणीसा
 
 ios.app.importsendingdetail = तुमच्या जर्नलमध्ये पाठवत आहे…
 
-ios.app.importstatusleadattention = इंपोर्टकडे तुमचे लक्ष आवश्यक आहे
+ios.app.importstatusleadattention = इंपोर्टकडे लक्ष देण्याची गरज आहे
 
 ios.app.importstatusleadattentionsubline = कारण पाहण्यासाठी इंपोर्ट उघडा.
 
@@ -407,7 +407,7 @@ ios.app.importtitle = इंपोर्ट
 
 ios.app.importtrynowactionlabel = आता प्रयत्न करा: { $name }
 
-ios.app.importwaitingdetail = तुमच्या जर्नलकडे जाण्याच्या प्रतीक्षेत
+ios.app.importwaitingdetail = तुमच्या जर्नलमध्ये जाण्याच्या प्रतीक्षेत
 
 ios.app.importwaitingforreviewheading = तुमच्या तपासणीच्या प्रतीक्षेत
 
@@ -487,7 +487,7 @@ ios.app.notconnectedrowaffordancepaired = तुमचे जर्नल पु
 
 ios.app.notconnectedrowaffordanceunpaired = आधी जर्नल कनेक्ट करा.
 
-ios.app.notpaired = पेअर केले नाही
+ios.app.notpaired = पेअर केलेले नाही
 
 ios.app.notreachable = संपर्क होत नाही
 
@@ -607,7 +607,7 @@ ios.app.pausedsubtextcompact = तुम्ही हे पॉज केले 
 
 ios.app.pendingseam = आत्ता काहीही प्रतीक्षेत नाही.
 
-ios.app.positionrow = सद्य
+ios.app.positionrow = सध्याचे
 
 ios.app.probechecked.native = तपासले{ $slot0 }{ $value0 }{ $slot1 }:{ $slot2 }{ $value1 }{ $slot3 }·{ $slot4 }{ $value2 }{ $slot5 }ms
 
@@ -667,7 +667,7 @@ ios.app.problemreportstoggle = समस्येचे अहवाल ठे�
 
 ios.app.problemreportstogglehint = तुम्ही निवडल्यास शेअर करता यावेत यासाठी ॲप समस्येचे अहवाल या डिव्हाइसवर ठेवते.
 
-ios.app.raworiginalunavailable = मूळ फाइल या डिव्हाइसवर यापुढे नाही.
+ios.app.raworiginalunavailable = मूळ फाइल आता या डिव्हाइसवर नाही.
 
 ios.app.reachable = संपर्क होतो
 
@@ -689,7 +689,7 @@ ios.app.reinstallnoticetitle = हे डिव्हाइस अजूनह�
 
 ios.app.relativedaylabel = काल
 
-ios.app.repairline = तुमच्या जर्नलने या डिव्हाइसला स्वीकारणे थांबवले आहे
+ios.app.repairline = तुमच्या जर्नलने हे डिव्हाइस स्वीकारणे थांबवले आहे
 
 ios.app.repairsubline = तुम्ही पुन्हा पेअर करेपर्यंत प्रतीक्षेत असलेले सर्व येथेच राहते.
 
@@ -747,7 +747,7 @@ ios.app.sourcestatereadytosetuplabel = सेट अप करण्यासा
 
 ios.app.stalllastreached = शेवटचा संपर्क: { $relative }.
 
-ios.app.stallpairagaindetail = तुमचे जर्नल सुरू आहे आणि फायरवॉलने अवरोधित केलेले नाही याची खात्री करा. तुम्ही थेट कनेक्ट करत असल्यास, तुमचे जर्नल या डिव्हाइसच्याच नेटवर्कवर आहे याची खात्री करा. त्याचे पत्ते बदलले असल्यास, पुन्हा पेअर केल्याने ते अपडेट होतात.
+ios.app.stallpairagaindetail = तुमचे जर्नल सुरू आहे आणि फायरवॉलने ब्लॉक केलेले नाही याची खात्री करा. तुम्ही थेट कनेक्ट करत असल्यास, तुमचे जर्नल या डिव्हाइसच्याच नेटवर्कवर आहे याची खात्री करा. त्याचे पत्ते बदलले असल्यास, पुन्हा पेअर केल्याने ते अपडेट होतात.
 
 ios.app.stalltrieseveryaddress = तुमच्या जर्नलने या डिव्हाइसला दिलेला प्रत्येक पत्ता वापरून पाहते.
 
@@ -801,7 +801,7 @@ ios.app.waitingforthesystemsheet = सिस्टमच्या शीटच�
 
 ios.app.waitinggoestonextjournal = या डिव्हाइसवरून यापुढे काहीही तुमच्या जर्नलमध्ये जात नाही आणि हे तुम्हाला पुन्हा सेटअपकडे नेते. जे आधीच तिथे पोहोचले आहे ते तिथेच राहते आणि अजूनही प्रतीक्षेत असलेले सर्व तुम्ही पुढे पेअर कराल त्या जर्नलमध्ये जाते.
 
-ios.app.watchactivationactivated = सक्रिय केले
+ios.app.watchactivationactivated = सक्रिय केलेले
 
 ios.app.watchactivationfailedsubtext = आत्ता तुमचे वॉच तपासता येत नाही.
 
@@ -811,7 +811,7 @@ ios.app.watchactivationlabel = सक्रिय करणे
 
 ios.app.watchactivationnotactivated = सक्रिय केलेले नाही
 
-ios.app.watchappupdatehowtobody = तुमचे वॉच या iphone जवळ ठेवा. solstone चालू असल्यास, तुमच्या वॉचवर थांबवा वर टॅप करा. तरीही अपडेट झाले नाही तर तुमचे वॉच बंद करून पुन्हा चालू करा. अपडेट झाल्यावर, solstone उघडा आणि पुन्हा सुरू करा वर टॅप करा. त्याने अजून न पाठवलेले सर्व त्यावरच राहते.
+ios.app.watchappupdatehowtobody = तुमचे वॉच या iphone जवळ ठेवा. solstone चालू असल्यास, तुमच्या वॉचवर थांबवा वर टॅप करा. तरीही अपडेट झाले नाही तर तुमचे वॉच बंद करून पुन्हा चालू करा. अपडेट झाल्यावर, solstone उघडा आणि सुरू करा वर पुन्हा टॅप करा. त्याने अजून न पाठवलेले सर्व त्यावरच राहते.
 
 ios.app.watchappupdatehowtosummary = ते आपोआप अपडेट झाले नाही तर
 
@@ -843,11 +843,11 @@ ios.app.watchdiagnosticsindeterminate = अनिश्चित
 
 ios.app.watchdiagnosticsiphoneackqueuelabel = iPhone → Watch कायमस्वरूपी ACK/नियंत्रण
 
-ios.app.watchdiagnosticsiphonedistinctackidentitieslabel = iPhone → Watch स्वतंत्र ACK ओळख
+ios.app.watchdiagnosticsiphonedistinctackidentitieslabel = iPhone → Watch वेगवेगळ्या ACK ओळखी
 
 ios.app.watchdiagnosticsiphoneduplicateackextraslabel = iPhone → Watch डुप्लिकेट ACK अतिरिक्त नोंदी
 
-ios.app.watchdiagnosticsiphonemalformedmissingacklabel = iPhone → Watch चुकीच्या स्वरूपात/गहाळ ACK
+ios.app.watchdiagnosticsiphonemalformedmissingacklabel = iPhone → Watch चुकीच्या स्वरूपातील/गहाळ ACK
 
 ios.app.watchdiagnosticsiphonenonackuserinfolabel = iPhone → Watch ACK नसलेली userInfo माहिती
 
@@ -899,7 +899,7 @@ ios.app.watchheadlinestopping = थांबत आहे
 
 ios.app.watchidlenowsubtext = तुमच्या वॉचवर solstone ॲप तुमच्यासोबत हवे तेव्हा सुरू करा.
 
-ios.app.watchinstalledlabel = इंस्टॉल केले
+ios.app.watchinstalledlabel = इंस्टॉल केलेले
 
 ios.app.watchinstalledneveropenedsubtext = इंस्टॉल केले. आता तुमच्या वॉचवर solstone ॲप उघडा.
 
@@ -971,7 +971,7 @@ ios.app.watchpipelinehandoffstuckreason = भाग या डिव्हाइ
 
 ios.app.watchpipelineknowngrouplabel = या डिव्हाइसवर ज्ञात
 
-ios.app.watchpipelineorphanstucknextstep = तुमच्या वॉचवर solstone ॲप उघडा आणि ते या डिव्हाइसजवळ ठेवा जेणेकरून ते पुन्हा येऊ शकतील.
+ios.app.watchpipelineorphanstucknextstep = तुमच्या वॉचवर solstone ॲप उघडा आणि वॉच या डिव्हाइसजवळ ठेवा, म्हणजे ते भाग पुन्हा येऊ शकतील.
 
 ios.app.watchpipelineorphanstuckreason = काही भाग तुमच्या जर्नलमध्ये पोहोचण्यापूर्वीच अडकले आहेत.
 
@@ -1009,7 +1009,7 @@ ios.app.watchsetupinstallbutton = Watch ॲप उघडा
 
 ios.app.watchsetupinstallbuttonhint = Watch ॲप उघडते.
 
-ios.app.watchsetupinstalldisclosurebody = तुमच्या वॉचवर watchOS 26 किंवा नवीन आवृत्ती लागू शकते. Watch ॲपमध्ये सॉफ्टवेअर अपडेट तपासा. solstone मधील इतर सर्व वॉचशिवायही काम करते.
+ios.app.watchsetupinstalldisclosurebody = तुमच्या वॉचवर watchOS 26 किंवा नवीन आवृत्ती लागू शकते. Watch ॲपमध्ये सॉफ्टवेअर अपडेट तपासा. solstone मधील बाकी सर्व काही वॉचशिवायही चालते.
 
 ios.app.watchsetupinstalldisclosuresummary = सूचीमध्ये solstone ॲप दिसत नाही का?
 
@@ -1017,7 +1017,7 @@ ios.app.watchsetupinstallsubline = माझे Watch मध्ये, उपल
 
 ios.app.watchsetupinstalltitle = Watch ॲपवरून solstone ॲप इंस्टॉल करा
 
-ios.app.watchsetupnowatchbody = या डिव्हाइसशी apple watch पेअर करा आणि solstone ॲप तुमच्या मनगटावर सोबत येऊ शकते. solstone मधील इतर सर्व वॉचशिवायही काम करते.
+ios.app.watchsetupnowatchbody = या डिव्हाइसशी apple watch पेअर करा आणि solstone ॲप तुमच्या मनगटावर सोबत येऊ शकते. solstone मधील बाकी सर्व काही वॉचशिवायही चालते.
 
 ios.app.watchsetupopensubline = solstone ॲप पहिल्यांदा उघडल्यावर या डिव्हाइसशी संपर्क साधते.
 
@@ -1035,7 +1035,7 @@ ios.app.watchsharediagnosticslabel = डायग्नोस्टिक्स 
 
 ios.app.watchsourcedisplayname = वॉच
 
-ios.app.watchstartleftbeforemicrophone = लवकर बाहेर पडले. सुरू करा वर टॅप करा आणि मनगटावरच्या स्पर्शाची वाट पहा
+ios.app.watchstartleftbeforemicrophone = लवकर बाहेर पडलात. सुरू करा वर टॅप करा आणि मनगटावरच्या स्पर्शाची वाट पहा
 
 ios.app.watchstatusasof = { $relative } पर्यंतची वॉच स्थिती
 
@@ -1111,7 +1111,7 @@ ios.contentview.connectedthroughtherelay = रिलेने कनेक्ट
 
 ios.contentview.copythefulllinkfromyourchatandopenitagain = तुमच्या चॅटमधील पूर्ण लिंक कॉपी करा आणि ती पुन्हा उघडा.
 
-ios.contentview.thisjournallinkisntvalid = ही जर्नल लिंक अवैध आहे.
+ios.contentview.thisjournallinkisntvalid = ही जर्नल लिंक वैध नाही.
 
 ios.dashboard.heading = तुमचा जर्नल डॅशबोर्ड लॉक केलेला आहे
 
@@ -1127,7 +1127,7 @@ ios.dashboard.passcodenote = या डिव्हाइसवर डॅशब�
 
 ios.dashboard.paused = डॅशबोर्ड लॉक पॉज केले आहे
 
-ios.dashboard.pausednote = डॅशबोर्ड लॉक चालू आहे, पण या डिव्हाइसवर आत्ता पासकोड सेट नाही, त्यामुळे हे ॲप तुमचा डॅशबोर्ड लॉक करू शकत नाही. तुम्ही जर्नल PIN सेट केला असल्यास तो अजूनही काम करतो. सेटिंग्जमध्ये पासकोड सेट करा किंवा येथे डॅशबोर्ड लॉक बंद करा.
+ios.dashboard.pausednote = डॅशबोर्ड लॉक चालू आहे, पण या डिव्हाइसवर आत्ता पासकोड सेट नाही, त्यामुळे हे ॲप तुमचा डॅशबोर्ड लॉक करू शकत नाही. तुम्ही जर्नल PIN सेट केला असल्यास तो अजूनही काम करतो. सेटिंगमध्ये पासकोड सेट करा किंवा येथे डॅशबोर्ड लॉक बंद करा.
 
 ios.dashboard.permission = या डिव्हाइसवर तुमचा जर्नल डॅशबोर्ड अनलॉक करा.
 
@@ -1139,7 +1139,7 @@ ios.dashboard.save = सेटिंग सेव्ह करता आले �
 
 ios.dashboard.setup = डिव्हाइस अनलॉक अजून सेट अप केलेले नाही
 
-ios.dashboard.setupnote = येथे डिव्हाइस अनलॉक वापरण्यासाठी सेटिंग्जमध्ये पासकोड सेट करा. तुम्ही तुमच्या जर्नलच्या सेटिंग्जमध्ये जर्नल PIN देखील सेट करू शकता.
+ios.dashboard.setupnote = येथे डिव्हाइस अनलॉक वापरण्यासाठी सेटिंगमध्ये पासकोड सेट करा. तुम्ही तुमच्या जर्नलच्या सेटिंग्जमध्ये जर्नल PIN देखील सेट करू शकता.
 
 ios.dashboard.title = डॅशबोर्ड लॉक
 
@@ -1167,11 +1167,11 @@ ios.diagnostics.body7.native = लपवण्यासाठी टॅप क�
 
 ios.diagnostics.copied = कॉपी केले
 
-ios.diagnostics.detail = तुमचे जर्नल एकाच वेळी खूप विनंत्या हाताळत असल्याने एक विनंती नाकारली गेली. पाठवणे आपोआप पुन्हा प्रयत्न करते. पेज लोड झाले नाही तर ते पुन्हा उघडून पहा.
+ios.diagnostics.detail = तुमचे जर्नल एकाच वेळी खूप विनंत्या हाताळत असल्याने एक विनंती नाकारली गेली. पाठवण्याचा प्रयत्न आपोआप पुन्हा केला जातो. पेज लोड झाले नाही तर ते पुन्हा उघडून पहा.
 
 ios.diagnostics.detail2 = solstone पुन्हा कनेक्ट करण्याचा प्रयत्न करेल. हे वारंवार होत असल्यास, तुमचे जर्नल सुरू आहे आणि तुमचे नेटवर्क उपलब्ध आहे याची खात्री करा.
 
-ios.diagnostics.detail3 = कनेक्शन अजून उघडे होते. पाठवणे आपोआप पुन्हा प्रयत्न करते. पेज लोड झाले नाही तर ते पुन्हा उघडून पहा.
+ios.diagnostics.detail3 = कनेक्शन अजून उघडे होते. पाठवण्याचा प्रयत्न आपोआप पुन्हा केला जातो. पेज लोड झाले नाही तर ते पुन्हा उघडून पहा.
 
 ios.diagnostics.emptyeventsview = अजून कोणतेही इव्हेंट नाहीत
 
@@ -1201,7 +1201,7 @@ ios.diagnostics.lines13 = पहिले { $age_from_first_to_now } पूर�
 
 ios.diagnostics.lines14 = शेवटचे { $age_from_last_to_now } पूर्वी
 
-ios.diagnostics.lines2 = { $whitespace1 }{ $failures } × ॲप उघडण्याच्या वेळांदरम्यान दुरुस्ती अयशस्वी
+ios.diagnostics.lines2 = { $whitespace1 }{ $failures } × ॲप अनेक वेळा उघडताना दुरुस्ती अयशस्वी
 
 ios.diagnostics.lines4 = { $whitespace1 }{ $legacySanityCheckFailed } × तारखेचा उपसर्ग असलेले नाव दुरुस्त केले नाही, तारीख किंवा सुरुवातीची वेळ जुळत नाही
 
@@ -1312,7 +1312,7 @@ ios.folders.alreadyadded = { $folder } आधीच जोडलेले आह
 
 ios.folders.attention.action = फोल्डर निवडा
 
-ios.folders.attention.reason = solstone ॲप यापुढे { $folder } उघडू शकत नाही. बदल येत राहण्यासाठी ते "फाइल" ॲपमध्ये पुन्हा निवडा.
+ios.folders.attention.reason = solstone ॲप आता { $folder } उघडू शकत नाही. बदल येत राहण्यासाठी ते "फाइल" ॲपमध्ये पुन्हा निवडा.
 
 ios.folders.attention.tile = { $folder } उघडता येत नाही.
 
@@ -1377,7 +1377,7 @@ ios.folders.estdays = { $count ->
    *[other] { $display } दिवस
 }
 
-ios.folders.estgloss = 5 मिनिटांच्या आत उघडलेल्या किंवा बदललेल्या फाइल एकाच भागात येतात. फक्त तपशील असलेल्या फाइलसाठी विचार खर्च होत नाहीत.
+ios.folders.estgloss = 5 मिनिटांच्या आत बदललेल्या फाइल एकाच भागात येतात. फक्त तपशील असलेल्या फाइलसाठी विचार खर्च होत नाहीत.
 
 ios.folders.estheading = तुमच्या जर्नलमधील अंदाजित काम
 
@@ -1397,7 +1397,7 @@ ios.folders.estunpaired = अंदाज पाहण्यासाठी ज�
 
 ios.folders.estvalues = { $segments } · { $days } · { $thoughts }
 
-ios.folders.facetheading = पैलू (पर्यायी)
+ios.folders.facetheading = पैलू (ऐच्छिक)
 
 ios.folders.facethelpactive = या फोल्डरमधील नवीन भाग { $facet } मध्ये जातात.
 
@@ -1437,7 +1437,7 @@ ios.folders.kind.notes.desc = Markdown आणि मजकूर नोट्स
 
 ios.folders.kind.other = इतर फाइल (फक्त नावे आणि तपशील)
 
-ios.folders.kind.other.desc = इंस्टॉलर, ऑडिओ, व्हिडिओ आणि इतर फाइल. फक्त नावे, आकार आणि फाइलचा तपशील येतो, फाइलचा मजकूर कधीही येत नाही.
+ios.folders.kind.other.desc = इंस्टॉलर, ऑडिओ, व्हिडिओ आणि इतर फाइल. फक्त नावे, आकार आणि फाइलचा तपशील येतात, फाइलचा मजकूर कधीही येत नाही.
 
 ios.folders.kind.photos = फोटो
 
@@ -1449,7 +1449,7 @@ ios.folders.kind.screenshots.desc = या फोल्डरमध्ये स
 
 ios.folders.kind.transcripts = ट्रान्सक्रिप्ट
 
-ios.folders.kind.transcripts.desc = उपशीर्षके आणि सेव्ह केलेले ट्रान्सक्रिप्ट.
+ios.folders.kind.transcripts.desc = सबटायटल आणि सेव्ह केलेले ट्रान्सक्रिप्ट.
 
 ios.folders.kindsgoingforward = या प्रकारांमधील बदल यापुढे लागू होतात. तुमच्या जर्नलमध्ये जे आधीच आहे ते तसेच राहते.
 
@@ -1474,21 +1474,21 @@ ios.folders.oneintro = हे चालू असताना, { $folder } म�
 
 ios.folders.openfolder = { $folder } उघडा
 
-ios.folders.otheroff = फक्त तुम्ही निवडलेले प्रकारच तुमच्या जर्नलमध्ये जातात. न वाचता येणाऱ्या ट्रान्सक्रिप्टसारख्या, ॲप ज्या फाइल ओळखू शकत नाही त्या ते वगळते. तुम्ही निवडलेल्या प्रकारातील फाइल खूप मोठी असल्यास किंवा तुमचे जर्नल तिचा मजकूर वाचू शकत नसल्यास, फोल्डर अपडेटमध्ये फक्त तिचे नाव आणि तपशील जातो.
+ios.folders.otheroff = फक्त तुम्ही निवडलेले प्रकारच तुमच्या जर्नलमध्ये जातात. न वाचता येणाऱ्या ट्रान्सक्रिप्टसारख्या, ॲप ज्या फाइल ओळखू शकत नाही त्या ते वगळते. तुम्ही निवडलेल्या प्रकारातील फाइल खूप मोठी असल्यास किंवा तुमचे जर्नल तिचा मजकूर वाचू शकत नसल्यास, फोल्डर अपडेटमध्ये फक्त तिचे नाव आणि तपशील जातात.
 
-ios.folders.otheron = तुम्ही न निवडलेल्या किंवा ॲप ओळखू शकत नसलेल्या फाइल प्रकारांसाठी, फक्त नावे आणि तपशील तुमच्या जर्नलमध्ये जातात. फाइल खूप मोठी असल्यास किंवा तुमचे जर्नल तिचा मजकूर वाचू शकत नसल्यास, फोल्डर अपडेटमध्ये फक्त तिचे नाव आणि तपशील जातो.
+ios.folders.otheron = तुम्ही न निवडलेल्या किंवा ॲप ओळखू शकत नसलेल्या फाइल प्रकारांसाठी, फक्त नावे आणि तपशील तुमच्या जर्नलमध्ये जातात. फाइल खूप मोठी असल्यास किंवा तुमचे जर्नल तिचा मजकूर वाचू शकत नसल्यास, फोल्डर अपडेटमध्ये फक्त तिचे नाव आणि तपशील जातात.
 
-ios.folders.overlapbody = दोन्ही ठिकाणी असलेल्या फाइल तुमच्या जर्नलमध्ये दोनदा येऊ शकतात. तुम्ही दुसरे फोल्डर निवडू शकता किंवा हेच वापरू शकता.
+ios.folders.overlapbody = दोन्ही ठिकाणी असलेल्या फाइल तुमच्या जर्नलमध्ये दोनदा येऊ शकतात. तुम्ही दुसरे फोल्डर निवडू शकता किंवा तरीही हेच वापरू शकता.
 
 ios.folders.overlapchoose = दुसरे फोल्डर निवडा
 
 ios.folders.overlapfact.folder = हे तुमच्या { $name } फोल्डरशी ओव्हरलॅप होते.
 
-ios.folders.overlapfact.obsidian = हे तुमच्या Obsidian vault ({ $name }) शी ओव्हरलॅप होते.
+ios.folders.overlapfact.obsidian = हे तुमच्या Obsidian vault शी ({ $name }) ओव्हरलॅप होते.
 
 ios.folders.overlapheading.folder = हे फोल्डर तुमच्या { $name } फोल्डरशी ओव्हरलॅप होते.
 
-ios.folders.overlapheading.obsidian = हे फोल्डर तुमच्या Obsidian vault ({ $name }) शी ओव्हरलॅप होते.
+ios.folders.overlapheading.obsidian = हे फोल्डर तुमच्या Obsidian vault शी ({ $name }) ओव्हरलॅप होते.
 
 ios.folders.overlapoverride = तरीही हे फोल्डर वापरा
 
@@ -1512,13 +1512,13 @@ ios.folders.photos.exportgeneric = हा फोटो एक्सपोर्�
 
 ios.folders.photos.exporttakeout = हा Google Takeout एक्सपोर्ट वाटतो. तपशिलासाठी तुमचे जर्नल उघडा.
 
-ios.folders.photos.futureonlynote = पुढे जोडल्या जाणाऱ्या नवीन फोटोंना लागू होते. तुम्ही ते स्कॅन करून तुमच्या जर्नलमध्ये निवडल्याशिवाय जुने फोटो तसेच राहतात.
+ios.folders.photos.futureonlynote = पुढे जोडल्या जाणाऱ्या नवीन फोटोंना लागू होते. जुने फोटो तुम्ही स्कॅन करून तुमच्या जर्नलमध्ये निवडल्याशिवाय तसेच राहतात.
 
 ios.folders.photos.heading = या फोल्डरमधील फोटो
 
 ios.folders.photos.interpretation = हे कोणत्या प्रकारचे फोल्डर आहे
 
-ios.folders.photos.interpretationnote = वैयक्तिक फोटो संग्रहामध्ये तुमचे जर्नल या फोल्डरमधील तारीख असलेल्या फोटोंमधून निवड करू शकते. मिश्र फोल्डरमध्ये फोटो वगळले जातात, जोपर्यंत त्यांच्याकडे तारीख आणि सकारात्मक रेटिंग, कॅप्शन किंवा कीवर्ड नसतील, किंवा तुम्ही ते तुमच्या जर्नलमध्ये समाविष्ट करत नाही.
+ios.folders.photos.interpretationnote = वैयक्तिक फोटो संग्रहामध्ये तुमचे जर्नल या फोल्डरमधील तारीख असलेल्या फोटोंमधून निवड करू शकते. मिश्र फोल्डरमधील फोटो वगळले जातात. त्यांना तारीख असून सकारात्मक रेटिंग, कॅप्शन किंवा कीवर्ड असतील, किंवा तुम्ही ते तुमच्या जर्नलमध्ये समाविष्ट केले, तरच ते येतात.
 
 ios.folders.photos.keeporiginals = मूळ फोटो फाइल ठेवा
 
@@ -1585,7 +1585,7 @@ ios.folders.photos.statuswaitingnew = नवीन फोटोंची वा�
 
 ios.folders.photos.useselection = तुमच्या जर्नलसह फोटो निवडा
 
-ios.folders.photos.useselectionoff = आधीचे फोटो जसे आहेत तसेच राहतात. हे चालू केल्याने फक्त पुढे जोडलेल्या नवीन फोटोंनाच लागू होते.
+ios.folders.photos.useselectionoff = आधीचे फोटो जसे आहेत तसेच राहतात. हे चालू केल्याने ते फक्त पुढे जोडलेल्या नवीन फोटोंनाच लागू होते.
 
 ios.folders.photos.useselectionon = पूर्ण फाइल वाचण्यापूर्वी कोणते फोटो आणायचे ते तुमचे जर्नल ठरवू शकेल यासाठी solstone ॲप फोटोंचा तपशील वाचते.
 
@@ -1602,7 +1602,7 @@ ios.folders.previewcontentpart = { $count ->
    *[other] मजकुरासह { $display } फाइल ({ $size })
 }
 
-ios.folders.previewfailed = आतील संख्या मोजण्यासाठी हे फोल्डर वाचता आले नाही.
+ios.folders.previewfailed = आत काय आहे ते मोजण्यासाठी हे फोल्डर वाचता आले नाही.
 
 ios.folders.previewmetapart = { $count ->
     [one] 1 इतर फाइल (फक्त तपशील)
@@ -1718,7 +1718,7 @@ ios.frame.watchpipelinereducer.n622 = { $value0 }: { $value1 }
 
 ios.frame.watchpipelinereducer.n814 = { $value0 } { $value1 }
 
-ios.heldaudio.about = तुमच्या जर्नलमध्ये न पोहोचलेल्या जुन्या ऑडिओची zip फाइल कुठे सेव्ह करायची ते निवडा. कॉपी केल्याने मूळ फाइल तसेच राहतात.
+ios.heldaudio.about = तुमच्या जर्नलमध्ये न पोहोचलेल्या जुन्या ऑडिओची zip फाइल कुठे सेव्ह करायची ते निवडा. कॉपी केल्याने मूळ फाइल तशाच राहतात.
 
 ios.heldaudio.busy = कॉपी तयार होत आहे…
 
@@ -1732,7 +1732,7 @@ ios.heldaudio.format = 16 kHz मोनो AAC नाही
 
 ios.heldaudio.frames = फाइल कोणतीही लांबी दर्शवत नाही, ऑडिओ फ्रेम आहेत
 
-ios.heldaudio.limit = एका zip फाइलसाठी खूप जास्त ऑडिओ आहे. कॉपी केल्याने मूळ फाइल तसेच राहतात.
+ios.heldaudio.limit = एका zip फाइलसाठी खूप जास्त ऑडिओ आहे. कॉपी केल्याने मूळ फाइल तशाच राहतात.
 
 ios.heldaudio.mixed = एकच इनपुट दर नाही
 
@@ -1822,11 +1822,11 @@ ios.list.semicolon.n4 = { $value0 }; { $value1 }; { $value2 }; { $value3 }
 
 ios.list.semicolon.n5 = { $value0 }; { $value1 }; { $value2 }; { $value3 }; { $value4 }
 
-ios.liveactivity.body = ऑडिओ, स्थान, स्क्रीन आणि वॉच, आणि सिंक होण्याच्या प्रतीक्षेत किती आहे.
+ios.liveactivity.body = ऑडिओ, स्थान, स्क्रीन आणि वॉच, आणि सिंक होण्याच्या प्रतीक्षेत किती आहे ते.
 
 ios.liveactivity.body2 = थेट तुमच्या जर्नलमध्ये जा.
 
-ios.liveactivity.body3 = सिंक होण्याच्या प्रतीक्षेत किती आहे.
+ios.liveactivity.body3 = सिंक होण्याच्या प्रतीक्षेत किती आहे ते.
 
 ios.liveactivity.body4 = एक स्रोत
 
@@ -1888,7 +1888,7 @@ ios.location.faultactionhint = ios कडे स्थान ॲक्सेस 
 
 ios.location.faultactionhint2 = ios ज्याची अनुमती देते त्यानुसार तपशिलाची पातळी बदलते.
 
-ios.location.faultactionhint3 = स्थान ॲक्सेससाठी ios सेटिंग्ज उघडते.
+ios.location.faultactionhint3 = स्थान ॲक्सेससाठी ios सेटिंग उघडते.
 
 ios.location.fullbody = तुमचा दिवस कुठे घडला याचे संपूर्ण, तपशीलवार चित्र. जास्त बॅटरी वापरते.
 
@@ -1916,7 +1916,7 @@ ios.location.matchtoallowedaction = अनुमती असलेल्या�
 
 ios.location.onitsway = वाटेत
 
-ios.location.openiossettings = ios सेटिंग्ज उघडा
+ios.location.openiossettings = ios सेटिंग उघडा
 
 ios.location.pauseslocationupdatestoyour = तुमच्या जर्नलकडे जाणारे स्थान अपडेट पॉज करते.
 
@@ -2029,7 +2029,7 @@ ios.onboarding.starthint = जर्नल कनेक्ट न करता �
 
 ios.onboarding.startlocal = चला आठवणी ठेवायला सुरुवात करूया
 
-ios.onboarding.syncmark = तुम्ही पुष्टी करता तेव्हा तुमच्या प्रतीक्षेत असलेल्या आठवणी या जर्नलमध्ये जातील.
+ios.onboarding.syncmark = तुम्ही पुष्टी केल्यावर तुमच्या प्रतीक्षेत असलेल्या आठवणी या जर्नलमध्ये जातील.
 
 ios.onboarding.windows = windows
 
@@ -2059,7 +2059,7 @@ ios.pairing.back = मागे
 
 ios.pairing.body3 = हे डिव्हाइस कोडकडे धरा
 
-ios.pairing.cameraunavailablemessage = solstone साठी कॅमेरा ॲक्सेस बंद आहे. तो सेटिंग्जमध्ये चालू करा किंवा त्याऐवजी पेअरिंग लिंक पेस्ट करा.
+ios.pairing.cameraunavailablemessage = solstone साठी कॅमेरा ॲक्सेस बंद आहे. तो सेटिंगमध्ये चालू करा किंवा त्याऐवजी पेअरिंग लिंक पेस्ट करा.
 
 ios.pairing.cameraunavailablemessage2 = या डिव्हाइसवर कॅमेरा ॲक्सेसला अनुमती नाही. त्याऐवजी पेअरिंग लिंक पेस्ट करा.
 
@@ -2071,13 +2071,13 @@ ios.pairing.connecttitle = तुमचे जर्नल कनेक्ट �
 
 ios.pairing.errormessage = वैध पेअरिंग लिंक टाका.
 
-ios.pairing.forgetfirst = हे डिव्हाइस आधीच पेअर केलेले आहे. नवीन जर्नल पेअर करण्यासाठी आधी तुमचे सद्य जर्नल विसरा. तुमचे सद्य पेअरिंग बदललेले नाही.
+ios.pairing.forgetfirst = हे डिव्हाइस आधीच पेअर केलेले आहे. नवीन जर्नल पेअर करण्यासाठी आधी तुमचे सध्याचे जर्नल विसरा. तुमचे सध्याचे पेअरिंग बदललेले नाही.
 
 ios.pairing.generic.spoken = तुमचे जर्नल, अजून सेट अप केलेले नाही
 
 ios.pairing.generic.yourjournal = तुमचे · जर्नल
 
-ios.pairing.localnetworkoff = solstone ॲपसाठी लोकल नेटवर्क ॲक्सेस बंद आहे, त्यामुळे ते तुमच्या जर्नलपर्यंत पोहोचू शकले नाही. सेटिंग्ज › गोपनीयता व सुरक्षा › लोकल नेटवर्कमध्ये solstone चालू करा, मग पुन्हा प्रयत्न करा.
+ios.pairing.localnetworkoff = solstone ॲपसाठी स्थानिक नेटवर्क ॲक्सेस बंद आहे, त्यामुळे ते तुमच्या जर्नलपर्यंत पोहोचू शकले नाही. सेटिंग › गोपनीयता व सुरक्षा › स्थानिक नेटवर्कमध्ये solstone चालू करा, मग पुन्हा प्रयत्न करा.
 
 ios.pairing.mark = खूण
 
@@ -2099,7 +2099,7 @@ ios.pairing.message15 = ही पेअरिंग लिंक सपोर�
 
 ios.pairing.message16 = ही पेअरिंग लिंक सपोर्ट नसलेला पडताळणी फॉरमॅट वापरते.
 
-ios.pairing.message17 = तुमचे जर्नल येथून पोहोचता येत नाही. तुम्ही सेल्युलरवर आहात आणि पेअरिंगला तुमच्या जर्नलपर्यंत थेट पोहोचणे आवश्यक आहे. तुमच्या जर्नलच्याच Wi-Fi वर सामील व्हा किंवा घरी आल्यावर पुन्हा प्रयत्न करा. solstone ॲपने जे घेतले आहे ते सर्व या डिव्हाइसवर आहे आणि पुन्हा कनेक्ट झाल्यावर सिंक होते.
+ios.pairing.message17 = येथून तुमच्या जर्नलपर्यंत पोहोचता येत नाही. तुम्ही सेल्युलरवर आहात आणि पेअरिंगला तुमच्या जर्नलपर्यंत थेट पोहोचणे आवश्यक आहे. तुमच्या जर्नलच्याच Wi-Fi वर सामील व्हा किंवा घरी आल्यावर पुन्हा प्रयत्न करा. solstone ॲपने जे घेतले आहे ते सर्व या डिव्हाइसवर आहे आणि पुन्हा कनेक्ट झाल्यावर सिंक होते.
 
 ios.pairing.message2 = { $targetAddress } येथे तुमच्या जर्नलशी संपर्क होऊ शकला नाही. ते सुरू आहे आणि एकाच Wi-Fi वर आहे याची खात्री करा, मग पुन्हा प्रयत्न करा. काही नेटवर्क डिव्हाइसना थेट कनेक्ट होण्यापासून रोखतात. तुमच्या जर्नलवर खाजगी नेटवर्क चालू केल्याने तुमची डिव्हाइस कुठूनही त्याच्यापर्यंत पोहोचू शकतात.
 
@@ -2197,27 +2197,27 @@ ios.photos.page.scanning.progresscount = { $count ->
 
 ios.photos.page.scanning.starting = तुमची लायब्ररी स्कॅन होत आहे… फक्त तपशील, अजून कोणतेही फोटो आणलेले नाहीत. स्कॅन पूर्ण होईपर्यंत solstone ॲप उघडे ठेवा.
 
-ios.photos.page.steady.all = अद्ययावत आहे. वगळलेल्यांची संख्या पहा, पॉज करा किंवा तुमच्या जर्नलमध्ये बंद करा.
+ios.photos.page.steady.all = अद्ययावत आहे. तुमच्या जर्नलमध्ये वगळलेल्यांची संख्या पहा, पॉज करा किंवा बंद करा.
 
-ios.photos.page.steady.widen = अद्ययावत आहे. श्रेणी वाढवा, वगळलेल्यांची संख्या पहा, पॉज करा किंवा तुमच्या जर्नलमध्ये बंद करा.
+ios.photos.page.steady.widen = अद्ययावत आहे. तुमच्या जर्नलमध्ये श्रेणी वाढवा, वगळलेल्यांची संख्या पहा, पॉज करा किंवा बंद करा.
 
 ios.photos.page.whatittakesin = हे चालू असताना, तुमच्या दिवसांशी कोणते फोटो जुळतात हे तुमचे जर्नल ठरवू शकेल यासाठी solstone ॲप तुमच्या लायब्ररीतील दिसणाऱ्या आयटमचा तपशील वाचते. मग solstone ॲप फक्त त्या फोटोंच्या लहान कॉपी घेते आणि तुमच्या जर्नलमध्ये जोडते. मूळ फोटो तुमच्या लायब्ररीतच राहतात, लपवलेले फोटो कधीही वाचले जात नाहीत आणि तुमच्या लायब्ररीत काहीही बदलले जात नाही.
 
-ios.photos.reason.albumcheck = तुम्ही कोणते फोटो काढले याची तुमच्या जर्नलला खात्री करता आली नाही, म्हणून तुमचे फोटो चुकू नयेत यासाठी फोटो सिंक थांबवले. solstone अपडेट तपासा.
+ios.photos.reason.albumcheck = तुम्ही कोणते फोटो काढले याची तुमच्या जर्नलला खात्री करता आली नाही, म्हणून तुमचे फोटो चुकू नयेत यासाठी फोटो सिंक थांबले. solstone अपडेट तपासा.
 
 ios.photos.reason.checkfailed = solstone ॲप नवीन फोटो तपासू शकले नाही. पुढच्या तपासणीत ते पुन्हा प्रयत्न करेल. तुमच्या जर्नलमध्ये जे आधीच आहे ते तसेच राहते.
 
-ios.photos.reason.declined = solstone ॲप तुमचे फोटो वाचू शकत नाही. हे चालू करण्यासाठी ios सेटिंग्जमध्ये पूर्ण ॲक्सेसला अनुमती द्या.
+ios.photos.reason.declined = solstone ॲप तुमचे फोटो वाचू शकत नाही. हे चालू करण्यासाठी ios सेटिंगमध्ये पूर्ण ॲक्सेसला अनुमती द्या.
 
 ios.photos.reason.journaltooold = जर्नल अपडेटची वाट पाहत आहे.
 
-ios.photos.reason.limitedlater = ios फक्त तुम्ही निवडलेले फोटो शेअर करत आहे, त्यामुळे नवीन फोटो येऊ शकत नाहीत. ios सेटिंग्जमध्ये पूर्ण ॲक्सेसला अनुमती द्या.
+ios.photos.reason.limitedlater = ios फक्त तुम्ही निवडलेले फोटो शेअर करत आहे, त्यामुळे नवीन फोटो येऊ शकत नाहीत. ios सेटिंगमध्ये पूर्ण ॲक्सेसला अनुमती द्या.
 
-ios.photos.reason.limitedprompt = ios फक्त तुम्ही निवडलेले फोटो शेअर करत आहे, त्यामुळे solstone ॲप तुमची लायब्ररी स्कॅन करू शकत नाही. हे चालू करण्यासाठी ios सेटिंग्जमध्ये पूर्ण ॲक्सेसला अनुमती द्या.
+ios.photos.reason.limitedprompt = ios फक्त तुम्ही निवडलेले फोटो शेअर करत आहे, त्यामुळे solstone ॲप तुमची लायब्ररी स्कॅन करू शकत नाही. हे चालू करण्यासाठी ios सेटिंगमध्ये पूर्ण ॲक्सेसला अनुमती द्या.
 
-ios.photos.reason.offlater = ios सेटिंग्जमध्ये फोटो ॲक्सेस बंद आहे, त्यामुळे नवीन काहीही येत नाही. तुमच्या जर्नलमध्ये जे आधीच आहे ते तसेच राहते.
+ios.photos.reason.offlater = ios सेटिंगमध्ये फोटो ॲक्सेस बंद आहे, त्यामुळे नवीन काहीही येत नाही. तुमच्या जर्नलमध्ये जे आधीच आहे ते तसेच राहते.
 
-ios.photos.reason.scanfailed = solstone ॲप तुमची लायब्ररी स्कॅन पूर्ण करू शकले नाही. पुढच्या तपासणीत ते पुन्हा प्रयत्न करेल.
+ios.photos.reason.scanfailed = solstone ॲप तुमच्या लायब्ररीचे स्कॅन पूर्ण करू शकले नाही. पुढच्या तपासणीत ते पुन्हा प्रयत्न करेल.
 
 ios.photos.reason.unpaired = तुमची लायब्ररी स्कॅन करण्यासाठी आणि कोणते फोटो येतील ते निवडण्यासाठी आधी जर्नल कनेक्ट करा.
 
@@ -2236,7 +2236,7 @@ ios.photos.tile.progresscount = { $count ->
    *[other] { $total } पैकी { $done } तपासले
 }
 
-ios.photos.tile.scanfailed = तुमची लायब्ररी स्कॅन पूर्ण करता आली नाही.
+ios.photos.tile.scanfailed = तुमच्या लायब्ररीचे स्कॅन पूर्ण करता आले नाही.
 
 ios.photos.tile.scanning = तुमची लायब्ररी स्कॅन होत आहे…
 
@@ -2248,7 +2248,7 @@ ios.photos.turnoff.title = फोटो बंद करायचे का?
 
 ios.portal.armbound.native = generation={ $value0 }{ $slot0 }currentGeneration={ $value1 }
 
-ios.portal.attemptstoreconnecttoyourjournal = तुमच्या जर्नलशी पुन्हा कनेक्ट करण्याचे प्रयत्न
+ios.portal.attemptstoreconnecttoyourjournal = तुमच्या जर्नलशी पुन्हा कनेक्ट करण्याचा प्रयत्न करते.
 
 ios.portal.decidepolicy = schemeClass={ $schemeClass } generation={ $generation }
 
@@ -2303,7 +2303,7 @@ ios.shortcuts.audio.start = { $applicationName } मधील ऑडिओ स�
 
 ios.shortcuts.audio.stop = { $applicationName } मधील ऑडिओ थांबवा
 
-ios.shortcuts.audio.toggle = { $applicationName } मधील ऑडिओ सुरू किंवा थांबवा
+ios.shortcuts.audio.toggle = { $applicationName } मधील ऑडिओ सुरू करा किंवा थांबवा
 
 ios.shortcuts.audio.togglealt = { $applicationName } मधील ऑडिओ टॉगल करा
 
@@ -2325,7 +2325,7 @@ ios.source.garmin.appmissing = तुमच्या वॉचवर solstone �
 
 ios.source.garmin.awaitingfirstcheckin = तुमच्या वॉचकडून अजून संपर्क झालेला नाही. तुमचे वॉच या iphone जवळ ठेवा आणि संपर्क साधण्यासाठी तुमच्या वॉचवर solstone ॲप उघडा.
 
-ios.source.garmin.bluetoothdenied = solstone साठी Bluetooth ॲक्सेस बंद आहे. तुमच्या वॉचवरून या iphone वर ऑडिओ येऊ शकेल यासाठी सेटिंग्जमध्ये तो चालू करा.
+ios.source.garmin.bluetoothdenied = solstone साठी Bluetooth ॲक्सेस बंद आहे. तुमच्या वॉचवरून या iphone वर ऑडिओ येऊ शकेल यासाठी सेटिंगमध्ये तो चालू करा.
 
 ios.source.garmin.bluetoothoff = या iphone वर Bluetooth बंद आहे. तुमच्या वॉचवरून ऑडिओ येऊ शकेल यासाठी Bluetooth चालू करा.
 
@@ -2362,13 +2362,13 @@ ios.source.garmin.notpaired = या iphone वर ऑडिओ येऊ शक
 
 ios.source.garmin.notyet = अजून नाही
 
-ios.source.garmin.opensettings = सेटिंग्ज उघडा
+ios.source.garmin.opensettings = सेटिंग उघडा
 
 ios.source.garmin.openstore = Connect IQ Store उघडा
 
 ios.source.garmin.phonetooold = सेव्ह केलेले पुढे जाऊ शकेल यासाठी या iphone वरील solstone ॲप अपडेट करा.
 
-ios.source.garmin.startonwatch = तुमच्या वॉचवरील solstone ॲपमधून ऑडिओ सुरू आणि थांबवा.
+ios.source.garmin.startonwatch = तुमच्या वॉचवरील solstone ॲपमधून ऑडिओ सुरू करा आणि थांबवा.
 
 ios.source.garmin.status.bluetoothoff = Bluetooth बंद आहे
 
@@ -2412,11 +2412,11 @@ ios.sourceintakeformatting.june = जून
 
 ios.sourceintakeformatting.lasttakenin = शेवटचे घेतले
 
-ios.sourceintakeformatting.lessthanakilometer = एक किलोमीटरपेक्षा कमी
+ios.sourceintakeformatting.lessthanakilometer = एका किलोमीटरपेक्षा कमी
 
-ios.sourceintakeformatting.lessthanamile = एक मैलापेक्षा कमी
+ios.sourceintakeformatting.lessthanamile = एका मैलापेक्षा कमी
 
-ios.sourceintakeformatting.lessthanaminute = एक मिनिटापेक्षा कमी
+ios.sourceintakeformatting.lessthanaminute = एका मिनिटापेक्षा कमी
 
 ios.sourceintakeformatting.march = मार्च
 
@@ -2461,13 +2461,13 @@ ios.tunnel.attempt.logmessage = कनेक्ट प्रयत्न सं�
 
 ios.tunnel.attempt.network = नेटवर्क: { $network }
 
-ios.tunnel.attempt.noneheard = { $time } पर्यंत कोणत्याही मार्गाकडून उत्तर नाही
+ios.tunnel.attempt.noneheard = { $time } पर्यंत कोणत्याही मार्गाने काहीही कळवले नाही
 
 ios.tunnel.attempt.notdialed = कनेक्ट प्रयत्न सुरू झाला नाही
 
 ios.tunnel.attempt.outcome = परिणाम: { $outcome }
 
-ios.tunnel.attempt.routesheard = शेवटी उत्तर दिलेले मार्ग: { $dialed } पैकी { $heard }
+ios.tunnel.attempt.routesheard = संपेपर्यंत कळवलेले मार्ग: { $dialed } पैकी { $heard }
 
 ios.tunnel.attempt.sincelaunch = सुरू झाल्यापासून कनेक्ट प्रयत्न: { $breakdown }
 
@@ -2524,7 +2524,7 @@ ios.tunnel.diagnosticsnapshotlines4 = जर्नलचे पत्ते:
 
 ios.tunnel.diagnosticsnapshotlines5 = शेवटचा ज्ञात जर्नल लिसनर: उपलब्ध नाही
 
-ios.tunnel.diagnosticsnapshotlines6 = शेवटचा ज्ञात जर्नल लिसनर: { $generation } ({ $age } से पूर्वी दिसले)
+ios.tunnel.diagnosticsnapshotlines6 = शेवटचा ज्ञात जर्नल लिसनर: { $generation } ({ $age } से पूर्वी दिसला)
 
 ios.tunnel.diagnosticsnapshotlines7.native = relay:{ $slot0 }{ $value0 }
 
@@ -2544,7 +2544,7 @@ ios.tunnel.exportlabel4 = वॉचडॉग टाइमआउट
 
 ios.tunnel.failactivestage = टप्पा: { $hole1 } अयशस्वी
 
-ios.tunnel.forcereconnect = पुन्हा कनेक्ट करणे भाग पाडत आहे
+ios.tunnel.forcereconnect = सक्तीने पुन्हा कनेक्ट करत आहे
 
 ios.tunnel.handlestagechange2 = पोर्ट { $port }
 
@@ -2612,7 +2612,7 @@ ios.tunnel.route2 = थेट अनपिन केलेले
 
 ios.tunnel.schedulereconnect = delayMs={ $hole1 } error={ $diagnosticLabel }
 
-ios.tunnel.schedulereconnect2 = पुन्हा कनेक्ट वेळापत्रक
+ios.tunnel.schedulereconnect2 = पुन्हा कनेक्ट करण्याचे नियोजन करत आहे
 
 ios.tunnel.shouldschedulereconnect = consecutiveNotEntitled={ $consecutiveNotEntitled } limit={ $notEntitledAutoReconnectLimit }
 
@@ -2646,9 +2646,9 @@ ios.webtile.bar.more = अधिक पर्याय
 
 ios.webtile.bar.reload = पुन्हा लोड करा
 
-ios.webtile.busy = तुमच्या जर्नलवर खूप टाइल उघड्या आहेत. तुम्ही न वापरत असलेली एखादी बंद करा किंवा नंतर पुन्हा प्रयत्न करा.
+ios.webtile.busy = तुमच्या जर्नलवर खूप टाइल उघड्या आहेत. तुम्ही वापरत नसलेली एखादी बंद करा किंवा नंतर पुन्हा प्रयत्न करा.
 
-ios.webtile.cantopen = ही टाइल आत्ता उघडू शकत नाही. थोड्या वेळाने पुन्हा प्रयत्न करा.
+ios.webtile.cantopen = ही टाइल आत्ता उघडता येत नाही. थोड्या वेळाने पुन्हा प्रयत्न करा.
 
 ios.webtile.closed = ही टाइल बंद झाली. ती अजून होमवर असल्यास तिथून पुन्हा उघडा.
 
