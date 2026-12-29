@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
+import CoreText
 import SwiftUI
 import UIKit
 
@@ -407,11 +408,13 @@ nonisolated enum ShellFont {
     static var sectionTitle: Font { self.display(18, relativeTo: .headline) }
 
     /// The room lines of `text` need beyond what the brand face asks for. None where Comfortaa
-    /// draws the letters itself.
+    /// has every letter: those lines stay as the face sets them.
     static func leading(
         of text: String, size: CGFloat, relativeTo style: Font.TextStyle, dynamicTypeSize: DynamicTypeSize
     ) -> CGFloat {
         guard let font = UIFont(name: "Comfortaa-Bold", size: size) else { return 0 }
+        let drawn = CTFontCopyCharacterSet(font as CTFont) as CharacterSet
+        guard !text.unicodeScalars.allSatisfy(drawn.contains) else { return 0 }
         let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize))
         let scaled = UIFontMetrics(forTextStyle: style.uiKit).scaledFont(for: font, compatibleWith: traits)
         return HomeTileFit.leading(of: text, font: scaled)
@@ -455,10 +458,8 @@ private nonisolated extension Font.TextStyle {
         switch self {
         case .largeTitle: .largeTitle
         case .title: .title1
-        case .title2: .title2
-        case .title3: .title3
-        case .callout: .callout
-        default: .headline
+        case .headline: .headline
+        default: preconditionFailure("ShellTitle isn't used at this text style")
         }
     }
 }

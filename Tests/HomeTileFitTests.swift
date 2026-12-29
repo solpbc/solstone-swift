@@ -72,11 +72,18 @@ final class HomeTileFitTests: XCTestCase {
             func leading(_ text: String) -> CGFloat {
                 ShellFont.leading(of: text, size: 18, relativeTo: .headline, dynamicTypeSize: size)
             }
-            XCTAssertEqual(leading("which sites do you want in your journal?"), 0)
+            for text in ["which sites do you want in your journal?", "Überprüfung nicht möglich"] {
+                XCTAssertEqual(leading(text), 0, text)
+            }
             for text in ["तुम्हाला तुमच्या जर्नलमध्ये कोणत्या साइट हव्या आहेत?", "support@solstone.app पर ईमेल करें"] {
                 XCTAssertGreaterThan(leading(text), 0, text)
             }
         }
+        func height(_ view: some View) -> CGFloat {
+            UIHostingController(rootView: view.frame(width: 200)).sizeThatFits(in: CGSize(width: 200, height: 10_000)).height
+        }
+        let text = "तुम्हाला तुमच्या जर्नलमध्ये कोणत्या साइट हव्या आहेत?"
+        XCTAssertGreaterThan(height(ShellTitle(text, size: 18)), height(Text(verbatim: text).font(ShellFont.sectionTitle)))
     }
 
     /// The same tile at the same width: held to a few lines where Home has the window, whole beside the journal.

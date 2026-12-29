@@ -122,8 +122,7 @@ struct ShelfPane: View {
     /// a centred inline title with a button crowding it. Left-aligned and large is what
     /// a settings surface looks like on this platform.
     private var panelHeading: some View {
-        Text(self.headingString)
-            .font(ShellFont.display(28, relativeTo: .largeTitle))
+        ShellTitle(self.headingString, size: 28, relativeTo: .largeTitle)
             .foregroundStyle(.primary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, ShelfMetrics.panelPadding)

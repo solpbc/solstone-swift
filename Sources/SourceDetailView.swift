@@ -157,8 +157,7 @@ private extension SourceDetailView {
                         VStack(spacing: 6) {
                             Image(systemName: self.buttonSymbol)
                                 .font(.system(size: 34, weight: .semibold))
-                            Text(self.buttonLabel)
-                                .font(.custom("Comfortaa-Bold", size: 18, relativeTo: .headline))
+                            ShellTitle(self.buttonLabel, size: 18)
                         }
                         .foregroundStyle(self.buttonForeground)
                     }

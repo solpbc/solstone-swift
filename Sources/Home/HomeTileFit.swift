@@ -190,7 +190,7 @@ nonisolated enum HomeTileFit {
     }
 }
 
-/// The words on a tile. On a wide tile they are drawn as they always were.
+/// The words on a tile. Only a narrow tile sizes and breaks them to fit.
 struct HomeTileText: View {
     enum Role {
         case name
