@@ -1424,9 +1424,7 @@ ios.lookup.unknown.journal.row.relay = リレー経由で不明なジャーナ�
 
 ios.lookup.unknown.journal.slot.spoken = アイデンティティは提示されていません
 
-ios.lookup.unknown.journal.slot.word.n1 = 未
-
-ios.lookup.unknown.journal.slot.word.n2 = 提示
+ios.lookup.unknown.journal.slot.notpresented = 未 · 提示
 
 ios.metadata.solstonebroadcastextension.cfbundledisplayname = 画面
 

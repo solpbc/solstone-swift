@@ -53,7 +53,8 @@ nonisolated final class UnknownJournalNoticeTests: XCTestCase {
             UnknownJournalCopy.bodyKey(.relay),
             UnknownJournalCopy.captionKey(.noIdentity)!,
             UnknownJournalCopy.captionKey(.deriving)!,
-        ] + UnknownJournalCopy.notPresentedWordKeys
+            UnknownJournalCopy.notPresentedKey,
+        ]
         for key in keys {
             XCTAssertNotEqual(UnknownJournalCopy.localized(key), key, key)
         }

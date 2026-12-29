@@ -1424,9 +1424,7 @@ ios.lookup.unknown.journal.row.relay = 릴레이를 통해 알 수 없는 저널
 
 ios.lookup.unknown.journal.slot.spoken = 제시된 신원 없음
 
-ios.lookup.unknown.journal.slot.word.n1 = 제시되지
-
-ios.lookup.unknown.journal.slot.word.n2 = 않음
+ios.lookup.unknown.journal.slot.notpresented = 제시되지 · 않음
 
 ios.metadata.solstonebroadcastextension.cfbundledisplayname = 화면
 

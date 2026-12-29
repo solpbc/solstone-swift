@@ -3027,12 +3027,10 @@ nonisolated enum AppStrings {
     static func ios_lookup_unknown_journal_row_direct_arguments(_ address: String) -> String { render("m696f732e6c6f6f6b75702e756e6b6e6f776e2e6a6f75726e616c2e726f772e6469726563742e617267756d656e7473", [address]) }
     static func ios_lookup_unknown_journal_row_relay() -> String { render("m696f732e6c6f6f6b75702e756e6b6e6f776e2e6a6f75726e616c2e726f772e72656c6179", []) }
     static func ios_lookup_unknown_journal_row_relay_resource() -> LocalizedStringResource { resource("m696f732e6c6f6f6b75702e756e6b6e6f776e2e6a6f75726e616c2e726f772e72656c6179") }
+    static func ios_lookup_unknown_journal_slot_notpresented() -> String { render("m696f732e6c6f6f6b75702e756e6b6e6f776e2e6a6f75726e616c2e736c6f742e6e6f7470726573656e746564", []) }
+    static func ios_lookup_unknown_journal_slot_notpresented_resource() -> LocalizedStringResource { resource("m696f732e6c6f6f6b75702e756e6b6e6f776e2e6a6f75726e616c2e736c6f742e6e6f7470726573656e746564") }
     static func ios_lookup_unknown_journal_slot_spoken() -> String { render("m696f732e6c6f6f6b75702e756e6b6e6f776e2e6a6f75726e616c2e736c6f742e73706f6b656e", []) }
     static func ios_lookup_unknown_journal_slot_spoken_resource() -> LocalizedStringResource { resource("m696f732e6c6f6f6b75702e756e6b6e6f776e2e6a6f75726e616c2e736c6f742e73706f6b656e") }
-    static func ios_lookup_unknown_journal_slot_word_n1() -> String { render("m696f732e6c6f6f6b75702e756e6b6e6f776e2e6a6f75726e616c2e736c6f742e776f72642e6e31", []) }
-    static func ios_lookup_unknown_journal_slot_word_n1_resource() -> LocalizedStringResource { resource("m696f732e6c6f6f6b75702e756e6b6e6f776e2e6a6f75726e616c2e736c6f742e776f72642e6e31") }
-    static func ios_lookup_unknown_journal_slot_word_n2() -> String { render("m696f732e6c6f6f6b75702e756e6b6e6f776e2e6a6f75726e616c2e736c6f742e776f72642e6e32", []) }
-    static func ios_lookup_unknown_journal_slot_word_n2_resource() -> LocalizedStringResource { resource("m696f732e6c6f6f6b75702e756e6b6e6f776e2e6a6f75726e616c2e736c6f742e776f72642e6e32") }
     static func ios_metadata_solstonebroadcastextension_cfbundledisplayname() -> String { render("m696f732e6d657461646174612e736f6c73746f6e6562726f616463617374657874656e73696f6e2e636662756e646c65646973706c61796e616d65", []) }
     static func ios_metadata_solstonebroadcastextension_cfbundledisplayname_resource() -> LocalizedStringResource { resource("m696f732e6d657461646174612e736f6c73746f6e6562726f616463617374657874656e73696f6e2e636662756e646c65646973706c61796e616d65") }
     static func ios_metadata_solstoneliveactivitywidget_cfbundledisplayname() -> String { render("m696f732e6d657461646174612e736f6c73746f6e656c69766561637469766974797769646765742e636662756e646c65646973706c61796e616d65", []) }
@@ -4657,8 +4655,7 @@ nonisolated enum AppStrings {
         case "unknown_journal.caption.claimed": return ios_lookup_unknown_journal_caption_claimed()
         case "unknown_journal.caption.no_identity": return ios_lookup_unknown_journal_caption_no_identity()
         case "unknown_journal.slot.spoken": return ios_lookup_unknown_journal_slot_spoken()
-        case "unknown_journal.slot.word_1": return ios_lookup_unknown_journal_slot_word_n1()
-        case "unknown_journal.slot.word_2": return ios_lookup_unknown_journal_slot_word_n2()
+        case "unknown_journal.slot.not_presented": return ios_lookup_unknown_journal_slot_notpresented()
         default: return bundle.localizedString(forKey: key, value: nil, table: "Localizable")
         }
     }

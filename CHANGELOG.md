@@ -13,6 +13,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 ### Fixed
 
 - if the app closed unexpectedly on your apple watch, you could lose up to five minutes of audio. when you reopen the app, it now recovers the recording, though the last few seconds may be missing.
+- on iphone and ipad, in Hindi, Telugu and Burmese, when something answered instead of your journal and didn't show a mark, the label under "what answered" could read awkwardly. it now reads naturally.
 - when you copied an old file into a folder you'd already turned on, it could show up years back in your journal.
 - on iphone and ipad, in Hindi, Telugu and Burmese, a name or heading that takes two lines could have its lines touch. now there's room between them.
 - on iphone and ipad, at the largest text sizes, some icons could cover the words beside them, and some button text and folder names didn't fit. now there's more room for each.

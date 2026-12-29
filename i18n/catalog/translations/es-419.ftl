@@ -1396,9 +1396,7 @@ ios.lookup.unknown.journal.row.relay = diario desconocido detectado a través de
 
 ios.lookup.unknown.journal.slot.spoken = ninguna identidad presentada
 
-ios.lookup.unknown.journal.slot.word.n1 = no
-
-ios.lookup.unknown.journal.slot.word.n2 = presentado
+ios.lookup.unknown.journal.slot.notpresented = no · presentado
 
 ios.metadata.solstonebroadcastextension.cfbundledisplayname = screen
 

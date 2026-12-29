@@ -1396,9 +1396,7 @@ ios.lookup.unknown.journal.row.relay = రిలే ద్వారా తెల
 
 ios.lookup.unknown.journal.slot.spoken = గుర్తింపు చూపించలేదు
 
-ios.lookup.unknown.journal.slot.word.n1 = కాదు
-
-ios.lookup.unknown.journal.slot.word.n2 = చూపించబడింది
+ios.lookup.unknown.journal.slot.notpresented = మార్క్ · చూపలేదు
 
 ios.metadata.solstonebroadcastextension.cfbundledisplayname = screen
 

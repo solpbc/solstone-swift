@@ -56,7 +56,7 @@ nonisolated enum UnknownJournalCopy {
     static let headingKey = "unknown_journal.heading"
     static let whatAnsweredKey = "unknown_journal.label.what_answered"
     static let yourJournalKey = "unknown_journal.label.your_journal"
-    static let notPresentedWordKeys = ["unknown_journal.slot.word_1", "unknown_journal.slot.word_2"]
+    static let notPresentedKey = "unknown_journal.slot.not_presented"
     static let noIdentitySpokenKey = "unknown_journal.slot.spoken"
 
     static func rowKey(_ place: UnknownJournalNotice.Place) -> String {

@@ -1396,9 +1396,7 @@ ios.lookup.unknown.journal.row.relay = 通过中继看到未知 journal
 
 ios.lookup.unknown.journal.slot.spoken = 未出示身份
 
-ios.lookup.unknown.journal.slot.word.n1 = 未
-
-ios.lookup.unknown.journal.slot.word.n2 = 出示
+ios.lookup.unknown.journal.slot.notpresented = 未 · 出示
 
 ios.metadata.solstonebroadcastextension.cfbundledisplayname = 屏幕
 

@@ -2137,9 +2137,7 @@ ios.lookup.unknown.journal.row.relay = พบ journal ที่ไม่รู�
 
 ios.lookup.unknown.journal.slot.spoken = ไม่ได้แสดงข้อมูลระบุตัวตน
 
-ios.lookup.unknown.journal.slot.word.n1 = ไม่ได้
-
-ios.lookup.unknown.journal.slot.word.n2 = แสดง
+ios.lookup.unknown.journal.slot.notpresented = ไม่ได้ · แสดง
 
 ios.metadata.solstonebroadcastextension.cfbundledisplayname = หน้าจอ
 

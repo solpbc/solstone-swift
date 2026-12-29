@@ -2183,9 +2183,7 @@ ios.lookup.unknown.journal.row.relay = unbekanntes Journal über das Relay erkan
 
 ios.lookup.unknown.journal.slot.spoken = keine Identität angegeben
 
-ios.lookup.unknown.journal.slot.word.n1 = nicht
-
-ios.lookup.unknown.journal.slot.word.n2 = vorgelegt
+ios.lookup.unknown.journal.slot.notpresented = nicht · vorgelegt
 
 ios.metadata.solstonebroadcastextension.cfbundledisplayname = screen
 

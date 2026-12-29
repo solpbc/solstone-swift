@@ -187,7 +187,10 @@ struct JournalMarkNotPresentedView: View {
                 JournalMarkGenericChip(hex: JournalMarkGeneric.neutralHex, rotated: true, side: self.side)
             }
 
-            JournalMarkWordLine(words: UnknownJournalCopy.notPresentedWordKeys.map(UnknownJournalCopy.localized), scale: self.scale)
+            JournalMarkWordLine(
+                words: JournalMarkGeneric.pair(from: UnknownJournalCopy.localized(UnknownJournalCopy.notPresentedKey)),
+                scale: self.scale
+            )
         }
         .markCard(scale: self.scale)
         .accessibilityElement(children: .ignore)

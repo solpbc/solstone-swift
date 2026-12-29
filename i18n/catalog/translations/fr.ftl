@@ -1396,9 +1396,7 @@ ios.lookup.unknown.journal.row.relay = journal inconnu vu via le relais
 
 ios.lookup.unknown.journal.slot.spoken = aucune identité présentée
 
-ios.lookup.unknown.journal.slot.word.n1 = non
-
-ios.lookup.unknown.journal.slot.word.n2 = présentée
+ios.lookup.unknown.journal.slot.notpresented = non · présentée
 
 ios.metadata.solstonebroadcastextension.cfbundledisplayname = écran
 

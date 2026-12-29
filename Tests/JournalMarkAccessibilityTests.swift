@@ -57,6 +57,20 @@ nonisolated final class JournalMarkAccessibilityTests: XCTestCase {
         }
     }
 
+    func testEveryLanguageOrdersTheNotPresentedPhrase() throws {
+        let key = "m" + "ios.lookup.unknown.journal.slot.notpresented".utf8.map { String(format: "%02x", $0) }.joined()
+        let languages = Bundle.main.localizations.filter { $0 != "Base" }
+        XCTAssertGreaterThan(languages.count, 1)
+        for language in languages {
+            let path = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj"), language)
+            let phrase = try XCTUnwrap(Bundle(path: path)).localizedString(forKey: key, value: "", table: nil)
+            let words = JournalMarkGeneric.pair(from: phrase)
+            XCTAssertEqual(words.count, 2, language)
+            XCTAssertFalse(words.contains(""), language)
+            if language == "en" || language == "en-US" { XCTAssertEqual(words, ["not", "presented"]) }
+        }
+    }
+
     func testDashGeometryScalesWithChipSide() {
         XCTAssertEqual(JournalMarkGeneric.dashOn(side: 27), 3.2, accuracy: 0.0001)
         XCTAssertEqual(JournalMarkGeneric.dashOff(side: 27), 2.4, accuracy: 0.0001)

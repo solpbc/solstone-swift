@@ -163,8 +163,7 @@
     "unknown_journal.caption.claimed": "ios.lookup.unknown.journal.caption.claimed",
     "unknown_journal.caption.no_identity": "ios.lookup.unknown.journal.caption.no.identity",
     "unknown_journal.slot.spoken": "ios.lookup.unknown.journal.slot.spoken",
-    "unknown_journal.slot.word_1": "ios.lookup.unknown.journal.slot.word.n1",
-    "unknown_journal.slot.word_2": "ios.lookup.unknown.journal.slot.word.n2"
+    "unknown_journal.slot.not_presented": "ios.lookup.unknown.journal.slot.notpresented"
   },
   "app_shortcuts": [
     {

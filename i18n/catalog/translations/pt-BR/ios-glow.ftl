@@ -1432,9 +1432,7 @@ ios.lookup.unknown.journal.row.relay = diário desconhecido visto por meio do re
 
 ios.lookup.unknown.journal.slot.spoken = nenhuma identidade apresentada
 
-ios.lookup.unknown.journal.slot.word.n1 = não
-
-ios.lookup.unknown.journal.slot.word.n2 = apresentada
+ios.lookup.unknown.journal.slot.notpresented = não · apresentada
 
 ios.metadata.solstonebroadcastextension.cfbundledisplayname = tela
 

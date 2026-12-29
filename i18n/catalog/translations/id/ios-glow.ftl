@@ -1424,9 +1424,7 @@ ios.lookup.unknown.journal.row.relay = jurnal tidak dikenal terlihat melalui rel
 
 ios.lookup.unknown.journal.slot.spoken = tidak ada identitas yang diberikan
 
-ios.lookup.unknown.journal.slot.word.n1 = tidak
-
-ios.lookup.unknown.journal.slot.word.n2 = diberikan
+ios.lookup.unknown.journal.slot.notpresented = tidak · diberikan
 
 ios.metadata.solstonebroadcastextension.cfbundledisplayname = layar
 

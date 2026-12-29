@@ -1396,9 +1396,7 @@ ios.lookup.unknown.journal.row.relay = ရီလေးမှတစ်ဆင့�
 
 ios.lookup.unknown.journal.slot.spoken = အထောက်အထား မပြထားပါ
 
-ios.lookup.unknown.journal.slot.word.n1 = မ
-
-ios.lookup.unknown.journal.slot.word.n2 = ပြထား
+ios.lookup.unknown.journal.slot.notpresented = အထောက်အထား · မပြထားပါ
 
 ios.metadata.solstonebroadcastextension.cfbundledisplayname = မျက်နှာပြင်
 
