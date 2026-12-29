@@ -75,7 +75,10 @@ final class HomeTileFitTests: XCTestCase {
             for text in ["which sites do you want in your journal?", "Überprüfung nicht möglich"] {
                 XCTAssertEqual(leading(text), 0, text)
             }
-            for text in ["तुम्हाला तुमच्या जर्नलमध्ये कोणत्या साइट हव्या आहेत?", "support@solstone.app पर ईमेल करें"] {
+            for text in [
+                "तुम्हाला तुमच्या जर्नलमध्ये कोणत्या साइट हव्या आहेत?", "support@solstone.app पर ईमेल करें",
+                "Bạn muốn những trang nào có trong nhật ký?",
+            ] {
                 XCTAssertGreaterThan(leading(text), 0, text)
             }
         }

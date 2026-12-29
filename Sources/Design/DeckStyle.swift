@@ -422,6 +422,14 @@ nonisolated enum ShellFont {
         return CTFontCopyCharacterSet(font as CTFont) as CharacterSet
     }()
 
+    /// Vietnamese letters, most with two marks. Comfortaa has them, but stacks them taller than its
+    /// own lines allow for.
+    private static let stackedLetters: ClosedRange<Unicode.Scalar> = "\u{1EA0}"..."\u{1EF9}"
+
+    private static func fitsItsLines(_ text: String, drawn: CharacterSet) -> Bool {
+        text.unicodeScalars.allSatisfy { drawn.contains($0) && !Self.stackedLetters.contains($0) }
+    }
+
     static let leadingCacheCapacity = 256
     private static let leadingCache = BoundedLRUCache<LeadingCacheKey, CGFloat>(
         capacity: ShellFont.leadingCacheCapacity
@@ -446,20 +454,20 @@ nonisolated enum ShellFont {
     ) -> CGFloat {
         guard size.isFinite, size > 0, let font = UIFont(name: "Comfortaa-Bold", size: size) else { return 0 }
         let drawn = CTFontCopyCharacterSet(font as CTFont) as CharacterSet
-        guard !text.unicodeScalars.allSatisfy(drawn.contains) else { return 0 }
+        guard !Self.fitsItsLines(text, drawn: drawn) else { return 0 }
         let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize))
         let scaled = UIFontMetrics(forTextStyle: style.uiKit).scaledFont(for: font, compatibleWith: traits)
         return HomeTileFit.leading(of: text, font: scaled)
     }
 
     /// The room lines of `text` need beyond what the brand face asks for. None where Comfortaa
-    /// has every letter: those lines stay as the face sets them.
+    /// has every letter and room for it: those lines stay as the face sets them.
     static func leading(
         of text: String, size: CGFloat, relativeTo style: Font.TextStyle, dynamicTypeSize: DynamicTypeSize
     ) -> CGFloat {
         guard size.isFinite, size > 0 else { return 0 }
         guard let drawn = Self.comfortaaCharacterSet else { return 0 }
-        guard !text.unicodeScalars.allSatisfy(drawn.contains) else { return 0 }
+        guard !Self.fitsItsLines(text, drawn: drawn) else { return 0 }
         let key = LeadingCacheKey(
             text: text,
             sizeBitPattern: size.bitPattern,

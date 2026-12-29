@@ -17,6 +17,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 - on iphone and ipad, the solstone app did more work in the background than needed while audio was on. when you leave the app, it now lets go of a journal page it loaded ahead of time if you haven't opened it and cuts down on repeated connection checks.
 - on iphone and ipad, home in the solstone app did extra work while idle or behind your journal. it now pauses while hidden and only updates when something on screen changes.
 - on iphone, ipad and apple watch, in Burmese, numbers, dates, times, file sizes and running timers could show Myanmar digits instead of the 0-9 digits used in the surrounding text. they now use 0-9 digits.
+- on iphone and ipad, in tile names and page titles, some letters in Vietnamese names and words, like the "Đ" in "Đặng", could show in a different typeface from the rest of the word. now the whole word matches.
 
 ## [2.0.51 (207)] - 2026-12-29
 
