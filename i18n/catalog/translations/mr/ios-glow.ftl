@@ -18,7 +18,7 @@ ios.about.relative.second = { $count ->
    *[other] { $count } सेकंदांपूर्वी
 }
 
-ios.calendar.accessrevoked = ios सेटिंग्जमध्ये कॅलेंडरचा ॲक्सेस बंद आहे, त्यामुळे नवीन काहीही येत नाही. तुमच्या जर्नलमध्ये जे आधीच आहे ते राहते.
+ios.calendar.accessrevoked = ios सेटिंगमध्ये कॅलेंडरचा ॲक्सेस बंद आहे, त्यामुळे नवीन काहीही येत नाही. तुमच्या जर्नलमध्ये जे आधीच आहे ते राहते.
 
 ios.calendar.activesubtextpaired = हे चालू असताना तुमच्या कॅलेंडरवरील इव्हेंट तुमच्या जर्नलमध्ये जोडले जातात.
 
@@ -32,7 +32,7 @@ ios.calendar.calendarsheader = कोणती कॅलेंडर
 
 ios.calendar.calendarswitchhint = या कॅलेंडरमधील इव्हेंट तुमच्या जर्नलमध्ये समाविष्ट करते.
 
-ios.calendar.cannotread = solstone ॲप तुमचे कॅलेंडर वाचू शकत नाही. हे चालू करण्यासाठी ios सेटिंग्जमध्ये पूर्ण ॲक्सेसला अनुमती द्या.
+ios.calendar.cannotread = solstone ॲप तुमचे कॅलेंडर वाचू शकत नाही. हे चालू करण्यासाठी ios सेटिंगमध्ये पूर्ण ॲक्सेसला अनुमती द्या.
 
 ios.calendar.confirmhint = तुमच्या जर्नलमध्ये कॅलेंडर इव्हेंट जोडणे सुरू करते.
 
@@ -44,7 +44,7 @@ ios.calendar.keepswhatsin = तुम्ही कॅलेंडर पॉज �
 
 ios.calendar.lastchecked = शेवटचे तपासले: { $time }
 
-ios.calendar.pausehint = तुमच्या जर्नलमधील कॅलेंडर अपडेट पॉज करते.
+ios.calendar.pausehint = तुमच्या जर्नलमध्ये जाणारे कॅलेंडर अपडेट पॉज करते.
 
 ios.calendar.readytosetupsubline = तुम्हाला हवी असलेली कॅलेंडर चालू करा, नंतर ती जर्नलमध्ये आणा.
 
@@ -60,7 +60,7 @@ ios.calendar.recent.title = { $kind } · { $title }
 
 ios.calendar.restricted = या डिव्हाइसवरील निर्बंधामुळे solstone ॲपसाठी कॅलेंडर बंद आहे.
 
-ios.calendar.resumehint = तुमच्या जर्नलमधील कॅलेंडर अपडेट पुन्हा सुरू करते.
+ios.calendar.resumehint = तुमच्या जर्नलमध्ये जाणारे कॅलेंडर अपडेट पुन्हा सुरू करते.
 
 ios.calendar.span.native = मागील 30 दिवस
 
@@ -80,7 +80,7 @@ ios.calendar.valuelineunpaired = तुमच्या कॅलेंडरव�
 
 ios.calendar.waitingforjournalupdate = कॅलेंडर इव्हेंट तुमच्या जर्नलमध्ये जाण्याआधी जर्नल अपडेट करणे आवश्यक आहे. तोपर्यंत ते या डिव्हाइसवर प्रतीक्षेत राहतात.
 
-ios.calendar.writeonly = कॅलेंडरचा ॲक्सेस फक्त इव्हेंट जोडण्यासाठी सेट आहे, त्यामुळे solstone ॲप ते वाचू शकत नाही. तुमचे जर्नल अद्ययावत ठेवण्यासाठी ios सेटिंग्जमध्ये पूर्ण ॲक्सेसला अनुमती द्या.
+ios.calendar.writeonly = कॅलेंडरचा ॲक्सेस फक्त इव्हेंट जोडण्यासाठी सेट आहे, त्यामुळे solstone ॲप ते वाचू शकत नाही. तुमचे जर्नल अद्ययावत ठेवण्यासाठी ios सेटिंगमध्ये पूर्ण ॲक्सेसला अनुमती द्या.
 
 ios.calendarvocabulary.allofit = सगळे
 
@@ -120,11 +120,11 @@ ios.display.diagnosticcategory.tunnel = टनेल
 
 ios.display.diagnosticcategory.upload = अपलोड
 
-ios.display.transfersegmentrepairaudioissue.durationmismatch = ऑडिओ आणि साठवलेला कालावधी जुळत नाहीत
+ios.display.transfersegmentrepairaudioissue.durationmismatch = ऑडिओचा आणि साठवलेला कालावधी जुळत नाहीत
 
 ios.display.transfersegmentrepairaudioissue.invalidduration = अवैध कालावधी
 
-ios.display.transfersegmentrepairaudioissue.missingaudio = ऑडिओ नाही किंवा अस्पष्ट आहे
+ios.display.transfersegmentrepairaudioissue.missingaudio = ऑडिओ नाही किंवा संदिग्ध आहे
 
 ios.display.transfersegmentrepairaudioissue.needsverification = ऑडिओची पडताळणी करणे आवश्यक आहे
 
@@ -156,9 +156,9 @@ ios.glow.guide.footer.camerasoff = कॅमेरा चालू झाल्�
 
 ios.glow.guide.footer.ios = टाइप केल्याने मायक्रोफोन म्यूट होतो. स्क्रीन लॉक केल्याने किंवा ॲप सोडल्यानेही ग्लो बंद होतो.
 
-ios.glow.guide.footer.shortcuts.ipad = तुम्ही Shortcuts किंवा Siri नेही ग्लो उघडू शकता.
+ios.glow.guide.footer.shortcuts.ipad = तुम्ही शॉर्टकट किंवा Siri वापरूनही ग्लो उघडू शकता.
 
-ios.glow.guide.footer.shortcuts.iphone = तुम्ही Shortcuts, Siri किंवा Action button नेही ग्लो उघडू शकता.
+ios.glow.guide.footer.shortcuts.iphone = तुम्ही शॉर्टकट, Siri किंवा ॲक्शन बटण वापरूनही ग्लो उघडू शकता.
 
 ios.glow.guide.mic.muted.a11y = मायक्रोफोन म्यूट आहे
 
@@ -204,7 +204,7 @@ ios.glow.guide.tile.finish.caption.iphone = पूर्ण करण्या�
 
 ios.glow.guide.tile.finish.title = पूर्ण करा
 
-ios.glow.guide.tile.mode.caption.ios = टाइप करायला मध्यभागी टॅप करा · आवाजासाठी कडेला
+ios.glow.guide.tile.mode.caption.ios = टाइप करायला मध्यभागी टॅप करा · व्हॉइससाठी कडेला
 
 ios.glow.guide.tile.mode.title = बोला किंवा टाइप करा
 
@@ -218,17 +218,17 @@ ios.glow.guide.watch.body = व्हॉइस मोडमध्ये तु�
 
 ios.glow.guide.watch.finish = पूर्ण करण्यासाठी मनगट खाली करा किंवा खालून वर स्वाइप करा.
 
-ios.glow.guide.watch.open.apple = ग्लो उघडण्यासाठी, solstone ॲपमध्ये खाली ओढा किंवा Digital Crown वर फिरवा.
+ios.glow.guide.watch.open.apple = ग्लो उघडण्यासाठी, solstone ॲपमध्ये खाली ओढा किंवा Digital Crown वरच्या दिशेने फिरवा.
 
-ios.glow.guide.watch.tap = मायक्रोफोन बंद करून नोट्स निवडण्यासाठी मध्यभागी टॅप करा.
+ios.glow.guide.watch.tap = मायक्रोफोन बंद करून त्याऐवजी नोट्स निवडण्यासाठी मध्यभागी टॅप करा.
 
 ios.glow.home.action.a11y = ग्लो उघडा
 
 ios.glow.home.action.hint.mobile = तुमच्या जर्नलमध्ये बोलण्यासाठी, कॅमेरे वापरण्यासाठी किंवा टाइप करण्यासाठी खाजगी जागा उघडते
 
-ios.glow.mode.type.a11y = टाइपिंगकडे स्विच करा
+ios.glow.mode.type.a11y = टाइपिंगवर स्विच करा
 
-ios.glow.mode.voice.a11y = व्हॉइसकडे स्विच करा
+ios.glow.mode.voice.a11y = व्हॉइसवर स्विच करा
 
 ios.glow.remove.body = { $count ->
     [one] याने तो या डिव्हाइसवरून हटवला जातो, त्यामुळे तो तुमच्या जर्नलपर्यंत पोहोचणार नाही. हे पूर्ववत करता येत नाही.
@@ -266,7 +266,7 @@ ios.glow.settings.mic.denied = मायक्रोफोन ॲक्सेस
 
 ios.glow.settings.mic.label = मायक्रोफोन
 
-ios.glow.settings.openossettings = सेटिंग्ज उघडा
+ios.glow.settings.openossettings = सेटिंग उघडा
 
 ios.glow.settings.savefailed = तुमच्या ग्लो सेटिंग्ज सेव्ह करता आल्या नाहीत. थोड्या वेळाने पुन्हा प्रयत्न करा.
 
@@ -288,7 +288,7 @@ ios.glow.state.bothdenied = मायक्रोफोन आणि कॅम�
 
 ios.glow.state.camerabusy = कॅमेरा उपलब्ध नाही · दुसरे ॲप तो वापरत आहे
 
-ios.glow.state.cameradeniedsheet = solstone साठी कॅमेरा ॲक्सेस बंद आहे. ग्लोमध्ये कॅमेरे वापरण्यासाठी Settings मध्ये तो चालू करा.
+ios.glow.state.cameradeniedsheet = solstone साठी कॅमेरा ॲक्सेस बंद आहे. ग्लोमध्ये कॅमेरे वापरण्यासाठी सेटिंगमध्ये तो चालू करा.
 
 ios.glow.state.cameraunavailable = कॅमेरा उपलब्ध नाही
 
@@ -296,7 +296,7 @@ ios.glow.state.micdenied.desktop = मायक्रोफोन बंद आ�
 
 ios.glow.state.micdenied.mobile = मायक्रोफोन बंद आहे · टाइपिंग मोड
 
-ios.glow.state.miclost = मायक्रोफोन डिस्कनेक्ट झाला · टाइपिंगकडे स्विच केले
+ios.glow.state.miclost = मायक्रोफोन डिस्कनेक्ट झाला · टाइपिंगवर स्विच केले
 
 ios.glow.state.micselectedmissing = निवडलेला मायक्रोफोन कनेक्ट केलेला नाही · फक्त टाइपिंग
 
@@ -323,7 +323,7 @@ ios.glow.state.sendconflict.count = { $count ->
    *[other] { $display } ग्लो तुमच्या जर्नलमध्ये जोडता आले नाहीत आणि या डिव्हाइसवर राहिले.
 }
 
-ios.glow.watch.mode.tap.a11y = टॅपिंगकडे स्विच करा
+ios.glow.watch.mode.tap.a11y = टॅपिंगवर स्विच करा
 
 ios.glow.watch.note.body.idrankwater.label = मी पाणी घेतले
 
@@ -643,7 +643,7 @@ ios.glow.watch.note.mind.comebackto.thisidea.note = या कल्पनेच
 
 ios.glow.watch.note.mind.comebackto.thisplace.label = हे ठिकाण
 
-ios.glow.watch.note.mind.comebackto.thisplace.note = या ठिकाणाकडे पुन्हा यायचे आहे
+ios.glow.watch.note.mind.comebackto.thisplace.note = या ठिकाणी पुन्हा यायचे आहे
 
 ios.glow.watch.note.mind.comebackto.thistalk.label = हे बोलणे
 
@@ -663,7 +663,7 @@ ios.glow.watch.note.mind.idecided.myhealth.label = माझे आरोग्�
 
 ios.glow.watch.note.mind.idecided.myhealth.note = मी माझ्या आरोग्याविषयी निर्णय घेतला
 
-ios.glow.watch.note.mind.idecided.myself.label = मी स्वतः
+ios.glow.watch.note.mind.idecided.myself.label = स्वतः
 
 ios.glow.watch.note.mind.idecided.myself.note = मी स्वतःविषयी निर्णय घेतला
 
@@ -785,25 +785,25 @@ ios.glow.watch.note.mind.mymindis.wandering.note = माझे मन भटक
 
 ios.glow.watch.note.mind.rememberto.adate.label = एक तारीख
 
-ios.glow.watch.note.mind.rememberto.adate.note = एक तारीख लक्षात ठेवा
+ios.glow.watch.note.mind.rememberto.adate.note = एक तारीख लक्षात ठेवायची
 
 ios.glow.watch.note.mind.rememberto.buysomething.label = काहीतरी घ्यायचे
 
-ios.glow.watch.note.mind.rememberto.buysomething.note = काहीतरी घ्यायचे लक्षात ठेवा
+ios.glow.watch.note.mind.rememberto.buysomething.note = काहीतरी घ्यायचे लक्षात ठेवायचे
 
 ios.glow.watch.note.mind.rememberto.callsomeone.label = कोणालातरी फोन
 
-ios.glow.watch.note.mind.rememberto.callsomeone.note = कोणालातरी फोन करायचा लक्षात ठेवा
+ios.glow.watch.note.mind.rememberto.callsomeone.note = कोणालातरी फोन करायचे लक्षात ठेवायचे
 
 ios.glow.watch.note.mind.rememberto.finishsomething.label = काहीतरी पूर्ण करायचे
 
-ios.glow.watch.note.mind.rememberto.finishsomething.note = काहीतरी पूर्ण करायचे लक्षात ठेवा
+ios.glow.watch.note.mind.rememberto.finishsomething.note = काहीतरी पूर्ण करायचे लक्षात ठेवायचे
 
-ios.glow.watch.note.mind.rememberto.label = लक्षात ठेवा …
+ios.glow.watch.note.mind.rememberto.label = लक्षात ठेवायचे …
 
 ios.glow.watch.note.mind.rememberto.row = { $name } ला फोन करा
 
-ios.glow.watch.note.mind.rememberto.template = { $name } ला फोन करायचा लक्षात ठेवा
+ios.glow.watch.note.mind.rememberto.template = { $name } ला फोन करायचे लक्षात ठेवायचे
 
 ios.glow.watch.note.moment.imat.home.label = घर
 
@@ -843,13 +843,13 @@ ios.glow.watch.note.moment.imwith.afriend.note = मी एका मैत्�
 
 ios.glow.watch.note.moment.imwith.bymyself.label = एकटे
 
-ios.glow.watch.note.moment.imwith.bymyself.note = मी स्वतः एकटेच आहे
+ios.glow.watch.note.moment.imwith.bymyself.note = मी एकटेच आहे
 
 ios.glow.watch.note.moment.imwith.family.label = कुटुंब
 
 ios.glow.watch.note.moment.imwith.family.note = मी कुटुंबासोबत आहे
 
-ios.glow.watch.note.moment.imwith.label = मी सोबत आहे …
+ios.glow.watch.note.moment.imwith.label = मी … सोबत आहे
 
 ios.glow.watch.note.moment.imwith.mypartner.label = माझे जोडीदार
 
@@ -857,9 +857,9 @@ ios.glow.watch.note.moment.imwith.mypartner.note = मी माझ्या ज
 
 ios.glow.watch.note.moment.imwith.template = मी { $name } सोबत आहे
 
-ios.glow.watch.note.moment.imwith.workpeople.label = कामातील लोक
+ios.glow.watch.note.moment.imwith.workpeople.label = कामावरील लोक
 
-ios.glow.watch.note.moment.imwith.workpeople.note = मी कामातील लोकांसोबत आहे
+ios.glow.watch.note.moment.imwith.workpeople.note = मी कामावरील लोकांसोबत आहे
 
 ios.glow.watch.note.moment.myday.backhome.label = परत घरी
 
@@ -893,15 +893,15 @@ ios.glow.watch.note.moment.myday.wokeup.note = आत्ताच जाग आ�
 
 ios.glow.watch.note.moment.somethinggood.agoodlaugh.label = खूप हसणे
 
-ios.glow.watch.note.moment.somethinggood.agoodlaugh.note = आत्ताच खूप हसणे झाले
+ios.glow.watch.note.moment.somethinggood.agoodlaugh.note = आत्ताच मनसोक्त हसायला मिळाले
 
 ios.glow.watch.note.moment.somethinggood.akindmoment.label = प्रेमळ क्षण
 
 ios.glow.watch.note.moment.somethinggood.akindmoment.note = आत्ताच एक प्रेमळ क्षण घडला
 
-ios.glow.watch.note.moment.somethinggood.anicesurprise.label = छान सुखद धक्का
+ios.glow.watch.note.moment.somethinggood.anicesurprise.label = सुखद धक्का
 
-ios.glow.watch.note.moment.somethinggood.anicesurprise.note = आत्ताच एक छान सुखद धक्का मिळाला
+ios.glow.watch.note.moment.somethinggood.anicesurprise.note = आत्ताच एक सुखद धक्का मिळाला
 
 ios.glow.watch.note.moment.somethinggood.asmallwin.label = छोटे यश
 
@@ -919,9 +919,9 @@ ios.glow.watch.note.moment.somethinggood.label = काहीतरी चां
 
 ios.glow.watch.note.moment.somethinggood.madeprogress.label = प्रगती झाली
 
-ios.glow.watch.note.moment.somethinggood.madeprogress.note = आत्ताच कामात प्रगती झाली
+ios.glow.watch.note.moment.somethinggood.madeprogress.note = आत्ताच प्रगती झाली
 
-ios.glow.watch.note.moment.somethinggood.someonehelpedme.label = कोणीतरी मदत केली
+ios.glow.watch.note.moment.somethinggood.someonehelpedme.label = कोणीतरी मला मदत केली
 
 ios.glow.watch.note.moment.somethinggood.someonehelpedme.note = कोणीतरी आत्ताच मला मदत केली
 
@@ -947,9 +947,9 @@ ios.glow.watch.note.moment.somethinghard.ascare.label = भीती वाट�
 
 ios.glow.watch.note.moment.somethinghard.ascare.note = आत्ताच खूप भीती वाटली
 
-ios.glow.watch.note.moment.somethinghard.asetback.label = धक्का
+ios.glow.watch.note.moment.somethinghard.asetback.label = अडथळा
 
-ios.glow.watch.note.moment.somethinghard.asetback.note = आत्ताच एक धक्का बसला
+ios.glow.watch.note.moment.somethinghard.asetback.note = आत्ताच एक अडथळा आला
 
 ios.glow.watch.note.moment.somethinghard.badnews.label = वाईट बातमी
 
@@ -957,7 +957,7 @@ ios.glow.watch.note.moment.somethinghard.badnews.note = मला आत्त�
 
 ios.glow.watch.note.moment.somethinghard.label = काहीतरी कठीण …
 
-ios.glow.watch.note.moment.somethinghard.someonehurtme.label = कोणीतरी दुखावले
+ios.glow.watch.note.moment.somethinghard.someonehurtme.label = कोणीतरी मला दुखावले
 
 ios.glow.watch.note.moment.somethinghard.someonehurtme.note = कोणीतरी आत्ताच मला दुखावले
 
@@ -997,9 +997,9 @@ ios.glow.watch.pending = तुमचा iphone घेईपर्यंत त�
 
 ios.glow.watch.state.micdenied = मायक्रोफोन बंद आहे · फक्त टॅपिंग
 
-ios.glow.watch.state.micdenied.help = ग्लोमध्ये तुमचा आवाज वापरण्यासाठी तुमच्या वॉचच्या सेटिंग्जमध्ये मायक्रोफोन ॲक्सेसला अनुमती द्या.
+ios.glow.watch.state.micdenied.help = ग्लोमध्ये तुमचा आवाज वापरण्यासाठी तुमच्या वॉचच्या सेटिंगमध्ये मायक्रोफोन ॲक्सेसला अनुमती द्या.
 
-ios.glow.watch.state.miclost = मायक्रोफोन थांबला · टॅपिंगकडे स्विच केले
+ios.glow.watch.state.miclost = मायक्रोफोन थांबला · टॅपिंगवर स्विच केले
 
 ios.glow.watch.state.micunavailable = मायक्रोफोन उपलब्ध नाही · फक्त टॅपिंग
 
@@ -1015,7 +1015,7 @@ ios.glow.watch.tap.moment = क्षण
 
 ios.glow.watch.tap.recent = अलीकडचे
 
-ios.glow.watch.tap.voice = व्हॉइसकडे परत जा
+ios.glow.watch.tap.voice = व्हॉइसवर परत जा
 
 ios.home.alwaysprimercontinue = पुढे सुरू ठेवा
 
@@ -1061,7 +1061,7 @@ ios.home.body58 = तांत्रिक तपशील दाखवा
 
 ios.home.body59 = sol pbc · agpl-3.0
 
-ios.home.body6 = यामार्गे कनेक्ट केलेले
+ios.home.body6 = कनेक्शनचा मार्ग
 
 ios.home.body60 = यामुळे आधी सध्याचे जर्नल विसरले जाते. अजून प्रतीक्षेत असलेले सर्व तुम्ही पुढे पेअर कराल त्या जर्नलकडे जाते.
 
@@ -1101,7 +1101,7 @@ ios.home.historyunpaired = नोटिफिकेशनचा इतिहा�
 
 ios.home.historyzero = सर्व अद्ययावत आहे. अलर्ट बंद असतानाही चालते.
 
-ios.home.localdenied = सिस्टम सेटिंग्जमध्ये अलर्ट बंद आहेत. ते पुन्हा चालू करण्यासाठी Settings > Notifications > solstone उघडा.
+ios.home.localdenied = सिस्टम सेटिंगमध्ये अलर्ट बंद आहेत. ते पुन्हा चालू करण्यासाठी सेटिंग > नोटिफिकेशन > solstone उघडा.
 
 ios.home.localoff = बंद. तुम्ही तरीही प्रत्येक नोटिफिकेशन नोटिफिकेशनच्या इतिहासात वाचू शकता.
 
@@ -1129,7 +1129,7 @@ ios.home.noticeunknown = हा अलर्ट कोणत्या सूच�
 
 ios.home.notificationhistory = नोटिफिकेशनचा इतिहास
 
-ios.home.opensettings = सेटिंग्ज उघडा
+ios.home.opensettings = सेटिंग उघडा
 
 ios.home.opensyourjournalinsidethesolstoneapp = solstone ॲपमध्ये तुमचे जर्नल उघडते.
 
@@ -1149,7 +1149,7 @@ ios.home.panecontent5 = नेटवर्क: { $hole1 }
 
 ios.home.panecontent6 = टनेल पुन्हा कनेक्ट होण्याची संख्या: { $reconnectCount }
 
-ios.home.panecontent7 = टनेल पुन्हा कनेक्ट झाले
+ios.home.panecontent7 = टनेल पुन्हा कनेक्ट होण्याच्या वेळा
 
 ios.home.panecontent8 = सुरू असल्याचा काळ
 
@@ -1294,7 +1294,7 @@ ios.intents.glowmode = याने सुरू करा
 
 ios.intents.glowmode.keyboard = कीबोर्ड
 
-ios.intents.glowmode.voice = आवाज
+ios.intents.glowmode.voice = व्हॉइस
 
 ios.intents.onthisphonesourcelabel = स्रोत
 
@@ -1304,7 +1304,7 @@ ios.intents.startorstopaudio = ऑडिओ सुरू करा किंव�
 
 ios.intents.text = मायक्रोफोन ॲक्सेसला अनुमती द्या
 
-ios.intents.text2 = ios सेटिंग्जमध्ये मायक्रोफोनला अनुमती द्या
+ios.intents.text2 = ios सेटिंगमध्ये मायक्रोफोनला अनुमती द्या
 
 ios.intents.text3 = solstone ॲप उघडा
 
@@ -1312,7 +1312,7 @@ ios.intents.turnonaudio = ऑडिओ चालू करा
 
 ios.intents.typeaglow = ग्लो टाइप करा
 
-ios.journalevents.importline = इंपोर्ट: पूर्ण झाले, { $imported } इंपोर्ट केले, { $skipped } वगळले
+ios.journalevents.importline = इंपोर्ट: पूर्ण झाले, इंपोर्ट केलेले: { $imported }, वगळलेले: { $skipped }
 
 ios.journalevents.importline2 = इंपोर्ट: अयशस्वी, { $reason }
 
@@ -1420,11 +1420,11 @@ ios.lookup.migration.unsupported.body = तुमचे जर्नल या �
 
 ios.lookup.migration.unsupported.title = जर्नल अपडेट आवश्यक आहे
 
-ios.lookup.pair.flow.not.changed.body = तुमचे पेअरिंग होते तसेच राहते. या लिंकमार्फत या डिव्हाइसवर प्रतीक्षेत असलेले काहीही त्या जर्नलकडे गेले नाही.
+ios.lookup.pair.flow.not.changed.body = तुमचे पेअरिंग होते तसेच राहते. या डिव्हाइसवर प्रतीक्षेत असलेले काहीही या लिंकमार्फत त्या जर्नलकडे गेले नाही.
 
 ios.lookup.pair.flow.not.changed.title = बदलले नाही
 
-ios.lookup.unknown.journal.body.direct.arguments = { $address } येथे या डिव्हाइसला कशाने तरी प्रतिसाद दिला, आणि ते या डिव्हाइसशी पेअर केलेले जर्नल नाही. ते तो पत्ता वापरणारे दुसरे डिव्हाइस असू शकते, किंवा तुमच्या जर्नलची ओळख रीसेट झाली असल्यास तुमचेच जर्नल असू शकते. "जे उत्तर आले" खालील खूण तुमचे जर्नल आत्ता दाखवत असलेल्या खुणेशी जुळत असल्यास, हे डिव्हाइस पुन्हा पेअर करा.
+ios.lookup.unknown.journal.body.direct.arguments = { $address } येथे या डिव्हाइसला कशाने तरी प्रतिसाद दिला, आणि ते या डिव्हाइसशी पेअर केलेले जर्नल नाही. ते तो पत्ता वापरणारे दुसरे डिव्हाइस असू शकते, किंवा तुमच्या जर्नलची ओळख रीसेट झाली असल्यास तुमचेच जर्नल असू शकते. "कशाने प्रतिसाद दिला" खालील खूण तुमचे जर्नल आत्ता दाखवत असलेल्या खुणेशी जुळत असल्यास, हे डिव्हाइस पुन्हा पेअर करा.
 
 ios.lookup.unknown.journal.body.relay = रिलेमार्फत या डिव्हाइसला कशाने तरी प्रतिसाद दिला, आणि ते या डिव्हाइसशी पेअर केलेले जर्नल नाही. हे थेट कनेक्शनपेक्षा कमी खात्रीशीर आहे.
 
@@ -1436,7 +1436,7 @@ ios.lookup.unknown.journal.expand = तपशील पहा
 
 ios.lookup.unknown.journal.heading = तुमच्या जर्नलऐवजी कशाने तरी प्रतिसाद दिला
 
-ios.lookup.unknown.journal.label.what.answered = जे उत्तर आले
+ios.lookup.unknown.journal.label.what.answered = कशाने प्रतिसाद दिला
 
 ios.lookup.unknown.journal.label.your.journal = तुमचे जर्नल
 
@@ -1476,7 +1476,7 @@ ios.metadata.solstoneswift.nslocationwheninuseusagedescription = तुम्ह
 
 ios.metadata.solstoneswift.nsmicrophoneusagedescription = तुम्ही ऑडिओ चालू करता तेव्हा आणि व्हॉइस मोडमध्ये ग्लोदरम्यान solstone ॲप ऑडिओ घेते. तुम्ही जे शेअर करता ते तुमच्या जर्नलमध्ये जाते, किंवा तुम्ही जर्नल कनेक्ट करेपर्यंत या डिव्हाइसवर राहते.
 
-ios.metadata.solstoneswift.nsphotolibraryusagedescription = solstone ॲप तुम्ही चालू केलेल्या फोटो स्रोतांचा तपशील वाचते, आणि तुमच्या जर्नलने निवडलेल्या फोटोचे फक्त स्क्रीनशॉट किंवा छोट्या कॉपी घेते आणि तुमच्या जर्नलमध्ये जोडते. तुमच्या लायब्ररीत काहीही बदलले जात नाही, आणि लपवलेले फोटो कधीही वाचले जात नाहीत.
+ios.metadata.solstoneswift.nsphotolibraryusagedescription = solstone ॲप तुम्ही चालू केलेल्या फोटो स्रोतांचा तपशील वाचते, आणि फक्त स्क्रीनशॉट किंवा तुमच्या जर्नलने निवडलेल्या फोटोंच्या लहान कॉपी घेते आणि तुमच्या जर्नलमध्ये जोडते. तुमच्या लायब्ररीत काहीही बदलले जात नाही, आणि लपवलेले फोटो कधीही वाचले जात नाहीत.
 
 ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
@@ -1563,8 +1563,8 @@ ios.obsidian.notcheckedyet = अजून तपासले नाही
 ios.obsidian.notesfromyourchosenvault = तुम्ही निवडलेल्या vault मधील नोट्स तुमच्या जर्नलमध्ये जातात
 
 ios.obsidian.notesprogresscount = { $count ->
-    [one] एकूण { $count } नोंदीपैकी { $done } तुमच्या जर्नलमध्ये
-   *[other] एकूण { $count } नोंदींपैकी { $done } तुमच्या जर्नलमध्ये
+    [one] एकूण { $count } नोटपैकी { $done } तुमच्या जर्नलमध्ये
+   *[other] एकूण { $count } नोट्सपैकी { $done } तुमच्या जर्नलमध्ये
 }
 
 ios.obsidian.notestoolargetosend = पाठवण्यासाठी खूप मोठ्या नोट्स
@@ -1800,7 +1800,7 @@ ios.problemreports.supportstate.native = अलीकडील समस्य�
 ios.safari.delete.action = हटवा
 
 ios.safari.delete.body.count = { $count ->
-    [one] याने ते या डिव्हाइसवरून हटवले जाते, त्यामुळे ते तुमच्या जर्नलपर्यंत पोहोचणार नाही. हे पूर्ववत करता येत नाही.
+    [one] याने तो या डिव्हाइसवरून हटवला जातो, त्यामुळे तो तुमच्या जर्नलपर्यंत पोहोचणार नाही. हे पूर्ववत करता येत नाही.
    *[other] याने ते या डिव्हाइसवरून हटवले जातात, त्यामुळे ते तुमच्या जर्नलपर्यंत पोहोचणार नाहीत. हे पूर्ववत करता येत नाही.
 }
 
@@ -1825,33 +1825,33 @@ ios.safarisource.addsitesoneata = एकेक करून साइट जो�
 
 ios.safarisource.addthissite = ही साइट जोडा
 
-ios.safarisource.allowextension = Allow Extension
+ios.safarisource.allowextension = एक्सटेंशनची अनुमती द्या
 
-ios.safarisource.alwaysallow = Always Allow
+ios.safarisource.alwaysallow = नेहमी अनुमती द्या
 
 ios.safarisource.awaitingmark = तुम्ही तुमच्या जर्नलच्या खुणेची पुष्टी केल्यावर सुरू होते.
 
 ios.safarisource.calendar = Safari वरून शेवटचे पेज: { $hole1 }
 
-ios.safarisource.choosealwaysallowsoit = तुम्ही परत आल्यावर ते सुरू राहण्यासाठी "Always Allow" निवडा.
+ios.safarisource.choosealwaysallowsoit = तुम्ही परत आल्यावर ते सुरू राहण्यासाठी "नेहमी अनुमती द्या" निवडा.
 
 ios.safarisource.deliveryattention = काही Safari पेज तुमच्या जर्नलमध्ये जाऊ शकली नाहीत आणि या डिव्हाइसवर राहिली.
 
 ios.safarisource.extensions = एक्सटेंशन
 
-ios.safarisource.flipallowextensioninsettings = Settings मध्ये "Allow Extension" चालू करा. प्रत्येक साइट तुमच्या जर्नलमध्ये ठेवण्यासाठी, त्याच पेजवर खाली "All Websites" (किंवा "Other Websites") देखील "Allow" वर सेट करा. मग येथे परत या.
+ios.safarisource.flipallowextensioninsettings = सेटिंगमध्ये "एक्सटेंशनची अनुमती द्या" चालू करा. प्रत्येक साइट तुमच्या जर्नलमध्ये ठेवण्यासाठी, त्याच पेजवर खाली "सर्व संकेतस्थळे" (किंवा "इतर संकेतस्थळे") देखील "अनुमती द्या" वर सेट करा. मग येथे परत या.
 
 ios.safarisource.full = या डिव्हाइसवर Safari पेजसाठी स्टोरेज संपले आहे. थोडी जागा मोकळी करा आणि नवीन पेज पुन्हा तुमच्या जर्नलमध्ये जातील.
 
 ios.safarisource.fullcompact = स्टोरेज संपले आहे.
 
-ios.safarisource.ifallwebsitesorother = Settings मध्ये "All Websites" (किंवा "Other Websites") जर "Allow" वर सेट असेल, तर तुम्ही न वगळलेली प्रत्येक साइट तुमच्या जर्नलमध्ये जाते. एकेक करून साइट जोडण्यासाठी ते पुन्हा "Ask" वर सेट करा.
+ios.safarisource.ifallwebsitesorother = सेटिंगमध्ये "सर्व संकेतस्थळे" (किंवा "इतर संकेतस्थळे") जर "अनुमती द्या" वर सेट असेल, तर तुम्ही न वगळलेली प्रत्येक साइट तुमच्या जर्नलमध्ये जाते. एकेक करून साइट जोडण्यासाठी ते पुन्हा "विचारा" वर सेट करा.
 
-ios.safarisource.insafariopenthepage = Safari मध्ये पेज मेनू उघडा, नंतर "Manage Extensions" उघडा आणि solstone चालू करा.
+ios.safarisource.insafariopenthepage = Safari मध्ये पेज मेनू उघडा, नंतर "एक्सटेंशन मॅनेज करा" उघडा आणि solstone चालू करा.
 
 ios.safarisource.insafaritaptheextensions = Safari मध्ये ॲड्रेस बारमधील एक्सटेंशन बटणावर टॅप करा आणि solstone चालू करा.
 
-ios.safarisource.insettingsgotoapps = Settings मध्ये Apps, Safari, Extensions, solstone येथे जा. "Allow Extension" चालू ठेवून, "All Websites" (किंवा "Other Websites") हे "Allow" वर सेट करा. म्हणजे प्रत्येक वेबसाइट, तुम्ही नंतर भेट द्याल त्यांसह. तुम्ही साइट वगळू शकता.
+ios.safarisource.insettingsgotoapps = सेटिंगमध्ये ॲप्स, Safari, एक्सटेंशन, solstone येथे जा. "एक्सटेंशनची अनुमती द्या" चालू ठेवून, "सर्व संकेतस्थळे" (किंवा "इतर संकेतस्थळे") हे "अनुमती द्या" वर सेट करा. म्हणजे प्रत्येक वेबसाइट, तुम्ही नंतर भेट द्याल त्यांसह. तुम्ही साइट वगळू शकता.
 
 ios.safarisource.itsworking = ते काम करत आहे.
 
@@ -1861,7 +1861,7 @@ ios.safarisource.nopageyet = Safari वरून अजून कोणतेह
 
 ios.safarisource.nothingwaiting = Safari मधील काहीही या डिव्हाइसवर प्रतीक्षेत नाही.
 
-ios.safarisource.notonyetifsettings = अजून चालू नाही. Settings इतर कुठेतरी उघडले असल्यास, Apps, Safari, Extensions, solstone येथे जा. स्विचचे नाव "Allow Extension" आहे.
+ios.safarisource.notonyetifsettings = अजून चालू नाही. सेटिंग इतर कुठेतरी उघडल्यास, ॲप्स, Safari, एक्सटेंशन, solstone येथे जा. स्विचचे नाव "एक्सटेंशनची अनुमती द्या" आहे.
 
 ios.safarisource.notpaired = तुम्ही पेअर करेपर्यंत काहीही घेतले जात नाही.
 
@@ -1869,11 +1869,11 @@ ios.safarisource.onceitssetopenany = सेट झाल्यावर, Safari 
 
 ios.safarisource.onceitssetopenany2 = सेट झाल्यावर, Safari मध्ये कोणतीही साइट उघडा, मग ते चालू आहे का ते तपासण्यासाठी ॲड्रेस बारमधील एक्सटेंशन बटणातून solstone उघडा.
 
-ios.safarisource.oneswitchinsettingsflip = Settings मध्ये एक स्विच आहे. तो चालू करा, मग येथे परत या.
+ios.safarisource.oneswitchinsettingsflip = सेटिंगमध्ये एक स्विच आहे. तो चालू करा, मग येथे परत या.
 
 ios.safarisource.openinsafari = Safari मध्ये उघडा
 
-ios.safarisource.opensettings = सेटिंग्ज उघडा
+ios.safarisource.opensettings = सेटिंग उघडा
 
 ios.safarisource.pagemenu = पेज मेनू
 
@@ -1883,17 +1883,17 @@ ios.safarisource.safari = Safari
 
 ios.safarisource.shareeverysite = प्रत्येक साइट शेअर करा
 
-ios.safarisource.solstoneisfurtherdownthe = solstone पेज मेनूमध्ये थोडे खाली आहे. तुम्ही परत आल्यावर ते सुरू राहण्यासाठी "Always Allow" निवडा.
+ios.safarisource.solstoneisfurtherdownthe = solstone पेज मेनूमध्ये खाली आहे. तुम्ही परत आल्यावर ते सुरू राहण्यासाठी "नेहमी अनुमती द्या" निवडा.
 
-ios.safarisource.theextensionisoffturn = एक्सटेंशन बंद आहे. डेटा घेणे सुरू करण्यासाठी Settings मध्ये ते चालू करा.
+ios.safarisource.theextensionisoffturn = एक्सटेंशन बंद आहे. डेटा घेणे सुरू करण्यासाठी सेटिंगमध्ये ते चालू करा.
 
-ios.safarisource.toturnitonor = ते चालू किंवा बंद करण्यासाठी, Safari मध्ये पेज मेनू उघडा, नंतर "Manage Extensions" उघडा.
+ios.safarisource.toturnitonor = ते चालू किंवा बंद करण्यासाठी, Safari मध्ये पेज मेनू उघडा, नंतर "एक्सटेंशन मॅनेज करा" उघडा.
 
-ios.safarisource.toturnitonor2 = ते चालू किंवा बंद करण्यासाठी, Safari मध्ये ॲड्रेस बारमधील एक्सटेंशन बटणावर टॅप करा, नंतर "Manage Extensions" उघडा.
+ios.safarisource.toturnitonor2 = ते चालू किंवा बंद करण्यासाठी, Safari मध्ये ॲड्रेस बारमधील एक्सटेंशन बटणावर टॅप करा, नंतर "एक्सटेंशन मॅनेज करा" उघडा.
 
-ios.safarisource.turnitonoroff = ते Settings मध्ये चालू किंवा बंद करा. प्रत्येक साइट तुमच्या जर्नलमध्ये ठेवण्यासाठी, तेथे "All Websites" (किंवा "Other Websites") हे "Allow" वर सेट करा. एकच साइट बदलण्यासाठी, ती उघडा आणि Safari च्या पेज मेनूमधून solstone उघडा.
+ios.safarisource.turnitonoroff = ते सेटिंगमध्ये चालू किंवा बंद करा. प्रत्येक साइट तुमच्या जर्नलमध्ये ठेवण्यासाठी, तेथे "सर्व संकेतस्थळे" (किंवा "इतर संकेतस्थळे") हे "अनुमती द्या" वर सेट करा. एकच साइट बदलण्यासाठी, ती उघडा आणि Safari च्या पेज मेनूमधून solstone उघडा.
 
-ios.safarisource.turnitonoroff2 = ते Settings मध्ये चालू किंवा बंद करा. प्रत्येक साइट तुमच्या जर्नलमध्ये ठेवण्यासाठी, तेथे "All Websites" (किंवा "Other Websites") हे "Allow" वर सेट करा. एकच साइट बदलण्यासाठी, ती उघडा आणि Safari च्या ॲड्रेस बारमधील एक्सटेंशन बटणातून solstone उघडा.
+ios.safarisource.turnitonoroff2 = ते सेटिंगमध्ये चालू किंवा बंद करा. प्रत्येक साइट तुमच्या जर्नलमध्ये ठेवण्यासाठी, तेथे "सर्व संकेतस्थळे" (किंवा "इतर संकेतस्थळे") हे "अनुमती द्या" वर सेट करा. एकच साइट बदलण्यासाठी, ती उघडा आणि Safari च्या ॲड्रेस बारमधील एक्सटेंशन बटणातून solstone उघडा.
 
 ios.safarisource.turnontheextension = एक्सटेंशन चालू करा
 
@@ -1913,7 +1913,7 @@ ios.safarisource.whichsitesdoyouwant = तुम्हाला तुमच्�
 
 ios.safarisource.whileclosed = हे चालू असताना, हे ॲप बंद असले तरीही solstone एक्सटेंशन तुम्ही अनुमती दिलेल्या साइटवरील पेज घेत राहते. पेज या डिव्हाइसवर प्रतीक्षेत राहतात आणि तुम्ही हे ॲप पुढच्या वेळी उघडता तेव्हा तुमच्या जर्नलमध्ये जातात.
 
-ios.safarisource.withallowextensiononset = "Allow Extension" चालू असताना, Settings मध्ये "All Websites" (किंवा "Other Websites") हे "Allow" वर सेट करा. म्हणजे प्रत्येक वेबसाइट, तुम्ही नंतर भेट द्याल त्यांसह. तुम्ही साइट वगळू शकता.
+ios.safarisource.withallowextensiononset = "एक्सटेंशनची अनुमती द्या" चालू असताना, सेटिंगमध्ये "सर्व संकेतस्थळे" (किंवा "इतर संकेतस्थळे") हे "अनुमती द्या" वर सेट करा. म्हणजे प्रत्येक वेबसाइट, तुम्ही नंतर भेट द्याल त्यांसह. तुम्ही साइट वगळू शकता.
 
 ios.safarisource.yourfirstpagejustcame = तुमचे पहिले पेज आत्ताच आले आहे. ते तुमच्या जर्नलकडे जात आहे.
 
@@ -1927,24 +1927,24 @@ ios.screenshots.choosehowfarbackto = किती मागच्या दि�
 
 ios.screenshots.couldntcountyourscreenshots = तुमचे स्क्रीनशॉट मोजता आले नाहीत.
 
-ios.screenshots.iosissharingonlythe = ios फक्त तुम्ही निवडलेले फोटो शेअर करत आहे, त्यामुळे नवीन स्क्रीनशॉट येऊ शकत नाहीत. हे चालू करण्यासाठी ios सेटिंग्जमध्ये पूर्ण ॲक्सेसला अनुमती द्या.
+ios.screenshots.iosissharingonlythe = ios फक्त तुम्ही निवडलेले फोटो शेअर करत आहे, त्यामुळे नवीन स्क्रीनशॉट येऊ शकत नाहीत. हे चालू करण्यासाठी ios सेटिंगमध्ये पूर्ण ॲक्सेसला अनुमती द्या.
 
-ios.screenshots.iosissharingonlythe2 = ios फक्त तुम्ही निवडलेले फोटो शेअर करत आहे, त्यामुळे नवीन स्क्रीनशॉट येऊ शकत नाहीत. ios सेटिंग्जमध्ये पूर्ण ॲक्सेसला अनुमती द्या.
+ios.screenshots.iosissharingonlythe2 = ios फक्त तुम्ही निवडलेले फोटो शेअर करत आहे, त्यामुळे नवीन स्क्रीनशॉट येऊ शकत नाहीत. ios सेटिंगमध्ये पूर्ण ॲक्सेसला अनुमती द्या.
 
 ios.screenshots.iosletsthesolstoneapp = ios फक्त solstone ॲप सुरू असतानाच नवीन स्क्रीनशॉट तपासू देते, त्यामुळे ते तुमच्या जर्नलपर्यंत पोहोचायला थोडा वेळ लागू शकतो.
 
 ios.screenshots.openscreenshots = स्क्रीनशॉट उघडा
 
 ios.screenshots.pageprogresscount = { $count ->
-    [one] { $count } पैकी { $done } पूर्ण झाले
-   *[other] { $count } पैकी { $done } पूर्ण झाली
+    [one] { $count } पैकी { $done } पूर्ण
+   *[other] { $count } पैकी { $done } पूर्ण
 }
 
 ios.screenshots.photoaccessislimitedto = फोटोचा ॲक्सेस फक्त तुम्ही निवडलेल्या फोटोपुरता मर्यादित आहे.
 
 ios.screenshots.photoaccessisoff = फोटोचा ॲक्सेस बंद आहे.
 
-ios.screenshots.photoaccessisoffin = ios सेटिंग्जमध्ये फोटो ॲक्सेस बंद आहे, त्यामुळे नवीन काहीही येत नाही. तुमच्या जर्नलमध्ये जे आधीच आहे ते तसेच राहते.
+ios.screenshots.photoaccessisoffin = ios सेटिंगमध्ये फोटो ॲक्सेस बंद आहे, त्यामुळे नवीन काहीही येत नाही. तुमच्या जर्नलमध्ये जे आधीच आहे ते तसेच राहते.
 
 ios.screenshots.photosareturnedofffor = या डिव्हाइसवरील निर्बंधामुळे solstone ॲपसाठी फोटो बंद आहेत.
 
@@ -1956,32 +1956,32 @@ ios.screenshots.setupscreenshots = स्क्रीनशॉट सेट अ�
 
 ios.screenshots.thescreenshotsyoutakewait = तुम्ही घेतलेले स्क्रीनशॉट तुम्ही जर्नल कनेक्ट करेपर्यंत या डिव्हाइसवर प्रतीक्षेत राहतात.
 
-ios.screenshots.thesolstoneappcantread = solstone ॲप तुमचे फोटो वाचू शकत नाही. हे चालू करण्यासाठी ios सेटिंग्जमध्ये पूर्ण ॲक्सेसला अनुमती द्या.
+ios.screenshots.thesolstoneappcantread = solstone ॲप तुमचे फोटो वाचू शकत नाही. हे चालू करण्यासाठी ios सेटिंगमध्ये पूर्ण ॲक्सेसला अनुमती द्या.
 
-ios.screenshots.thesolstoneapptakesin = solstone ॲप तुम्ही चालू केलेल्या फोटो स्रोतांचा तपशील वाचते, आणि तुमच्या जर्नलने निवडलेल्या फोटोचे फक्त स्क्रीनशॉट किंवा छोट्या कॉपी घेते आणि तुमच्या जर्नलमध्ये जोडते. तुमच्या लायब्ररीत काहीही बदलले जात नाही, आणि लपवलेले फोटो कधीही वाचले जात नाहीत.
+ios.screenshots.thesolstoneapptakesin = solstone ॲप तुम्ही चालू केलेल्या फोटो स्रोतांचा तपशील वाचते, आणि फक्त स्क्रीनशॉट किंवा तुमच्या जर्नलने निवडलेल्या फोटोंच्या लहान कॉपी घेते आणि तुमच्या जर्नलमध्ये जोडते. तुमच्या लायब्ररीत काहीही बदलले जात नाही, आणि लपवलेले फोटो कधीही वाचले जात नाहीत.
 
 ios.screenshots.thisscreenshotcouldntbecopied = हा स्क्रीनशॉट कॉपी करता आला नाही.
 
 ios.screenshots.thisscreenshotcouldntcomein = हा स्क्रीनशॉट येऊ शकला नाही.
 
-ios.screenshots.thisscreenshotisina = हा स्क्रीनशॉट अशा स्वरूपात आहे की तुमचे जर्नल तो ठेवू शकत नाही, त्यामुळे तो फोटोमध्येच राहतो.
+ios.screenshots.thisscreenshotisina = हा स्क्रीनशॉट अशा स्वरूपात आहे की तुमचे जर्नल तो ठेवू शकत नाही, त्यामुळे तो "छायाचित्रे" ॲपमध्येच राहतो.
 
-ios.screenshots.thisscreenshotistoobig = हा स्क्रीनशॉट येण्यासाठी खूप मोठा आहे, त्यामुळे तो फोटोमध्येच राहतो.
+ios.screenshots.thisscreenshotistoobig = हा स्क्रीनशॉट येण्यासाठी खूप मोठा आहे, त्यामुळे तो "छायाचित्रे" ॲपमध्येच राहतो.
 
 ios.screenshots.tileprogress = { $count ->
-    [one] { $total } पैकी { $done } पूर्ण झाले
-   *[other] { $total } पैकी { $done } पूर्ण झाली
+    [one] { $total } पैकी { $done } पूर्ण
+   *[other] { $total } पैकी { $done } पूर्ण
 }
 
 ios.screenshots.turnonscreenshots = स्क्रीनशॉट चालू करा
 
 ios.screenshots.waitingforajournalupdate = जर्नल अपडेटच्या प्रतीक्षेत. तुमचे स्क्रीनशॉट या डिव्हाइसवर प्रतीक्षेत राहतात.
 
-ios.screenshots.whatittakesin.withphotos = स्क्रीनशॉट चालू असताना, तुम्ही घेतलेले स्क्रीनशॉट solstone ॲप घेते, आणि तुम्ही ते ज्या मिनिटाला घेतले होते तिथे तुमचे जर्नल ते प्रत्येक ठेवते. तुम्ही फोटो चालू करेपर्यंत इतर फोटो जिथे आहेत तिथेच राहतात.
+ios.screenshots.whatittakesin.withphotos = स्क्रीनशॉट चालू असताना, तुम्ही घेतलेले स्क्रीनशॉट solstone ॲप घेते, आणि तुम्ही प्रत्येक स्क्रीनशॉट ज्या मिनिटाला घेतला, त्याच मिनिटावर तुमचे जर्नल तो ठेवते. तुम्ही फोटो चालू करेपर्यंत इतर फोटो जिथे आहेत तिथेच राहतात.
 
 ios.screenshots.whatsalreadyinyourjournal = तुम्ही हे पॉज केले किंवा बंद केले तरी तुमच्या जर्नलमध्ये जे आधीच आहे ते तसेच राहते.
 
-ios.screenshots.whilethisisonthe = हे चालू असताना, फक्त तुम्ही घेतलेले स्क्रीनशॉट solstone ॲप घेते, आणि तुम्ही ते ज्या मिनिटाला घेतले होते तिथे तुमचे जर्नल ते प्रत्येक ठेवते.
+ios.screenshots.whilethisisonthe = हे चालू असताना, फक्त तुम्ही घेतलेले स्क्रीनशॉट solstone ॲप घेते, आणि तुम्ही प्रत्येक स्क्रीनशॉट ज्या मिनिटाला घेतला, त्याच मिनिटावर तुमचे जर्नल तो ठेवते.
 
 ios.screenshots.youllseehowmanyscreenshots = स्क्रीनशॉट येण्याआधी ते किती आहेत ते तुम्हाला दिसेल.
 
@@ -2123,9 +2123,9 @@ ios.transfer.classify = http प्रतिसाद गहाळ आहे
 
 ios.transfer.classify2 = अनपेक्षित http { $statusCode }
 
-ios.transfer.classifyobserveringestsuccess = अवैध जर्नलमध्ये घेण्याचा प्रतिसाद
+ios.transfer.classifyobserveringestsuccess = जर्नलमध्ये घेण्याचा अवैध प्रतिसाद
 
-ios.transfer.classifyobserveringestsuccess2 = अज्ञात जर्नलमध्ये घेण्याची स्थिती { $status }
+ios.transfer.classifyobserveringestsuccess2 = जर्नलमध्ये घेण्याची अज्ञात स्थिती { $status }
 
 ios.transfer.classifysavesuccess = अवैध सेव्ह प्रतिसाद
 
@@ -2201,7 +2201,7 @@ ios.transfer.manifestunreadable = मॅनिफेस्ट वाचता �
 
 ios.transfer.markendpointavailable = पुन्हा सुरू झाले: एंडपॉइंट उपलब्ध आहे
 
-ios.transfer.markendpointheld = रोखून ठेवले: एंडपॉइंट उपलब्ध नाही
+ios.transfer.markendpointheld = प्रतीक्षेत: एंडपॉइंट उपलब्ध नाही
 
 ios.transfer.migrate = source={ $path } reason=remove-root failed
 
@@ -2354,8 +2354,8 @@ ios.watch.count.watchsavedonwatchcount = { $count ->
 }
 
 ios.watch.count.watchsendingcount = { $count ->
-    [one] { $count } पाठवत आहे
-   *[other] { $count } पाठवत आहेत
+    [one] { $count } पाठवली जात आहे
+   *[other] { $count } पाठवल्या जात आहेत
 }
 
 ios.watch.diagnosticevidencetext = उपलब्ध · { $hole1 }
@@ -2372,11 +2372,11 @@ ios.watch.initialerror = वॉचची नोंद उपलब्ध ना�
 
 ios.watch.iphonereceiptrows = सर्वात जुन्या तयार ठेवलेल्या गोष्टीचे वय
 
-ios.watch.journalhandoffrows = अयशस्वी जर्नल सोपवणे
+ios.watch.journalhandoffrows = जर्नलकडे सोपवणे अयशस्वी
 
-ios.watch.journalhandoffrows2 = सुरू असलेले जर्नल सोपवणे
+ios.watch.journalhandoffrows2 = जर्नलकडे सोपवणे सुरू
 
-ios.watch.journalhandoffrows3 = बाकी असलेले जर्नल सोपवणे
+ios.watch.journalhandoffrows3 = जर्नलकडे सोपवणे बाकी
 
 ios.watch.labels = ठेवण्याचा कालावधी
 
@@ -2384,7 +2384,7 @@ ios.watch.labels2 = ठेवण्याच्या कालावधीप�
 
 ios.watch.labels3 = या डिव्हाइसवर ठेवलेली सेशन
 
-ios.watch.lastfactrows = शेवटची Watch रांग
+ios.watch.lastfactrows = शेवटचे Watch रांगेत टाकणे
 
 ios.watch.lastfactrows2 = शेवटचे Watch ट्रान्सफर पूर्ण होणे
 
@@ -2420,7 +2420,7 @@ ios.watch.line = जर्नलची आवृत्ती अज्ञात
 
 ios.watch.makedecoder = अवैध बदल-तारीख बिट पॅटर्न
 
-ios.watch.manifestcountstext.native = सुरुवातीचे{ $slot0 }{ $value0 }, सेव्ह केलेले{ $slot1 }{ $value1 }, अंतिम झालेले{ $slot2 }{ $value2 }, रांगेत{ $slot3 }{ $value3 }, पाठवत असलेले{ $slot4 }{ $value4 }, पोहोचलेले{ $slot5 }{ $value5 }, ACK झालेले{ $slot6 }{ $value6 }, हटवण्यास सुरक्षित{ $slot7 }{ $value7 }
+ios.watch.manifestcountstext.native = सुरुवातीचे{ $slot0 }{ $value0 }, सेव्ह केलेले{ $slot1 }{ $value1 }, अंतिम झालेले{ $slot2 }{ $value2 }, रांगेत{ $slot3 }{ $value3 }, ट्रान्सफर होत असलेले{ $slot4 }{ $value4 }, पोहोचलेले{ $slot5 }{ $value5 }, ACK झालेले{ $slot6 }{ $value6 }, हटवण्यास सुरक्षित{ $slot7 }{ $value7 }
 
 ios.watch.membershipunavailableentryfactsincomplete = नोंदीची माहिती अपूर्ण आहे
 
@@ -2460,7 +2460,7 @@ ios.watch.observationtext5 = ID { $rawValue }
 
 ios.watch.observationtext6 = मॅनिफेस्ट { $hole1 }
 
-ios.watch.observationtext7 = मूळ रांगेचे वय { $hole1 }
+ios.watch.observationtext7 = मूळ रांगेत टाकण्याचे वय { $hole1 }
 
 ios.watch.observationtext8 = संबंध { $hole1 }
 
@@ -2500,7 +2500,7 @@ ios.watch.recordrelayqueuereconciliation = रांगेचा ताळमे
 
 ios.watch.recordrelaytransfercompletion = ट्रान्सफर पूर्ण होणे
 
-ios.watch.relayassessmenttext = Apple कडे ठराविक प्रगतीसह जुळणारे बाकी ट्रान्सफर आहेत
+ios.watch.relayassessmenttext = Apple कडे निश्चित प्रगतीसह जुळणारे बाकी ट्रान्सफर आहेत
 
 ios.watch.relayassessmenttext10 = डुप्लिकेट Apple रांग नोंदी
 
@@ -2510,7 +2510,7 @@ ios.watch.relayassessmenttext12 = सक्रिय बाकी काम न�
 
 ios.watch.relayassessmenttext13 = नोंद नसलेल्या Apple रांग नोंदी
 
-ios.watch.relayassessmenttext14 = तात्पुरती ॲप/Apple रांग विसंगती
+ios.watch.relayassessmenttext14 = एका क्षणातील ॲप/Apple रांग विसंगती
 
 ios.watch.relayassessmenttext15 = अलीकडील संरचित ट्रान्सफर त्रुटी: { $domain } { $code } { $hole3 }
 
@@ -2630,7 +2630,7 @@ ios.watch.watchretentionrows7 = मॅनिफेस्ट डायग्न�
 
 ios.watch.watchretentionrows8 = सर्वात जुने सक्रिय रांगेत टाकणे
 
-ios.watch.watchretentionrows9 = सर्वात जुन्या सक्रिय रांगेचे वय
+ios.watch.watchretentionrows9 = सर्वात जुन्या सक्रिय रांगेत टाकण्याचे वय
 
 ios.watch.watchsnapshotrows = सहयोगी ॲप इंस्टॉल केलेले
 
@@ -2644,7 +2644,7 @@ ios.watch.watchsnapshotrows2 = डायग्नोस्टिक पुरा
 
 ios.watch.watchsnapshotrows3 = संपर्कासाठी रीबूटनंतर iphone अनलॉक करणे आवश्यक
 
-ios.watch.watchsnapshotrows4 = प्राप्तकर्त्याकडे मजकूर बाकी आहे
+ios.watch.watchsnapshotrows4 = प्राप्तकर्त्याकडे कंटेंट बाकी आहे
 
 ios.watch.watchsnapshotrows5 = वॉच ॲप बिल्ड
 
