@@ -2589,3 +2589,23 @@ ios.webtile.menu.reload = 타일 새로 고침
 ios.webtile.offline = 지금은 내 저널에 연결할 수 없습니다. 이 타일을 열려면 다시 연결하세요.
 
 ios.app.greetinglateafternoon = 안녕하세요
+
+ios.folders.software.confirmaction = 가져오기
+
+ios.folders.software.confirmbody = 패키지 안에서 선택한 종류와 범위에 맞는 것은 모두 내 저널로 들어갑니다. 파일이 수천 개에 이를 수 있으며, 나중에 이 옵션을 꺼도 그 파일들은 내 저널에 그대로 남습니다.
+
+ios.folders.software.confirmtitle = 소프트웨어 패키지를 가져오시겠습니까?
+
+ios.folders.software.heading = 소프트웨어 패키지
+
+ios.folders.software.leftout = 제외된 소프트웨어 패키지
+
+ios.folders.software.offnote = 툴킷, 코드 라이브러리, 빌드 결과물은 대개 직접 만든 것이 아니므로, 이 옵션을 켜지 않으면 들어오지 않습니다.
+
+ios.folders.software.onnote = 툴킷, 코드 라이브러리, 빌드 결과물도 들어오지만, 선택한 종류와 범위에 맞는 것만 들어옵니다.
+
+ios.folders.software.showall = { $count }개 모두 보기
+
+ios.folders.software.staysnote = 이미 내 저널에 있는 것은 그대로 남습니다.
+
+ios.folders.software.toggle = 소프트웨어 패키지 가져오기
