@@ -1446,9 +1446,9 @@ ios.lookup.unknown.journal.row.relay = रिलेमार्फत अज्�
 
 ios.lookup.unknown.journal.slot.spoken = कोणतीही ओळख दाखवली नाही
 
-ios.lookup.unknown.journal.slot.word.n1 = नाही
+ios.lookup.unknown.journal.slot.word.n1 = न
 
-ios.lookup.unknown.journal.slot.word.n2 = दाखवली
+ios.lookup.unknown.journal.slot.word.n2 = दाखवलेली
 
 ios.metadata.solstonebroadcastextension.cfbundledisplayname = स्क्रीन
 
