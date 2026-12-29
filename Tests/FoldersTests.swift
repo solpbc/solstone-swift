@@ -4670,4 +4670,149 @@ final class FoldersTests: XCTestCase {
         try u.reopen()
         XCTAssertEqual(u.engine.folder(id: u.id)?.cantRead, 0)
     }
+
+    // MARK: - Batched Folder Intake Accounting
+
+    @MainActor
+    func testMultiEventDeliveryBatchesFolderIntakeIntoOneWrite() async throws {
+        let root = try self.makeTempDir()
+        let folderDir = root.appendingPathComponent("Notes", isDirectory: true)
+        try FileManager.default.createDirectory(at: folderDir, withIntermediateDirectories: true)
+
+        let tBase: Int64 = 1_795_689_600_000
+        let clock = StubFolderClock(ms: tBase + 360_000)
+        try self.writeFile(folderDir.appendingPathComponent("a.md"), data: Data("alpha".utf8), mtimeMs: tBase + 10_000)
+        try self.writeFile(folderDir.appendingPathComponent("b.md"), data: Data("beta".utf8), mtimeMs: tBase + 20_000)
+        try self.writeFile(folderDir.appendingPathComponent("c.pdf"), data: Data("%PDF-1.4 ok".utf8), mtimeMs: tBase + 30_000)
+        try self.writeFile(folderDir.appendingPathComponent("d.md"), data: Data("delta".utf8), mtimeMs: tBase + 40_000)
+
+        let intake = SourceIntakeStore(
+            containerRoot: root.appendingPathComponent("intake-root", isDirectory: true),
+            timeZone: TimeZone(secondsFromGMT: 0)!
+        )
+        let transport = StubFoldersTransport()
+        let engine = FoldersEngine(
+            store: FoldersStore(fileURL: root.appendingPathComponent("ledger.json")),
+            fileSystem: ThreadCheckingFileSystem(),
+            transport: transport,
+            clock: clock,
+            intake: intake
+        )
+        engine.isPairedProvider = { true }
+
+        let picked = await engine.handlePickedFolder(url: folderDir)
+        let id = try XCTUnwrap(picked)
+        let confirmed = await engine.confirmFolder(folderID: id, range: .last30Days)
+        XCTAssertTrue(confirmed)
+
+        let uploads = transport.recordedUploads()
+        XCTAssertEqual(uploads.count, 1)
+        XCTAssertEqual(uploads[0].events.count, 4)
+        XCTAssertEqual(engine.folder(id: id)?.itemsTakenIn, 4)
+        XCTAssertEqual(intake.writeCount, 1)
+        if case .ready(let snap) = intake.load() {
+            XCTAssertEqual(snap.folders.total, 4)
+            XCTAssertEqual(snap.folders.last, Date(timeIntervalSince1970: Double(clock.nowMs()) / 1_000.0))
+        } else {
+            XCTFail("expected ready intake snapshot")
+        }
+    }
+
+    @MainActor
+    func testRefusedFolderDeliveryIntakePartialAndFullRefusal() async throws {
+        let tBase: Int64 = 1_795_689_600_000
+
+        // Full refusal: all content files refused -> zero intake writes and no SourceIntake directory created.
+        let fullRoot = try self.makeTempDir()
+        let fullDir = fullRoot.appendingPathComponent("FullRefusal", isDirectory: true)
+        try FileManager.default.createDirectory(at: fullDir, withIntermediateDirectories: true)
+        try self.writeFile(fullDir.appendingPathComponent("bad1.pdf"), data: Data("%PDF-1.4 one".utf8), mtimeMs: tBase + 10_000)
+        try self.writeFile(fullDir.appendingPathComponent("bad2.pdf"), data: Data("%PDF-1.4 two".utf8), mtimeMs: tBase + 20_000)
+
+        let fullClock = StubFolderClock(ms: tBase + 360_000)
+        let fullIntake = SourceIntakeStore(
+            containerRoot: fullRoot.appendingPathComponent("intake-root", isDirectory: true),
+            timeZone: TimeZone(secondsFromGMT: 0)!
+        )
+        let fullEngine = FoldersEngine(
+            store: FoldersStore(fileURL: fullRoot.appendingPathComponent("ledger.json")),
+            fileSystem: ThreadCheckingFileSystem(),
+            transport: StubFoldersTransport(),
+            clock: fullClock,
+            intake: fullIntake
+        )
+        let fullPicked = await fullEngine.handlePickedFolder(url: fullDir)
+        let fullID = try XCTUnwrap(fullPicked)
+        let fullConfirmed = await fullEngine.confirmFolder(folderID: fullID, range: .last30Days)
+        XCTAssertTrue(fullConfirmed)
+
+        let rawFullDelivery = await fullEngine.nextDelivery()
+        let fullDelivery = try XCTUnwrap(rawFullDelivery)
+        XCTAssertEqual(fullDelivery.events.count, 2)
+        fullEngine.recordOutcome(
+            delivery: fullDelivery,
+            outcome: .deliveredWithRefusedContent(["bad1.pdf", "bad2.pdf"])
+        )
+        XCTAssertEqual(fullIntake.writeCount, 0)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: fullIntake.directoryURL.path))
+        XCTAssertEqual(fullEngine.folder(id: fullID)?.itemsTakenIn, 0)
+        let fullPending = try XCTUnwrap(fullEngine.folder(id: fullID)?.pending)
+        XCTAssertEqual(fullPending.count, 2)
+        XCTAssertTrue(fullPending.allSatisfy { $0.delivery == .metadataOnly && $0.fallbackDetails == true })
+
+        // Partial refusal: accepted siblings count in one write; refused file falls back and counts once delivered.
+        let partialRoot = try self.makeTempDir()
+        let partialDir = partialRoot.appendingPathComponent("PartialRefusal", isDirectory: true)
+        try FileManager.default.createDirectory(at: partialDir, withIntermediateDirectories: true)
+        try self.writeFile(partialDir.appendingPathComponent("good1.md"), data: Data("first".utf8), mtimeMs: tBase + 10_000)
+        try self.writeFile(partialDir.appendingPathComponent("bad.pdf"), data: Data("%PDF-1.4 bad".utf8), mtimeMs: tBase + 20_000)
+        try self.writeFile(partialDir.appendingPathComponent("good2.md"), data: Data("second".utf8), mtimeMs: tBase + 30_000)
+
+        let partialClock = StubFolderClock(ms: tBase + 360_000)
+        let partialIntake = SourceIntakeStore(
+            containerRoot: partialRoot.appendingPathComponent("intake-root", isDirectory: true),
+            timeZone: TimeZone(secondsFromGMT: 0)!
+        )
+        let partialEngine = FoldersEngine(
+            store: FoldersStore(fileURL: partialRoot.appendingPathComponent("ledger.json")),
+            fileSystem: ThreadCheckingFileSystem(),
+            transport: StubFoldersTransport(),
+            clock: partialClock,
+            intake: partialIntake
+        )
+        let partialPicked = await partialEngine.handlePickedFolder(url: partialDir)
+        let partialID = try XCTUnwrap(partialPicked)
+        let partialConfirmed = await partialEngine.confirmFolder(folderID: partialID, range: .last30Days)
+        XCTAssertTrue(partialConfirmed)
+
+        let rawPartialDelivery = await partialEngine.nextDelivery()
+        let partialDelivery = try XCTUnwrap(rawPartialDelivery)
+        XCTAssertEqual(partialDelivery.events.count, 3)
+        partialEngine.recordOutcome(
+            delivery: partialDelivery,
+            outcome: .deliveredWithRefusedContent(["bad.pdf"])
+        )
+        XCTAssertEqual(partialIntake.writeCount, 1)
+        XCTAssertEqual(partialEngine.folder(id: partialID)?.itemsTakenIn, 2)
+        if case .ready(let snap) = partialIntake.load() {
+            XCTAssertEqual(snap.folders.total, 2)
+        } else {
+            XCTFail("expected ready intake snapshot after partial refusal")
+        }
+
+        let rawFallbackDelivery = await partialEngine.nextDelivery()
+        let fallbackDelivery = try XCTUnwrap(rawFallbackDelivery)
+        XCTAssertEqual(fallbackDelivery.events.map(\.relPath), ["bad.pdf"])
+        XCTAssertEqual(fallbackDelivery.events.first?.delivery, .metadataOnly)
+
+        partialEngine.recordOutcome(delivery: fallbackDelivery, outcome: .delivered)
+        XCTAssertEqual(partialIntake.writeCount, 2)
+        XCTAssertEqual(partialEngine.folder(id: partialID)?.itemsTakenIn, 3)
+        XCTAssertEqual(partialEngine.folder(id: partialID)?.fallbackToDetails, 1)
+        if case .ready(let snap) = partialIntake.load() {
+            XCTAssertEqual(snap.folders.total, 3)
+        } else {
+            XCTFail("expected ready intake snapshot after fallback delivery")
+        }
+    }
 }

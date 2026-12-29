@@ -1093,6 +1093,216 @@ final class SourceIntakeTests: XCTestCase {
         XCTAssertEqual(deferred.load, .ready(snap2), "stale reloadAsync() must not overwrite newer reloadAsync()")
         XCTAssertEqual(loaderCalls.withLock { $0.offMain }, [true, true])
     }
+
+    // MARK: - Seen-Log Cache, Stamp Formatting, and Folder Batching
+
+    func testSeenLogCacheStaysWarmAcrossReadsAndTailFlushes() throws {
+        let store = self.store()
+        let limit = SourceIntakeStore.seenTailLimit
+        let now = Date(timeIntervalSince1970: 1_700_010_000)
+
+        // First flush (after == 0) writes the seen log and warms the cache without re-reading disk.
+        for index in 0...limit {
+            XCTAssertEqual(store.recordImport(itemID: "item-\(index)", now: now), .recorded)
+        }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: store.seenLogURL(.imports).path))
+        XCTAssertEqual(store.seenLogReadCount, 0)
+
+        XCTAssertEqual(store.recordImport(itemID: "item-0", now: now), .unchanged)
+        XCTAssertEqual(store.recordImport(itemID: "item-15", now: now), .unchanged)
+        XCTAssertEqual(store.seenLogReadCount, 0)
+
+        // Second flush (after > 0) also updates the cache directly.
+        for index in (limit + 1)..<(limit * 2 + 2) {
+            XCTAssertEqual(store.recordImport(itemID: "item-\(index)", now: now), .recorded)
+        }
+        XCTAssertEqual(store.recordImport(itemID: "item-0", now: now), .unchanged)
+        XCTAssertEqual(store.recordImport(itemID: "item-\(limit)", now: now), .unchanged)
+        XCTAssertEqual(store.recordImport(itemID: "item-\(limit * 2 - 1)", now: now), .unchanged)
+        XCTAssertEqual(store.seenLogReadCount, 0)
+
+        // A cold store reads disk once, then stays warm across repeated reads and a full tail flush.
+        let reader = SourceIntakeStore(directoryURL: store.directoryURL, timeZone: store.timeZone)
+        XCTAssertEqual(reader.seenLogReadCount, 0)
+        XCTAssertEqual(reader.recordImport(itemID: "item-0", now: now), .unchanged)
+        XCTAssertEqual(reader.seenLogReadCount, 1)
+        XCTAssertEqual(reader.recordImport(itemID: "item-1", now: now), .unchanged)
+        XCTAssertEqual(reader.recordImport(itemID: "item-\(limit)", now: now), .unchanged)
+        XCTAssertEqual(reader.seenLogReadCount, 1)
+
+        for index in 0..<(limit + 1) {
+            XCTAssertEqual(reader.recordImport(itemID: "reader-\(index)", now: now), .recorded)
+        }
+        XCTAssertEqual(reader.recordImport(itemID: "reader-0", now: now), .unchanged)
+        XCTAssertEqual(reader.seenLogReadCount, 1)
+        XCTAssertEqual(try self.ready(reader).imports.total, (limit * 2 + 2) + (limit + 1))
+
+        // Unlocked calendar ledger reads also stay warm after one cold read.
+        let calStore = self.store()
+        let calKeys = (0..<limit).map { "cal-\($0)" }
+        XCTAssertEqual(calStore.seedCalendar(history: calKeys, pending: [], now: now), .recorded)
+        XCTAssertEqual(calStore.recordImport(itemID: "flush-cal", now: now), .recorded)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: calStore.seenLogURL(.calendar).path))
+        XCTAssertEqual(calStore.seenLogReadCount, 0)
+
+        let calReader = SourceIntakeStore(directoryURL: calStore.directoryURL, timeZone: calStore.timeZone)
+        XCTAssertEqual(calReader.calendarSeen(), Set(calKeys))
+        XCTAssertEqual(calReader.seenLogReadCount, 1)
+        XCTAssertEqual(calReader.calendarLedger()?.seen, calKeys.sorted())
+        XCTAssertEqual(calReader.seenLogReadCount, 1)
+        XCTAssertEqual(calReader.calendarSeen(), Set(calKeys))
+        XCTAssertEqual(calReader.seenLogReadCount, 1)
+    }
+
+    func testSeenLogCacheDetectsCrossInstanceAppend() throws {
+        let writer = self.store()
+        let reader = SourceIntakeStore(directoryURL: writer.directoryURL, timeZone: writer.timeZone)
+        let limit = SourceIntakeStore.seenTailLimit
+        let now = Date(timeIntervalSince1970: 1_700_011_000)
+
+        for index in 0...limit {
+            XCTAssertEqual(writer.recordImport(itemID: "a-\(index)", now: now), .recorded)
+        }
+        XCTAssertEqual(reader.recordImport(itemID: "a-0", now: now), .unchanged)
+        XCTAssertEqual(reader.seenLogReadCount, 1)
+        XCTAssertEqual(reader.recordImport(itemID: "a-1", now: now), .unchanged)
+        XCTAssertEqual(reader.seenLogReadCount, 1)
+
+        for index in 0..<limit {
+            XCTAssertEqual(writer.recordImport(itemID: "b-\(index)", now: now), .recorded)
+        }
+        let intakeText = try String(contentsOf: writer.intakeFileURL, encoding: .utf8)
+        XCTAssertFalse(intakeText.contains("\"b-0\""))
+
+        XCTAssertEqual(reader.recordImport(itemID: "b-0", now: now), .unchanged)
+        XCTAssertEqual(reader.seenLogReadCount, 2)
+        XCTAssertEqual(reader.recordImport(itemID: "b-1", now: now), .unchanged)
+        XCTAssertEqual(reader.seenLogReadCount, 2)
+        XCTAssertEqual(try self.ready(reader).imports.total, (limit + 1) + limit)
+    }
+
+    func testSeenLogCacheRejectsExternalTruncationBelowCommitted() throws {
+        let store = self.store()
+        let limit = SourceIntakeStore.seenTailLimit
+        let now = Date(timeIntervalSince1970: 1_700_012_000)
+
+        for index in 0...limit {
+            XCTAssertEqual(store.recordImport(itemID: "t-\(index)", now: now), .recorded)
+        }
+        XCTAssertEqual(store.recordImport(itemID: "t-0", now: now), .unchanged)
+        XCTAssertEqual(store.seenLogReadCount, 0)
+
+        let logURL = store.seenLogURL(.imports)
+        let original = try Data(contentsOf: logURL)
+        try original.prefix(original.count / 2).write(to: logURL)
+
+        let before = try Data(contentsOf: store.intakeFileURL)
+        XCTAssertEqual(store.recordImport(itemID: "t-0", now: now), .skipped)
+        XCTAssertEqual(store.recordImport(itemID: "t-fresh-1", now: now), .skipped)
+        XCTAssertEqual(store.recordImport(itemID: "t-fresh-2", now: now), .skipped)
+        XCTAssertEqual(try Data(contentsOf: store.intakeFileURL), before)
+        XCTAssertGreaterThanOrEqual(store.seenLogReadCount, 1)
+    }
+
+    func testSeenLogSymlinkFailsClosed() throws {
+        let store = self.store()
+        let limit = SourceIntakeStore.seenTailLimit
+        let now = Date(timeIntervalSince1970: 1_700_013_000)
+
+        for index in 0...limit {
+            XCTAssertEqual(store.recordImport(itemID: "s-\(index)", now: now), .recorded)
+        }
+        XCTAssertEqual(store.recordImport(itemID: "s-0", now: now), .unchanged)
+
+        let logURL = store.seenLogURL(.imports)
+        let targetURL = store.directoryURL.appendingPathComponent("real-seen-import.log", isDirectory: false)
+        try FileManager.default.moveItem(at: logURL, to: targetURL)
+        try FileManager.default.createSymbolicLink(at: logURL, withDestinationURL: targetURL)
+
+        let before = try Data(contentsOf: store.intakeFileURL)
+        XCTAssertEqual(store.recordImport(itemID: "s-0", now: now), .skipped)
+        XCTAssertEqual(store.recordImport(itemID: "s-after-link", now: now), .skipped)
+        XCTAssertEqual(try Data(contentsOf: store.intakeFileURL), before)
+
+        let calStore = self.store()
+        let calKeys = (0..<limit).map { "cal-link-\($0)" }
+        XCTAssertEqual(calStore.seedCalendar(history: calKeys, pending: [], now: now), .recorded)
+        XCTAssertEqual(calStore.recordImport(itemID: "flush-cal-link", now: now), .recorded)
+        XCTAssertNotNil(calStore.calendarLedger())
+
+        let calLogURL = calStore.seenLogURL(.calendar)
+        let calTargetURL = calStore.directoryURL.appendingPathComponent("real-seen-calendar.log", isDirectory: false)
+        try FileManager.default.moveItem(at: calLogURL, to: calTargetURL)
+        try FileManager.default.createSymbolicLink(at: calLogURL, withDestinationURL: calTargetURL)
+        XCTAssertNil(calStore.calendarLedger())
+        XCTAssertNil(calStore.calendarSeen())
+    }
+
+    func testWholeSecondISO8601StampParsesWithoutMutatingFractionalFormatting() throws {
+        let store = self.store()
+        let wholeDate = Date(timeIntervalSince1970: 1_700_014_000)
+        let fractionalDate = Date(timeIntervalSince1970: 1_700_014_001.25)
+
+        XCTAssertEqual(store.recordDuration(source: .audio, segmentID: UUID(), duration: 15, now: wholeDate), .recorded)
+
+        let wholeFormatter = ISO8601DateFormatter()
+        wholeFormatter.timeZone = TimeZone(secondsFromGMT: 0)
+        wholeFormatter.formatOptions = [.withInternetDateTime]
+        let wholeStamp = wholeFormatter.string(from: wholeDate)
+        let fractionalStamp = store.stampForTest(wholeDate)
+        XCTAssertNotEqual(wholeStamp, fractionalStamp)
+
+        var text = try String(contentsOf: store.intakeFileURL, encoding: .utf8)
+        XCTAssertTrue(text.contains(fractionalStamp))
+        text = text.replacingOccurrences(of: fractionalStamp, with: wholeStamp)
+        try Data(text.utf8).write(to: store.intakeFileURL)
+
+        let loaded = try self.ready(store)
+        XCTAssertEqual(loaded.audio.last, wholeDate)
+
+        XCTAssertEqual(store.recordImport(itemID: "after-whole", now: fractionalDate), .recorded)
+        let updated = try self.ready(store)
+        XCTAssertEqual(updated.imports.last, fractionalDate)
+        let written = try String(contentsOf: store.intakeFileURL, encoding: .utf8)
+        XCTAssertTrue(written.contains(".250Z"))
+    }
+
+    func testRecordFolderItemsEmptyBatchCreatesNoDirectoryAndMultiItemWritesOnce() throws {
+        let container = self.root.appendingPathComponent("folder-intake-\(UUID().uuidString)", isDirectory: true)
+        let store = SourceIntakeStore(containerRoot: container, timeZone: TimeZone(secondsFromGMT: 0)!)
+        let now = Date(timeIntervalSince1970: 1_700_015_000)
+
+        XCTAssertEqual(store.recordFolderItems(eventIDs: [], now: now), .unchanged)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.directoryURL.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.intakeFileURL.path))
+        XCTAssertEqual(store.writeCount, 0)
+
+        XCTAssertEqual(store.recordFolderItems(eventIDs: ["ev-1", "ev-2", "ev-1", "ev-3"], now: now), .recorded)
+        XCTAssertEqual(store.writeCount, 1)
+        let snap1 = try self.ready(store)
+        XCTAssertEqual(snap1.folders.total, 3)
+        XCTAssertEqual(snap1.folders.last, now)
+
+        let later = now.addingTimeInterval(60)
+        XCTAssertEqual(store.recordFolderItems(eventIDs: ["ev-1", "ev-3"], now: later), .unchanged)
+        XCTAssertEqual(store.writeCount, 1)
+        XCTAssertEqual(try self.ready(store).folders.last, now)
+
+        let bulk = (0..<SourceIntakeStore.seenTailLimit).map { "bulk-\($0)" }
+        XCTAssertEqual(store.recordFolderItems(eventIDs: bulk, now: later), .recorded)
+        XCTAssertEqual(store.writeCount, 2)
+
+        let evenLater = later.addingTimeInterval(60)
+        XCTAssertEqual(
+            store.recordFolderItems(eventIDs: ["ev-1", "bulk-0", "ev-fresh", "ev-fresh"], now: evenLater),
+            .recorded
+        )
+        XCTAssertEqual(store.writeCount, 3)
+        XCTAssertEqual(store.seenLogReadCount, 0)
+        let snap3 = try self.ready(store)
+        XCTAssertEqual(snap3.folders.total, 3 + SourceIntakeStore.seenTailLimit + 1)
+        XCTAssertEqual(snap3.folders.last, evenLater)
+    }
 }
 
 private extension SourceIntakeStore {

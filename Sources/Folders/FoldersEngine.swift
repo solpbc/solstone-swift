@@ -3904,6 +3904,7 @@ final class FoldersEngine {
             var completedBackfill = 0
             var fallbackEvents: [FolderPendingEvent] = []
             var cloudCopiesDone: [String] = []
+            var deliveredIntakeIDs: [String] = []
             let intakeDate = Date(timeIntervalSince1970: Double(nowMs) / 1_000.0)
 
             for ev in matching {
@@ -3924,7 +3925,7 @@ final class FoldersEngine {
                 }
                 self.store.ledger.folders[idx].itemsTakenIn += 1
                 self.store.ledger.folders[idx].lastTakenInMs = nowMs
-                self.intake?.recordFolderItem(eventID: ev.id, now: intakeDate)
+                deliveredIntakeIDs.append(ev.id)
 
                 // A removal's reply says nothing about a new file at that name.
                 if ev.verb != .removed, var tracked = self.store.ledger.folders[idx].files[ev.relPath] {
@@ -3944,6 +3945,8 @@ final class FoldersEngine {
                     self.store.ledger.folders[idx].files[ev.relPath] = tracked
                 }
             }
+
+            self.intake?.recordFolderItems(eventIDs: deliveredIntakeIDs, now: intakeDate)
 
             let refusedIDs = Set(fallbackEvents.map(\.id))
             self.store.ledger.folders[idx].rememberLeftNames(

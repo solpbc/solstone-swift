@@ -160,8 +160,15 @@ nonisolated final class SourceIntakeStore: @unchecked Sendable {
     var testLockTimeout = false
     /// Replacements of the file by this instance, for tests of how often it is rewritten.
     private(set) var writeCount = 0
+    /// Full disk reads of seen logs by this instance, for tests of the stat-validated cache.
+    var seenLogReadCount: Int {
+        self.seenLogReads.withLock { $0 }
+    }
 
     private let fileManager: FileManager
+    private let seenLogCache = OSAllocatedUnfairLock<[SourceIntakeSeenLog: CachedSeenLog]>(initialState: [:])
+    private let seenLogReads = OSAllocatedUnfairLock<Int>(initialState: 0)
+    private static let stampFormatters = OSAllocatedUnfairLock(uncheckedState: FormatterPair())
 
     init(containerRoot: URL, timeZone: TimeZone = .autoupdatingCurrent, fileManager: FileManager = .default) {
         self.directoryURL = containerRoot.appendingPathComponent(Self.directoryName, isDirectory: true)
@@ -282,11 +289,26 @@ nonisolated final class SourceIntakeStore: @unchecked Sendable {
     /// One folder item delivered from this device, counted once per event ID.
     @discardableResult
     func recordFolderItem(eventID: String, now: Date) -> SourceIntakeResult {
-        self.mutate(now: now, create: true) { file, seen in
+        self.recordFolderItems(eventIDs: [eventID], now: now)
+    }
+
+    /// Folder items delivered from this device in one batch, counted once per event ID.
+    @discardableResult
+    func recordFolderItems(eventIDs: [String], now: Date) -> SourceIntakeResult {
+        guard !eventIDs.isEmpty else { return .unchanged }
+        return self.mutate(now: now, create: true) { file, seen in
             var lane = file.folders ?? CountLane()
-            guard try !seen.contains(eventID, in: .folders, tail: lane.seen) else { return false }
-            lane.seen.append(eventID)
-            lane.items += 1
+            var tailSet = Set(lane.seen)
+            var freshCount = 0
+            for eventID in eventIDs {
+                guard !tailSet.contains(eventID) else { continue }
+                guard try !seen.contains(eventID, in: .folders, tail: []) else { continue }
+                tailSet.insert(eventID)
+                lane.seen.append(eventID)
+                freshCount += 1
+            }
+            guard freshCount > 0 else { return false }
+            lane.items += freshCount
             lane.last = self.stamp(now)
             file.folders = lane
             return true
@@ -611,19 +633,88 @@ nonisolated final class SourceIntakeStore: @unchecked Sendable {
     /// shorter than `intake.json` says it committed has lost keys, so it is unreadable.
     fileprivate func readSeenLog(_ log: SourceIntakeSeenLog, committed: Int) throws -> (keys: Set<String>, length: Int) {
         let url = self.seenLogURL(log)
-        guard self.fileManager.fileExists(atPath: url.path) else {
-            guard committed == 0 else { throw SourceIntakeError.seenLogUnreadable }
-            return ([], 0)
+        var st = stat()
+        let lstatErrno: Int32 = url.path.withCString { cPath in
+            Darwin.lstat(cPath, &st) == 0 ? 0 : errno
         }
-        guard let data = try? Data(contentsOf: url) else { throw SourceIntakeError.seenLogUnreadable }
-        let bytes = [UInt8](data)
+        if lstatErrno != 0 {
+            self.seenLogCache.withLock { _ = $0.removeValue(forKey: log) }
+            if lstatErrno == ENOENT {
+                guard committed == 0 else { throw SourceIntakeError.seenLogUnreadable }
+                return ([], 0)
+            }
+            throw SourceIntakeError.seenLogUnreadable
+        }
+        guard (st.st_mode & S_IFMT) == S_IFREG else {
+            self.seenLogCache.withLock { _ = $0.removeValue(forKey: log) }
+            throw SourceIntakeError.seenLogUnreadable
+        }
+        let identity = SeenLogIdentity(st)
+        if let cached = self.seenLogCache.withLock({ $0[log] }), cached.identity == identity {
+            guard cached.length >= committed else { throw SourceIntakeError.seenLogUnreadable }
+            return (cached.keys, cached.length)
+        }
+
+        let fd = Darwin.open(url.path, Darwin.O_RDONLY | Darwin.O_NOFOLLOW)
+        guard fd >= 0 else {
+            self.seenLogCache.withLock { _ = $0.removeValue(forKey: log) }
+            throw SourceIntakeError.seenLogUnreadable
+        }
+        defer { Darwin.close(fd) }
+
+        var pre = stat()
+        guard Darwin.fstat(fd, &pre) == 0, (pre.st_mode & S_IFMT) == S_IFREG, pre.st_size >= 0 else {
+            self.seenLogCache.withLock { _ = $0.removeValue(forKey: log) }
+            throw SourceIntakeError.seenLogUnreadable
+        }
+        let preIdentity = SeenLogIdentity(pre)
+
+        self.seenLogReads.withLock { $0 += 1 }
+
+        var bytes: [UInt8] = []
+        if let expected = Int(exactly: pre.st_size), expected > 0 {
+            bytes.reserveCapacity(min(expected, 1_048_576))
+        }
+        var buffer = [UInt8](repeating: 0, count: 65_536)
+        while true {
+            let (n, readErrno) = buffer.withUnsafeMutableBytes { raw -> (Int, Int32) in
+                let got = Darwin.read(fd, raw.baseAddress, raw.count)
+                return (got, got < 0 ? errno : 0)
+            }
+            if n > 0 {
+                bytes.append(contentsOf: buffer[0..<n])
+            } else if n == 0 {
+                break
+            } else if readErrno == EINTR {
+                continue
+            } else {
+                self.seenLogCache.withLock { _ = $0.removeValue(forKey: log) }
+                throw SourceIntakeError.seenLogUnreadable
+            }
+        }
+
+        var post = stat()
+        guard Darwin.fstat(fd, &post) == 0 else {
+            self.seenLogCache.withLock { _ = $0.removeValue(forKey: log) }
+            throw SourceIntakeError.seenLogUnreadable
+        }
+        let postIdentity = SeenLogIdentity(post)
+
         let length = bytes.lastIndex(of: 0x0A).map { $0 + 1 } ?? 0
-        guard length >= committed else { throw SourceIntakeError.seenLogUnreadable }
-        guard length > 0 else { return ([], 0) }
+        guard length >= committed else {
+            self.seenLogCache.withLock { _ = $0.removeValue(forKey: log) }
+            throw SourceIntakeError.seenLogUnreadable
+        }
         var keys = Set<String>()
-        // Every line ends in a newline, so an empty line is an empty key, not a gap.
-        for line in bytes[..<(length - 1)].split(separator: 0x0A, omittingEmptySubsequences: false) {
-            keys.insert(Self.unescapeSeenKey(String(decoding: line, as: UTF8.self)))
+        if length > 0 {
+            // Every line ends in a newline, so an empty line is an empty key, not a gap.
+            for line in bytes[..<(length - 1)].split(separator: 0x0A, omittingEmptySubsequences: false) {
+                keys.insert(Self.unescapeSeenKey(String(decoding: line, as: UTF8.self)))
+            }
+        }
+        if preIdentity == postIdentity, Int64(bytes.count) == pre.st_size {
+            let cached = CachedSeenLog(identity: preIdentity, length: length, keys: keys)
+            self.seenLogCache.withLock { $0[log] = cached }
         }
         return (keys, length)
     }
@@ -631,7 +722,13 @@ nonisolated final class SourceIntakeStore: @unchecked Sendable {
     /// Appends whole lines after the last complete one and syncs them to storage, so they are
     /// durable before a later replace of `intake.json` drops the same keys.
     @discardableResult
-    fileprivate func appendSeenLog(_ log: SourceIntakeSeenLog, keys: [String], after length: Int) throws -> Int {
+    fileprivate func appendSeenLog(
+        _ log: SourceIntakeSeenLog,
+        keys: [String],
+        after length: Int,
+        priorKeys: Set<String>? = nil
+    ) throws -> Int {
+        self.seenLogCache.withLock { _ = $0.removeValue(forKey: log) }
         let url = self.seenLogURL(log)
         let fd = Darwin.open(url.path, Darwin.O_WRONLY | Darwin.O_CREAT | Darwin.O_NOFOLLOW, 0o644)
         guard fd >= 0 else { throw CocoaError(.fileWriteUnknown) }
@@ -652,6 +749,7 @@ nonisolated final class SourceIntakeStore: @unchecked Sendable {
         if Darwin.fcntl(fd, F_FULLFSYNC) != 0, Darwin.fsync(fd) != 0 {
             throw CocoaError(.fileWriteUnknown)
         }
+        let newLength = length + bytes.count
         try? self.fileManager.setAttributes(
             [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
             ofItemAtPath: url.path
@@ -660,7 +758,21 @@ nonisolated final class SourceIntakeStore: @unchecked Sendable {
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try? logURL.setResourceValues(values)
-        return length + bytes.count
+        if let prior = priorKeys {
+            var after = stat()
+            if Darwin.fstat(fd, &after) == 0,
+               (after.st_mode & S_IFMT) == S_IFREG,
+               Int64(newLength) == after.st_size
+            {
+                let cached = CachedSeenLog(
+                    identity: SeenLogIdentity(after),
+                    length: newLength,
+                    keys: prior.union(keys)
+                )
+                self.seenLogCache.withLock { $0[log] = cached }
+            }
+        }
+        return newLength
     }
 
     fileprivate func syncSeenLog(_ log: SourceIntakeSeenLog) throws {
@@ -830,23 +942,63 @@ nonisolated final class SourceIntakeStore: @unchecked Sendable {
     }
 
     private func stamp(_ date: Date) -> String {
-        let formatter = ISO8601DateFormatter()
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return formatter.string(from: date)
+        Self.stampFormatters.withLockUnchecked { $0.fractional.string(from: date) }
     }
 
     private func parseStamp(_ string: String) -> Date? {
-        let formatter = ISO8601DateFormatter()
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = formatter.date(from: string) { return date }
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter.date(from: string)
+        Self.stampFormatters.withLockUnchecked { formatters in
+            formatters.fractional.date(from: string) ?? formatters.whole.date(from: string)
+        }
     }
 }
 
 nonisolated private extension SourceIntakeStore {
+    nonisolated struct SeenLogIdentity: Equatable, Sendable {
+        var dev: dev_t
+        var ino: ino_t
+        var mode: mode_t
+        var size: off_t
+        var mtimeSec: Int
+        var mtimeNsec: Int
+        var ctimeSec: Int
+        var ctimeNsec: Int
+
+        init(_ st: stat) {
+            self.dev = st.st_dev
+            self.ino = st.st_ino
+            self.mode = st.st_mode
+            self.size = st.st_size
+            self.mtimeSec = st.st_mtimespec.tv_sec
+            self.mtimeNsec = st.st_mtimespec.tv_nsec
+            self.ctimeSec = st.st_ctimespec.tv_sec
+            self.ctimeNsec = st.st_ctimespec.tv_nsec
+        }
+    }
+
+    nonisolated struct CachedSeenLog: Sendable {
+        var identity: SeenLogIdentity
+        var length: Int
+        var keys: Set<String>
+    }
+
+    nonisolated struct FormatterPair {
+        let fractional: ISO8601DateFormatter
+        let whole: ISO8601DateFormatter
+
+        init() {
+            let utc = TimeZone(secondsFromGMT: 0)
+            let fractional = ISO8601DateFormatter()
+            fractional.timeZone = utc
+            fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            self.fractional = fractional
+
+            let whole = ISO8601DateFormatter()
+            whole.timeZone = utc
+            whole.formatOptions = [.withInternetDateTime]
+            self.whole = whole
+        }
+    }
+
     nonisolated struct File: Codable {
         var version: Int
         var started: String
@@ -1086,7 +1238,7 @@ nonisolated private extension SourceIntakeStore {
                     var length = current.length
                     if !fresh.isEmpty {
                         self.logged[log] = nil
-                        length = try self.store.appendSeenLog(log, keys: fresh, after: current.length)
+                        length = try self.store.appendSeenLog(log, keys: fresh, after: current.length, priorKeys: current.keys)
                     } else if length > 0 {
                         // Lines an earlier pass wrote may never have reached storage if its
                         // sync failed, so sync them before the file stops holding these keys.
