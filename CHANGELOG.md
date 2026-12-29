@@ -10,6 +10,12 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 - the solstone app on iphone, ipad and apple watch, and the solstone extension in Safari, now come in Marathi.
 
+### Fixed
+
+- on apple watch, solstone's one-line message on a watch face could get cut off at the end. now it leaves out the name "solstone" when it needs the room, so more of the message fits.
+
+## [2.0.51 (207)] - 2026-12-29
+
 ### Changed
 
 - on iphone and ipad, folders you add or already have now leave out software packages (toolkits, code libraries and build output) by default. the setup preview and folder page list what's left out, with a switch to bring them in. files from them that are already in your journal stay there.
@@ -18,12 +24,11 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 - if the app closed unexpectedly on your apple watch, you could lose up to five minutes of audio. when you reopen the app, it now recovers the recording, though the last few seconds may be missing.
 - on iphone and ipad, in Hindi, Telugu and Burmese, when something answered instead of your journal and didn't show a mark, the label under "what answered" could read awkwardly. it now reads naturally.
-- when you copied an old file into a folder you'd already turned on, it could show up years back in your journal.
+- when you copied an old document on your iphone or ipad into a folder you'd already turned on, it could show up years back in your journal.
 - on iphone and ipad, in Hindi, Telugu and Burmese, a name or heading that takes two lines could have its lines touch. now there's room between them.
-- on iphone and ipad, at the largest text sizes, some icons could cover the words beside them, and some button text and folder names didn't fit. now there's more room for each.
-- on apple watch, the solstone card could cut off "the solstone app hasn't checked in", and in Hindi and Telugu it could then read as the opposite. now, when that doesn't fit, a shorter message with the same meaning shows instead.
-- on apple watch, the solstone card could also cut off a message about a problem, such as "microphone access is required to take in audio", when recordings were waiting on your watch. now the message takes more lines.
-- on apple watch, solstone's one-line message on a watch face could get cut off at the end. now it leaves out the name "solstone" when it needs the room, so more of the message fits.
+- on iphone and ipad, at the largest text sizes, some icons could cover the words beside them, and some button text and folder names didn't fit.
+- on apple watch, the solstone card could cut off "the solstone app hasn't checked in", and in Hindi and Telugu it could then read as the opposite. now, when the full message doesn't fit, a shorter message with the same meaning shows instead.
+- on apple watch, the solstone card could also cut off a message about a problem, such as "microphone access is required to take in audio", when recordings were waiting on your watch. now that message wraps onto more lines.
 
 ## [2.0.50 (206)] - 2026-12-28
 
