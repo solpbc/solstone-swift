@@ -261,8 +261,13 @@ nonisolated func watchComplicationMarkAssetName(for snapshot: WatchComplicationS
 }
 
 nonisolated func watchComplicationInlineText(for snapshot: WatchComplicationSnapshot?) -> String {
+    AppStrings.ios_watch_watchcomplicationinlinetext2(watchComplicationInlineMessage(for: snapshot))
+}
+
+/// The inline text without the app's name, for a slot too short for both.
+nonisolated func watchComplicationInlineMessage(for snapshot: WatchComplicationSnapshot?) -> String {
     guard let snapshot else {
-        return AppStrings.ios_watch_watchcomplicationinlinetext2("\(SourceVocabulary.watchComplicationUnknownInline)")
+        return SourceVocabulary.watchComplicationUnknownInline
     }
-    return AppStrings.ios_watch_watchcomplicationinlinetext2("\(snapshot.handoffLine ?? snapshot.stateWord)")
+    return snapshot.handoffLine ?? snapshot.stateWord
 }

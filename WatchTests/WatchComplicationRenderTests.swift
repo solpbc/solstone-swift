@@ -114,6 +114,25 @@ nonisolated final class WatchComplicationRenderTests: XCTestCase {
     }
 
     @MainActor
+    func testInlineTextDropsTheNameBeforeItsEnd() throws {
+        func draw(_ view: some View, width: CGFloat? = nil) throws -> UIImage {
+            let renderer = ImageRenderer(content: view.lineLimit(1).frame(width: width))
+            renderer.scale = WatchComplicationRenderHarness.rendererScale
+            return try XCTUnwrap(renderer.uiImage)
+        }
+
+        let view = SolstoneWatchComplicationView(entry: SolstoneWatchComplicationEntry(date: Date(), snapshot: nil))
+        let whole = Text(watchComplicationInlineText(for: nil))
+        let message = Text(watchComplicationInlineMessage(for: nil))
+        let wholeWidth = try draw(whole).size.width.rounded(.up)
+        let messageWidth = try draw(message).size.width.rounded(.up)
+        XCTAssertLessThan(messageWidth, wholeWidth)
+
+        XCTAssertEqual(try draw(view.inlineView, width: wholeWidth).pngData(), try draw(whole, width: wholeWidth).pngData())
+        XCTAssertEqual(try draw(view.inlineView, width: messageWidth).pngData(), try draw(message, width: messageWidth).pngData())
+    }
+
+    @MainActor
     func testNilSnapshotMatchesDirectQuestionMarkPixels() throws {
         let nilRender = try WatchComplicationRenderHarness.render(Self.complicationView(for: .offline))
         let directRender = try WatchComplicationRenderHarness.render(DirectOfflineMarkView())

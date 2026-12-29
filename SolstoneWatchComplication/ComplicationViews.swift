@@ -266,8 +266,12 @@ extension SolstoneWatchComplicationView {
     }
 
     var inlineView: some View {
-        Text(watchComplicationInlineText(for: self.snapshot))
-            .accessibilityLabel(self.accessibilityText)
+        // Some languages end these messages with the "not", so the name goes before the end does.
+        ViewThatFits(in: .horizontal) {
+            Text(watchComplicationInlineText(for: self.snapshot))
+            Text(watchComplicationInlineMessage(for: self.snapshot))
+        }
+        .accessibilityLabel(self.accessibilityText)
     }
 
     func handoffColor(for role: WatchFaceColorRole?) -> Color {
