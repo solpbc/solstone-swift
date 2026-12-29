@@ -19,6 +19,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 - on iphone, ipad and apple watch, in Burmese, numbers, dates, times, file sizes and running timers could show Myanmar digits instead of the 0-9 digits used in the surrounding text. they now use 0-9 digits.
 - on iphone and ipad, in tile names and page titles, some letters in Vietnamese names and words, like the "Đ" in "Đặng", could show in a different typeface from the rest of the word. now the whole word matches.
 - on iphone and ipad, checking folders you've added now writes much less to device storage when nothing has changed, and checking text files for transcripts does less work.
+- on iphone and ipad, if checking your Obsidian vault failed, the app could retry every second while open. it now waits for the normal check interval before trying again.
 
 ## [2.0.51 (207)] - 2026-12-29
 

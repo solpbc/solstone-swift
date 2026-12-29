@@ -114,7 +114,7 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
     private var appIsActive = false
     private var isResolvingBookmark = false
     private(set) var lastScanEndedAt: Date?
-    private var lastScanDuration: TimeInterval = 0
+    private(set) var lastScanDuration: TimeInterval = 0
     var incompleteScanOccurred = false {
         didSet { if !self.incompleteScanOccurred { self.incompleteScanError = nil } }
     }
@@ -527,14 +527,42 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
         !self.accessLostOccurred && !self.incompleteScanOccurred
     }
 
-    func runActiveLoopIteration() async {
-        let interval = self.lastScanDuration > 0.6 ? min(900, self.lastScanDuration * 100) : 60
-        let nextScan = self.lastScanEndedAt?.addingTimeInterval(interval) ?? self.clock()
-        if self.clock() >= nextScan {
+    @discardableResult
+    func runActiveLoopIteration() async -> Bool {
+        let interval = ObsidianWire.scanInterval(afterScanTaking: self.lastScanDuration)
+        let now = self.clock()
+        let nextScan = self.lastScanEndedAt?.addingTimeInterval(interval) ?? now
+        if now >= nextScan {
             await self.scanIfPossible()
+            return true
         } else {
             await self.closeDueWindowsAndDeliver(packDue: self.shouldPackDueInActiveLoop)
+            return false
         }
+    }
+
+    nonisolated static func nextActiveLoopWake(
+        now: Date,
+        lastScanEndedAt: Date?,
+        lastScanDuration: TimeInterval,
+        didAttemptScan: Bool,
+        paused: Bool,
+        earliestPendingDue: Date?
+    ) -> Date {
+        let interval = ObsidianWire.scanInterval(afterScanTaking: lastScanDuration)
+        let followingScan = lastScanEndedAt?.addingTimeInterval(interval) ?? now.addingTimeInterval(60)
+        var nextWake: Date
+        if didAttemptScan && followingScan <= now {
+            // A failed or skipped due scan does not advance lastScanEndedAt; pace the retry instead of spinning.
+            nextWake = now.addingTimeInterval(interval)
+        } else {
+            nextWake = max(followingScan, now.addingTimeInterval(1))
+        }
+        if !paused, let due = earliestPendingDue {
+            // A failed close gets a paced retry, never a tight loop.
+            nextWake = min(nextWake, due > now ? due : now.addingTimeInterval(60))
+        }
+        return nextWake
     }
 
     private func ensureActiveLoop() {
@@ -542,20 +570,21 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
         self.activeLoop = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self, self.appIsActive, self.store.document.enabled else { return }
-                await self.runActiveLoopIteration()
+                let didAttemptScan = await self.runActiveLoopIteration()
                 let now = self.clock()
-                let followingScan = self.lastScanEndedAt?.addingTimeInterval(ObsidianWire.scanInterval(afterScanTaking: self.lastScanDuration)) ?? now.addingTimeInterval(60)
-                var nextWake = max(followingScan, now.addingTimeInterval(1))
-                if !self.store.document.paused,
-                   let vault = self.store.selectedVault {
-                    let due = vault.pendingChanges.compactMap { change in
+                let earliestPendingDue: Date? = self.store.document.paused
+                    ? nil
+                    : self.store.selectedVault?.pendingChanges.compactMap { change in
                         ObsidianWindow(key: change.windowKey)?.closeDate(offsetSeconds: change.changedAt.offsetSeconds)
                     }.min()
-                    if let due {
-                        // A failed close gets a paced retry, never a tight loop.
-                        nextWake = min(nextWake, due > now ? due : now.addingTimeInterval(60))
-                    }
-                }
+                let nextWake = Self.nextActiveLoopWake(
+                    now: now,
+                    lastScanEndedAt: self.lastScanEndedAt,
+                    lastScanDuration: self.lastScanDuration,
+                    didAttemptScan: didAttemptScan,
+                    paused: self.store.document.paused,
+                    earliestPendingDue: earliestPendingDue
+                )
                 do { try await Task.sleep(for: .seconds(max(1, nextWake.timeIntervalSince(now)))) }
                 catch { return }
             }

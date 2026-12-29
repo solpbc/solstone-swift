@@ -2091,6 +2091,427 @@ final class ObsidianScanTests: XCTestCase {
         XCTAssertTrue(store.document.vaults[vaultID]?.outboxItems.isEmpty ?? false)
     }
 
+    func testNextActiveLoopWakePacing() {
+        let now = Date(timeIntervalSince1970: 1_700_001_000)
+
+        // (a) didAttemptScan == true with stale lastScanEndedAt <= now - interval paces to now + interval.
+        // Fast scan (<= 0.6 s -> 60 s interval): strictly stale and exact boundary.
+        XCTAssertEqual(
+            ObsidianSourceEngine.nextActiveLoopWake(
+                now: now,
+                lastScanEndedAt: now.addingTimeInterval(-120),
+                lastScanDuration: 0.2,
+                didAttemptScan: true,
+                paused: false,
+                earliestPendingDue: nil
+            ),
+            now.addingTimeInterval(60)
+        )
+        XCTAssertEqual(
+            ObsidianSourceEngine.nextActiveLoopWake(
+                now: now,
+                lastScanEndedAt: now.addingTimeInterval(-60),
+                lastScanDuration: 0.2,
+                didAttemptScan: true,
+                paused: false,
+                earliestPendingDue: nil
+            ),
+            now.addingTimeInterval(60)
+        )
+        // Slow scan (scaled 100x, capped at 900 s).
+        XCTAssertEqual(
+            ObsidianSourceEngine.nextActiveLoopWake(
+                now: now,
+                lastScanEndedAt: now.addingTimeInterval(-400),
+                lastScanDuration: 3.0,
+                didAttemptScan: true,
+                paused: false,
+                earliestPendingDue: nil
+            ),
+            now.addingTimeInterval(300)
+        )
+        XCTAssertEqual(
+            ObsidianSourceEngine.nextActiveLoopWake(
+                now: now,
+                lastScanEndedAt: now.addingTimeInterval(-1_000),
+                lastScanDuration: 15.0,
+                didAttemptScan: true,
+                paused: false,
+                earliestPendingDue: nil
+            ),
+            now.addingTimeInterval(900)
+        )
+        // Missing lastScanEndedAt (e.g. failed initial scan) paces to now + 60 s.
+        XCTAssertEqual(
+            ObsidianSourceEngine.nextActiveLoopWake(
+                now: now,
+                lastScanEndedAt: nil,
+                lastScanDuration: 0.2,
+                didAttemptScan: true,
+                paused: false,
+                earliestPendingDue: nil
+            ),
+            now.addingTimeInterval(60)
+        )
+
+        // (b) didAttemptScan == false with followingScan <= now (close-due path finishing past scan time)
+        // returns now + 1 s so the due scan runs promptly without false backoff.
+        XCTAssertEqual(
+            ObsidianSourceEngine.nextActiveLoopWake(
+                now: now,
+                lastScanEndedAt: now.addingTimeInterval(-70),
+                lastScanDuration: 0.2,
+                didAttemptScan: false,
+                paused: false,
+                earliestPendingDue: nil
+            ),
+            now.addingTimeInterval(1)
+        )
+        XCTAssertEqual(
+            ObsidianSourceEngine.nextActiveLoopWake(
+                now: now,
+                lastScanEndedAt: now.addingTimeInterval(-60),
+                lastScanDuration: 0.2,
+                didAttemptScan: false,
+                paused: false,
+                earliestPendingDue: nil
+            ),
+            now.addingTimeInterval(1)
+        )
+        XCTAssertEqual(
+            ObsidianSourceEngine.nextActiveLoopWake(
+                now: now,
+                lastScanEndedAt: now.addingTimeInterval(-950),
+                lastScanDuration: 12.0,
+                didAttemptScan: false,
+                paused: false,
+                earliestPendingDue: nil
+            ),
+            now.addingTimeInterval(1)
+        )
+
+        // (c) Future followingScan > now returns exact followingScan (with 1 s floor).
+        XCTAssertEqual(
+            ObsidianSourceEngine.nextActiveLoopWake(
+                now: now,
+                lastScanEndedAt: now.addingTimeInterval(-20),
+                lastScanDuration: 0.2,
+                didAttemptScan: false,
+                paused: false,
+                earliestPendingDue: nil
+            ),
+            now.addingTimeInterval(40)
+        )
+        XCTAssertEqual(
+            ObsidianSourceEngine.nextActiveLoopWake(
+                now: now,
+                lastScanEndedAt: now,
+                lastScanDuration: 0.2,
+                didAttemptScan: true,
+                paused: false,
+                earliestPendingDue: nil
+            ),
+            now.addingTimeInterval(60)
+        )
+        XCTAssertEqual(
+            ObsidianSourceEngine.nextActiveLoopWake(
+                now: now,
+                lastScanEndedAt: now.addingTimeInterval(-10),
+                lastScanDuration: 3.0,
+                didAttemptScan: true,
+                paused: false,
+                earliestPendingDue: nil
+            ),
+            now.addingTimeInterval(290)
+        )
+        XCTAssertEqual(
+            ObsidianSourceEngine.nextActiveLoopWake(
+                now: now,
+                lastScanEndedAt: now.addingTimeInterval(-59.8),
+                lastScanDuration: 0.2,
+                didAttemptScan: false,
+                paused: false,
+                earliestPendingDue: nil
+            ),
+            now.addingTimeInterval(1)
+        )
+
+        // (d) Pending window closing sooner returns exact earliestPendingDue when unpaused.
+        XCTAssertEqual(
+            ObsidianSourceEngine.nextActiveLoopWake(
+                now: now,
+                lastScanEndedAt: now.addingTimeInterval(-20),
+                lastScanDuration: 0.2,
+                didAttemptScan: false,
+                paused: false,
+                earliestPendingDue: now.addingTimeInterval(15)
+            ),
+            now.addingTimeInterval(15)
+        )
+        XCTAssertEqual(
+            ObsidianSourceEngine.nextActiveLoopWake(
+                now: now,
+                lastScanEndedAt: now.addingTimeInterval(-120),
+                lastScanDuration: 0.2,
+                didAttemptScan: true,
+                paused: false,
+                earliestPendingDue: now.addingTimeInterval(15)
+            ),
+            now.addingTimeInterval(15)
+        )
+        // Later pending window does not delay an earlier scan; paused ignores pending windows.
+        XCTAssertEqual(
+            ObsidianSourceEngine.nextActiveLoopWake(
+                now: now,
+                lastScanEndedAt: now.addingTimeInterval(-20),
+                lastScanDuration: 0.2,
+                didAttemptScan: false,
+                paused: false,
+                earliestPendingDue: now.addingTimeInterval(120)
+            ),
+            now.addingTimeInterval(40)
+        )
+        XCTAssertEqual(
+            ObsidianSourceEngine.nextActiveLoopWake(
+                now: now,
+                lastScanEndedAt: now.addingTimeInterval(-20),
+                lastScanDuration: 0.2,
+                didAttemptScan: false,
+                paused: true,
+                earliestPendingDue: now.addingTimeInterval(15)
+            ),
+            now.addingTimeInterval(40)
+        )
+
+        // (e) Overdue pending window (due <= now) paces to min(nextWake, now + 60 s) when unpaused.
+        XCTAssertEqual(
+            ObsidianSourceEngine.nextActiveLoopWake(
+                now: now,
+                lastScanEndedAt: now.addingTimeInterval(-400),
+                lastScanDuration: 3.0,
+                didAttemptScan: true,
+                paused: false,
+                earliestPendingDue: now.addingTimeInterval(-10)
+            ),
+            now.addingTimeInterval(60)
+        )
+        XCTAssertEqual(
+            ObsidianSourceEngine.nextActiveLoopWake(
+                now: now,
+                lastScanEndedAt: now.addingTimeInterval(-400),
+                lastScanDuration: 3.0,
+                didAttemptScan: true,
+                paused: false,
+                earliestPendingDue: now
+            ),
+            now.addingTimeInterval(60)
+        )
+        // Overdue pending window still yields to an earlier wake (e.g. due scan at now + 1 s).
+        XCTAssertEqual(
+            ObsidianSourceEngine.nextActiveLoopWake(
+                now: now,
+                lastScanEndedAt: now.addingTimeInterval(-70),
+                lastScanDuration: 0.2,
+                didAttemptScan: false,
+                paused: false,
+                earliestPendingDue: now.addingTimeInterval(-10)
+            ),
+            now.addingTimeInterval(1)
+        )
+        // Paused ignores overdue pending window.
+        XCTAssertEqual(
+            ObsidianSourceEngine.nextActiveLoopWake(
+                now: now,
+                lastScanEndedAt: now.addingTimeInterval(-400),
+                lastScanDuration: 3.0,
+                didAttemptScan: true,
+                paused: true,
+                earliestPendingDue: now.addingTimeInterval(-10)
+            ),
+            now.addingTimeInterval(300)
+        )
+    }
+
+    func testActiveLoopFailedScanPacesWakeAndCloseBranchDoesNot() async throws {
+        let store = ObsidianStore(rootURL: self.storeURL)
+        let delivery = ScanTestObsidianDelivery()
+        let engine = ObsidianSourceEngine(store: store, delivery: delivery)
+        engine.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Denver"))
+
+        let vaultURL = try self.createTestVault(name: "LoopPacingVault")
+        let subdir = vaultURL.appendingPathComponent("sub", isDirectory: true)
+        try FileManager.default.createDirectory(at: subdir, withIntermediateDirectories: true)
+        let noteURL = subdir.appendingPathComponent("note.md")
+        let t0 = Date(timeIntervalSince1970: 1_700_000_100)
+        try "v1".write(to: noteURL, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.modificationDate: t0], ofItemAtPath: noteURL.path)
+
+        let tInitial = Date(timeIntervalSince1970: 1_700_000_110)
+        engine.clock = { tInitial }
+        _ = await engine.chooseVault(url: vaultURL, resources: self.makeLocalVaultResources(name: "LoopPacingVault"))
+        await engine.turnOn()
+        let vaultID = try XCTUnwrap(store.document.selectedVaultID)
+
+        // Seal W0 (closes at 1_700_000_490) and take a clean scan at tLastSuccess so pendingChanges is empty.
+        let tSeal = Date(timeIntervalSince1970: 1_700_000_495)
+        engine.clock = { tSeal }
+        await engine.closeDueWindowsAndDeliver()
+        let tLastSuccess = Date(timeIntervalSince1970: 1_700_000_600)
+        engine.clock = { tLastSuccess }
+        await engine.checkNow()
+        XCTAssertEqual(engine.lastScanEndedAt, tLastSuccess)
+        XCTAssertTrue(store.document.vaults[vaultID]?.pendingChanges.isEmpty ?? false)
+        let interval = ObsidianWire.scanInterval(afterScanTaking: engine.lastScanDuration)
+
+        // 1. Negative twin: before next scan is due, runActiveLoopIteration takes the close/deliver branch
+        //    and returns didAttemptScan == false. Even if the clock crosses followingScan while closing,
+        //    nextActiveLoopWake returns now + 1 s instead of falsely backing off.
+        delivery.delivered.removeAll()
+        let readyID = UUID()
+        let readyBytes = Data("{\"v\":1}\n".utf8)
+        _ = try store.writeOutboxPayload(itemID: readyID, bytes: readyBytes)
+        let readyItem = ObsidianOutboxItem(
+            itemID: readyID,
+            filename: "ready.jsonl",
+            window: ObsidianWindow(day: "20231114", segment: "151000_300", startEpochSeconds: 1_699_999_800),
+            createdAt: Date(timeIntervalSince1970: 1_699_999_800),
+            lineCount: 1,
+            byteCount: readyBytes.count,
+            sha256Hex: ObsidianWire.sha256Hex(readyBytes),
+            timeZoneIdentifier: "America/Denver",
+            offsetSeconds: -25200,
+            vaultID: vaultID,
+            folderName: "LoopPacingVault"
+        )
+        store.document.vaults[vaultID]?.outboxItems = [readyItem]
+        try store.save()
+
+        let tBeforeDue = tLastSuccess.addingTimeInterval(30)
+        engine.clock = { tBeforeDue }
+        let didAttemptOnClose = await engine.runActiveLoopIteration()
+        XCTAssertFalse(didAttemptOnClose)
+        XCTAssertEqual(delivery.delivered.map(\.itemID), [readyID])
+        XCTAssertEqual(engine.lastScanEndedAt, tLastSuccess)
+
+        let wakeBeforeDue = ObsidianSourceEngine.nextActiveLoopWake(
+            now: tBeforeDue,
+            lastScanEndedAt: engine.lastScanEndedAt,
+            lastScanDuration: engine.lastScanDuration,
+            didAttemptScan: didAttemptOnClose,
+            paused: store.document.paused,
+            earliestPendingDue: nil
+        )
+        XCTAssertEqual(wakeBeforeDue, tLastSuccess.addingTimeInterval(interval))
+
+        let nowAfterSlowClose = tLastSuccess.addingTimeInterval(interval + 5)
+        let wakeAfterSlowClose = ObsidianSourceEngine.nextActiveLoopWake(
+            now: nowAfterSlowClose,
+            lastScanEndedAt: engine.lastScanEndedAt,
+            lastScanDuration: engine.lastScanDuration,
+            didAttemptScan: didAttemptOnClose,
+            paused: store.document.paused,
+            earliestPendingDue: nil
+        )
+        XCTAssertEqual(wakeAfterSlowClose, nowAfterSlowClose.addingTimeInterval(1))
+
+        // 2. Failing due scan (walk failure): didAttemptScan == true, lastScanEndedAt unchanged, wake >= now + 60 s.
+        chmod(subdir.path, 0o000)
+        do {
+            defer { chmod(subdir.path, 0o755) }
+            let tDueWalkFail = tLastSuccess.addingTimeInterval(interval + 10)
+            engine.clock = { tDueWalkFail }
+            let didAttemptOnWalkFail = await engine.runActiveLoopIteration()
+            XCTAssertTrue(didAttemptOnWalkFail)
+            XCTAssertTrue(engine.incompleteScanOccurred)
+            XCTAssertEqual(engine.lastScanEndedAt, tLastSuccess)
+
+            let wakeAfterWalkFail = ObsidianSourceEngine.nextActiveLoopWake(
+                now: tDueWalkFail,
+                lastScanEndedAt: engine.lastScanEndedAt,
+                lastScanDuration: engine.lastScanDuration,
+                didAttemptScan: didAttemptOnWalkFail,
+                paused: store.document.paused,
+                earliestPendingDue: nil
+            )
+            XCTAssertEqual(wakeAfterWalkFail, tDueWalkFail.addingTimeInterval(interval))
+            XCTAssertGreaterThanOrEqual(wakeAfterWalkFail.timeIntervalSince(tDueWalkFail), 60)
+        }
+
+        // 3. Failing due scan (persistence failure, plus follow-up iteration while persistenceFailed holds):
+        //    didAttemptScan == true, lastScanEndedAt unchanged, wake >= now + 60 s.
+        let tDueSaveFail = tLastSuccess.addingTimeInterval(interval + 15)
+        try "v2-edited".write(to: noteURL, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.modificationDate: tDueSaveFail], ofItemAtPath: noteURL.path)
+        store.testFailNextSave = true
+        engine.clock = { tDueSaveFail }
+        let didAttemptOnSaveFail = await engine.runActiveLoopIteration()
+        XCTAssertTrue(didAttemptOnSaveFail)
+        XCTAssertNotNil(engine.persistenceError)
+        XCTAssertEqual(engine.lastScanEndedAt, tLastSuccess)
+
+        let wakeAfterSaveFail = ObsidianSourceEngine.nextActiveLoopWake(
+            now: tDueSaveFail,
+            lastScanEndedAt: engine.lastScanEndedAt,
+            lastScanDuration: engine.lastScanDuration,
+            didAttemptScan: didAttemptOnSaveFail,
+            paused: store.document.paused,
+            earliestPendingDue: nil
+        )
+        XCTAssertEqual(wakeAfterSaveFail, tDueSaveFail.addingTimeInterval(interval))
+        XCTAssertGreaterThanOrEqual(wakeAfterSaveFail.timeIntervalSince(tDueSaveFail), 60)
+
+        let tDueWhileSaveFailed = tLastSuccess.addingTimeInterval(interval + 20)
+        engine.clock = { tDueWhileSaveFailed }
+        let didAttemptWhileSaveFailed = await engine.runActiveLoopIteration()
+        XCTAssertTrue(didAttemptWhileSaveFailed)
+        XCTAssertEqual(engine.lastScanEndedAt, tLastSuccess)
+
+        let wakeWhileSaveFailed = ObsidianSourceEngine.nextActiveLoopWake(
+            now: tDueWhileSaveFailed,
+            lastScanEndedAt: engine.lastScanEndedAt,
+            lastScanDuration: engine.lastScanDuration,
+            didAttemptScan: didAttemptWhileSaveFailed,
+            paused: store.document.paused,
+            earliestPendingDue: nil
+        )
+        XCTAssertEqual(wakeWhileSaveFailed, tDueWhileSaveFailed.addingTimeInterval(interval))
+        XCTAssertGreaterThanOrEqual(wakeWhileSaveFailed.timeIntervalSince(tDueWhileSaveFailed), 60)
+
+        // 4. Recover save, then remove vault root (access loss) with a real overdue pending window:
+        //    didAttemptScan == true, lastScanEndedAt unchanged, wake paces to now + 60 s.
+        let tRetry = tDueWhileSaveFailed.addingTimeInterval(100)
+        try FileManager.default.setAttributes([.modificationDate: tRetry], ofItemAtPath: noteURL.path)
+        engine.clock = { tRetry }
+        await engine.retrySave()
+        XCTAssertNil(engine.persistenceError)
+        XCTAssertEqual(engine.lastScanEndedAt, tRetry)
+        let intervalAfterRetry = ObsidianWire.scanInterval(afterScanTaking: engine.lastScanDuration)
+
+        try FileManager.default.removeItem(at: vaultURL)
+        let tDueAccessLost = tRetry.addingTimeInterval(max(intervalAfterRetry, 900) + 10)
+        engine.clock = { tDueAccessLost }
+        let didAttemptOnAccessLost = await engine.runActiveLoopIteration()
+        XCTAssertTrue(didAttemptOnAccessLost)
+        XCTAssertEqual(engine.status.attention, .accessLost)
+        XCTAssertEqual(engine.lastScanEndedAt, tRetry)
+
+        let pendingDueAfterAccessLost = store.selectedVault?.pendingChanges.compactMap { change in
+            ObsidianWindow(key: change.windowKey)?.closeDate(offsetSeconds: change.changedAt.offsetSeconds)
+        }.min()
+        XCTAssertLessThan(try XCTUnwrap(pendingDueAfterAccessLost), tDueAccessLost)
+
+        let wakeAfterAccessLost = ObsidianSourceEngine.nextActiveLoopWake(
+            now: tDueAccessLost,
+            lastScanEndedAt: engine.lastScanEndedAt,
+            lastScanDuration: engine.lastScanDuration,
+            didAttemptScan: didAttemptOnAccessLost,
+            paused: store.document.paused,
+            earliestPendingDue: pendingDueAfterAccessLost
+        )
+        XCTAssertEqual(wakeAfterAccessLost, tDueAccessLost.addingTimeInterval(60))
+        XCTAssertGreaterThanOrEqual(wakeAfterAccessLost.timeIntervalSince(tDueAccessLost), 60)
+    }
+
     func testLaunchAndRetryStoreLoadPruneOrphanOutboxFilesSafely() async throws {
         let store = ObsidianStore(rootURL: self.storeURL)
         let activeID = UUID()
