@@ -305,6 +305,7 @@ targets:
       - Sources/SourceIntake/SourceIntakeStore.swift
       - Sources/Observer/ObserverAudioTransferSource.swift
       - Sources/Observer/ObserverServerURL.swift
+      - Sources/LatinDigits.swift
       - Sources/SourceVocabulary.swift
       - Sources/Design/Colors.swift
       - Sources/ShareImport/ShareImportCoordinator.swift
@@ -395,6 +396,7 @@ targets:
       - Sources/Services/AppGroupMirror.swift
       - Sources/Services/AppGroupContainer.swift
       - Sources/SourceModels.swift
+      - Sources/LatinDigits.swift
       - Sources/SourceVocabulary.swift
       - Sources/Widgets/ObserverStatusPresentation.swift
       - Sources/AppIntents/ObserverWidgetConfigurationIntent.swift
@@ -460,6 +462,7 @@ targets:
       - Sources/Observer/ObserverClock.swift
       - Sources/Observer/ObserverError.swift
       - Sources/Services/AppGroupContainer.swift
+      - Sources/LatinDigits.swift
       - Sources/SourceVocabulary.swift
       - Sources/SourceModels.swift
       - Sources/Glow/GlowTypedWords.swift
@@ -504,6 +507,7 @@ targets:
         buildPhase: resources
       - SolstoneWatchComplication
       - Watch/Shared/WatchCaptureControlIntent.swift
+      - Sources/LatinDigits.swift
       - Sources/SourceVocabulary.swift
       - Sources/WatchCapture/WatchFacePresentation.swift
       - Sources/WatchCapture/WatchCaptureModels.swift
@@ -549,6 +553,7 @@ targets:
       - Tests/AboutBlockTests.swift
       - SolstoneWatchComplication/ComplicationViews.swift
       - SolstoneWatchComplication/WatchComplicationPalette.swift
+      - Sources/LatinDigits.swift
       - Sources/SourceVocabulary.swift
       - path: Sources/SunArc
       - path: Sources/WatchCapture

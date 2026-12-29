@@ -239,7 +239,7 @@ nonisolated struct OnThisPhoneItem: Identifiable, Sendable, Equatable {
     }
 
     var rowTimestampText: String {
-        (self.itemTime ?? self.deliveredAt)?.formatted(date: .omitted, time: .shortened) ?? ""
+        (self.itemTime ?? self.deliveredAt)?.formatted(date: .omitted, time: .shortened).latinDigits ?? ""
     }
 
     var rowDescriptorText: String {
@@ -350,7 +350,7 @@ nonisolated struct OnThisPhoneItem: Identifiable, Sendable, Equatable {
                 SourceVocabulary.onThisPhoneLocationRowLabel(count: $0)
             } ?? SourceVocabulary.notProvided
             guard let itemTime else { return countText }
-            return AppStrings.ios_frame_onthisphonemodel_n230("\(countText)", "\(itemTime.formatted())")
+            return AppStrings.ios_frame_onthisphonemodel_n230("\(countText)", itemTime.formatted().latinDigits)
         case .screencast:
             return self.filename ?? SourceVocabulary.notProvided
         case .share, .calendar, .obsidian:

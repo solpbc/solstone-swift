@@ -69,8 +69,8 @@ nonisolated enum CalendarVocabulary {
     /// The time of the last check, with its date when that was not today.
     static func lastCheckedTime(_ date: Date, now: Date = Date(), calendar: Calendar = .current) -> String {
         calendar.isDate(date, inSameDayAs: now)
-            ? date.formatted(date: .omitted, time: .shortened)
-            : date.formatted(date: .abbreviated, time: .shortened)
+            ? date.formatted(date: .omitted, time: .shortened).latinDigits
+            : date.formatted(date: .abbreviated, time: .shortened).latinDigits
     }
 
     /// An event with no title shows the change word alone.

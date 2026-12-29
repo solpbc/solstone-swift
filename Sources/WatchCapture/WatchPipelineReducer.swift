@@ -1576,6 +1576,6 @@ extension WatchPipelineReducer {
         }
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .abbreviated
-        return formatter.localizedString(fromTimeInterval: -secondsAgo)
+        return formatter.localizedString(fromTimeInterval: -secondsAgo).latinDigits
     }
 }

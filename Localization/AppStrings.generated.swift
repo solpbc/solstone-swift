@@ -8,7 +8,11 @@ nonisolated private final class AppCatalogBundle: NSObject {}
 nonisolated enum AppStrings {
     static let bundle: Bundle = Bundle(for: AppCatalogBundle.self)
     static let language: String = bundle.preferredLocalizations.first ?? "en-US"
-    static let locale: Locale = Locale(identifier: language)
+    /// Burmese is written with 0-9; Foundation would write Myanmar digits.
+    static func formatLocale(for language: String) -> Locale {
+        Locale(identifier: language == "my" ? "my-u-nu-latn" : language)
+    }
+    static let locale: Locale = formatLocale(for: language)
     static func resource(_ key: String) -> LocalizedStringResource {
         LocalizedStringResource(String.LocalizationValue(key), table: "Localizable", bundle: .atURL(bundle.bundleURL))
     }

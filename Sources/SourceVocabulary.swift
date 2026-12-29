@@ -674,7 +674,7 @@ nonisolated enum SourceVocabulary {
         let formatter = ByteCountFormatter()
         formatter.countStyle = .memory
         formatter.allowedUnits = [.useKB, .useMB]
-        return AppStrings.ios_transfer_rate(formatter.string(fromByteCount: Int64(bytesPerSecond)))
+        return AppStrings.ios_transfer_rate(formatter.string(fromByteCount: Int64(bytesPerSecond)).latinDigits)
     }
 
     static let drop = AppStrings.ios_app_drop()

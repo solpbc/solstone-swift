@@ -9,7 +9,7 @@ struct ObserverStatusMediumWidget: Widget {
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: Self.kind, provider: ObserverStatusStaticTimelineProvider()) { entry in
-            ObserverStatusMediumView(entry: entry)
+            ObserverStatusMediumView(entry: entry).latinDigits()
         }
         .supportedFamilies([.systemMedium])
         .configurationDisplayName(AppStrings.ios_liveactivity_body7())

@@ -215,7 +215,7 @@ struct SolstoneWatchApp: App {
         let app: SolstoneWatchApp
 
         var body: some View {
-            self.app.rootContent
+            self.app.rootContent.latinDigits()
         }
     }
 

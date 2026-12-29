@@ -158,7 +158,7 @@ nonisolated enum SourceIntakeFormat {
         let formatter = NumberFormatter()
         formatter.locale = locale
         formatter.numberStyle = .decimal
-        return formatter.string(from: NSNumber(value: value)) ?? String(value)
+        return formatter.string(from: NSNumber(value: value))?.latinDigits ?? String(value)
     }
 
     private static func dayString(_ date: Date, calendar: Calendar) -> String {

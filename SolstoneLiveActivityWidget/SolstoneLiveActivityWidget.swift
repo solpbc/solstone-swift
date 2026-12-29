@@ -117,6 +117,7 @@ struct SolstoneLiveActivityWidget: Widget {
     ) -> some View {
         if !context.isStale {
             Text(timerInterval: context.state.startedAt...Date.distantFuture, countsDown: false)
+                .latinDigits()
         }
     }
 

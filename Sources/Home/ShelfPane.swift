@@ -489,7 +489,7 @@ struct JournalSettingsPane: View {
         guard let pairedAt = self.appConfig.pairedAt else {
             return AppStrings.ios_shelfpane_unpaired()
         }
-        return pairedAt.formatted(date: .abbreviated, time: .shortened)
+        return pairedAt.formatted(date: .abbreviated, time: .shortened).latinDigits
     }
 
     private func clearPairingAndReturnToOnboarding() async {

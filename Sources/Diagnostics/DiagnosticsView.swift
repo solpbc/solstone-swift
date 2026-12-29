@@ -279,7 +279,7 @@ private struct EventRow: View {
     private var relativeTime: String {
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .abbreviated
-        return formatter.localizedString(for: self.event.timestamp, relativeTo: Date())
+        return formatter.localizedString(for: self.event.timestamp, relativeTo: Date()).latinDigits
     }
 
     private var categoryIconName: String {

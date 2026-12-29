@@ -231,7 +231,7 @@ struct ObsidianSourceDetailView: View {
                             let fmt = DateFormatter()
                             fmt.timeStyle = .short
                             fmt.dateStyle = .none
-                            return fmt.string(from: lastChecked)
+                            return fmt.string(from: lastChecked).latinDigits
                         }
                         return ObsidianVocabulary.NOT_CHECKED_YET
                     }()

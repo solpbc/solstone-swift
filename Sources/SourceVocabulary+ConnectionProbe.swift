@@ -14,6 +14,6 @@ extension SourceVocabulary {
         if secondsAgo < 60 { return AppStrings.ios_app_watchrelativejustnow() }
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .abbreviated
-        return formatter.localizedString(fromTimeInterval: -secondsAgo)
+        return formatter.localizedString(fromTimeInterval: -secondsAgo).latinDigits
     }
 }

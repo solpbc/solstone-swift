@@ -1667,7 +1667,7 @@ struct SolstoneSwiftApp: App {
         let app: SolstoneSwiftApp
 
         var body: some View {
-            self.app.rootContent
+            self.app.rootContent.latinDigits()
         }
     }
 

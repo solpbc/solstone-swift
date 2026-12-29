@@ -9,7 +9,7 @@ struct ObserverStatusAccessoryCircularWidget: Widget {
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: Self.kind, provider: ObserverStatusStaticTimelineProvider()) { entry in
-            ObserverStatusAccessoryCircularView(entry: entry)
+            ObserverStatusAccessoryCircularView(entry: entry).latinDigits()
         }
         .supportedFamilies([.accessoryCircular])
         .configurationDisplayName(AppStrings.ios_app_status())

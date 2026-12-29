@@ -13,7 +13,7 @@ struct ObserverStatusSmallWidget: Widget {
             intent: ObserverWidgetConfigurationIntent.self,
             provider: ObserverStatusSmallTimelineProvider()
         ) { entry in
-            ObserverStatusSmallView(entry: entry)
+            ObserverStatusSmallView(entry: entry).latinDigits()
         }
         .supportedFamilies([.systemSmall])
         .configurationDisplayName(AppStrings.ios_liveactivity_body4())

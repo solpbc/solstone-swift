@@ -13,7 +13,7 @@ nonisolated enum ImportByteFormat {
         let formatter = ByteCountFormatter()
         formatter.countStyle = .file
         formatter.allowsNonnumericFormatting = false
-        return formatter.string(fromByteCount: clamped)
+        return formatter.string(fromByteCount: clamped).latinDigits
     }
 
     /// Whole-percent completion that never claims 100% until every byte is confirmed.

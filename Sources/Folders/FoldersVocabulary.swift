@@ -298,7 +298,7 @@ nonisolated enum FoldersVocabulary {
         formatter.countStyle = .file
         formatter.includesUnit = true
         formatter.isAdaptive = true
-        return formatter.string(fromByteCount: Int64(min(bytes, UInt64(Int64.max))))
+        return formatter.string(fromByteCount: Int64(min(bytes, UInt64(Int64.max)))).latinDigits
     }
 
     static func shortDate(_ ms: Int64, now: Date = Date(), calendar: Calendar = .current) -> String {

@@ -52,7 +52,7 @@ nonisolated enum OnThisPhoneItemDetailPresentation {
         guard let bytes else {
             return nil
         }
-        return ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+        return ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file).latinDigits
     }
 
     static func journalPath(for item: OnThisPhoneItem) -> String {
@@ -194,7 +194,7 @@ nonisolated enum OnThisPhoneItemDetailPresentation {
         formatter.timeZone = timeZone
         formatter.dateStyle = .medium
         formatter.timeStyle = .none
-        return formatter.string(from: date)
+        return formatter.string(from: date).latinDigits
     }
 
     static func shortTimeLabel(
@@ -208,7 +208,7 @@ nonisolated enum OnThisPhoneItemDetailPresentation {
         formatter.timeZone = timeZone
         formatter.dateStyle = .none
         formatter.timeStyle = .short
-        return formatter.string(from: date)
+        return formatter.string(from: date).latinDigits
     }
 
     static func fullDateTimeLabel(
@@ -222,7 +222,7 @@ nonisolated enum OnThisPhoneItemDetailPresentation {
         formatter.timeZone = timeZone
         formatter.dateStyle = .medium
         formatter.timeStyle = .short
-        return formatter.string(from: date)
+        return formatter.string(from: date).latinDigits
     }
 
     static func failureBucket(for rawReason: String?) -> OnThisPhoneFailureBucket {

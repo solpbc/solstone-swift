@@ -136,6 +136,7 @@ extension SolstoneWatchComplicationView {
     func rectangularDetail(for snapshot: WatchComplicationSnapshot) -> some View {
         if snapshot.showsElapsed, let start = snapshot.sessionStartedAt {
             Text(start, style: .timer)
+                .latinDigits()
                 .font(.caption2.monospacedDigit())
                 .foregroundStyle(.secondary)
         } else if let handoffLine = snapshot.handoffLine {
