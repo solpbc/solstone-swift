@@ -4,6 +4,7 @@
 import CoreText
 import SwiftUI
 import UIKit
+import os
 
 /// The Day Home background's light day ground is the deck's tile cream (sun-arc §6 lets a
 /// surface use another F3 ground there). The light night and true dark, and the whole dark
@@ -409,17 +410,72 @@ nonisolated enum ShellFont {
     /// A section heading inside a pane or a detail view.
     static var sectionTitle: Font { self.display(18, relativeTo: .headline) }
 
-    /// The room lines of `text` need beyond what the brand face asks for. None where Comfortaa
-    /// has every letter: those lines stay as the face sets them.
-    static func leading(
+    private struct LeadingCacheKey: Hashable, Sendable {
+        let text: String
+        let sizeBitPattern: UInt
+        let styleRawValue: String
+        let dynamicTypeSize: DynamicTypeSize
+    }
+
+    private static let comfortaaCharacterSet: CharacterSet? = {
+        guard let font = UIFont(name: "Comfortaa-Bold", size: 17) else { return nil }
+        return CTFontCopyCharacterSet(font as CTFont) as CharacterSet
+    }()
+
+    static let leadingCacheCapacity = 256
+    private static let leadingCache = BoundedLRUCache<LeadingCacheKey, CGFloat>(
+        capacity: ShellFont.leadingCacheCapacity
+    )
+    private static let leadingComputeCount = OSAllocatedUnfairLock<Int>(initialState: 0)
+
+    static var leadingComputeCountForTesting: Int {
+        Self.leadingComputeCount.withLock { $0 }
+    }
+
+    static var leadingCacheCountForTesting: Int {
+        Self.leadingCache.count
+    }
+
+    static func resetLeadingCacheForTesting() {
+        Self.leadingCache.removeAll()
+        Self.leadingComputeCount.withLock { $0 = 0 }
+    }
+
+    static func computeLeadingUncached(
         of text: String, size: CGFloat, relativeTo style: Font.TextStyle, dynamicTypeSize: DynamicTypeSize
     ) -> CGFloat {
-        guard let font = UIFont(name: "Comfortaa-Bold", size: size) else { return 0 }
+        guard size.isFinite, size > 0, let font = UIFont(name: "Comfortaa-Bold", size: size) else { return 0 }
         let drawn = CTFontCopyCharacterSet(font as CTFont) as CharacterSet
         guard !text.unicodeScalars.allSatisfy(drawn.contains) else { return 0 }
         let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize))
         let scaled = UIFontMetrics(forTextStyle: style.uiKit).scaledFont(for: font, compatibleWith: traits)
         return HomeTileFit.leading(of: text, font: scaled)
+    }
+
+    /// The room lines of `text` need beyond what the brand face asks for. None where Comfortaa
+    /// has every letter: those lines stay as the face sets them.
+    static func leading(
+        of text: String, size: CGFloat, relativeTo style: Font.TextStyle, dynamicTypeSize: DynamicTypeSize
+    ) -> CGFloat {
+        guard size.isFinite, size > 0 else { return 0 }
+        guard let drawn = Self.comfortaaCharacterSet else { return 0 }
+        guard !text.unicodeScalars.allSatisfy(drawn.contains) else { return 0 }
+        let key = LeadingCacheKey(
+            text: text,
+            sizeBitPattern: size.bitPattern,
+            styleRawValue: style.uiKit.rawValue,
+            dynamicTypeSize: dynamicTypeSize
+        )
+        if let cached = Self.leadingCache.value(for: key) {
+            return cached
+        }
+        Self.leadingComputeCount.withLock { $0 += 1 }
+        guard let font = UIFont(name: "Comfortaa-Bold", size: size) else { return 0 }
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize))
+        let scaled = UIFontMetrics(forTextStyle: style.uiKit).scaledFont(for: font, compatibleWith: traits)
+        let computed = HomeTileFit.leading(of: text, font: scaled)
+        Self.leadingCache.insert(computed, for: key)
+        return computed
     }
 
     /// Capped, the way Apple's own large titles are: a navigation title is a

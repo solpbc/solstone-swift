@@ -4,6 +4,65 @@
 import CoreText
 import SwiftUI
 import UIKit
+import os
+
+/// Thread-safe LRU cache with a fixed entry ceiling. Keeps hot keys from being
+/// evicted by arbitrary hash order while bounding memory usage.
+nonisolated final class BoundedLRUCache<Key: Hashable & Sendable, Value: Sendable>: Sendable {
+    private struct State: Sendable {
+        var entries: [Key: Value] = [:]
+        var order: [Key] = []
+    }
+
+    let capacity: Int
+    private let state: OSAllocatedUnfairLock<State>
+
+    init(capacity: Int) {
+        self.capacity = max(1, capacity)
+        self.state = OSAllocatedUnfairLock(initialState: State())
+    }
+
+    func value(for key: Key) -> Value? {
+        self.state.withLock { state in
+            guard let value = state.entries[key] else { return nil }
+            if state.order.last != key, let index = state.order.firstIndex(of: key) {
+                state.order.remove(at: index)
+                state.order.append(key)
+            }
+            return value
+        }
+    }
+
+    func insert(_ value: Value, for key: Key) {
+        self.state.withLock { state in
+            if state.entries[key] != nil {
+                state.entries[key] = value
+                if state.order.last != key, let index = state.order.firstIndex(of: key) {
+                    state.order.remove(at: index)
+                    state.order.append(key)
+                }
+                return
+            }
+            if state.entries.count >= self.capacity, !state.order.isEmpty {
+                let evicted = state.order.removeFirst()
+                state.entries.removeValue(forKey: evicted)
+            }
+            state.entries[key] = value
+            state.order.append(key)
+        }
+    }
+
+    var count: Int {
+        self.state.withLock { $0.entries.count }
+    }
+
+    func removeAll() {
+        self.state.withLock { state in
+            state.entries.removeAll()
+            state.order.removeAll()
+        }
+    }
+}
 
 private struct NarrowTileWidthKey: EnvironmentKey { static let defaultValue: CGFloat? = nil }
 
@@ -23,7 +82,7 @@ extension EnvironmentValues {
 /// The system wraps between spaces. Where a line has to end anywhere else it is set here: the
 /// system breaks Burmese inside a syllable, and hyphenates a word as late as it can.
 nonisolated enum HomeTileFit {
-    struct Fit: Equatable {
+    struct Fit: Equatable, Sendable {
         /// The words, with a line break wherever the system would choose a worse one.
         let text: String
         let size: CGFloat
@@ -192,7 +251,7 @@ nonisolated enum HomeTileFit {
 
 /// The words on a tile. Only a narrow tile sizes and breaks them to fit.
 struct HomeTileText: View {
-    enum Role {
+    nonisolated enum Role: Hashable, Sendable {
         case name
         case state
         case line
@@ -239,11 +298,66 @@ struct HomeTileText: View {
 
     // MARK: - Fitting
 
+    private nonisolated struct FitCacheKey: Hashable, Sendable {
+        let text: String
+        let role: Role
+        let tileWidthBitPattern: UInt
+        let dynamicTypeSize: DynamicTypeSize
+        let bold: Bool
+        let localeIdentifier: String
+    }
+
     private static let nameFont = "Comfortaa-Bold"
+    nonisolated static let fitCacheCapacity = 256
+    private nonisolated static let fitCache = BoundedLRUCache<FitCacheKey, HomeTileFit.Fit>(
+        capacity: HomeTileText.fitCacheCapacity
+    )
+    private nonisolated static let fitComputeCount = OSAllocatedUnfairLock<Int>(initialState: 0)
+
+    nonisolated static var fitComputeCountForTesting: Int {
+        Self.fitComputeCount.withLock { $0 }
+    }
+
+    nonisolated static var fitCacheCountForTesting: Int {
+        Self.fitCache.count
+    }
+
+    nonisolated static func resetFitCacheForTesting() {
+        Self.fitCache.removeAll()
+        Self.fitComputeCount.withLock { $0 = 0 }
+    }
 
     /// The words and their size on a tile this wide. The sizes named here are for the default text
     /// size, and all of them scale with the owner's.
     static func fit(
+        _ text: String, role: Role, tileWidth: CGFloat, dynamicTypeSize: DynamicTypeSize, bold: Bool, locale: Locale
+    ) -> HomeTileFit.Fit {
+        guard tileWidth.isFinite else {
+            Self.fitComputeCount.withLock { $0 += 1 }
+            return Self.computeFitUncached(
+                text, role: role, tileWidth: tileWidth, dynamicTypeSize: dynamicTypeSize, bold: bold, locale: locale
+            )
+        }
+        let key = FitCacheKey(
+            text: text,
+            role: role,
+            tileWidthBitPattern: tileWidth.bitPattern,
+            dynamicTypeSize: dynamicTypeSize,
+            bold: bold,
+            localeIdentifier: locale.identifier
+        )
+        if let cached = Self.fitCache.value(for: key) {
+            return cached
+        }
+        Self.fitComputeCount.withLock { $0 += 1 }
+        let computed = Self.computeFitUncached(
+            text, role: role, tileWidth: tileWidth, dynamicTypeSize: dynamicTypeSize, bold: bold, locale: locale
+        )
+        Self.fitCache.insert(computed, for: key)
+        return computed
+    }
+
+    static func computeFitUncached(
         _ text: String, role: Role, tileWidth: CGFloat, dynamicTypeSize: DynamicTypeSize, bold: Bool, locale: Locale
     ) -> HomeTileFit.Fit {
         let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize))

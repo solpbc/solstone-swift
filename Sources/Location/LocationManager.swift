@@ -560,7 +560,7 @@ private extension LocationManager {
 
     func handleFix(_ fix: LocationFix) {
         guard case .active = self.state else { return }
-        self.sunArcPresentationCoordinate = SunArcCoordinate(latitude: fix.lat, longitude: fix.lon)
+        self.updateSunArcPresentationCoordinate(SunArcCoordinate(latitude: fix.lat, longitude: fix.lon))
         self.mobileSegmentEngine.recordLocationFix(fix)
     }
 
@@ -610,8 +610,16 @@ private extension LocationManager {
         self.alwaysDeclineWait = nil
     }
 
+    func updateSunArcPresentationCoordinate(_ next: SunArcCoordinate?) {
+        guard SunArcCoordinate.shouldUpdatePresentation(
+            from: self.sunArcPresentationCoordinate,
+            to: next
+        ) else { return }
+        self.sunArcPresentationCoordinate = next
+    }
+
     func clearSunArcPresentationCoordinate() {
-        self.sunArcPresentationCoordinate = nil
+        self.updateSunArcPresentationCoordinate(nil)
     }
 
     func resetRuntime() {

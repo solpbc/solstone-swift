@@ -109,4 +109,231 @@ final class HomeTileFitTests: XCTestCase {
         XCTAssertEqual(self.fit("", "en").text, "")
         XCTAssertEqual(self.fit("Bildschirmfotos", "de", tile: 0), .init(text: "Bildschirmfotos", size: 17))
     }
+
+    func testHomeTileTextFitCacheMatchesUncachedTracksHitsAndBoundsCapacity() {
+        HomeTileText.resetFitCacheForTesting()
+        defer { HomeTileText.resetFitCacheForTesting() }
+
+        let samples: [(text: String, locale: String)] = [
+            ("screenshots", "en"),
+            ("तुम्हाला तुमच्या जर्नलमध्ये कोणत्या साइट हव्या आहेत?", "mr"),
+            ("မျက်နှာပြင်ပုံများ", "my"),
+            ("స్క్రీన్‌షాట్‌లు", "te"),
+            ("మీ స్క్రీన్‌పై ఉన్నది", "te"),
+        ]
+        let roles: [HomeTileText.Role] = [.name, .state, .line]
+        let sizes: [DynamicTypeSize] = [.large, .xLarge, .accessibility3]
+        let widths: [CGFloat] = [138.25, 138.5, 151.33333333333334]
+
+        var expectedComputes = 0
+        for sample in samples {
+            let locale = Locale(identifier: sample.locale)
+            for role in roles {
+                for size in sizes {
+                    for bold in [false, true] {
+                        let width = widths[(expectedComputes) % widths.count]
+                        let expected = HomeTileText.computeFitUncached(
+                            sample.text,
+                            role: role,
+                            tileWidth: width,
+                            dynamicTypeSize: size,
+                            bold: bold,
+                            locale: locale
+                        )
+                        let first = HomeTileText.fit(
+                            sample.text,
+                            role: role,
+                            tileWidth: width,
+                            dynamicTypeSize: size,
+                            bold: bold,
+                            locale: locale
+                        )
+                        expectedComputes += 1
+                        XCTAssertEqual(first, expected, "\(sample.locale) \(role) \(size) bold=\(bold)")
+                        XCTAssertEqual(HomeTileText.fitComputeCountForTesting, expectedComputes)
+
+                        // Exact repeat hits cache without recomputing.
+                        let second = HomeTileText.fit(
+                            sample.text,
+                            role: role,
+                            tileWidth: width,
+                            dynamicTypeSize: size,
+                            bold: bold,
+                            locale: locale
+                        )
+                        XCTAssertEqual(second, expected)
+                        XCTAssertEqual(HomeTileText.fitComputeCountForTesting, expectedComputes)
+                    }
+                }
+            }
+        }
+
+        // Distinct fractional widths keep distinct cache slots with exact parity.
+        let computesBeforeFractional = HomeTileText.fitComputeCountForTesting
+        let cacheBeforeFractional = HomeTileText.fitCacheCountForTesting
+        let narrowA = HomeTileText.fit(
+            "importazione", role: .name, tileWidth: 138.25, dynamicTypeSize: .large, bold: false, locale: Locale(identifier: "it")
+        )
+        XCTAssertEqual(HomeTileText.fitComputeCountForTesting, computesBeforeFractional + 1)
+        XCTAssertEqual(HomeTileText.fitCacheCountForTesting, cacheBeforeFractional + 1)
+
+        let narrowB = HomeTileText.fit(
+            "importazione", role: .name, tileWidth: 138.75, dynamicTypeSize: .large, bold: false, locale: Locale(identifier: "it")
+        )
+        XCTAssertEqual(HomeTileText.fitComputeCountForTesting, computesBeforeFractional + 2)
+        XCTAssertEqual(HomeTileText.fitCacheCountForTesting, cacheBeforeFractional + 2)
+
+        // Repeating each fractional width hits its own distinct slot without recomputing.
+        XCTAssertEqual(
+            HomeTileText.fit(
+                "importazione", role: .name, tileWidth: 138.25, dynamicTypeSize: .large, bold: false, locale: Locale(identifier: "it")
+            ),
+            narrowA
+        )
+        XCTAssertEqual(
+            HomeTileText.fit(
+                "importazione", role: .name, tileWidth: 138.75, dynamicTypeSize: .large, bold: false, locale: Locale(identifier: "it")
+            ),
+            narrowB
+        )
+        XCTAssertEqual(HomeTileText.fitComputeCountForTesting, computesBeforeFractional + 2)
+        XCTAssertEqual(HomeTileText.fitCacheCountForTesting, cacheBeforeFractional + 2)
+
+        XCTAssertEqual(
+            narrowA,
+            HomeTileText.computeFitUncached(
+                "importazione", role: .name, tileWidth: 138.25, dynamicTypeSize: .large, bold: false, locale: Locale(identifier: "it")
+            )
+        )
+        XCTAssertEqual(
+            narrowB,
+            HomeTileText.computeFitUncached(
+                "importazione", role: .name, tileWidth: 138.75, dynamicTypeSize: .large, bold: false, locale: Locale(identifier: "it")
+            )
+        )
+
+        // Non-finite widths bypass the cache safely and match uncached computation.
+        let countBeforeNonFinite = HomeTileText.fitCacheCountForTesting
+        for width in [CGFloat.nan, .infinity, -.infinity] {
+            let result = HomeTileText.fit(
+                "screenshots", role: .name, tileWidth: width, dynamicTypeSize: .large, bold: false, locale: Locale(identifier: "en")
+            )
+            let expected = HomeTileText.computeFitUncached(
+                "screenshots", role: .name, tileWidth: width, dynamicTypeSize: .large, bold: false, locale: Locale(identifier: "en")
+            )
+            XCTAssertEqual(result, expected)
+        }
+        XCTAssertEqual(HomeTileText.fitCacheCountForTesting, countBeforeNonFinite)
+
+        // Capacity stays <= 256 and LRU preserves hot entries over untouched older ones.
+        HomeTileText.resetFitCacheForTesting()
+        let en = Locale(identifier: "en")
+        _ = HomeTileText.fit("hot-home-tile", role: .name, tileWidth: 138.25, dynamicTypeSize: .large, bold: false, locale: en)
+        for index in 0..<(HomeTileText.fitCacheCapacity - 1) {
+            _ = HomeTileText.fit("tile-\(index)", role: .line, tileWidth: 138.5, dynamicTypeSize: .large, bold: false, locale: en)
+        }
+        XCTAssertEqual(HomeTileText.fitCacheCountForTesting, HomeTileText.fitCacheCapacity)
+
+        // Touch the hot entry so it moves to most-recently-used before exceeding capacity.
+        let computesBeforeHotTouch = HomeTileText.fitComputeCountForTesting
+        _ = HomeTileText.fit("hot-home-tile", role: .name, tileWidth: 138.25, dynamicTypeSize: .large, bold: false, locale: en)
+        XCTAssertEqual(HomeTileText.fitComputeCountForTesting, computesBeforeHotTouch)
+
+        for index in HomeTileText.fitCacheCapacity..<(HomeTileText.fitCacheCapacity + 16) {
+            _ = HomeTileText.fit("tile-\(index)", role: .line, tileWidth: 138.5, dynamicTypeSize: .large, bold: false, locale: en)
+        }
+        XCTAssertLessThanOrEqual(HomeTileText.fitCacheCountForTesting, 256)
+        XCTAssertEqual(HomeTileText.fitCacheCountForTesting, HomeTileText.fitCacheCapacity)
+
+        // Hot entry must still be cached; oldest untouched entry must have been evicted.
+        let computesAfterOverflow = HomeTileText.fitComputeCountForTesting
+        _ = HomeTileText.fit("hot-home-tile", role: .name, tileWidth: 138.25, dynamicTypeSize: .large, bold: false, locale: en)
+        XCTAssertEqual(HomeTileText.fitComputeCountForTesting, computesAfterOverflow)
+        _ = HomeTileText.fit("tile-0", role: .line, tileWidth: 138.5, dynamicTypeSize: .large, bold: false, locale: en)
+        XCTAssertEqual(HomeTileText.fitComputeCountForTesting, computesAfterOverflow + 1)
+    }
+
+    func testShellFontLeadingCacheMatchesUncachedUsesFastPathAndBoundsCapacity() {
+        ShellFont.resetLeadingCacheForTesting()
+        defer { ShellFont.resetLeadingCacheForTesting() }
+
+        // Scripts covered by Comfortaa return 0 immediately without populating the cache.
+        for text in ["screenshots", "which sites do you want in your journal?", "Überprüfung nicht möglich"] {
+            for size in [DynamicTypeSize.large, .accessibility5] {
+                let actual = ShellFont.leading(of: text, size: 18, relativeTo: .headline, dynamicTypeSize: size)
+                let expected = ShellFont.computeLeadingUncached(of: text, size: 18, relativeTo: .headline, dynamicTypeSize: size)
+                XCTAssertEqual(actual, 0, text)
+                XCTAssertEqual(actual, expected, text)
+            }
+        }
+        XCTAssertEqual(ShellFont.leadingComputeCountForTesting, 0)
+        XCTAssertEqual(ShellFont.leadingCacheCountForTesting, 0)
+
+        // Non-Comfortaa scripts compute once, match uncached output, and hit the cache on repeats.
+        let scripts: [(String, String)] = [
+            ("mr", "तुम्हाला तुमच्या जर्नलमध्ये कोणत्या साइट हव्या आहेत?"),
+            ("my", "မျက်နှာပြင်ပုံများ"),
+            ("te", "మీ జర్నల్‌లో ఏ సైట్లు కావాలి?"),
+        ]
+        var expectedComputes = 0
+        for (lang, text) in scripts {
+            for (pointSize, style) in [(CGFloat(17), Font.TextStyle.headline), (CGFloat(32), Font.TextStyle.largeTitle)] {
+                for size in [DynamicTypeSize.large, .xLarge, .accessibility5] {
+                    let expected = ShellFont.computeLeadingUncached(
+                        of: text, size: pointSize, relativeTo: style, dynamicTypeSize: size
+                    )
+                    let first = ShellFont.leading(
+                        of: text, size: pointSize, relativeTo: style, dynamicTypeSize: size
+                    )
+                    expectedComputes += 1
+                    XCTAssertEqual(first, expected, "\(lang) \(pointSize) \(size)")
+                    XCTAssertEqual(ShellFont.leadingComputeCountForTesting, expectedComputes)
+
+                    let second = ShellFont.leading(
+                        of: text, size: pointSize, relativeTo: style, dynamicTypeSize: size
+                    )
+                    XCTAssertEqual(second, expected)
+                    XCTAssertEqual(ShellFont.leadingComputeCountForTesting, expectedComputes)
+                }
+            }
+        }
+
+        // Non-finite point sizes bypass the cache cleanly.
+        let countBeforeNonFinite = ShellFont.leadingCacheCountForTesting
+        for badSize in [CGFloat.nan, .infinity] {
+            let actual = ShellFont.leading(
+                of: "မျက်နှာပြင်ပုံများ", size: badSize, relativeTo: .headline, dynamicTypeSize: .large
+            )
+            let expected = ShellFont.computeLeadingUncached(
+                of: "မျက်နှာပြင်ပုံများ", size: badSize, relativeTo: .headline, dynamicTypeSize: .large
+            )
+            XCTAssertEqual(actual, expected)
+        }
+        XCTAssertEqual(ShellFont.leadingCacheCountForTesting, countBeforeNonFinite)
+
+        // Capacity stays <= 256 and LRU keeps hot non-Comfortaa headings cached.
+        ShellFont.resetLeadingCacheForTesting()
+        let hotHeading = "मराठी मुख्य शीर्षक"
+        _ = ShellFont.leading(of: hotHeading, size: 18, relativeTo: .headline, dynamicTypeSize: .large)
+        for index in 0..<(ShellFont.leadingCacheCapacity - 1) {
+            _ = ShellFont.leading(of: "मराठी शीर्षक \(index)", size: 18, relativeTo: .headline, dynamicTypeSize: .large)
+        }
+        XCTAssertEqual(ShellFont.leadingCacheCountForTesting, ShellFont.leadingCacheCapacity)
+
+        let computesBeforeHotTouch = ShellFont.leadingComputeCountForTesting
+        _ = ShellFont.leading(of: hotHeading, size: 18, relativeTo: .headline, dynamicTypeSize: .large)
+        XCTAssertEqual(ShellFont.leadingComputeCountForTesting, computesBeforeHotTouch)
+
+        for index in ShellFont.leadingCacheCapacity..<(ShellFont.leadingCacheCapacity + 16) {
+            _ = ShellFont.leading(of: "मराठी शीर्षक \(index)", size: 18, relativeTo: .headline, dynamicTypeSize: .large)
+        }
+        XCTAssertLessThanOrEqual(ShellFont.leadingCacheCountForTesting, 256)
+        XCTAssertEqual(ShellFont.leadingCacheCountForTesting, ShellFont.leadingCacheCapacity)
+
+        let computesAfterOverflow = ShellFont.leadingComputeCountForTesting
+        _ = ShellFont.leading(of: hotHeading, size: 18, relativeTo: .headline, dynamicTypeSize: .large)
+        XCTAssertEqual(ShellFont.leadingComputeCountForTesting, computesAfterOverflow)
+        _ = ShellFont.leading(of: "मराठी शीर्षक 0", size: 18, relativeTo: .headline, dynamicTypeSize: .large)
+        XCTAssertEqual(ShellFont.leadingComputeCountForTesting, computesAfterOverflow + 1)
+    }
 }

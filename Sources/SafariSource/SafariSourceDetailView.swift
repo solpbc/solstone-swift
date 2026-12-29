@@ -104,8 +104,9 @@ struct SafariSourceDetailView: View {
 #endif
         .navigationTitle(SafariVocabulary.label)
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            // The extension writes the store from another process; read it while shown.
+        .task(id: self.scenePhase == .active) {
+            guard self.scenePhase == .active else { return }
+            // The extension writes the store from another process; read it while shown and active.
             while !Task.isCancelled {
                 await self.model.refreshAsync()
                 try? await Task.sleep(for: .seconds(2))
@@ -114,7 +115,6 @@ struct SafariSourceDetailView: View {
         .task { await self.model.refreshExtensionState() }
         .onChange(of: self.scenePhase) { _, phase in
             guard phase == .active else { return }
-            Task { await self.model.refreshAsync() }
             Task { await self.model.refreshExtensionState() }
         }
         .onDisappear {

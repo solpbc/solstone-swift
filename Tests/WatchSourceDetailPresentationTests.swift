@@ -326,9 +326,10 @@ nonisolated final class WatchSourceDetailPresentationTests: XCTestCase {
             of: "SourceDetailBlock(title: SourceVocabulary.watchDiagnosticsBlockTitle)"
         ))
         let verdictBlockRange = try XCTUnwrap(viewText.range(of: "self.verdictBlock(verdict)"))
-        let detailsDisclosureRange = try XCTUnwrap(viewText.range(of: "self.steadyDetailsDisclosure(self.watchSteadyVerdict)"))
+        let detailsDisclosureRange = try XCTUnwrap(viewText.range(of: "self.steadyDetailsDisclosure(assembly.steadyVerdict, summary: summary)"))
         XCTAssertLessThan(stateBlockRange.lowerBound, diagnosticsBlockRange.lowerBound)
         XCTAssertLessThan(verdictBlockRange.lowerBound, detailsDisclosureRange.lowerBound)
+        XCTAssertTrue(viewText.contains("let assembly = self.watchPipelineAssembly"))
         XCTAssertFalse(viewText.contains("SourceDetailBlock(title: \"watch\")"))
         XCTAssertTrue(viewText.contains("@State private var steadyDetailsExpanded = false"))
         XCTAssertTrue(viewText.contains("DisclosureGroup(isExpanded: self.$steadyDetailsExpanded)"))

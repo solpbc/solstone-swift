@@ -136,6 +136,268 @@ nonisolated final class DayHomeGreetingTests: XCTestCase {
         XCTAssertTrue(backgroundMount.handleScenePhase(.active))
     }
 
+    func testActivePeriodicRefreshGatePausesWhenHiddenAndRefreshesOnReturnToVisible() {
+        var gate = ActivePeriodicRefreshGate()
+        // Active and visible on cold mount skips redundant refresh.
+        XCTAssertFalse(gate.handleScenePhase(.active, isVisible: true))
+        XCTAssertFalse(gate.hasLeftActive)
+
+        // Hiding Home (tucked away or covered by full-screen journal) pauses ticks without refreshing.
+        XCTAssertFalse(gate.handleScenePhase(.active, isVisible: false))
+        XCTAssertTrue(gate.hasLeftActive)
+        XCTAssertFalse(gate.handleScenePhase(.active, isVisible: false))
+
+        // Returning to visible triggers one immediate refresh and clears the pending latch.
+        XCTAssertTrue(gate.handleScenePhase(.active, isVisible: true))
+        XCTAssertFalse(gate.hasLeftActive)
+        XCTAssertFalse(gate.handleScenePhase(.active, isVisible: true))
+
+        // Backgrounding while hidden and returning to active while still hidden must NOT refresh.
+        XCTAssertFalse(gate.handleScenePhase(.active, isVisible: false))
+        XCTAssertFalse(gate.handleScenePhase(.background, isVisible: false))
+        XCTAssertFalse(gate.handleScenePhase(.active, isVisible: false))
+        XCTAssertTrue(gate.hasLeftActive)
+        // Becoming visible afterward triggers one immediate refresh.
+        XCTAssertTrue(gate.handleScenePhase(.active, isVisible: true))
+
+        // Mounting initially hidden also refreshes once when first shown.
+        var hiddenMount = ActivePeriodicRefreshGate()
+        XCTAssertFalse(hiddenMount.handleScenePhase(.active, isVisible: false))
+        XCTAssertTrue(hiddenMount.handleScenePhase(.active, isVisible: true))
+    }
+
+    func testDayHomeTickSignatureSuppressesIdleTicksAndDetectsBoundaries() throws {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
+        let base = try XCTUnwrap(utc.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 10, minute: 0, second: 0)))
+
+        // Same greeting band, same idle watch state, no relative timestamps: 30 s tick is suppressed.
+        let idleWatch = watchSourceModel(from: .installedActive(.idle(.unknown)), isJournalPaired: true)
+        let morningA = DayHomeTickSignature.make(now: base, effectiveWatch: idleWatch, calendar: utc, language: "en-US")
+        let morningB = DayHomeTickSignature.make(
+            now: base.addingTimeInterval(30), effectiveWatch: idleWatch, calendar: utc, language: "en-US"
+        )
+        XCTAssertEqual(morningA, morningB)
+
+        // Crossing a greeting band boundary invalidates the signature.
+        let beforeNoon = try XCTUnwrap(utc.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 11, minute: 59, second: 30)))
+        let atNoon = try XCTUnwrap(utc.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 12, minute: 0, second: 0)))
+        XCTAssertNotEqual(
+            DayHomeTickSignature.make(now: beforeNoon, effectiveWatch: idleWatch, calendar: utc, language: "en-US"),
+            DayHomeTickSignature.make(now: atNoon, effectiveWatch: idleWatch, calendar: utc, language: "en-US")
+        )
+
+        // Indonesian afternoon -> late afternoon boundary at 15:00 also invalidates.
+        let beforeLateAfternoon = try XCTUnwrap(utc.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 14, minute: 59, second: 30)))
+        let atLateAfternoon = try XCTUnwrap(utc.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 15, minute: 0, second: 0)))
+        XCTAssertNotEqual(
+            DayHomeTickSignature.make(now: beforeLateAfternoon, effectiveWatch: idleWatch, calendar: utc, language: "id"),
+            DayHomeTickSignature.make(now: atLateAfternoon, effectiveWatch: idleWatch, calendar: utc, language: "id")
+        )
+
+        // Watch recording staleness: same observing state suppresses ticks; TTL crossing triggers update.
+        let watchContext = WatchStatusContext(
+            phase: .observing,
+            sessionID: "session-1",
+            startedAt: base,
+            asOf: base,
+            seq: 1,
+            queuedCount: 0,
+            transferringCount: 0
+        )
+        func watchAt(_ date: Date) -> Source? {
+            let status = watchRecordingStatus(context: watchContext, now: date, lastReceivedAt: nil)
+            let waiting = WatchWaitingBreakdown(
+                watch: .reported(count: 0, freshness: .fresh(asOf: base)),
+                phone: PhoneSideWaiting(count: 0),
+                leading: nil
+            )
+            let lane = phoneWatchSourceLane(
+                session: .activated(.installedActive),
+                flow: WatchInstalledFlowInput(stuck: .none, recordingStatus: status, waiting: waiting)
+            )
+            return watchSourceModel(from: lane, isJournalPaired: true)
+        }
+        let watchFreshA = DayHomeTickSignature.make(
+            now: base.addingTimeInterval(10), effectiveWatch: watchAt(base.addingTimeInterval(10)), calendar: utc, language: "en-US"
+        )
+        let watchFreshB = DayHomeTickSignature.make(
+            now: base.addingTimeInterval(40), effectiveWatch: watchAt(base.addingTimeInterval(40)), calendar: utc, language: "en-US"
+        )
+        let watchStale = DayHomeTickSignature.make(
+            now: base.addingTimeInterval(WatchRecordingStatus.defaultTTL + 1),
+            effectiveWatch: watchAt(base.addingTimeInterval(WatchRecordingStatus.defaultTTL + 1)),
+            calendar: utc,
+            language: "en-US"
+        )
+        XCTAssertEqual(watchFreshA, watchFreshB)
+        XCTAssertNotEqual(watchFreshB, watchStale)
+
+        // Stale watch claim inside the same relative-time bucket suppresses ticks, while bucket crossing triggers update.
+        func staleWatch(age: TimeInterval) -> Source? {
+            let lane = PhoneWatchSourceLane.installedActive(.idle(.reported(count: 0, freshness: .stale(asOf: base, age: age))))
+            return watchSourceModel(from: lane, isJournalPaired: true)
+        }
+        let staleHourA = DayHomeTickSignature.make(
+            now: base.addingTimeInterval(3_600), effectiveWatch: staleWatch(age: 3_600), calendar: utc, language: "en-US"
+        )
+        let staleHourB = DayHomeTickSignature.make(
+            now: base.addingTimeInterval(3_630), effectiveWatch: staleWatch(age: 3_630), calendar: utc, language: "en-US"
+        )
+        let stalePrevMinute = DayHomeTickSignature.make(
+            now: base.addingTimeInterval(3_590), effectiveWatch: staleWatch(age: 3_590), calendar: utc, language: "en-US"
+        )
+        XCTAssertEqual(staleHourA, staleHourB)
+        XCTAssertNotEqual(stalePrevMinute, staleHourA)
+
+        // Shared-source (.calendar and .obsidian) relative strings suppress intra-bucket ticks and catch minute crossings.
+        let calJustNowA = DayHomeTickSignature.make(
+            now: base.addingTimeInterval(10), effectiveWatch: idleWatch, calendarSharedTime: base, calendar: utc, language: "en-US"
+        )
+        let calJustNowB = DayHomeTickSignature.make(
+            now: base.addingTimeInterval(40), effectiveWatch: idleWatch, calendarSharedTime: base, calendar: utc, language: "en-US"
+        )
+        let calOneMinute = DayHomeTickSignature.make(
+            now: base.addingTimeInterval(65), effectiveWatch: idleWatch, calendarSharedTime: base, calendar: utc, language: "en-US"
+        )
+        XCTAssertEqual(calJustNowA, calJustNowB)
+        XCTAssertNotEqual(calJustNowB, calOneMinute)
+
+        let obsJustNowA = DayHomeTickSignature.make(
+            now: base.addingTimeInterval(10), effectiveWatch: idleWatch, obsidianSharedTime: base, calendar: utc, language: "en-US"
+        )
+        let obsJustNowB = DayHomeTickSignature.make(
+            now: base.addingTimeInterval(40), effectiveWatch: idleWatch, obsidianSharedTime: base, calendar: utc, language: "en-US"
+        )
+        let obsOneMinute = DayHomeTickSignature.make(
+            now: base.addingTimeInterval(65), effectiveWatch: idleWatch, obsidianSharedTime: base, calendar: utc, language: "en-US"
+        )
+        XCTAssertEqual(obsJustNowA, obsJustNowB)
+        XCTAssertNotEqual(obsJustNowB, obsOneMinute)
+
+        // `.partiallyUnknown` status-pill accessibility timestamp suppresses intra-bucket ticks and catches crossings.
+        let unknownA = DayHomeTickSignature.make(
+            now: base.addingTimeInterval(10), effectiveWatch: idleWatch, partiallyUnknownAsOf: base, calendar: utc, language: "en-US"
+        )
+        let unknownB = DayHomeTickSignature.make(
+            now: base.addingTimeInterval(40), effectiveWatch: idleWatch, partiallyUnknownAsOf: base, calendar: utc, language: "en-US"
+        )
+        let unknownOneMinute = DayHomeTickSignature.make(
+            now: base.addingTimeInterval(65), effectiveWatch: idleWatch, partiallyUnknownAsOf: base, calendar: utc, language: "en-US"
+        )
+        XCTAssertEqual(unknownA, unknownB)
+        XCTAssertNotEqual(unknownB, unknownOneMinute)
+
+        // Screencast system-ended subtext expiry crosses out of its visibility window.
+        let screenVisible = DayHomeTickSignature.make(
+            now: base.addingTimeInterval(60),
+            effectiveWatch: idleWatch,
+            screencastSystemEndedAt: base,
+            calendar: utc,
+            language: "en-US"
+        )
+        let screenExpired = DayHomeTickSignature.make(
+            now: base.addingTimeInterval(ScreencastManager.systemEndedVisibleWindowSeconds + 1),
+            effectiveWatch: idleWatch,
+            screencastSystemEndedAt: base,
+            calendar: utc,
+            language: "en-US"
+        )
+        XCTAssertNotEqual(screenVisible, screenExpired)
+    }
+
+    @MainActor
+    func testPeriodicTickTrackerSuppressesIdleAndCatchesTimezoneShift() throws {
+        var denver = Calendar(identifier: .gregorian)
+        denver.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Denver"))
+        var newYork = Calendar(identifier: .gregorian)
+        newYork.timeZone = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
+
+        let mondayMorning = try XCTUnwrap(denver.date(from: DateComponents(
+            year: 2026, month: 6, day: 15, hour: 10, minute: 30, second: 0
+        )))
+        let tuesdayMorning = try XCTUnwrap(denver.date(from: DateComponents(
+            year: 2026, month: 6, day: 16, hour: 10, minute: 45, second: 0
+        )))
+        let idleWatch = watchSourceModel(from: .installedActive(.idle(.unknown)), isJournalPaired: true)
+
+        let tracker = DayHomePeriodicTickTracker()
+        let renderedMonday = DayHomeTickSignature.make(
+            now: mondayMorning, effectiveWatch: idleWatch, calendar: denver, language: "en-US"
+        )
+        // Before any render is recorded, a tick must request a redraw rather than silently suppressing.
+        XCTAssertTrue(tracker.shouldRedraw(for: renderedMonday))
+        tracker.recordRendered(renderedMonday)
+
+        // Same greeting band 30 s later and next day at 10:45 suppress idle ticks.
+        let tickLaterSameDay = DayHomeTickSignature.make(
+            now: mondayMorning.addingTimeInterval(30), effectiveWatch: idleWatch, calendar: denver, language: "en-US"
+        )
+        XCTAssertFalse(tracker.shouldRedraw(for: tickLaterSameDay))
+        let tickTuesdayMorning = DayHomeTickSignature.make(
+            now: tuesdayMorning, effectiveWatch: idleWatch, calendar: denver, language: "en-US"
+        )
+        XCTAssertFalse(tracker.shouldRedraw(for: tickTuesdayMorning))
+
+        // Timezone shift (10:45 Denver -> 12:45 New York, crossing morning -> afternoon) invalidates
+        // against the recorded rendered signature instead of re-evaluating a frozen timestamp under
+        // the new timezone.
+        let tickAfterZoneShift = DayHomeTickSignature.make(
+            now: tuesdayMorning, effectiveWatch: idleWatch, calendar: newYork, language: "en-US"
+        )
+        XCTAssertTrue(tracker.shouldRedraw(for: tickAfterZoneShift))
+
+        // Off-screen remote-source tiles (.calendar / .obsidian when .off) are excluded from
+        // HomeDeckPartition.primaryTiles, so passing nil shared times keeps minute ticks quiet.
+        let offCalendar = Source(
+            id: "calendar",
+            displayName: "calendar",
+            kind: .calendar,
+            state: .off,
+            isJournalPaired: true,
+            activeSubtext: "",
+            attention: nil,
+            pendingStatus: .nonePending
+        )
+        let offObsidian = Source(
+            id: "obsidian",
+            displayName: "obsidian",
+            kind: .obsidian,
+            state: .off,
+            isJournalPaired: true,
+            activeSubtext: "",
+            attention: nil,
+            pendingStatus: .nonePending
+        )
+        XCTAssertTrue(offCalendar.offersRemoteSourceCard)
+        XCTAssertTrue(offObsidian.offersRemoteSourceCard)
+        let partition = HomeDeckPartition.partition([
+            HomeDeckItem(route: .calendar, source: offCalendar),
+            HomeDeckItem(route: .obsidian, source: offObsidian),
+        ], localStart: false)
+        let showsCalendarRemote = partition.primaryTiles.contains { $0.route == .calendar && $0.source.offersRemoteSourceCard }
+        let showsObsidianRemote = partition.primaryTiles.contains { $0.route == .obsidian && $0.source.offersRemoteSourceCard }
+        XCTAssertFalse(showsCalendarRemote)
+        XCTAssertFalse(showsObsidianRemote)
+        let minute0 = DayHomeTickSignature.make(
+            now: mondayMorning,
+            effectiveWatch: idleWatch,
+            calendarSharedTime: showsCalendarRemote ? mondayMorning : nil,
+            obsidianSharedTime: showsObsidianRemote ? mondayMorning : nil,
+            calendar: denver,
+            language: "en-US"
+        )
+        let minute2 = DayHomeTickSignature.make(
+            now: mondayMorning.addingTimeInterval(120),
+            effectiveWatch: idleWatch,
+            calendarSharedTime: showsCalendarRemote ? mondayMorning : nil,
+            obsidianSharedTime: showsObsidianRemote ? mondayMorning : nil,
+            calendar: denver,
+            language: "en-US"
+        )
+        XCTAssertEqual(minute0, minute2)
+    }
+
     func testAppStringsFormatRenderedFastPathMatchesFormattedSemantics() {
         let en = Locale(identifier: "en-US")
         let de = Locale(identifier: "de")

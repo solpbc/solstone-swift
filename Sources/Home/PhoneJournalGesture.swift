@@ -309,6 +309,9 @@ final class PhoneJournalController {
     private(set) var containerHeight: CGFloat = 0
     private(set) var homePillBottomY: CGFloat = 0
     private(set) var isFallingClearOfHomePill = false
+    /// Stored so observers of `hidesHomePill` only invalidate when the boolean actually flips,
+    /// not on every `offsetY` frame during a drag.
+    private(set) var hidesHomePill = false
     /// Observable flag true while pull-down or VoiceOver Escape is waiting on the page to close
     /// an in-page layer, so SwiftUI blocks new pull recognizers during Escape waits too.
     private(set) var isAwaitingLayerClose = false
@@ -384,10 +387,9 @@ final class PhoneJournalController {
         }
     }
 
-    /// True while Home's journal button must stay hidden so the mark never doubles on screen.
-    /// Hides from the first frame the sheet rises, and returns as soon as a falling sheet's top
-    /// edge has passed below Home's journal button (never lingering after the sheet clears it).
-    var hidesHomePill: Bool {
+    /// Pure rule for `hidesHomePill`: hides from the first frame the sheet rises, and returns as
+    /// soon as a falling sheet's top edge has passed below Home's journal button.
+    var computedHidesHomePill: Bool {
         switch self.phase {
         case .closed:
             return false
@@ -403,9 +405,17 @@ final class PhoneJournalController {
         }
     }
 
+    private func syncHidesHomePill() {
+        let next = self.computedHidesHomePill
+        if next != self.hidesHomePill {
+            self.hidesHomePill = next
+        }
+    }
+
     func updateHomePillBottomY(_ bottomY: CGFloat) {
         guard bottomY > 0, bottomY.isFinite else { return }
         self.homePillBottomY = bottomY
+        self.syncHidesHomePill()
     }
 
     var cornerRadius: CGFloat {
@@ -465,6 +475,7 @@ final class PhoneJournalController {
             self.offsetY = self.containerHeight
             self.fadeOpacity = 1
         }
+        self.syncHidesHomePill()
     }
 
     func updatePeekUp(translationY: CGFloat) {
@@ -473,6 +484,7 @@ final class PhoneJournalController {
         guard !self.isUsingCrossFade else {
             self.offsetY = 0
             self.fadeOpacity = 0
+            self.syncHidesHomePill()
             return
         }
         self.offsetY = PhoneJournalGestureMath.raiseOffsetY(
@@ -480,6 +492,7 @@ final class PhoneJournalController {
             translationY: translationY,
             containerHeight: self.containerHeight
         )
+        self.syncHidesHomePill()
     }
 
     func endPeekUp(
@@ -515,6 +528,7 @@ final class PhoneJournalController {
             self.offsetY = 0
             self.fadeOpacity = 0
             self.isFallingClearOfHomePill = false
+            self.syncHidesHomePill()
             return
         }
         let startY = self.offsetY
@@ -527,6 +541,7 @@ final class PhoneJournalController {
         withAnimation(.easeOut(duration: PhoneJournalGestureMath.closeAnimationDuration)) {
             self.offsetY = height
         }
+        self.syncHidesHomePill()
         self.transitionTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .milliseconds(Int(PhoneJournalGestureMath.closeAnimationDuration * 1000)))
             guard !Task.isCancelled, let self, self.phase == .peekingUp else { return }
@@ -534,6 +549,7 @@ final class PhoneJournalController {
             self.offsetY = 0
             self.fadeOpacity = 0
             self.isFallingClearOfHomePill = false
+            self.syncHidesHomePill()
         }
     }
 
@@ -570,6 +586,7 @@ final class PhoneJournalController {
                 self.offsetY = 0
                 self.fadeOpacity = 1
                 self.phase = .open
+                self.syncHidesHomePill()
             }
             return
         }
@@ -592,12 +609,14 @@ final class PhoneJournalController {
             self.offsetY = 0
             self.fadeOpacity = 1
             self.phase = .open
+            self.syncHidesHomePill()
         case .fade:
             self.offsetY = 0
             if !alreadyVisibleOnScreen {
                 self.fadeOpacity = 0
             }
             self.phase = .opening
+            self.syncHidesHomePill()
             if alreadyVisibleOnScreen {
                 withAnimation(.easeInOut(duration: PhoneJournalGestureMath.crossFadeDuration)) {
                     self.fadeOpacity = 1
@@ -616,6 +635,7 @@ final class PhoneJournalController {
                     self.offsetY = 0
                     self.fadeOpacity = 1
                     self.phase = .open
+                    self.syncHidesHomePill()
                 }
             }
         case .slide:
@@ -623,6 +643,7 @@ final class PhoneJournalController {
                 self.offsetY = 0
                 self.fadeOpacity = 1
                 self.phase = .open
+                self.syncHidesHomePill()
                 return
             }
             if !alreadyRising {
@@ -630,6 +651,7 @@ final class PhoneJournalController {
             }
             self.fadeOpacity = 1
             self.phase = .opening
+            self.syncHidesHomePill()
             if alreadyVisibleOnScreen {
                 withAnimation(.spring(response: PhoneJournalGestureMath.openAnimationDuration, dampingFraction: 0.92, blendDuration: 0)) {
                     self.offsetY = 0
@@ -648,6 +670,7 @@ final class PhoneJournalController {
                     self.offsetY = 0
                     self.fadeOpacity = 1
                     self.phase = .open
+                    self.syncHidesHomePill()
                 }
             }
         }
@@ -660,6 +683,7 @@ final class PhoneJournalController {
             self.offsetY = 0
             self.fadeOpacity = 1
             self.phase = .open
+            self.syncHidesHomePill()
         }
     }
 
@@ -675,6 +699,7 @@ final class PhoneJournalController {
         self.offsetY = 0
         self.fadeOpacity = 1
         self.phase = .draggingDown
+        self.syncHidesHomePill()
     }
 
     func updateDragDown(translationY: CGFloat) {
@@ -683,12 +708,14 @@ final class PhoneJournalController {
         guard !self.isUsingCrossFade else {
             self.offsetY = 0
             self.fadeOpacity = 1
+            self.syncHidesHomePill()
             return
         }
         self.offsetY = PhoneJournalGestureMath.lowerOffsetY(
             translationY: translationY,
             containerHeight: self.containerHeight
         )
+        self.syncHidesHomePill()
     }
 
     func endDragDown(translationY: CGFloat, velocityY: CGFloat, cancelled: Bool) {
@@ -709,6 +736,7 @@ final class PhoneJournalController {
         if (beganWithLayer || self.isLayerOpenNow()), let tryClose = self.onTryCloseOpenLayer {
             let prefersCrossFade = self.isUsingCrossFade
             self.phase = .closingLayer
+            self.syncHidesHomePill()
             self.cancelLayerCloseTask()
             self.isAwaitingLayerClose = true
             self.layerCloseTask = Task { @MainActor [weak self] in
@@ -762,12 +790,14 @@ final class PhoneJournalController {
             self.offsetY = 0
             self.fadeOpacity = 1
             self.phase = .open
+            self.syncHidesHomePill()
             return
         }
         self.phase = .opening
         withAnimation(.spring(response: 0.24, dampingFraction: 0.9, blendDuration: 0)) {
             self.offsetY = 0
         }
+        self.syncHidesHomePill()
         self.scheduleOpenSettle(after: 0.24)
     }
 
@@ -787,6 +817,7 @@ final class PhoneJournalController {
             self.phase = .closed
             self.offsetY = 0
             self.fadeOpacity = 0
+            self.syncHidesHomePill()
             return
         }
         if self.phase == .closing {
@@ -811,6 +842,7 @@ final class PhoneJournalController {
         let startOffsetY = self.offsetY
         self.phase = .closing
         if prefersCrossFade {
+            self.syncHidesHomePill()
             withAnimation(.easeInOut(duration: PhoneJournalGestureMath.crossFadeDuration)) {
                 self.fadeOpacity = 0
             }
@@ -825,6 +857,7 @@ final class PhoneJournalController {
             withAnimation(.easeOut(duration: PhoneJournalGestureMath.closeAnimationDuration)) {
                 self.offsetY = targetY
             }
+            self.syncHidesHomePill()
             self.scheduleCloseFinalize(after: PhoneJournalGestureMath.closeAnimationDuration)
         }
     }
@@ -849,6 +882,7 @@ final class PhoneJournalController {
         self.isFallingClearOfHomePill = false
         self.returnTarget = .home
         self.pendingCloseFromUserAction = false
+        self.syncHidesHomePill()
         if wasMounted {
             self.onDidCompleteClose?(target, fromUser)
         }
@@ -863,15 +897,17 @@ final class PhoneJournalController {
         self.isFallingClearOfHomePill = false
         switch self.phase {
         case .closed, .open:
-            break
+            self.syncHidesHomePill()
         case .peekingUp:
             self.phase = .closed
             self.offsetY = 0
             self.fadeOpacity = 0
+            self.syncHidesHomePill()
         case .opening, .draggingDown, .closingLayer:
             self.offsetY = 0
             self.fadeOpacity = 1
             self.phase = .open
+            self.syncHidesHomePill()
         case .closing:
             self.finalizeCloseImmediately()
         }
@@ -893,6 +929,7 @@ final class PhoneJournalController {
         self.fadeOpacity = 0
         self.returnTarget = .home
         self.pendingCloseFromUserAction = false
+        self.syncHidesHomePill()
     }
 
     private func scheduleHomePillReturnForFall(
@@ -904,10 +941,12 @@ final class PhoneJournalController {
         self.pillClearTask = nil
         guard self.homePillBottomY > 0 else {
             self.isFallingClearOfHomePill = false
+            self.syncHidesHomePill()
             return
         }
         if startOffsetY >= self.homePillBottomY {
             self.isFallingClearOfHomePill = true
+            self.syncHidesHomePill()
             return
         }
         self.isFallingClearOfHomePill = false
@@ -919,12 +958,15 @@ final class PhoneJournalController {
         )
         if delay <= .zero {
             self.isFallingClearOfHomePill = true
+            self.syncHidesHomePill()
             return
         }
+        self.syncHidesHomePill()
         self.pillClearTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: delay)
             guard !Task.isCancelled, let self else { return }
             self.isFallingClearOfHomePill = true
+            self.syncHidesHomePill()
         }
     }
 

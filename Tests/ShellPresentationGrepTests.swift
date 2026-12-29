@@ -209,8 +209,8 @@ nonisolated final class ShellPresentationGrepTests: XCTestCase {
         let text = try Self.sourceText("Sources/Home/DayHomeView.swift")
         let pill = try Self.slice(
             in: text,
-            from: "private var statusPillButton: some View {",
-            to: "\n    var statusPillAccessibilityValue"
+            from: "private func statusPillButton(",
+            to: "\n    func statusPillAccessibilityValue("
         )
         XCTAssertTrue(pill.contains("Button(action: self.onOpenStatus)"))
         XCTAssertTrue(pill.contains("dayHome.statusPill"))

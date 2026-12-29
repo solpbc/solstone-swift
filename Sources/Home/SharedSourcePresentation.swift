@@ -55,6 +55,19 @@ enum SharedSourceCopy {
         return join(parts, spoken: false).replacingOccurrences(of: " · ", with: held + "· ")
     }
 
+    nonisolated static func relativeFields(
+        for time: Date,
+        now: Date,
+        calendar: Calendar = .current
+    ) -> (visual: String, spoken: String) {
+        let visual = SourceIntakeFormat.relative(time, now: now, calendar: calendar)
+        let seconds = now.timeIntervalSince(time)
+        let spoken = (seconds >= 60 && seconds < 3600)
+            ? AppStrings.ios_about_relative_minute(Int(seconds / 60))
+            : visual
+        return (visual: visual, spoken: spoken)
+    }
+
     static func fields(device: KnownSources.Device, entry: KnownSources.Entry, detail: Bool = false,
                        spoken: Bool = false, now: Date) -> [String] {
         var parts = [String]()
@@ -62,12 +75,8 @@ enum SharedSourceCopy {
         if entry.state == "paused" { parts.append(SourceState.paused.label) }
         if entry.state == "needs_attention" { parts.append(SourceState.needsAttention.label) }
         if let time = entry.time(seen: device.device_last_seen_at) {
-            let seconds = now.timeIntervalSince(time)
-            if spoken, seconds >= 60, seconds < 3600 {
-                parts.append(AppStrings.ios_about_relative_minute(Int(seconds / 60)))
-            } else {
-                parts.append(SourceIntakeFormat.relative(time, now: now, calendar: .current))
-            }
+            let relative = Self.relativeFields(for: time, now: now, calendar: .current)
+            parts.append(spoken ? relative.spoken : relative.visual)
         }
         return parts
     }

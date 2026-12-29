@@ -2,10 +2,12 @@
 // Copyright (c) 2026 sol pbc
 
 @testable import solstone_swift
+import Observation
 import SwiftUI
 import UIKit
 import WebKit
 import XCTest
+import os
 
 // MARK: - Pure math and touch-state tests
 
@@ -417,6 +419,185 @@ final class PhoneJournalControllerAndCooldownTests: XCTestCase {
         controller.endDragDown(translationY: 810, velocityY: 200, cancelled: false)
         XCTAssertEqual(controller.phase, .closing)
         XCTAssertFalse(controller.hidesHomePill, "pill stays visible through the final off-screen tail")
+    }
+
+    func testHidesHomePillObservationTrackingSuppressesSameSideDragAndFiresOnTransitions() {
+        let controller = PhoneJournalController()
+        controller.updateContainerHeight(844)
+        controller.updateHomePillBottomY(804)
+
+        func trackHidesHomePillInvalidations(during action: () -> Void) -> Int {
+            let invalidations = OSAllocatedUnfairLock(initialState: 0)
+            withObservationTracking {
+                _ = controller.hidesHomePill
+            } onChange: {
+                invalidations.withLock { $0 += 1 }
+            }
+            action()
+            XCTAssertEqual(controller.hidesHomePill, controller.computedHidesHomePill)
+            return invalidations.withLock { $0 }
+        }
+
+        XCTAssertFalse(controller.hidesHomePill)
+
+        // Opening flips hidesHomePill false -> true once.
+        XCTAssertEqual(
+            trackHidesHomePillInvalidations {
+                controller.open(returnTarget: .home, prefersCrossFade: false, animated: false)
+            },
+            1
+        )
+        XCTAssertTrue(controller.hidesHomePill)
+
+        // Entering drag-down at offset 0 stays hidden with 0 invalidations.
+        XCTAssertEqual(
+            trackHidesHomePillInvalidations {
+                controller.beginDragDown(prefersCrossFade: false)
+            },
+            0
+        )
+
+        // Dragging on the same side above homePillBottomY emits 0 hidesHomePill invalidations.
+        for y: CGFloat in [40, 180, 420, 650, 790, 803] {
+            XCTAssertEqual(
+                trackHidesHomePillInvalidations {
+                    controller.updateDragDown(translationY: y)
+                },
+                0,
+                "same-side drag at y=\(y) must not invalidate hidesHomePill"
+            )
+            XCTAssertTrue(controller.hidesHomePill)
+        }
+
+        // Crossing homePillBottomY fires exactly 1 invalidation.
+        XCTAssertEqual(
+            trackHidesHomePillInvalidations {
+                controller.updateDragDown(translationY: 804)
+            },
+            1
+        )
+        XCTAssertFalse(controller.hidesHomePill)
+
+        // Dragging further below homePillBottomY stays visible with 0 invalidations.
+        for y: CGFloat in [810, 825, 840] {
+            XCTAssertEqual(
+                trackHidesHomePillInvalidations {
+                    controller.updateDragDown(translationY: y)
+                },
+                0,
+                "same-side drag below pill at y=\(y) must not invalidate hidesHomePill"
+            )
+            XCTAssertFalse(controller.hidesHomePill)
+        }
+
+        // Updating homePillBottomY across the current offsetY fires once; same-side update fires 0.
+        XCTAssertEqual(
+            trackHidesHomePillInvalidations {
+                controller.updateHomePillBottomY(850)
+            },
+            1
+        )
+        XCTAssertTrue(controller.hidesHomePill)
+        XCTAssertEqual(
+            trackHidesHomePillInvalidations {
+                controller.updateHomePillBottomY(860)
+            },
+            0
+        )
+        XCTAssertEqual(
+            trackHidesHomePillInvalidations {
+                controller.updateHomePillBottomY(804)
+            },
+            1
+        )
+        XCTAssertFalse(controller.hidesHomePill)
+
+        // Committing animated close while already below the pill keeps hidesHomePill == false with 0 flips.
+        XCTAssertEqual(
+            trackHidesHomePillInvalidations {
+                controller.endDragDown(translationY: 840, velocityY: 200, cancelled: false)
+            },
+            0
+        )
+        XCTAssertEqual(controller.phase, .closing)
+        XCTAssertFalse(controller.hidesHomePill)
+
+        // Settling .closing -> .closed keeps hidesHomePill == false with 0 invalidations.
+        XCTAssertEqual(
+            trackHidesHomePillInvalidations {
+                controller.settleForInterruption()
+            },
+            0
+        )
+        XCTAssertEqual(controller.phase, .closed)
+        XCTAssertFalse(controller.hidesHomePill)
+
+        // Cross-fade peek-up keeps hidesHomePill == false; opening flips true once; cross-fade drag stays true.
+        XCTAssertEqual(
+            trackHidesHomePillInvalidations {
+                controller.beginPeekUp(startY: 780, prefersCrossFade: true)
+            },
+            0
+        )
+        XCTAssertFalse(controller.hidesHomePill)
+        XCTAssertEqual(
+            trackHidesHomePillInvalidations {
+                controller.open(returnTarget: .home, prefersCrossFade: true, animated: false)
+            },
+            1
+        )
+        XCTAssertTrue(controller.hidesHomePill)
+        XCTAssertEqual(
+            trackHidesHomePillInvalidations {
+                controller.beginDragDown(prefersCrossFade: true)
+                controller.updateDragDown(translationY: 840)
+            },
+            0
+        )
+        XCTAssertTrue(controller.hidesHomePill)
+        XCTAssertEqual(
+            trackHidesHomePillInvalidations {
+                controller.commitClose(fromUserAction: true, prefersCrossFade: true, animated: false)
+            },
+            1
+        )
+        XCTAssertFalse(controller.hidesHomePill)
+
+        // Slide peek-up hides pill immediately; updating peek-up emits 0; closing from peek flips false once.
+        XCTAssertEqual(
+            trackHidesHomePillInvalidations {
+                controller.beginPeekUp(startY: 780, prefersCrossFade: false)
+            },
+            1
+        )
+        XCTAssertTrue(controller.hidesHomePill)
+        XCTAssertEqual(
+            trackHidesHomePillInvalidations {
+                controller.updatePeekUp(translationY: -120)
+            },
+            0
+        )
+        XCTAssertEqual(
+            trackHidesHomePillInvalidations {
+                controller.commitClose(fromUserAction: false, prefersCrossFade: false, animated: false)
+            },
+            1
+        )
+        XCTAssertFalse(controller.hidesHomePill)
+
+        // Canceling a drag below the pill snaps back to .opening and flips hidesHomePill false -> true once.
+        controller.open(returnTarget: .home, prefersCrossFade: false, animated: false)
+        controller.beginDragDown(prefersCrossFade: false)
+        controller.updateDragDown(translationY: 820)
+        XCTAssertFalse(controller.hidesHomePill)
+        XCTAssertEqual(
+            trackHidesHomePillInvalidations {
+                controller.endDragDown(translationY: 820, velocityY: 0, cancelled: true)
+            },
+            1
+        )
+        XCTAssertTrue(controller.hidesHomePill)
+        controller.settleForInterruption()
     }
 
     func testPrefersCrossFadeUsesFadeWithZeroOffsetAndZeroCorners() {

@@ -217,31 +217,112 @@ nonisolated func deckWidth(forTwoTilesAt dynamicTypeSize: DynamicTypeSize) -> CG
 nonisolated struct ActivePeriodicRefreshGate: Equatable, Sendable {
     private(set) var hasLeftActive = false
 
-    mutating func handleScenePhase(_ phase: ScenePhase) -> Bool {
-        if phase == .active {
-            return self.hasLeftActive
+    mutating func handleScenePhase(_ phase: ScenePhase, isVisible: Bool = true) -> Bool {
+        if phase == .active && isVisible {
+            if self.hasLeftActive {
+                self.hasLeftActive = false
+                return true
+            }
+            return false
         }
         self.hasLeftActive = true
         return false
     }
 }
 
+/// All time-derived presentation values rendered by `DayHomeView`. The 30-second periodic
+/// tick only bumps `DayHomeView`'s tick generation when this signature differs from the last
+/// rendered pass, suppressing idle view invalidations while every real render reads fresh
+/// wall-clock time.
+nonisolated struct DayHomeTickSignature: Equatable, Sendable {
+    let greeting: HomeGreetingBand
+    let effectiveWatch: Source?
+    let calendarSharedRelative: String?
+    let calendarSharedSpokenRelative: String?
+    let obsidianSharedRelative: String?
+    let obsidianSharedSpokenRelative: String?
+    let partiallyUnknownAsOfRelative: String?
+    let screencastSystemEndedVisible: Bool
+
+    static func make(
+        now: Date,
+        effectiveWatch: Source?,
+        calendarSharedTime: Date? = nil,
+        obsidianSharedTime: Date? = nil,
+        partiallyUnknownAsOf: Date? = nil,
+        screencastSystemEndedAt: Date? = nil,
+        calendar: Calendar = .current,
+        language: String = AppStrings.language
+    ) -> DayHomeTickSignature {
+        let calendarRelative = Self.sharedSourceRelative(time: calendarSharedTime, now: now, calendar: calendar)
+        let obsidianRelative = Self.sharedSourceRelative(time: obsidianSharedTime, now: now, calendar: calendar)
+        return DayHomeTickSignature(
+            greeting: greetingBand(forHour: calendar.component(.hour, from: now), language: language),
+            effectiveWatch: effectiveWatch,
+            calendarSharedRelative: calendarRelative?.visual,
+            calendarSharedSpokenRelative: calendarRelative?.spoken,
+            obsidianSharedRelative: obsidianRelative?.visual,
+            obsidianSharedSpokenRelative: obsidianRelative?.spoken,
+            partiallyUnknownAsOfRelative: partiallyUnknownAsOf.map {
+                WatchPipelineReducer.relativeText(secondsAgo: max(0, now.timeIntervalSince($0)))
+            },
+            screencastSystemEndedVisible: screencastSystemEndedAt.map {
+                now.timeIntervalSince($0) <= ScreencastManager.systemEndedVisibleWindowSeconds
+            } ?? false
+        )
+    }
+
+    private static func sharedSourceRelative(
+        time: Date?,
+        now: Date,
+        calendar: Calendar
+    ) -> (visual: String, spoken: String)? {
+        guard let time else { return nil }
+        return SharedSourceCopy.relativeFields(for: time, now: now, calendar: calendar)
+    }
+}
+
+/// Non-`@Observable` reference box holding the most recently rendered `DayHomeTickSignature`
+/// so `DayHomeView.body` can record what it painted without mutating SwiftUI state, and
+/// `handlePeriodicTick` can compare against the actual rendered pass rather than a stale
+/// stored timestamp.
+@MainActor
+final class DayHomePeriodicTickTracker {
+    private(set) var lastRendered: DayHomeTickSignature?
+
+    func recordRendered(_ signature: DayHomeTickSignature) {
+        self.lastRendered = signature
+    }
+
+    func shouldRedraw(for nextSignature: DayHomeTickSignature) -> Bool {
+        nextSignature != self.lastRendered
+    }
+}
+
 private struct ActivePeriodicRefreshModifier: ViewModifier {
     let interval: Duration
+    let isVisible: Bool
     let update: @MainActor () -> Void
     @Environment(\.scenePhase) private var scenePhase
     @State private var gate = ActivePeriodicRefreshGate()
 
+    private var isRunning: Bool {
+        self.scenePhase == .active && self.isVisible
+    }
+
     func body(content: Content) -> some View {
         content
-            .onChange(of: self.scenePhase) { _, newPhase in
-                if newPhase != .active {
-                    _ = self.gate.handleScenePhase(newPhase)
+            .onChange(of: self.isRunning) { _, running in
+                if !running {
+                    _ = self.gate.handleScenePhase(self.scenePhase, isVisible: self.isVisible)
                 }
             }
-            .task(id: self.scenePhase == .active) {
-                let shouldRefreshImmediately = self.gate.handleScenePhase(self.scenePhase)
-                guard self.scenePhase == .active else { return }
+            .task(id: self.isRunning) {
+                let shouldRefreshImmediately = self.gate.handleScenePhase(
+                    self.scenePhase,
+                    isVisible: self.isVisible
+                )
+                guard self.isRunning else { return }
                 if shouldRefreshImmediately {
                     self.update()
                 }
@@ -253,9 +334,10 @@ private struct ActivePeriodicRefreshModifier: ViewModifier {
 extension View {
     func refreshPeriodicallyWhileActive(
         every interval: Duration = .seconds(30),
+        isVisible: Bool = true,
         update: @escaping @MainActor () -> Void
     ) -> some View {
-        self.modifier(ActivePeriodicRefreshModifier(interval: interval, update: update))
+        self.modifier(ActivePeriodicRefreshModifier(interval: interval, isVisible: isVisible, update: update))
     }
 }
 
@@ -362,7 +444,9 @@ struct DayHomeView: View {
     /// The strip beside the page that holds the clock on a shut iPhone Duo. There's no bar above the
     /// greeting there: it shares the row with the status.
     @State private var sideStrip: CGFloat = 0
-    @State private var now = Date()
+    /// Bumped only when a periodic tick observes a changed `DayHomeTickSignature`.
+    @State private var periodicTickGeneration: UInt64 = 0
+    @State private var lastRenderedTick = DayHomePeriodicTickTracker()
     @State private var screencastStartRequest = 0
     @State private var quietFoldExpanded = false
     @AccessibilityFocusState private var hideHomeFocused: Bool
@@ -370,8 +454,8 @@ struct DayHomeView: View {
     @State private var savedOrder: [HomeCardKey] = []
     @State private var dropTarget: HomeCardKey?
 
-    private var greetingText: String {
-        greeting(forHour: Calendar.current.component(.hour, from: self.now))
+    private func greetingText(now: Date) -> String {
+        greeting(forHour: Calendar.current.component(.hour, from: now))
     }
 
     /// In regular width (split sidebar or wide full-width stack), the system bar
@@ -384,19 +468,31 @@ struct DayHomeView: View {
     }
 
     var body: some View {
+        let _ = self.periodicTickGeneration
+        let renderNow = Date()
+        let greetingText = self.greetingText(now: renderNow)
         let hideHoistedChrome = self.hidesHoistedChromeFromAccessibility || self.journalCoversHome
         let homeHiddenOffscreen = self.glowCurtain?.isHomeHiddenOffscreen == true
-        let bundle = self.bundle
+        let statusBelowTitle = self.statusIsBelowTitle
+        let bundle = self.bundle(now: renderNow)
+        let partition = self.deckPartition(bundle: bundle)
+        let _ = self.lastRenderedTick.recordRendered(
+            self.tickSignature(at: renderNow, effectiveWatch: bundle.watch, primaryTiles: partition.primaryTiles)
+        )
         ScrollView {
             VStack(alignment: .leading, spacing: ShellMetrics.gutter) {
                 if self.usesInContentGreeting {
-                    ShellTitle(self.greetingText, size: 32, relativeTo: .largeTitle)
+                    ShellTitle(greetingText, size: 32, relativeTo: .largeTitle)
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                 }
-                if self.statusIsBelowTitle {
-                    self.statusPill
+                if statusBelowTitle {
+                    self.statusPill(
+                        hidden: self.hidesHoistedChromeFromAccessibility,
+                        statusBelowTitle: statusBelowTitle,
+                        now: renderNow
+                    )
                 }
                 if !self.appConfig.isPaired && self.backlogCount.knownCount > 0 && self.safariSource?.waitingIsKnown != false {
                     Button(action: self.onOpenStatus) {
@@ -414,8 +510,7 @@ struct DayHomeView: View {
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("dayHome.localWaiting")
                 }
-                let partition = self.deckPartition(bundle: bundle)
-                self.deckGrid(cards: self.deckCards(primaryTiles: partition.primaryTiles))
+                self.deckGrid(cards: self.deckCards(primaryTiles: partition.primaryTiles), now: renderNow)
                 if !partition.quietFoldRows.isEmpty {
                     self.quietFoldCard(rows: partition.quietFoldRows)
                 }
@@ -506,7 +601,7 @@ struct DayHomeView: View {
                 }
             }
         }
-        .navigationTitle(self.usesInContentGreeting ? "" : self.greetingText)
+        .navigationTitle(self.usesInContentGreeting ? "" : greetingText)
         .navigationBarTitleDisplayMode(self.usesInContentGreeting ? .inline : .large)
         .toolbar {
             if !self.shelfOpen {
@@ -514,9 +609,9 @@ struct DayHomeView: View {
                     self.shelfButton(hidden: hideHoistedChrome)
                 }
             }
-            if !self.statusIsBelowTitle {
+            if !statusBelowTitle {
                 ToolbarItem(placement: .topBarTrailing) {
-                    self.statusPill(hidden: hideHoistedChrome)
+                    self.statusPill(hidden: hideHoistedChrome, statusBelowTitle: statusBelowTitle, now: renderNow)
                 }
             }
             if self.inSplitSidebar {
@@ -534,7 +629,9 @@ struct DayHomeView: View {
         // Draw inside this native navigation content host. With two sides each of them
         // receives a clipped piece of the root host's one global SunArc scene.
         .background(SunArcContentBackground().ignoresSafeArea())
-        .refreshPeriodicallyWhileActive { self.now = Date() }
+        .refreshPeriodicallyWhileActive(isVisible: !self.isTuckedAway && !self.journalCoversHome) {
+            self.handlePeriodicTick()
+        }
         .task(id: self.orderScope) {
 #if DEBUG
             HomeDeckOrderStore.resetForUITestOnce()
@@ -570,15 +667,64 @@ struct DayHomeView: View {
 }
 
 private extension DayHomeView {
-    var bundle: HomeSourceBundle {
-        let watchLane = self.watchPipelineInputs.lane(now: self.now)
+    func tickSignature(
+        at date: Date,
+        effectiveWatch: Source?,
+        primaryTiles: [HomeDeckItem]
+    ) -> DayHomeTickSignature {
+        let calendarSharedTime: Date? = {
+            guard primaryTiles.contains(where: { $0.route == .calendar && $0.source.offersRemoteSourceCard }),
+                  let device = self.appConfig.sharedSources.others("calendar").first,
+                  let entry = device.sources.first
+            else { return nil }
+            return entry.time(seen: device.device_last_seen_at)
+        }()
+        let obsidianSharedTime: Date? = {
+            guard self.obsidianTransferHolder?.choosingVault != true,
+                  primaryTiles.contains(where: { $0.route == .obsidian && $0.source.offersRemoteSourceCard }),
+                  let device = self.appConfig.sharedSources.others("obsidian").first,
+                  let entry = device.sources.first
+            else { return nil }
+            return entry.time(seen: device.device_last_seen_at)
+        }()
+        let partiallyUnknownAsOf: Date? = {
+            if case .partiallyUnknown(_, let asOf) = self.backlogCount {
+                return asOf
+            }
+            return nil
+        }()
+        return DayHomeTickSignature.make(
+            now: date,
+            effectiveWatch: effectiveWatch,
+            calendarSharedTime: calendarSharedTime,
+            obsidianSharedTime: obsidianSharedTime,
+            partiallyUnknownAsOf: partiallyUnknownAsOf,
+            screencastSystemEndedAt: self.screencastManager.systemEndedAt
+        )
+    }
+
+    func handlePeriodicTick(now nextNow: Date = Date()) {
+        let bundle = self.bundle(now: nextNow)
+        let partition = self.deckPartition(bundle: bundle)
+        let nextSignature = self.tickSignature(
+            at: nextNow,
+            effectiveWatch: bundle.watch,
+            primaryTiles: partition.primaryTiles
+        )
+        if self.lastRenderedTick.shouldRedraw(for: nextSignature) {
+            self.periodicTickGeneration &+= 1
+        }
+    }
+
+    func bundle(now: Date) -> HomeSourceBundle {
+        let watchLane = self.watchPipelineInputs.lane(now: now)
         let effectiveWatch = effectiveWatchSourceModel(
             watchLane: watchLane,
             appleWatchPaired: self.watchLink.isPaired,
             garminManager: self.garminWatchManager,
             isJournalPaired: self.appConfig.isPaired,
             waitingOnPhoneCount: self.watchUploaderHolder.pendingCount,
-            now: self.now
+            now: now
         )
         return makeHomeSourceBundle(
             isJournalPaired: self.appConfig.isPaired,
@@ -786,11 +932,11 @@ private extension DayHomeView {
         }
     }
 
-    func deckGrid(cards: [HomeDeckCard]) -> some View {
+    func deckGrid(cards: [HomeDeckCard], now: Date) -> some View {
         let arranging = self.appConfig.tilePins.tilesLit
         return LazyVGrid(columns: self.gridColumns, spacing: 12) {
             ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
-                self.cardView(for: card)
+                self.cardView(for: card, now: now)
                     .modifier(HomeCardArranging(
                         enabled: arranging,
                         key: card.key,
@@ -825,10 +971,10 @@ private extension DayHomeView {
     }
 
     @ViewBuilder
-    func cardView(for card: HomeDeckCard) -> some View {
+    func cardView(for card: HomeDeckCard, now: Date) -> some View {
         switch card {
         case .source(let item):
-            self.tileView(for: item)
+            self.tileView(for: item, now: now)
         case .tile(let pin):
             HomePinnedTileCard(
                 pin: pin,
@@ -846,7 +992,7 @@ private extension DayHomeView {
     }
 
     @ViewBuilder
-    func tileView(for item: HomeDeckItem) -> some View {
+    func tileView(for item: HomeDeckItem, now: Date) -> some View {
         switch item.route {
         case .audio:
             let audioPresentation = audioOwnerPresentation(
@@ -884,7 +1030,7 @@ private extension DayHomeView {
                     control: calendarTileControl(CalendarSourceStatus(state: handle.source.state)),
                     isOn: self.calendarIsOn(handle.source),
                     otherDevices: item.source.offersRemoteSourceCard ? self.appConfig.sharedSources.others("calendar") : [],
-                    now: self.now
+                    now: now
                 )
             }
         case .obsidian:
@@ -895,7 +1041,7 @@ private extension DayHomeView {
                     control: obsidianTileControl(handle.source.status),
                     isOn: self.obsidianIsOn(handle.source),
                     otherDevices: item.source.offersRemoteSourceCard && self.obsidianTransferHolder?.choosingVault != true ? self.appConfig.sharedSources.others("obsidian") : [],
-                    now: self.now
+                    now: now
                 )
             }
         case .screenshots:
@@ -1305,8 +1451,8 @@ private extension DayHomeView {
         return min(room, HomeStatusPillLabel.room(besideGreetingIn: width, dynamicTypeSize: self.dynamicTypeSize))
     }
 
-    private var statusPillMaxWidth: CGFloat? {
-        guard !self.statusIsBelowTitle, self.deckColumnWidth > 0 || self.sideWidth > 0 else { return nil }
+    private func statusPillMaxWidth(statusBelowTitle: Bool) -> CGFloat? {
+        guard !statusBelowTitle, self.deckColumnWidth > 0 || self.sideWidth > 0 else { return nil }
         return self.statusPillRoom
     }
 
@@ -1327,13 +1473,15 @@ private extension DayHomeView {
         }
     }
 
-    private var isStatusRow: Bool { self.statusIsBelowTitle && !self.dynamicTypeSize.isAccessibilitySize }
+    private func isStatusRow(statusBelowTitle: Bool) -> Bool {
+        statusBelowTitle && !self.dynamicTypeSize.isAccessibilitySize
+    }
 
     private var statusPillLabel: HomeStatusPillLabel { self.statusPillLabel(self.statusPillState) }
 
-    private var shownStatusLabel: HomeStatusPillLabel {
+    private func shownStatusLabel(statusBelowTitle: Bool) -> HomeStatusPillLabel {
         var label = self.statusPillLabel
-        label.isOnSky = self.statusIsBelowTitle
+        label.isOnSky = statusBelowTitle
         return label
     }
 
@@ -1342,13 +1490,15 @@ private extension DayHomeView {
     }
 
     @ViewBuilder
-    private var statusPillButton: some View {
+    private func statusPillButton(statusBelowTitle: Bool, now: Date) -> some View {
         let button = Button(action: self.onOpenStatus) {
-            WidthCap(width: self.statusPillMaxWidth) { self.shownStatusLabel }
+            WidthCap(width: self.statusPillMaxWidth(statusBelowTitle: statusBelowTitle)) {
+                self.shownStatusLabel(statusBelowTitle: statusBelowTitle)
+            }
                 // A button centers its words, and these stand beside a dot.
-                .multilineTextAlignment(self.inSplitSidebar || self.statusIsBelowTitle ? .leading : .center)
+                .multilineTextAlignment(self.inSplitSidebar || statusBelowTitle ? .leading : .center)
                 // Under the greeting there is no bar item around it to take the tap.
-                .frame(minHeight: self.isStatusRow ? 44 : nil)
+                .frame(minHeight: self.isStatusRow(statusBelowTitle: statusBelowTitle) ? 44 : nil)
                 .contentShape(Rectangle())
         }
         .tint(.primary)
@@ -1362,7 +1512,7 @@ private extension DayHomeView {
             button
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(label)
-                .accessibilityValue(self.statusPillAccessibilityValue)
+                .accessibilityValue(self.statusPillAccessibilityValue(now: now))
         } else if self.statusPillState.leadsWithAction {
             button
                 .accessibilityElement(children: .ignore)
@@ -1371,7 +1521,7 @@ private extension DayHomeView {
         } else {
             button
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(self.statusPillAccessibilityValue)
+                .accessibilityLabel(self.statusPillAccessibilityValue(now: now))
                 .accessibilityAddTraits(.isButton)
         }
     }
@@ -1381,25 +1531,21 @@ private extension DayHomeView {
         self.isTuckedAway || self.shelfOpen || self.glowCurtain?.isFullyOpen == true
     }
 
-    var statusPill: some View {
-        self.statusPill(hidden: self.hidesHoistedChromeFromAccessibility)
-    }
-
-    func statusPill(hidden: Bool) -> some View {
+    func statusPill(hidden: Bool, statusBelowTitle: Bool, now: Date) -> some View {
         Group {
 #if DEBUG
             ZStack(alignment: .topLeading) {
-                self.statusPillButton
+                self.statusPillButton(statusBelowTitle: statusBelowTitle, now: now)
                 UITestStateProbe(identifier: "dayHome.statusPill.state.\(self.statusPillState.uiTestStateName)")
             }
 #else
-            self.statusPillButton
+            self.statusPillButton(statusBelowTitle: statusBelowTitle, now: now)
 #endif
         }
         .accessibilityHidden(hidden)
     }
 
-    var statusPillAccessibilityValue: String {
+    func statusPillAccessibilityValue(now: Date) -> String {
         if self.statusPillState == .notPaired {
             return LocalWaiting.title(self.backlogCount.knownCount, known: self.safariSource?.waitingIsKnown != false)
         }
@@ -1419,7 +1565,7 @@ private extension DayHomeView {
         case .partiallyUnknown(let known, let asOf):
             let status = asOf.map {
                 SourceVocabulary.watchStatusAsOf(
-                    WatchPipelineReducer.relativeText(secondsAgo: max(0, self.now.timeIntervalSince($0)))
+                    WatchPipelineReducer.relativeText(secondsAgo: max(0, now.timeIntervalSince($0)))
                 )
             } ?? SourceVocabulary.watchStatusUnknownReason
             return AppStrings.joinedComma([self.statusPillState.label, AppStrings.ios_home_waitingtosynccount(known), status])

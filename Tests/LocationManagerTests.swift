@@ -4,6 +4,7 @@
 @testable import solstone_swift
 import CoreLocation
 import Foundation
+import Observation
 import os
 import XCTest
 
@@ -190,6 +191,101 @@ nonisolated final class LocationManagerTests: XCTestCase {
 
         await manager.stop()
         XCTAssertNil(manager.sunArcPresentationCoordinate)
+    }
+
+    @MainActor
+    func testSunArcPresentationCoordinateSuppressesSubThresholdJitterWhileRecordingAllFixes() async throws {
+        self.provider.capability = .always(accuracy: .full)
+        let manager = self.makeManager()
+        await manager.start(tier: .balanced)
+        await self.yieldToMainActor()
+
+        func trackCoordinateInvalidations(during action: () async -> Void) async -> Int {
+            let invalidations = OSAllocatedUnfairLock(initialState: 0)
+            withObservationTracking {
+                _ = manager.sunArcPresentationCoordinate
+            } onChange: {
+                invalidations.withLock { $0 += 1 }
+            }
+            await action()
+            return invalidations.withLock { $0 }
+        }
+
+        func makeFix(lat: Double, lon: Double, offsetSeconds: TimeInterval) -> LocationFix {
+            LocationFix(
+                t: Date(timeIntervalSince1970: 1_713_624_000 + offsetSeconds),
+                lat: lat,
+                lon: lon,
+                hAcc: 25,
+                alt: nil,
+                vAcc: nil,
+                speed: nil,
+                course: nil,
+                stationary: false
+            )
+        }
+
+        let denver = SunArcCoordinate(latitude: 39.7392, longitude: -104.9903)
+        let initialFix = makeFix(lat: denver.latitude, lon: denver.longitude, offsetSeconds: 0)
+        let initialInvalidations = await trackCoordinateInvalidations {
+            self.provider.emitFix(initialFix)
+            await self.yieldToMainActor()
+        }
+        XCTAssertEqual(initialInvalidations, 1)
+        XCTAssertEqual(manager.sunArcPresentationCoordinate, denver)
+
+        // Sub-threshold GPS jitter must not invalidate `@Observable` consumers while raw fixes keep recording.
+        let jitterFixes = [
+            makeFix(lat: 39.7401, lon: -104.9890, offsetSeconds: 10),
+            makeFix(lat: 39.7450, lon: -104.9950, offsetSeconds: 20),
+            makeFix(lat: 39.7392, lon: -104.9903, offsetSeconds: 30),
+        ]
+        for fix in jitterFixes {
+            let count = await trackCoordinateInvalidations {
+                self.provider.emitFix(fix)
+                await self.yieldToMainActor()
+            }
+            XCTAssertEqual(count, 0, "sub-threshold jitter must not invalidate sunArcPresentationCoordinate")
+            XCTAssertEqual(manager.sunArcPresentationCoordinate, denver)
+        }
+
+        // Crossing the coarse threshold (>= 0.1 deg) publishes one update.
+        let moved = SunArcCoordinate(latitude: 39.8500, longitude: -104.9903)
+        let movedFix = makeFix(lat: moved.latitude, lon: moved.longitude, offsetSeconds: 40)
+        let movedInvalidations = await trackCoordinateInvalidations {
+            self.provider.emitFix(movedFix)
+            await self.yieldToMainActor()
+        }
+        XCTAssertEqual(movedInvalidations, 1)
+        XCTAssertEqual(manager.sunArcPresentationCoordinate, moved)
+
+        // Stopping clears the presentation coordinate once and flushes all 5 raw fixes to disk.
+        let stopInvalidations = await trackCoordinateInvalidations {
+            await manager.stop()
+        }
+        XCTAssertEqual(stopInvalidations, 1)
+        XCTAssertNil(manager.sunArcPresentationCoordinate)
+
+        // Clearing when already nil produces 0 invalidations.
+        let redundantStopInvalidations = await trackCoordinateInvalidations {
+            await manager.stop()
+        }
+        XCTAssertEqual(redundantStopInvalidations, 0)
+
+        let payload = try self.pendingLocationPayload()
+        let fixLines = payload.split(separator: "\n").filter { $0.contains("solstone.location.fix") }
+        XCTAssertEqual(fixLines.count, 5, "all raw fixes including sub-threshold jitter must be recorded")
+        let recordedLats: [Double] = try fixLines.map { line in
+            let object = try XCTUnwrap(
+                JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any]
+            )
+            return try XCTUnwrap(object["lat"] as? Double)
+        }
+        let expectedLats = [39.7392, 39.7401, 39.7450, 39.7392, 39.8500]
+        XCTAssertEqual(recordedLats.count, expectedLats.count)
+        for (recorded, expected) in zip(recordedLats, expectedLats) {
+            XCTAssertEqual(recorded, expected, accuracy: 1e-6)
+        }
     }
 
     @MainActor

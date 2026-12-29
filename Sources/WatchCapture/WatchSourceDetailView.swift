@@ -112,9 +112,11 @@ struct WatchSourceDetailView: View {
         if let garmin = self.garminWatchManager, garmin.isActivated, !self.watchLink.isPaired {
             GarminWatchDetailView()
         } else {
+            let assembly = self.watchPipelineAssembly
+            let facts = self.watchFactsSnapshot
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    self.content
+                    self.content(assembly: assembly, facts: facts)
                     SourceIntakeFacts(source: .watch)
                 }
                 .paneColumn()
@@ -127,7 +129,7 @@ struct WatchSourceDetailView: View {
             .onChange(of: self.scenePhase) { _, newPhase in
                 self.handleScenePhaseChange(newPhase)
             }
-            .onChange(of: self.setupDisclosureInputs) { _, _ in
+            .onChange(of: self.setupDisclosureInputs(assembly: assembly, facts: facts)) { _, _ in
                 self.refreshSetupDisclosureLatch()
             }
         }
@@ -136,26 +138,26 @@ struct WatchSourceDetailView: View {
 
 private extension WatchSourceDetailView {
     @ViewBuilder
-    var content: some View {
-        switch self.watchContentMode {
+    func content(assembly: WatchPipelineAssembly, facts: WatchSourceFacts.Snapshot) -> some View {
+        switch self.watchContentMode(assembly: assembly, facts: facts) {
         case .setup(let card):
             SourceDetailBlock(title: card.header) {
                 self.setupCardBlock(card)
             }
             if WatchSourceDetailPresentation.setupShowsVersions(
-                lane: self.watchPipelineAssembly.lane,
-                installed: self.watchPipelineAssembly.input.isWatchAppInstalled
+                lane: assembly.lane,
+                installed: assembly.input.isWatchAppInstalled
             ) {
-                self.versionSection
+                self.versionSection(assembly: assembly)
             }
             // Not in a card here, so not in orange: that gets lost on the sun.
-            self.shareDiagnosticsLink(summary: self.summary)
+            self.shareDiagnosticsLink(summary: WatchPipelineReducer.reduce(assembly.input))
                 .tint(Color(uiColor: .label))
         case .celebrate:
             self.celebrationBanner
-            self.steadyContent
+            self.steadyContent(assembly: assembly)
         case .steady:
-            self.steadyContent
+            self.steadyContent(assembly: assembly)
         case .notice(let message):
             SourceDetailBlock(title: SourceVocabulary.watchSetupHeader) {
                 Text(message)
@@ -163,33 +165,33 @@ private extension WatchSourceDetailView {
                     .foregroundStyle(.secondary)
             }
             // Not in a card here, so not in orange: that gets lost on the sun.
-            self.shareDiagnosticsLink(summary: self.summary)
+            self.shareDiagnosticsLink(summary: WatchPipelineReducer.reduce(assembly.input))
                 .tint(Color(uiColor: .label))
         }
     }
 
     @ViewBuilder
-    var steadyContent: some View {
+    func steadyContent(assembly: WatchPipelineAssembly) -> some View {
         SourceDetailBlock(title: SourceVocabulary.watchStateBlockTitle) {
-            self.stateBlock
+            self.stateBlock(assembly: assembly)
         }
 
-        self.versionSection
+        self.versionSection(assembly: assembly)
 
         SourceDetailBlock(title: SourceVocabulary.watchDiagnosticsBlockTitle) {
-            self.diagnosticsBlock
+            self.diagnosticsBlock(assembly: assembly)
         }
     }
 
-    var versionSection: some View {
+    func versionSection(assembly: WatchPipelineAssembly) -> some View {
         SourceDetailBlock(title: AppStrings.ios_app_watchversion_title()) {
-            self.versionBlock
+            self.versionBlock(assembly: assembly)
         }
     }
 
-    var stateBlock: some View {
-        let verdict = self.watchSteadyVerdict
-        let lane = self.watchPipelineAssembly.lane
+    func stateBlock(assembly: WatchPipelineAssembly) -> some View {
+        let verdict = assembly.steadyVerdict
+        let lane = assembly.lane
         let presentation = phoneWatchSourcePresentation(lane: lane)
         // The verdict below already says what a stuck state's attention line would repeat.
         let attentionMessage = presentation.attention.map(\.message).flatMap { message in
@@ -211,8 +213,8 @@ private extension WatchSourceDetailView {
     }
 
     /// Which solstone the watch runs, beside the one this iPhone has for it.
-    var versionBlock: some View {
-        let versions = WatchAppVersions(self.pipelineInput)
+    func versionBlock(assembly: WatchPipelineAssembly) -> some View {
+        let versions = WatchAppVersions(assembly.input)
         return VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 8) {
                 LabeledContent(
@@ -243,7 +245,7 @@ private extension WatchSourceDetailView {
                 }
             }
 
-            if case .installedActive(.stuck(.watchAppUpdate)) = self.watchPipelineAssembly.lane {
+            if case .installedActive(.stuck(.watchAppUpdate)) = assembly.lane {
                 Button(AppStrings.ios_watch_removedapp_action()) {
                     self.watchLink.resetUninstalledWatchApp()
                 }
@@ -290,9 +292,9 @@ private extension WatchSourceDetailView {
         .accessibilityIdentifier(watchSteadyVerdictAccessibilityIdentifier(verdict))
     }
 
-    func steadyDetailsDisclosure(_ verdict: WatchSteadyVerdict) -> some View {
+    func steadyDetailsDisclosure(_ verdict: WatchSteadyVerdict, summary: WatchPipelineSummary) -> some View {
         DisclosureGroup(isExpanded: self.$steadyDetailsExpanded) {
-            self.watchBlock
+            self.watchBlock(summary: summary)
         } label: {
             Text(verdict.detailsSummary)
                 .multilineTextAlignment(.leading)
@@ -300,8 +302,7 @@ private extension WatchSourceDetailView {
         .accessibilityLabel(verdict.detailsSummary)
     }
 
-    var watchBlock: some View {
-        let summary = self.summary
+    func watchBlock(summary: WatchPipelineSummary) -> some View {
         let groups = WatchSourceDetailPresentation.pipelineGroups(summary.pipelineRows)
         return VStack(alignment: .leading, spacing: 14) {
             ForEach(groups, id: \.label) { group in
@@ -327,11 +328,11 @@ private extension WatchSourceDetailView {
         .font(.subheadline)
     }
 
-    var diagnosticsBlock: some View {
-        let summary = self.summary
+    func diagnosticsBlock(assembly: WatchPipelineAssembly) -> some View {
+        let summary = WatchPipelineReducer.reduce(assembly.input)
         let rows = summary.diagnosticsRows
         return VStack(alignment: .leading, spacing: 14) {
-            self.steadyDetailsDisclosure(self.watchSteadyVerdict)
+            self.steadyDetailsDisclosure(assembly.steadyVerdict, summary: summary)
             DisclosureGroup(SourceVocabulary.watchTechnicalDetailTitle) {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(rows) { row in
@@ -470,18 +471,8 @@ private extension WatchSourceDetailView {
         self.watchSourceFacts.snapshot
     }
 
-    var watchSteadyVerdict: WatchSteadyVerdict {
-        self.watchPipelineAssembly.steadyVerdict
-    }
-
-    var summary: WatchPipelineSummary {
-        WatchPipelineReducer.reduce(self.pipelineInput)
-    }
-
-    var watchContentMode: WatchDetailContentMode {
-        let assembly = self.watchPipelineAssembly
-        let facts = self.watchFactsSnapshot
-        return WatchSourceDetailPresentation.contentMode(
+    func watchContentMode(assembly: WatchPipelineAssembly, facts: WatchSourceFacts.Snapshot) -> WatchDetailContentMode {
+        WatchSourceDetailPresentation.contentMode(
             lane: assembly.lane,
             installed: assembly.input.isWatchAppInstalled,
             checkedIn: facts.watchAppCheckedIn,
@@ -501,10 +492,11 @@ private extension WatchSourceDetailView {
         }
     }
 
-    var setupDisclosureInputs: WatchSetupDisclosureInputs {
-        let assembly = self.watchPipelineAssembly
-        let facts = self.watchFactsSnapshot
-        return WatchSetupDisclosureInputs(
+    func setupDisclosureInputs(
+        assembly: WatchPipelineAssembly,
+        facts: WatchSourceFacts.Snapshot
+    ) -> WatchSetupDisclosureInputs {
+        WatchSetupDisclosureInputs(
             installTapped: facts.installTapped,
             installed: assembly.input.isWatchAppInstalled,
             firstSegment: facts.segmentFileReceived,
@@ -528,7 +520,10 @@ private extension WatchSourceDetailView {
     }
 
     func refreshSetupDisclosureLatch() {
-        let inputs = self.setupDisclosureInputs
+        let inputs = self.setupDisclosureInputs(
+            assembly: self.watchPipelineAssembly,
+            facts: self.watchFactsSnapshot
+        )
         self.setupDisclosureLatch = WatchSourceDetailPresentation.disclosureLatch(
             current: self.setupDisclosureLatch,
             installTapped: inputs.installTapped,

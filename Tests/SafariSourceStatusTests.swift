@@ -533,6 +533,24 @@ final class SafariSourceStatusTests: XCTestCase {
         XCTAssertEqual(state.events.suffix(2), ["stale-drain", "stale-load"])
         await harness.engine.pause()
     }
+
+    func testSafariSourceDetailPollsOnlyWhileActiveWithoutDuplicateForegroundRefresh() throws {
+        let root = StringLiteralGrepSupport.worktreeRoot()
+        let viewText = try String(
+            contentsOf: root.appendingPathComponent("Sources/SafariSource/SafariSourceDetailView.swift"),
+            encoding: .utf8
+        )
+        XCTAssertTrue(viewText.contains(".task(id: self.scenePhase == .active) {"))
+        XCTAssertTrue(viewText.contains("guard self.scenePhase == .active else { return }"))
+        let onChangeStart = try XCTUnwrap(viewText.range(of: ".onChange(of: self.scenePhase)"))
+        let onDisappearStart = try XCTUnwrap(viewText[onChangeStart.lowerBound...].range(of: ".onDisappear"))
+        let onChangeSlice = viewText[onChangeStart.lowerBound..<onDisappearStart.lowerBound]
+        XCTAssertFalse(
+            onChangeSlice.contains("refreshAsync()"),
+            "foreground return must rely on .task(id: self.scenePhase == .active) instead of spawning a duplicate refreshAsync()"
+        )
+        XCTAssertTrue(onChangeSlice.contains("refreshExtensionState()"))
+    }
 }
 
 private nonisolated final class SafariFullRetryBox: @unchecked Sendable {
