@@ -21,19 +21,49 @@ nonisolated enum ObsidianComparison {
         })
         var pairs: [String: String] = [:]
         // Stable identity first, then equal normalized content, in byte order.
+        let appearedSorted = appeared.sorted(by: byteOrder)
+        var appearedByID: [Int: [String]] = [:]
+        var appearedByHash: [String: [String]] = [:]
+        for path in appearedSorted {
+            guard let note = current[path] else { continue }
+            if let id = note.documentIdentifier {
+                appearedByID[id, default: []].append(path)
+            }
+            if case .sendable(_, let candidateHash) = note.content, !candidateHash.isEmpty {
+                appearedByHash[candidateHash, default: []].append(path)
+            }
+        }
+        var idCursor: [Int: Int] = [:]
         for old in missing.sorted(by: byteOrder) {
+            try Task.checkCancellation()
             guard let id = vault.table[old]?.documentIdentifier,
-                  let new = appeared.sorted(by: byteOrder).first(where: { current[$0]?.documentIdentifier == id }) else { continue }
+                  let candidates = appearedByID[id] else { continue }
+            var idx = idCursor[id, default: 0]
+            while idx < candidates.count, !appeared.contains(candidates[idx]) { idx += 1 }
+            guard idx < candidates.count else {
+                idCursor[id] = idx
+                continue
+            }
+            let new = candidates[idx]
+            idCursor[id] = idx + 1
             pairs[new] = old; missing.remove(old); appeared.remove(new)
         }
+        var hashCursor: [String: Int] = [:]
         for old in missing.sorted(by: byteOrder) {
+            try Task.checkCancellation()
             guard let hash = vault.table[old]?.contentHash, !hash.isEmpty,
-                  let new = appeared.sorted(by: byteOrder).first(where: {
-                      if case .sendable(_, let candidateHash) = current[$0]?.content { return candidateHash == hash }
-                      return false
-                  }) else { continue }
+                  let candidates = appearedByHash[hash] else { continue }
+            var idx = hashCursor[hash, default: 0]
+            while idx < candidates.count, !appeared.contains(candidates[idx]) { idx += 1 }
+            guard idx < candidates.count else {
+                hashCursor[hash] = idx
+                continue
+            }
+            let new = candidates[idx]
+            hashCursor[hash] = idx + 1
             pairs[new] = old; missing.remove(old); appeared.remove(new)
         }
+        var pending = PendingTable(vault.pendingChanges)
         var anchor: Int64?
         for note in snapshot.notes {
             guard let old = original.table[note.relativePath],
@@ -99,7 +129,8 @@ nonisolated enum ObsidianComparison {
                     moved: moved,
                     record: record,
                     observed: observed,
-                    vault: &vault
+                    vault: &vault,
+                    pending: pending
                 ) else {
                     continue
                 }
@@ -116,7 +147,8 @@ nonisolated enum ObsidianComparison {
                     droppedIndices: [],
                     replaceIndex: plan.replaceIndex,
                     primaryChange: plan.primaryChange,
-                    to: &vault
+                    to: &vault,
+                    pending: &pending
                 )
                 record.representedPath = path
                 record.lastReportedTime = plan.stamp.epochSeconds
@@ -157,10 +189,8 @@ nonisolated enum ObsidianComparison {
                 let wasSealed = self.isSealed(record)
                 let hasDisplaced = !(record.displacedImmutablePaths ?? []).isEmpty
                 if record.representedPath != nil || wasSealed || hasDisplaced {
-                    let droppedIndices = Set(vault.pendingChanges.indices.filter {
-                        vault.pendingChanges[$0].logicalKey == record.logicalID
-                    })
-                    let earliestPrevious = self.earliestPreviousPath(for: record.logicalID, in: vault)
+                    let droppedIndices = Set(pending.indices(forLogicalKey: record.logicalID))
+                    let earliestPrevious = self.earliestPreviousPath(for: record.logicalID, in: pending)
                     var targets: [(origin: String, immutableWindowStart: Int64?)] = []
                     if wasSealed {
                         let origin = record.lastImmutablePath ?? earliestPrevious ?? record.representedPath ?? path
@@ -187,6 +217,7 @@ nonisolated enum ObsidianComparison {
                             observedAt: first,
                             observed: observed,
                             vault: vault,
+                            pending: pending,
                             droppedIndices: droppedIndices,
                             into: &targetPlan
                         ) {
@@ -200,13 +231,15 @@ nonisolated enum ObsidianComparison {
                         droppedIndices: droppedIndices,
                         replaceIndex: nil,
                         primaryChange: nil,
-                        to: &vault
+                        to: &vault,
+                        pending: &pending
                     )
                 }
                 if record.intakeKept { appendOp(&vault, kind: .remove, hash: identity(vault, path), time: observed.date) }
                 vault.table.removeValue(forKey: path)
             }
         }
+        vault.pendingChanges = pending.compactValues()
         vault.foundNoteIdentities = Set(vault.table.values.filter { $0.representedPath != nil }.map(\.logicalID))
         vault.foundNotesCount = vault.foundNoteIdentities.count
         vault.lastChecked = observed.date
@@ -231,6 +264,104 @@ nonisolated enum ObsidianComparison {
     private struct LogicalWindow: Hashable, Sendable {
         let logicalKey: String
         let windowStart: Int64
+    }
+
+    /// Indexed in-scan view of `vault.pendingChanges` backed by tombstones so indices stay stable
+    /// across replacements and deletions and lookups run in O(1) amortized time.
+    private struct PendingTable: Sendable {
+        private(set) var entries: [ObsidianPendingChange?]
+        private var bySlot: [CollisionSlot: [Int]] = [:]
+        private var byLogicalWindow: [LogicalWindow: [Int]] = [:]
+        private var byLogicalKey: [String: [Int]] = [:]
+
+        init(_ initial: [ObsidianPendingChange]) {
+            self.entries = initial.map(Optional.some)
+            self.bySlot.reserveCapacity(initial.count)
+            self.byLogicalWindow.reserveCapacity(initial.count)
+            self.byLogicalKey.reserveCapacity(initial.count)
+            for (idx, entry) in initial.enumerated() {
+                self.insertIndices(idx, entry)
+            }
+        }
+
+        subscript(idx: Int) -> ObsidianPendingChange? { self.entries[idx] }
+
+        func indices(forSlot slot: CollisionSlot) -> [Int] { self.bySlot[slot] ?? [] }
+        func indices(forLogicalWindow lw: LogicalWindow) -> [Int] { self.byLogicalWindow[lw] ?? [] }
+        func indices(forLogicalKey key: String) -> [Int] { self.byLogicalKey[key] ?? [] }
+        func firstIndex(forLogicalWindow lw: LogicalWindow) -> Int? { self.byLogicalWindow[lw]?.first }
+
+        mutating func replace(_ idx: Int, with newEntry: ObsidianPendingChange) {
+            guard let oldEntry = self.entries[idx] else {
+                preconditionFailure("PendingTable.replace called on tombstoned index \(idx)")
+            }
+            let oldSlot = ObsidianComparison.slot(of: oldEntry)
+            let newSlot = ObsidianComparison.slot(of: newEntry)
+            let oldLW = LogicalWindow(logicalKey: oldEntry.logicalKey, windowStart: oldEntry.changedAt.window.startEpochSeconds)
+            let newLW = LogicalWindow(logicalKey: newEntry.logicalKey, windowStart: newEntry.changedAt.window.startEpochSeconds)
+            let oldKey = oldEntry.logicalKey
+            let newKey = newEntry.logicalKey
+            self.entries[idx] = newEntry
+            if oldSlot != newSlot {
+                Self.remove(idx, from: &self.bySlot, key: oldSlot)
+                Self.insertSorted(idx, into: &self.bySlot, key: newSlot)
+            }
+            if oldLW != newLW {
+                Self.remove(idx, from: &self.byLogicalWindow, key: oldLW)
+                Self.insertSorted(idx, into: &self.byLogicalWindow, key: newLW)
+            }
+            if oldKey != newKey {
+                Self.remove(idx, from: &self.byLogicalKey, key: oldKey)
+                Self.insertSorted(idx, into: &self.byLogicalKey, key: newKey)
+            }
+        }
+
+        mutating func remove(_ idx: Int) {
+            guard let oldEntry = self.entries[idx] else { return }
+            self.entries[idx] = nil
+            Self.remove(idx, from: &self.bySlot, key: ObsidianComparison.slot(of: oldEntry))
+            Self.remove(
+                idx,
+                from: &self.byLogicalWindow,
+                key: LogicalWindow(logicalKey: oldEntry.logicalKey, windowStart: oldEntry.changedAt.window.startEpochSeconds)
+            )
+            Self.remove(idx, from: &self.byLogicalKey, key: oldEntry.logicalKey)
+        }
+
+        mutating func append(_ entry: ObsidianPendingChange) {
+            let idx = self.entries.count
+            self.entries.append(entry)
+            self.insertIndices(idx, entry)
+        }
+
+        func compactValues() -> [ObsidianPendingChange] {
+            self.entries.compactMap { $0 }
+        }
+
+        private mutating func insertIndices(_ idx: Int, _ entry: ObsidianPendingChange) {
+            self.bySlot[ObsidianComparison.slot(of: entry), default: []].append(idx)
+            self.byLogicalWindow[
+                LogicalWindow(logicalKey: entry.logicalKey, windowStart: entry.changedAt.window.startEpochSeconds),
+                default: []
+            ].append(idx)
+            self.byLogicalKey[entry.logicalKey, default: []].append(idx)
+        }
+
+        private static func remove<K: Hashable>(_ idx: Int, from map: inout [K: [Int]], key: K) {
+            guard var bucket = map[key] else { return }
+            bucket.removeAll { $0 == idx }
+            if bucket.isEmpty { map.removeValue(forKey: key) } else { map[key] = bucket }
+        }
+
+        private static func insertSorted<K: Hashable>(_ idx: Int, into map: inout [K: [Int]], key: K) {
+            var bucket = map[key] ?? []
+            if let pos = bucket.firstIndex(where: { $0 > idx }) {
+                bucket.insert(idx, at: pos)
+            } else {
+                bucket.append(idx)
+            }
+            map[key] = bucket
+        }
     }
 
     private struct TargetPlan: Sendable {
@@ -287,14 +418,14 @@ nonisolated enum ObsidianComparison {
 
     private static func earliestPreviousPath(
         for logicalID: String,
-        in vault: ObsidianVaultState,
+        in pending: PendingTable,
         excluding excludedIndices: Set<Int> = [],
         restamps: [Int: ObsidianPendingChange] = [:]
     ) -> String? {
-        vault.pendingChanges.indices
+        pending.indices(forLogicalKey: logicalID)
             .compactMap { idx -> ObsidianPendingChange? in
-                guard !excludedIndices.contains(idx) else { return nil }
-                let entry = restamps[idx] ?? vault.pendingChanges[idx]
+                guard !excludedIndices.contains(idx), let base = pending[idx] else { return nil }
+                let entry = restamps[idx] ?? base
                 return entry.logicalKey == logicalID ? entry : nil
             }
             .sorted { $0.changedAt.epochSeconds < $1.changedAt.epochSeconds }
@@ -305,14 +436,14 @@ nonisolated enum ObsidianComparison {
     private static func seedLegacyImmutablePath(
         for record: inout ObsidianNoteRecord,
         origin: String,
-        in vault: ObsidianVaultState,
+        in pending: PendingTable,
         excluding: Set<Int>,
         restamps: [Int: ObsidianPendingChange]
     ) {
         guard isSealed(record), record.lastImmutablePath == nil else { return }
         let legacyPath = earliestPreviousPath(
             for: record.logicalID,
-            in: vault,
+            in: pending,
             excluding: excluding,
             restamps: restamps
         ) ?? record.representedPath
@@ -393,7 +524,8 @@ nonisolated enum ObsidianComparison {
         moved: Bool,
         record: ObsidianNoteRecord,
         observed: ObsidianStamp,
-        vault: inout ObsidianVaultState
+        vault: inout ObsidianVaultState,
+        pending: PendingTable
     ) -> ChangePlan? {
         switch attemptChange(
             stamp: initialStamp,
@@ -404,7 +536,8 @@ nonisolated enum ObsidianComparison {
             moved: moved,
             record: record,
             observed: observed,
-            vault: vault
+            vault: vault,
+            pending: pending
         ) {
         case .ready(let plan):
             return plan
@@ -428,7 +561,8 @@ nonisolated enum ObsidianComparison {
                 moved: moved,
                 record: record,
                 observed: observed,
-                vault: vault
+                vault: vault,
+                pending: pending
             ) {
             case .ready(let plan):
                 return plan
@@ -450,16 +584,17 @@ nonisolated enum ObsidianComparison {
         moved: Bool,
         record: ObsidianNoteRecord,
         observed: ObsidianStamp,
-        vault: ObsidianVaultState
+        vault: ObsidianVaultState,
+        pending: PendingTable
     ) -> AttemptOutcome {
         var plannedRecord = record
         let recordWasSealed = isSealed(record)
         let hasDisplaced = !(record.displacedImmutablePaths ?? []).isEmpty
-        let sameWindowIndex = vault.pendingChanges.firstIndex {
-            $0.logicalKey == record.logicalID
-                && $0.changedAt.window.startEpochSeconds == stamp.window.startEpochSeconds
-        }
-        let existingSameWindow = sameWindowIndex.map { vault.pendingChanges[$0] }
+        let sameWindowIndex = pending.firstIndex(forLogicalWindow: LogicalWindow(
+            logicalKey: record.logicalID,
+            windowStart: stamp.window.startEpochSeconds
+        ))
+        let existingSameWindow = sameWindowIndex.flatMap { pending[$0] }
         let newChange = ObsidianPendingChange(
             change: moved ? .renamed : .changed,
             vault: vault.folderName,
@@ -479,22 +614,22 @@ nonisolated enum ObsidianComparison {
         } ?? newChange
         var targetPlan = TargetPlan()
         let targetSlot = slot(of: primaryChange)
-        let collidingIndices = vault.pendingChanges.indices.filter { idx in
-            let entry = vault.pendingChanges[idx]
-            return entry.logicalKey != record.logicalID && slot(of: entry) == targetSlot
+        let collidingIndices = pending.indices(forSlot: targetSlot).filter { idx in
+            guard let entry = pending[idx] else { return false }
+            return entry.logicalKey != record.logicalID
         }
         if !collidingIndices.isEmpty {
-            if collidingIndices.contains(where: { vault.pendingChanges[$0].change != .removed }) {
+            if collidingIndices.contains(where: { pending[$0]?.change != .removed }) {
                 return .retryAtObserved(requireDifferentWindow: false)
             }
             var maxReplaces: Int64? = nil
             for idx in collidingIndices {
-                maxReplaces = maxOptional(maxReplaces, vault.pendingChanges[idx].replacesImmutableWindowStart)
+                maxReplaces = maxOptional(maxReplaces, pending[idx]?.replacesImmutableWindowStart)
             }
             if moved || primaryChange.change == .renamed {
-                let hasOtherWindowEntry = vault.pendingChanges.contains {
-                    $0.logicalKey == record.logicalID
-                        && $0.changedAt.window.startEpochSeconds != stamp.window.startEpochSeconds
+                let hasOtherWindowEntry = pending.indices(forLogicalKey: record.logicalID).contains { idx in
+                    guard let entry = pending[idx] else { return false }
+                    return entry.changedAt.window.startEpochSeconds != stamp.window.startEpochSeconds
                 }
                 let isSameWindowUnsealed: Bool
                 if !recordWasSealed,
@@ -522,7 +657,7 @@ nonisolated enum ObsidianComparison {
             seedLegacyImmutablePath(
                 for: &plannedRecord,
                 origin: path,
-                in: vault,
+                in: pending,
                 excluding: targetPlan.coalescedRemovedIndices,
                 restamps: targetPlan.occupantRestamps
             )
@@ -562,6 +697,7 @@ nonisolated enum ObsidianComparison {
                 observedAt: observed,
                 observed: observed,
                 vault: vault,
+                pending: pending,
                 droppedIndices: dropped,
                 into: &targetPlan
             ) else {
@@ -588,22 +724,33 @@ nonisolated enum ObsidianComparison {
     private static func hasBlockingNonRemoved(
         at stamp: ObsidianStamp,
         vault: ObsidianVaultState,
+        pending: PendingTable,
         path: String,
         droppedIndices: Set<Int>,
         plan: TargetPlan
     ) -> Bool {
         let targetSlot = slot(stamp: stamp, vault: vault.folderName, path: path)
         if plan.reservedNonRemovedSlots.contains(targetSlot) { return true }
-        return vault.pendingChanges.indices.contains { idx in
-            guard !droppedIndices.contains(idx), !plan.coalescedRemovedIndices.contains(idx) else { return false }
-            let entry = plan.occupantRestamps[idx] ?? vault.pendingChanges[idx]
-            return entry.change != .removed && slot(of: entry) == targetSlot
+        for idx in pending.indices(forSlot: targetSlot) {
+            guard !droppedIndices.contains(idx), !plan.coalescedRemovedIndices.contains(idx),
+                  let base = pending[idx] else { continue }
+            let entry = plan.occupantRestamps[idx] ?? base
+            if entry.change != .removed && slot(of: entry) == targetSlot { return true }
         }
+        if !plan.occupantRestamps.isEmpty {
+            for (idx, entry) in plan.occupantRestamps {
+                guard !droppedIndices.contains(idx), !plan.coalescedRemovedIndices.contains(idx),
+                      pending[idx] != nil else { continue }
+                if entry.change != .removed && slot(of: entry) == targetSlot { return true }
+            }
+        }
+        return false
     }
 
     private static func occupantSlotCollides(
         at stamp: ObsidianStamp,
         vault: ObsidianVaultState,
+        pending: PendingTable,
         path: String,
         logicalID: String,
         excludingIndex: Int?,
@@ -618,16 +765,21 @@ nonisolated enum ObsidianComparison {
         {
             return true
         }
-        return vault.pendingChanges.indices.contains { idx in
+        func entryCollides(_ idx: Int) -> Bool {
             guard idx != excludingIndex,
                   !droppedIndices.contains(idx),
-                  !plan.coalescedRemovedIndices.contains(idx)
+                  !plan.coalescedRemovedIndices.contains(idx),
+                  let base = pending[idx]
             else { return false }
-            let entry = plan.occupantRestamps[idx] ?? vault.pendingChanges[idx]
+            let entry = plan.occupantRestamps[idx] ?? base
             if slot(of: entry) == targetSlot { return true }
             return entry.logicalKey == logicalID
                 && entry.changedAt.window.startEpochSeconds == stamp.window.startEpochSeconds
         }
+        if pending.indices(forSlot: targetSlot).contains(where: entryCollides) { return true }
+        if pending.indices(forLogicalWindow: logicalWindow).contains(where: entryCollides) { return true }
+        if !plan.occupantRestamps.isEmpty, plan.occupantRestamps.keys.contains(where: entryCollides) { return true }
+        return false
     }
 
     private static func planTarget(
@@ -640,6 +792,7 @@ nonisolated enum ObsidianComparison {
         observedAt: ObsidianStamp,
         observed: ObsidianStamp,
         vault: ObsidianVaultState,
+        pending: PendingTable,
         droppedIndices: Set<Int>,
         into plan: inout TargetPlan
     ) -> Bool {
@@ -650,9 +803,10 @@ nonisolated enum ObsidianComparison {
         {
             let occupantOriginalImmutable = existingOccupant.lastImmutableWindowStart
             let currentPlan = plan
-            let hasCrossPathOrRenamePending = vault.pendingChanges.indices.contains { idx in
-                guard !droppedIndices.contains(idx), !currentPlan.coalescedRemovedIndices.contains(idx) else { return false }
-                let entry = currentPlan.occupantRestamps[idx] ?? vault.pendingChanges[idx]
+            let hasCrossPathOrRenamePending = pending.indices(forLogicalKey: existingOccupant.logicalID).contains { idx in
+                guard !droppedIndices.contains(idx), !currentPlan.coalescedRemovedIndices.contains(idx),
+                      let base = pending[idx] else { return false }
+                let entry = currentPlan.occupantRestamps[idx] ?? base
                 return entry.logicalKey == existingOccupant.logicalID
                     && entry.change != .removed
                     && (entry.path != origin || entry.change == .renamed)
@@ -662,7 +816,7 @@ nonisolated enum ObsidianComparison {
             seedLegacyImmutablePath(
                 for: &occupant,
                 origin: origin,
-                in: vault,
+                in: pending,
                 excluding: droppedIndices.union(currentPlan.coalescedRemovedIndices),
                 restamps: currentPlan.occupantRestamps
             )
@@ -673,15 +827,16 @@ nonisolated enum ObsidianComparison {
                 asDisplaced: asDisplaced
             )
             if let imm = sourceImmutableWindowStart {
-                let occupantPendingAtOrigin = vault.pendingChanges.indices.filter { idx in
-                    guard !droppedIndices.contains(idx), !currentPlan.coalescedRemovedIndices.contains(idx) else { return false }
-                    let entry = currentPlan.occupantRestamps[idx] ?? vault.pendingChanges[idx]
+                let occupantPendingAtOrigin = pending.indices(forLogicalKey: occupant.logicalID).filter { idx in
+                    guard !droppedIndices.contains(idx), !currentPlan.coalescedRemovedIndices.contains(idx),
+                          let base = pending[idx] else { return false }
+                    let entry = currentPlan.occupantRestamps[idx] ?? base
                     return entry.logicalKey == occupant.logicalID
                         && entry.change != .removed
                         && entry.path == origin
                 }
                 let hasNewer = occupantPendingAtOrigin.contains {
-                    (currentPlan.occupantRestamps[$0] ?? vault.pendingChanges[$0]).changedAt.window.startEpochSeconds > imm
+                    (currentPlan.occupantRestamps[$0] ?? pending[$0]!).changedAt.window.startEpochSeconds > imm
                 } || currentPlan.occupantExtraChanges.contains {
                     $0.logicalKey == occupant.logicalID
                         && $0.change != .removed
@@ -691,11 +846,11 @@ nonisolated enum ObsidianComparison {
                 if !hasNewer {
                     let highestIdx = occupantPendingAtOrigin
                         .filter {
-                            (currentPlan.occupantRestamps[$0] ?? vault.pendingChanges[$0]).changedAt.window.startEpochSeconds <= imm
+                            (currentPlan.occupantRestamps[$0] ?? pending[$0]!).changedAt.window.startEpochSeconds <= imm
                         }
                         .max { a, b in
-                            let ca = (currentPlan.occupantRestamps[a] ?? vault.pendingChanges[a]).changedAt
-                            let cb = (currentPlan.occupantRestamps[b] ?? vault.pendingChanges[b]).changedAt
+                            let ca = (currentPlan.occupantRestamps[a] ?? pending[a]!).changedAt
+                            let cb = (currentPlan.occupantRestamps[b] ?? pending[b]!).changedAt
                             if ca.window.startEpochSeconds != cb.window.startEpochSeconds {
                                 return ca.window.startEpochSeconds < cb.window.startEpochSeconds
                             }
@@ -706,6 +861,7 @@ nonisolated enum ObsidianComparison {
                             || occupantSlotCollides(
                                 at: observed,
                                 vault: vault,
+                                pending: pending,
                                 path: origin,
                                 logicalID: occupant.logicalID,
                                 excludingIndex: highestIdx,
@@ -715,7 +871,7 @@ nonisolated enum ObsidianComparison {
                         {
                             return false
                         }
-                        var restamped = currentPlan.occupantRestamps[highestIdx] ?? vault.pendingChanges[highestIdx]
+                        var restamped = currentPlan.occupantRestamps[highestIdx] ?? pending[highestIdx]!
                         restamped.changedAt = observed
                         restamped.windowKey = observed.window.key
                         plan.occupantRestamps[highestIdx] = restamped
@@ -748,6 +904,7 @@ nonisolated enum ObsidianComparison {
                                 || occupantSlotCollides(
                                     at: observed,
                                     vault: vault,
+                                    pending: pending,
                                     path: origin,
                                     logicalID: occupant.logicalID,
                                     excludingIndex: nil,
@@ -782,19 +939,20 @@ nonisolated enum ObsidianComparison {
         }
 
         var remStamp = mutableStamp(candidateStamp, immutableWindowStart: sourceImmutableWindowStart, observed: observed)
-        if hasBlockingNonRemoved(at: remStamp, vault: vault, path: origin, droppedIndices: droppedIndices, plan: plan) {
+        if hasBlockingNonRemoved(at: remStamp, vault: vault, pending: pending, path: origin, droppedIndices: droppedIndices, plan: plan) {
             remStamp = observed
         }
         if sourceImmutableWindowStart == remStamp.window.startEpochSeconds
-            || hasBlockingNonRemoved(at: remStamp, vault: vault, path: origin, droppedIndices: droppedIndices, plan: plan)
+            || hasBlockingNonRemoved(at: remStamp, vault: vault, pending: pending, path: origin, droppedIndices: droppedIndices, plan: plan)
         {
             return false
         }
         let targetSlot = slot(stamp: remStamp, vault: vault.folderName, path: origin)
         var replaces = sourceImmutableWindowStart
-        for idx in vault.pendingChanges.indices {
-            guard !droppedIndices.contains(idx), !plan.coalescedRemovedIndices.contains(idx) else { continue }
-            let entry = vault.pendingChanges[idx]
+        for idx in pending.indices(forSlot: targetSlot) {
+            guard !droppedIndices.contains(idx), !plan.coalescedRemovedIndices.contains(idx),
+                  plan.occupantRestamps[idx] == nil,
+                  let entry = pending[idx] else { continue }
             if entry.change == .removed && slot(of: entry) == targetSlot {
                 replaces = maxOptional(replaces, entry.replacesImmutableWindowStart)
                 plan.coalescedRemovedIndices.insert(idx)
@@ -823,26 +981,31 @@ nonisolated enum ObsidianComparison {
         droppedIndices: Set<Int>,
         replaceIndex: Int?,
         primaryChange: ObsidianPendingChange?,
-        to vault: inout ObsidianVaultState
+        to vault: inout ObsidianVaultState,
+        pending: inout PendingTable
     ) {
         for (occPath, occRecord) in plan.occupantUpdates {
             vault.table[occPath] = occRecord
         }
         for (idx, restamped) in plan.occupantRestamps {
-            vault.pendingChanges[idx] = restamped
+            pending.replace(idx, with: restamped)
         }
         if let replaceIndex, let primaryChange {
-            vault.pendingChanges[replaceIndex] = primaryChange
+            pending.replace(replaceIndex, with: primaryChange)
         }
         let toRemove = droppedIndices.union(plan.coalescedRemovedIndices)
-        for idx in toRemove.sorted(by: >) {
-            vault.pendingChanges.remove(at: idx)
+        for idx in toRemove {
+            pending.remove(idx)
         }
         if replaceIndex == nil, let primaryChange {
-            vault.pendingChanges.append(primaryChange)
+            pending.append(primaryChange)
         }
-        vault.pendingChanges.append(contentsOf: plan.removals)
-        vault.pendingChanges.append(contentsOf: plan.occupantExtraChanges)
+        for removal in plan.removals {
+            pending.append(removal)
+        }
+        for extra in plan.occupantExtraChanges {
+            pending.append(extra)
+        }
     }
 
     private static func mutableStamp(_ candidate: ObsidianStamp, immutableWindowStart: Int64?, observed: ObsidianStamp) -> ObsidianStamp {

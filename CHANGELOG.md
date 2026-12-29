@@ -13,6 +13,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 ### Fixed
 
 - on apple watch, solstone's one-line message on a watch face could get cut off at the end. now it leaves out the name "solstone" when it needs the room, so more of the message fits.
+- on iphone and ipad, checking a large Obsidian vault after moving or renaming many notes could take several seconds. those checks are now much faster.
 
 ## [2.0.51 (207)] - 2026-12-29
 

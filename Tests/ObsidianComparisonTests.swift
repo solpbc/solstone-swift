@@ -1145,4 +1145,273 @@ final class ObsidianComparisonTests: XCTestCase {
             XCTAssertTrue(leg.pendingChanges.allSatisfy { $0.change == .removed })
         }
     }
+
+    private func referenceRenamePairs(
+        missing: Set<String>,
+        appeared: Set<String>,
+        table: [String: ObsidianNoteRecord],
+        current: [String: ObsidianWalkedNote]
+    ) -> [String: String] {
+        let byteOrder: (String, String) -> Bool = { $0.utf8.lexicographicallyPrecedes($1.utf8) }
+        var remainingMissing = missing
+        var remainingAppeared = appeared
+        var pairs: [String: String] = [:]
+        for old in remainingMissing.sorted(by: byteOrder) {
+            guard let id = table[old]?.documentIdentifier,
+                  let new = remainingAppeared.sorted(by: byteOrder).first(where: { current[$0]?.documentIdentifier == id })
+            else { continue }
+            pairs[new] = old; remainingMissing.remove(old); remainingAppeared.remove(new)
+        }
+        for old in remainingMissing.sorted(by: byteOrder) {
+            guard let hash = table[old]?.contentHash, !hash.isEmpty,
+                  let new = remainingAppeared.sorted(by: byteOrder).first(where: {
+                      if case .sendable(_, let candidate) = current[$0]?.content { return candidate == hash }
+                      return false
+                  }) else { continue }
+            pairs[new] = old; remainingMissing.remove(old); remainingAppeared.remove(new)
+        }
+        return pairs
+    }
+
+    func testIndexedRenameMatchingReferenceParityAndTies() throws {
+        // Covers: duplicate documentIdentifiers (idCursor > 0), Pass-2 claimed-candidate skipping
+        // (ID-matched move keeps identical body and sorts first in appearedByHash), UTF-8 byte order
+        // ("Z.md" < "a.md" < "é.md") in Pass 2, and a moved .tooLarge note matched by ID in Pass 1.
+        let shared = "same-body"
+        let dupIDBodyA = "dup-id-a"
+        let dupIDBodyB = "dup-id-b"
+        var vault = try self.scan(self.empty(), [
+            self.note("A.md", dupIDBodyA, id: 10, time: 1_700_000_100),
+            self.note("B.md", dupIDBodyB, id: 10, time: 1_700_000_100),
+            self.note("id-shared.md", shared, id: 30, time: 1_700_000_100),
+            self.note("Z.md", shared, id: nil, time: 1_700_000_100),
+            self.note("a.md", shared, id: nil, time: 1_700_000_100),
+            self.note("é.md", shared, id: nil, time: 1_700_000_100),
+            self.note("big.md", "huge-body", id: 20, time: 1_700_000_100),
+        ], at: 1_700_000_110)
+        vault.pendingChanges = []
+        let imm = self.stamp(1_700_000_100).window.startEpochSeconds
+        let logicalByOld = Dictionary(uniqueKeysWithValues: vault.table.map { ($0.key, $0.value.logicalID) })
+        for k in Array(vault.table.keys) {
+            vault.table[k]?.lastImmutableWindowStart = imm
+            vault.table[k]?.representedPath = k
+        }
+
+        let bigMoved = ObsidianWalkedNote(
+            relativePath: "big-moved.md",
+            documentIdentifier: 20,
+            mtimeMs: 1_700_000_500_000,
+            size: 5_000_000,
+            content: .tooLarge(bytes: 5_000_000)
+        )
+        // "0-claimed.md" keeps `shared` and sorts before "1-t.md".."3-t.md" in appearedByHash[hash(shared)],
+        // forcing Pass 2 to skip it because Pass 1 claimed it for "id-shared.md" (id 30).
+        let movedNotes: [ObsidianWalkedNote] = [
+            self.note("X.md", "edited-a", id: 10, time: 1_700_000_500),
+            self.note("Y.md", "edited-b", id: 10, time: 1_700_000_500),
+            self.note("0-claimed.md", shared, id: 30, time: 1_700_000_500),
+            self.note("1-t.md", shared, id: nil, time: 1_700_000_500),
+            self.note("2-t.md", shared, id: nil, time: 1_700_000_500),
+            self.note("3-t.md", shared, id: nil, time: 1_700_000_500),
+            bigMoved,
+        ]
+        let currentMap = Dictionary(uniqueKeysWithValues: movedNotes.map { ($0.relativePath, $0) })
+        let expectedPairs = self.referenceRenamePairs(
+            missing: Set(vault.table.keys),
+            appeared: Set(currentMap.keys),
+            table: vault.table,
+            current: currentMap
+        )
+        XCTAssertEqual(expectedPairs, [
+            "X.md": "A.md",
+            "Y.md": "B.md",
+            "0-claimed.md": "id-shared.md",
+            "1-t.md": "Z.md",
+            "2-t.md": "a.md",
+            "3-t.md": "é.md",
+            "big-moved.md": "big.md",
+        ])
+
+        let result = try self.scan(vault, movedNotes, at: 1_700_000_510)
+        for (newPath, oldPath) in expectedPairs {
+            XCTAssertEqual(result.table[newPath]?.logicalID, logicalByOld[oldPath], "mismatch for \(oldPath) -> \(newPath)")
+        }
+        XCTAssertEqual(result.table["big-moved.md"]?.representedPath, "big.md")
+        XCTAssertNil(result.table["big.md"])
+        let renames = Dictionary(uniqueKeysWithValues: result.pendingChanges.map { ($0.path, $0.previousPath) })
+        XCTAssertEqual(renames, [
+            "X.md": "A.md",
+            "Y.md": "B.md",
+            "0-claimed.md": "id-shared.md",
+            "1-t.md": "Z.md",
+            "2-t.md": "a.md",
+            "3-t.md": "é.md",
+        ])
+    }
+
+    func testPendingTableOverlayRestampAndMultiTargetDeferral() throws {
+        // Multi-target disappearance where target 1 ("C.md") restamps a backdated occupant in
+        // plan.occupantRestamps during planTarget, and target 2 ("A.md") collides in W1 so the
+        // entire plan must defer atomically without applying target 1's restamp, then succeed in W2.
+        let w0: Int64 = 1_700_000_100
+        let w1: Int64 = 1_700_000_400
+        let w2: Int64 = 1_700_000_700
+        var vault = try self.established()
+        var displacedRec = try XCTUnwrap(vault.table.removeValue(forKey: "A.md"))
+        displacedRec.path = "M.md"
+        displacedRec.representedPath = "M.md"
+        displacedRec.lastImmutablePath = "C.md"
+        displacedRec.displacedImmutablePaths = ["A.md"]
+        displacedRec.lastImmutableWindowStart = self.stamp(w0).window.startEpochSeconds
+        vault.table["M.md"] = displacedRec
+
+        // Live occupant at C.md with a backdated pending entry in W0 (must restamp into W1/W2).
+        let occStamp = self.stamp(w0 + 20)
+        vault.table["C.md"] = ObsidianNoteRecord(
+            path: "C.md", documentIdentifier: 2, mtimeMs: (w0 + 20) * 1000, sizeBytes: 3,
+            contentHash: ObsidianWire.sha256Hex(Data("occ".utf8)), text: "occ",
+            lastReportedTime: w0 + 20, lastReportedWindowKey: occStamp.window.key,
+            firstObservedMissingAt: nil, logicalID: "occ-c", representedPath: "C.md",
+            intakeKept: true, contentIsCurrent: true, firstMissingStamp: nil,
+            lastImmutableWindowStart: nil, lastImmutablePath: nil
+        )
+        let occPending = ObsidianPendingChange(
+            change: .changed, vault: "Notes", path: "C.md", previousPath: nil,
+            changedAt: occStamp, observedAt: self.stamp(w1), text: "occ",
+            contentHash: ObsidianWire.sha256Hex(Data("occ".utf8)),
+            logicalKey: "occ-c", windowKey: occStamp.window.key, documentIdentifier: 2
+        )
+        // Blocker at A.md in W1 forces target 2 to defer during W1.
+        let w1Stamp = self.stamp(w1 + 10)
+        let blocker = ObsidianPendingChange(
+            change: .changed, vault: "Notes", path: "A.md", previousPath: nil,
+            changedAt: w1Stamp, observedAt: w1Stamp, text: "busy", contentHash: "hb",
+            logicalKey: "other-a", windowKey: w1Stamp.window.key, documentIdentifier: 99
+        )
+        vault.pendingChanges = [occPending, blocker]
+
+        let liveC = self.note("C.md", "occ", id: 2, time: w0 + 20)
+        vault = try self.scan(vault, [liveC], at: w1 + 20) // first miss
+        vault = try self.scan(vault, [liveC], at: w1 + 30) // second miss in W1 -> must defer atomically
+        XCTAssertNotNil(vault.table["M.md"])
+        XCTAssertEqual(vault.pendingChanges, [occPending, blocker], "target 1 restamp must not leak when target 2 defers")
+
+        // Advance observed into W2 -> target 1 restamps C.md into W2, target 2 emits removed A.md in W2.
+        vault = try self.scan(vault, [liveC], at: w2 + 10)
+        XCTAssertNil(vault.table["M.md"])
+        let cEntry = try XCTUnwrap(vault.pendingChanges.first { $0.logicalKey == "occ-c" })
+        XCTAssertEqual(cEntry.changedAt, self.stamp(w2 + 10))
+        let aRemoval = try XCTUnwrap(vault.pendingChanges.first { $0.path == "A.md" && $0.change == .removed })
+        XCTAssertEqual(aRemoval.changedAt, self.stamp(w2 + 10))
+    }
+
+    func testPendingTableReindexesInPlaceReplaceAndSlotReuse() throws {
+        // Note 1 creates a pending change at "Z.md" in W1; on Scan 2 ("A.md" sorts before "Z.md"),
+        // Note 1 moves "Z.md" -> "A.md" (replacing its pending entry in place, vacating slot W1/Z.md
+        // and occupying slot W1/A.md), and brand-new Note 2 arrives at "Z.md" in W1.
+        // Without reindexing bySlot on in-place replace, Note 2 would falsely collide with Note 1's
+        // vacated W1/Z.md slot and get pushed to observed W2.
+        let w1: Int64 = 1_700_000_400
+        let w2: Int64 = 1_700_000_700
+        var vault = try self.scan(self.empty(), [
+            self.note("Z.md", "one", id: 1, time: 1_700_000_100),
+        ], at: 1_700_000_110)
+        vault.pendingChanges = []
+        vault.table["Z.md"]?.lastImmutableWindowStart = self.stamp(1_700_000_100).window.startEpochSeconds
+        vault.table["Z.md"]?.representedPath = "Z.md"
+
+        // Scan 1: Note 1 edited at Z.md in W1 (adds pending entry at slot W1/Z.md)
+        vault = try self.scan(vault, [
+            self.note("Z.md", "one-v2", id: 1, time: w1 + 10),
+        ], at: w1 + 15)
+        XCTAssertEqual(vault.pendingChanges.count, 1)
+
+        // Scan 2: Note 1 moves Z.md -> A.md (processed first in byteOrder, vacating W1/Z.md),
+        // and brand-new Note 2 appears at Z.md (processed second, must take W1/Z.md without colliding).
+        vault = try self.scan(vault, [
+            self.note("A.md", "one-v3", id: 1, time: w1 + 20),
+            self.note("Z.md", "two", id: 2, time: w1 + 20),
+        ], at: w2 + 10)
+
+        let byPath = Dictionary(uniqueKeysWithValues: vault.pendingChanges.map { ($0.path, $0) })
+        XCTAssertEqual(vault.pendingChanges.count, 2)
+        XCTAssertEqual(byPath["A.md"]?.changedAt.window.startEpochSeconds, self.stamp(w1).window.startEpochSeconds)
+        XCTAssertEqual(byPath["Z.md"]?.changedAt.window.startEpochSeconds, self.stamp(w1).window.startEpochSeconds)
+    }
+
+    func testBulkTwoThousandRenameAndOneThousandReplaceScale() throws {
+        // 1. 2,000-note bulk rename: 1,000 by documentIdentifier + 1,000 by contentHash (100 duplicate-hash pairs).
+        var initial: [ObsidianWalkedNote] = []
+        initial.reserveCapacity(2_000)
+        for i in 0..<1_000 {
+            initial.append(self.note(String(format: "id-%04d.md", i), "id-body-\(i)", id: i + 1, time: 1_700_000_100))
+        }
+        for i in 0..<1_000 {
+            let body = i < 200 ? "dup-hash-\(i / 2)" : "unique-hash-\(i)"
+            initial.append(self.note(String(format: "hash-%04d.md", i), body, id: nil, time: 1_700_000_100))
+        }
+        var vault = try self.scan(self.empty(), initial, at: 1_700_000_110)
+        vault.pendingChanges = []
+        let imm = self.stamp(1_700_000_100).window.startEpochSeconds
+        let logicalByOld = Dictionary(uniqueKeysWithValues: vault.table.map { ($0.key, $0.value.logicalID) })
+        for k in Array(vault.table.keys) {
+            vault.table[k]?.lastImmutableWindowStart = imm
+            vault.table[k]?.representedPath = k
+        }
+
+        var moved: [ObsidianWalkedNote] = []
+        moved.reserveCapacity(2_000)
+        for i in 0..<1_000 {
+            moved.append(self.note(String(format: "moved-id-%04d.md", i), "id-body-\(i)", id: i + 1, time: 1_700_000_410))
+        }
+        for i in 0..<1_000 {
+            let body = i < 200 ? "dup-hash-\(i / 2)" : "unique-hash-\(i)"
+            moved.append(self.note(String(format: "moved-hash-%04d.md", i), body, id: nil, time: 1_700_000_410))
+        }
+        let renamed = try self.scan(vault, moved, at: 1_700_000_420)
+        XCTAssertEqual(renamed.table.count, 2_000)
+        XCTAssertEqual(renamed.pendingChanges.count, 2_000)
+        XCTAssertTrue(renamed.pendingChanges.allSatisfy { $0.change == .renamed })
+        for i in 0..<1_000 {
+            XCTAssertEqual(renamed.table[String(format: "moved-id-%04d.md", i)]?.logicalID,
+                           logicalByOld[String(format: "id-%04d.md", i)])
+            XCTAssertEqual(renamed.table[String(format: "moved-hash-%04d.md", i)]?.logicalID,
+                           logicalByOld[String(format: "hash-%04d.md", i)])
+        }
+
+        // 2. 2,000-note vault with 2,000 pending edits -> 2-scan bulk replace (1,000 deleted + 1,000 new).
+        let baseNotes = (0..<2_000).map { i in
+            self.note(String(format: "keep-%04d.md", i), "body-\(i)", id: i + 1, time: 1_700_000_100)
+        }
+        var replaceVault = try self.scan(self.empty(), baseNotes, at: 1_700_000_110)
+        replaceVault.pendingChanges = []
+        for k in Array(replaceVault.table.keys) {
+            replaceVault.table[k]?.lastImmutableWindowStart = imm
+            replaceVault.table[k]?.representedPath = k
+        }
+        let edited = (0..<2_000).map { i in
+            self.note(String(format: "keep-%04d.md", i), "edited-\(i)", id: i + 1, time: 1_700_000_410)
+        }
+        replaceVault = try self.scan(replaceVault, edited, at: 1_700_000_420)
+        XCTAssertEqual(replaceVault.pendingChanges.count, 2_000)
+
+        let survivors = (1_000..<2_000).map { i in
+            self.note(String(format: "keep-%04d.md", i), "edited-\(i)", id: i + 1, time: 1_700_000_410)
+        }
+        let added = (0..<1_000).map { i in
+            self.note(String(format: "new-%04d.md", i), "fresh-\(i)", id: 10_000 + i, time: 1_700_000_710)
+        }
+        replaceVault = try self.scan(replaceVault, survivors + added, at: 1_700_000_720)
+        replaceVault = try self.scan(replaceVault, survivors + added, at: 1_700_000_750)
+
+        let removed = replaceVault.pendingChanges.filter { $0.change == .removed }
+        let keptEdits = replaceVault.pendingChanges.filter { $0.path.hasPrefix("keep-") && $0.change == .changed }
+        let newAdds = replaceVault.pendingChanges.filter { $0.path.hasPrefix("new-") && $0.change == .changed }
+        XCTAssertEqual(removed.count, 1_000)
+        XCTAssertEqual(keptEdits.count, 1_000)
+        XCTAssertEqual(newAdds.count, 1_000)
+        XCTAssertEqual(replaceVault.pendingChanges.count, 3_000)
+        XCTAssertEqual(keptEdits.map(\.path), (1_000..<2_000).map { String(format: "keep-%04d.md", $0) })
+        XCTAssertEqual(replaceVault.table.count, 2_000)
+    }
 }
