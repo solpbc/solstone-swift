@@ -4,6 +4,7 @@
 @testable import solstone_swift
 import AVFoundation
 import CryptoKit
+import Darwin
 import Foundation
 import os
 import UIKit
@@ -779,5 +780,453 @@ nonisolated final class GlowTests: XCTestCase {
         XCTAssertTrue(voiceCapture.isVoiceOpen)
         _ = try await voiceCapture.finish()
         XCTAssertEqual(voiceCapture.audioStartAttemptCount, 1)
+    }
+
+    func testClosedLedgerStatCacheDecodesOnceAndMatchesUncachedOracle() throws {
+        let root = try self.scratch()
+        let glowDir = root.appendingPathComponent("GlowIsolation", isDirectory: true)
+        try FileManager.default.createDirectory(at: glowDir, withIntermediateDirectories: true)
+
+        let baseWall = 100_000.0
+        let baseHost = 1_000.0
+        let windows: [GlowIsolation.Window] = (0..<200).map { i in
+            let start = Date(timeIntervalSince1970: baseWall + Double(i) * 100.0 + 0.5)
+            let end = start.addingTimeInterval(15.0)
+            let hostStart = baseHost + Double(i) * 100.0
+            let hostEnd = hostStart + 15.0
+            return GlowIsolation.Window(start: start, end: end, hostStart: hostStart, hostEnd: hostEnd)
+        }
+        try PropertyListEncoder().encode(windows).write(
+            to: glowDir.appendingPathComponent("windows"),
+            options: [.atomic]
+        )
+
+        func uncachedOracle(
+            date: Date,
+            until: Date? = nil,
+            sample: ClosedRange<Double>? = nil,
+            firstWindow: Int = 0
+        ) -> Bool {
+            guard firstWindow <= windows.count else { return true }
+            return windows.dropFirst(firstWindow).contains { window in
+                if let sample, let hostEnd = window.hostEnd, hostEnd >= window.hostStart,
+                   sample.overlaps(window.hostStart ... hostEnd) { return true }
+                let elapsed = max(0, (window.hostEnd ?? window.hostStart) - window.hostStart)
+                let first = min(window.start, window.end?.addingTimeInterval(-elapsed) ?? window.start)
+                let last = max(window.start.addingTimeInterval(elapsed), window.end ?? .distantFuture)
+                return floor((until ?? date).timeIntervalSince1970) >= floor(first.timeIntervalSince1970)
+                    && floor(date.timeIntervalSince1970) <= floor(last.timeIntervalSince1970)
+            }
+        }
+
+        struct Query {
+            let date: Date
+            let until: Date?
+            let sample: ClosedRange<Double>?
+            let firstWindow: Int
+        }
+
+        var queries: [Query] = []
+        // 10 queries strictly before all windows.
+        for step in 1...10 {
+            queries.append(Query(
+                date: Date(timeIntervalSince1970: baseWall - Double(step) * 10.0),
+                until: nil,
+                sample: nil,
+                firstWindow: 0
+            ))
+        }
+        // 20 queries strictly inside windows across the full 200-window ledger.
+        for index in stride(from: 0, to: 200, by: 10) {
+            queries.append(Query(
+                date: windows[index].start.addingTimeInterval(7.0),
+                until: nil,
+                sample: nil,
+                firstWindow: 0
+            ))
+        }
+        // 20 queries strictly in gaps between windows and after the final window.
+        for index in stride(from: 0, to: 200, by: 10) {
+            queries.append(Query(
+                date: windows[index].start.addingTimeInterval(50.0),
+                until: nil,
+                sample: nil,
+                firstWindow: 0
+            ))
+        }
+        // 16 sub-second floor boundary queries on representative windows.
+        for index in [0, 66, 133, 199] {
+            let window = windows[index]
+            let end = try XCTUnwrap(window.end)
+            queries.append(Query(date: window.start.addingTimeInterval(-0.4), until: nil, sample: nil, firstWindow: 0))
+            queries.append(Query(date: window.start.addingTimeInterval(-0.6), until: nil, sample: nil, firstWindow: 0))
+            queries.append(Query(date: end.addingTimeInterval(0.4), until: nil, sample: nil, firstWindow: 0))
+            queries.append(Query(date: end.addingTimeInterval(0.6), until: nil, sample: nil, firstWindow: 0))
+        }
+        // 10 wall-clock range (`until`) queries: 5 overlapping windows, 5 strictly within gaps.
+        for index in [0, 45, 99, 150, 199] {
+            let window = windows[index]
+            queries.append(Query(
+                date: window.start.addingTimeInterval(-5.0),
+                until: window.start.addingTimeInterval(2.0),
+                sample: nil,
+                firstWindow: 0
+            ))
+            queries.append(Query(
+                date: window.start.addingTimeInterval(25.0),
+                until: window.start.addingTimeInterval(40.0),
+                sample: nil,
+                firstWindow: 0
+            ))
+        }
+        // 12 host-time (`sample`) queries with non-overlapping wall-clock date: 6 overlapping, 6 in gaps.
+        for index in [0, 33, 75, 110, 160, 199] {
+            let hostStart = windows[index].hostStart
+            queries.append(Query(
+                date: .distantPast,
+                until: nil,
+                sample: (hostStart + 4.0) ... (hostStart + 6.0),
+                firstWindow: 0
+            ))
+            queries.append(Query(
+                date: .distantPast,
+                until: nil,
+                sample: (hostStart + 30.0) ... (hostStart + 35.0),
+                firstWindow: 0
+            ))
+        }
+        // 12 `firstWindow` queries: skipped earlier windows, included later windows, exact count, and out-of-bounds fail-closed.
+        for index in [0, 25, 50, 99] {
+            queries.append(Query(
+                date: windows[index].start.addingTimeInterval(5.0),
+                until: nil,
+                sample: nil,
+                firstWindow: 100
+            ))
+        }
+        for index in [100, 125, 150, 199] {
+            queries.append(Query(
+                date: windows[index].start.addingTimeInterval(5.0),
+                until: nil,
+                sample: nil,
+                firstWindow: 100
+            ))
+        }
+        queries.append(Query(date: windows[199].start.addingTimeInterval(5.0), until: nil, sample: nil, firstWindow: 200))
+        queries.append(Query(date: Date(timeIntervalSince1970: baseWall + 50_000), until: nil, sample: nil, firstWindow: 200))
+        queries.append(Query(date: Date(timeIntervalSince1970: baseWall + 50_000), until: nil, sample: nil, firstWindow: 201))
+        queries.append(Query(date: .distantPast, until: nil, sample: nil, firstWindow: 250))
+
+        XCTAssertEqual(queries.count, 100)
+
+        let isolation = GlowIsolation(root: root)
+        let decodeBefore = GlowIsolation.ledgerDecodeCount
+        var trueCount = 0
+        var falseCount = 0
+        for (idx, query) in queries.enumerated() {
+            let actual = try isolation.excludes(
+                query.date,
+                until: query.until,
+                sample: query.sample,
+                firstWindow: query.firstWindow
+            )
+            let expected = uncachedOracle(
+                date: query.date,
+                until: query.until,
+                sample: query.sample,
+                firstWindow: query.firstWindow
+            )
+            XCTAssertEqual(actual, expected, "mismatch on query \(idx)")
+            if actual { trueCount += 1 } else { falseCount += 1 }
+        }
+        let decodeAfter = GlowIsolation.ledgerDecodeCount
+        XCTAssertEqual(decodeAfter - decodeBefore, 1)
+        XCTAssertGreaterThan(trueCount, 0)
+        XCTAssertGreaterThan(falseCount, 0)
+
+        // A second GlowIsolation instance targeting the same root shares the warmed closed-ledger cache.
+        let sibling = GlowIsolation(root: root)
+        XCTAssertTrue(try sibling.excludes(windows[100].start.addingTimeInterval(5.0)))
+        XCTAssertEqual(GlowIsolation.ledgerDecodeCount, decodeAfter)
+    }
+
+    func testLedgerCacheUsesBoundedFIFOEviction() throws {
+        var isolations: [GlowIsolation] = []
+        let t0 = Date(timeIntervalSince1970: 200_000)
+        for index in 0..<17 {
+            let root = try self.scratch()
+            let glowDir = root.appendingPathComponent("GlowIsolation", isDirectory: true)
+            try FileManager.default.createDirectory(at: glowDir, withIntermediateDirectories: true)
+            let window = GlowIsolation.Window(
+                start: t0.addingTimeInterval(Double(index) * 100),
+                end: t0.addingTimeInterval(Double(index) * 100 + 10),
+                hostStart: Double(index) * 100,
+                hostEnd: Double(index) * 100 + 10
+            )
+            try PropertyListEncoder().encode([window]).write(
+                to: glowDir.appendingPathComponent("windows"),
+                options: [.atomic]
+            )
+            isolations.append(GlowIsolation(root: root))
+        }
+
+        // Warm 16 entries, then insert the 17th to trigger single-entry FIFO eviction of entry 0.
+        for (index, isolation) in isolations.enumerated() {
+            XCTAssertTrue(try isolation.excludes(t0.addingTimeInterval(Double(index) * 100 + 5)))
+        }
+
+        // Entries 1..<17 remain warm (zero decodes), proving eviction is single-entry FIFO rather than clearing all.
+        let beforeWarmChecks = GlowIsolation.ledgerDecodeCount
+        for index in 1..<17 {
+            XCTAssertTrue(try isolations[index].excludes(t0.addingTimeInterval(Double(index) * 100 + 5)))
+        }
+        XCTAssertEqual(GlowIsolation.ledgerDecodeCount, beforeWarmChecks)
+
+        // Entry 0 was evicted and decodes once on re-read.
+        XCTAssertTrue(try isolations[0].excludes(t0.addingTimeInterval(5)))
+        XCTAssertEqual(GlowIsolation.ledgerDecodeCount, beforeWarmChecks + 1)
+    }
+
+    func testCrossInstanceInvalidationOnBeginEndAndExternalWrite() throws {
+        let root = try self.scratch()
+        let readerA = GlowIsolation(root: root)
+        let writerB = GlowIsolation(root: root)
+        let t0 = Date(timeIntervalSince1970: 300_000)
+
+        // Seed window 1 and warm instance A's cache.
+        let firstFD = try writerB.begin(now: t0, host: 100)
+        try writerB.end(firstFD, now: t0.addingTimeInterval(10), host: 110)
+        XCTAssertTrue(try readerA.excludes(t0.addingTimeInterval(5)))
+        XCTAssertFalse(try readerA.excludes(t0.addingTimeInterval(50)))
+        let warmDecodes = GlowIsolation.ledgerDecodeCount
+        XCTAssertFalse(try readerA.excludes(t0.addingTimeInterval(50)))
+        XCTAssertEqual(GlowIsolation.ledgerDecodeCount, warmDecodes)
+
+        // Instance B starts a new open window; instance A observes it immediately and never caches the open ledger.
+        let secondFD = try writerB.begin(now: t0.addingTimeInterval(100), host: 200)
+        var secondClosed = false
+        defer { if !secondClosed { close(secondFD) } }
+
+        let openDecodeStart = GlowIsolation.ledgerDecodeCount
+        XCTAssertTrue(try readerA.excludes(t0.addingTimeInterval(105), now: t0.addingTimeInterval(105)))
+        XCTAssertTrue(try readerA.excludes(
+            t0.addingTimeInterval(50),
+            until: t0.addingTimeInterval(51),
+            now: t0.addingTimeInterval(105)
+        ))
+        XCTAssertEqual(GlowIsolation.ledgerDecodeCount - openDecodeStart, 2)
+
+        // Instance B closes window 2; instance A sees the new closed window immediately.
+        try writerB.end(secondFD, now: t0.addingTimeInterval(120), host: 220)
+        secondClosed = true
+        XCTAssertTrue(try readerA.excludes(t0.addingTimeInterval(110)))
+        XCTAssertFalse(try readerA.excludes(t0.addingTimeInterval(50)))
+        XCTAssertFalse(try readerA.excludes(t0.addingTimeInterval(130)))
+
+        // Simulate an external-process atomic ledger rewrite without touching in-process cache state.
+        let windowsURL = root.appendingPathComponent("GlowIsolation", isDirectory: true).appendingPathComponent("windows")
+        let externalWindows = [
+            GlowIsolation.Window(start: t0, end: t0.addingTimeInterval(10), hostStart: 100, hostEnd: 110),
+            GlowIsolation.Window(start: t0.addingTimeInterval(100), end: t0.addingTimeInterval(120), hostStart: 200, hostEnd: 220),
+            GlowIsolation.Window(start: t0.addingTimeInterval(200), end: t0.addingTimeInterval(215), hostStart: 300, hostEnd: 315),
+        ]
+        try PropertyListEncoder().encode(externalWindows).write(to: windowsURL, options: [.atomic])
+        XCTAssertTrue(try readerA.excludes(t0.addingTimeInterval(205)))
+        XCTAssertFalse(try readerA.excludes(t0.addingTimeInterval(225)))
+    }
+
+    func testAbandonedLeaseRecoveryFromOpenWindow() throws {
+        let root = try self.scratch()
+        let holder = GlowIsolation(root: root)
+        let reader = GlowIsolation(root: root)
+        let start = Date(timeIntervalSince1970: 400_000)
+
+        // Warm cache with a prior closed window first.
+        let priorFD = try holder.begin(now: start.addingTimeInterval(-100), host: 50)
+        try holder.end(priorFD, now: start.addingTimeInterval(-90), host: 60)
+        XCTAssertFalse(try reader.excludes(start.addingTimeInterval(-50)))
+
+        // Open a new window, then release the lease without calling end(_:).
+        let abandonedFD = try holder.begin(now: start)
+        var abandonedClosed = false
+        defer { if !abandonedClosed { close(abandonedFD) } }
+        XCTAssertTrue(try reader.excludes(
+            start.addingTimeInterval(-50),
+            until: start.addingTimeInterval(-49),
+            now: start.addingTimeInterval(5)
+        ))
+        close(abandonedFD)
+        abandonedClosed = true
+
+        // Next excludes recovers the abandoned open window via flock and closes it at `now`.
+        let recoveryNow = start.addingTimeInterval(10)
+        XCTAssertTrue(try reader.excludes(start.addingTimeInterval(5), now: recoveryNow))
+        XCTAssertFalse(try reader.excludes(start.addingTimeInterval(15), now: start.addingTimeInterval(15)))
+
+        // The recovered closed ledger is cached for subsequent checks.
+        let afterRecoveryDecodes = GlowIsolation.ledgerDecodeCount
+        XCTAssertTrue(try reader.excludes(start.addingTimeInterval(5)))
+        XCTAssertFalse(try reader.excludes(start.addingTimeInterval(15)))
+        XCTAssertEqual(GlowIsolation.ledgerDecodeCount, afterRecoveryDecodes)
+    }
+
+    func testGlowIsolationFailClosedNegativeTwins() throws {
+        func makeVideo(ptsSeconds: Double) throws -> CMSampleBuffer {
+            var image: CVPixelBuffer?
+            XCTAssertEqual(CVPixelBufferCreate(nil, 16, 16, kCVPixelFormatType_32BGRA, nil, &image), kCVReturnSuccess)
+            let frame = try XCTUnwrap(image)
+            let format = try CMVideoFormatDescription(imageBuffer: frame)
+            let pts = CMTime(seconds: ptsSeconds, preferredTimescale: 1_000_000)
+            let timing = CMSampleTimingInfo(duration: .invalid, presentationTimeStamp: pts, decodeTimeStamp: .invalid)
+            return try CMSampleBuffer(imageBuffer: frame, formatDescription: format, sampleTiming: timing)
+        }
+
+        let now = Date(timeIntervalSince1970: 500_000)
+        let hostTime = 500.0
+        let sample = try makeVideo(ptsSeconds: hostTime)
+        let baseline = GlowIsolation.Broadcast(firstWindow: 0, started: 495.0)
+
+        // (a) Corrupt windows plist after warming cache fails closed (throws / sampleExclusion == .error).
+        do {
+            let root = try self.scratch()
+            let isolation = GlowIsolation(root: root)
+            let fd = try isolation.begin(now: now.addingTimeInterval(-100), host: 10)
+            try isolation.end(fd, now: now.addingTimeInterval(-90), host: 20)
+            XCTAssertFalse(try isolation.excludes(now))
+
+            let windowsURL = root.appendingPathComponent("GlowIsolation", isDirectory: true).appendingPathComponent("windows")
+            try Data([0xDE, 0xAD, 0xBE, 0xEF]).write(to: windowsURL, options: [.atomic])
+            XCTAssertThrowsError(try isolation.excludes(now))
+            XCTAssertEqual(
+                GlowIsolation.sampleExclusion(sample, baseline: baseline, hostTime: hostTime, now: now, rootURL: { root }),
+                .error
+            )
+        }
+
+        // (b) chmod 0o000 on windows after warming cache fails closed (mode change invalidates cache and throws).
+        do {
+            let root = try self.scratch()
+            let isolation = GlowIsolation(root: root)
+            let fd = try isolation.begin(now: now.addingTimeInterval(-100), host: 10)
+            try isolation.end(fd, now: now.addingTimeInterval(-90), host: 20)
+            XCTAssertFalse(try isolation.excludes(now))
+
+            let windowsURL = root.appendingPathComponent("GlowIsolation", isDirectory: true).appendingPathComponent("windows")
+            XCTAssertEqual(chmod(windowsURL.path, 0o000), 0)
+            defer { _ = chmod(windowsURL.path, 0o600) }
+            XCTAssertThrowsError(try isolation.excludes(now))
+            XCTAssertEqual(
+                GlowIsolation.sampleExclusion(sample, baseline: baseline, hostTime: hostTime, now: now, rootURL: { root }),
+                .error
+            )
+        }
+
+        // (c) Symlink windows pointing to a valid empty plist fails closed in both excludes and transaction (ELOOP).
+        do {
+            let root = try self.scratch()
+            let isolation = GlowIsolation(root: root)
+            let fd = try isolation.begin(now: now.addingTimeInterval(-100), host: 10)
+            try isolation.end(fd, now: now.addingTimeInterval(-90), host: 20)
+            XCTAssertFalse(try isolation.excludes(now))
+
+            let decoyURL = root.appendingPathComponent("empty-windows-decoy")
+            try PropertyListEncoder().encode([GlowIsolation.Window]()).write(to: decoyURL, options: [.atomic])
+            let windowsURL = root.appendingPathComponent("GlowIsolation", isDirectory: true).appendingPathComponent("windows")
+            try FileManager.default.removeItem(at: windowsURL)
+            try FileManager.default.createSymbolicLink(at: windowsURL, withDestinationURL: decoyURL)
+
+            XCTAssertThrowsError(try isolation.excludes(now))
+            XCTAssertEqual(
+                GlowIsolation.sampleExclusion(sample, baseline: baseline, hostTime: hostTime, now: now, rootURL: { root }),
+                .error
+            )
+            XCTAssertThrowsError(try isolation.baseline()) { error in
+                XCTAssertEqual((error as? POSIXError)?.code, .ELOOP)
+            }
+        }
+
+        // (d) Deleting windows while GlowIsolation/ directory still exists fails closed for firstWindow: 1.
+        do {
+            let root = try self.scratch()
+            let isolation = GlowIsolation(root: root)
+            let fd = try isolation.begin(now: now.addingTimeInterval(-100), host: 10)
+            try isolation.end(fd, now: now.addingTimeInterval(-90), host: 20)
+            XCTAssertFalse(try isolation.excludes(now, firstWindow: 1))
+
+            let windowsURL = root.appendingPathComponent("GlowIsolation", isDirectory: true).appendingPathComponent("windows")
+            try FileManager.default.removeItem(at: windowsURL)
+
+            XCTAssertTrue(try isolation.excludes(now, firstWindow: 1))
+            XCTAssertFalse(try isolation.excludes(now, firstWindow: 0))
+            let laterBaseline = GlowIsolation.Broadcast(firstWindow: 1, started: 495.0)
+            XCTAssertEqual(
+                GlowIsolation.sampleExclusion(sample, baseline: laterBaseline, hostTime: hostTime, now: now, rootURL: { root }),
+                .activeOrPastGlow
+            )
+        }
+    }
+
+    func testAppGroupContainerRootURLCachesDefaultAndBypassesCustomFileManager() throws {
+        let resolvesBefore = AppGroupContainer.resetDefaultURLCacheForTesting()
+
+        let first = try AppGroupContainer.rootURL()
+        let resolvesAfterCold = AppGroupContainer.defaultResolveCount
+        XCTAssertGreaterThanOrEqual(resolvesAfterCold - resolvesBefore, 1)
+
+        let second = try AppGroupContainer.rootURL()
+        let third = try AppGroupContainer.rootURL(fileManager: .default)
+        XCTAssertEqual(first, second)
+        XCTAssertEqual(first, third)
+        XCTAssertEqual(AppGroupContainer.defaultResolveCount, resolvesAfterCold)
+
+        let customA = try self.scratch()
+        let customB = try self.scratch()
+        let stub = StubAppGroupContainerFileManager(urls: [customA, nil, customB])
+
+        XCTAssertEqual(try AppGroupContainer.rootURL(fileManager: stub), customA)
+        XCTAssertThrowsError(try AppGroupContainer.rootURL(fileManager: stub)) { error in
+            XCTAssertEqual(error as? AppGroupContainerError, .unavailable(identifier: AppGroupContainer.identifier))
+        }
+        XCTAssertEqual(try AppGroupContainer.rootURL(fileManager: stub), customB)
+        XCTAssertEqual(stub.callCount, 3)
+        XCTAssertEqual(stub.observedIdentifiers, Array(repeating: AppGroupContainer.identifier, count: 3))
+
+        // Custom FileManager calls must not overwrite or invalidate the cached default URL.
+        let afterCustom = try AppGroupContainer.rootURL()
+        XCTAssertEqual(afterCustom, first)
+        XCTAssertEqual(AppGroupContainer.defaultResolveCount, resolvesAfterCold)
+    }
+}
+
+private nonisolated final class StubAppGroupContainerFileManager: FileManager, @unchecked Sendable {
+    private nonisolated struct State: Sendable {
+        let urls: [URL?]
+        var calls: Int = 0
+        var identifiers: [String] = []
+    }
+
+    private let state: OSAllocatedUnfairLock<State>
+
+    init(urls: [URL?]) {
+        self.state = OSAllocatedUnfairLock(initialState: State(urls: urls))
+        super.init()
+    }
+
+    var callCount: Int {
+        self.state.withLock { $0.calls }
+    }
+
+    var observedIdentifiers: [String] {
+        self.state.withLock { $0.identifiers }
+    }
+
+    override func containerURL(forSecurityApplicationGroupIdentifier groupIdentifier: String) -> URL? {
+        self.state.withLock { state in
+            state.identifiers.append(groupIdentifier)
+            let index = state.calls
+            state.calls += 1
+            guard index < state.urls.count else { return state.urls.last ?? nil }
+            return state.urls[index]
+        }
     }
 }
