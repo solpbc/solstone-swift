@@ -1625,6 +1625,26 @@ ios.folders.rowsubline = { $items } · { $when }
 
 ios.folders.scopenote = सबफोल्डर समाविष्ट आहेत. अपूर्ण डाउनलोड पूर्ण होईपर्यंत थांबतात; लपवलेल्या फाइल वगळल्या जातात.
 
+ios.folders.software.confirmaction = ती आणा
+
+ios.folders.software.confirmbody = त्यांमधील जे काही तुम्ही निवडलेले प्रकार आणि कालावधी यांच्याशी जुळेल ते तुमच्या जर्नलमध्ये जाईल. त्या हजारो फाइल असू शकतात आणि तुम्ही नंतर हे बंद केले तरी त्या तिथेच राहतात.
+
+ios.folders.software.confirmtitle = सॉफ्टवेअर पॅकेज आणायची का?
+
+ios.folders.software.heading = सॉफ्टवेअर पॅकेज
+
+ios.folders.software.leftout = वगळलेली सॉफ्टवेअर पॅकेज
+
+ios.folders.software.offnote = टूलकिट, कोड लायब्ररी आणि बिल्ड आउटपुट हे सहसा तुमचे स्वतःचे काम नसते, त्यामुळे तुम्ही हे चालू करेपर्यंत ते बाहेर राहतात.
+
+ios.folders.software.onnote = टूलकिट, कोड लायब्ररी आणि बिल्ड आउटपुटही येतात, पण फक्त तुम्ही निवडलेले प्रकार आणि कालावधी यांच्याशी जुळणारेच.
+
+ios.folders.software.showall = सर्व { $count } दाखवा
+
+ios.folders.software.staysnote = तुमच्या जर्नलमध्ये जे आधीच आहे ते तसेच राहते.
+
+ios.folders.software.toggle = सॉफ्टवेअर पॅकेज आणा
+
 ios.folders.startfromtoday = आजपासून सुरू करा
 
 ios.folders.stays = तुम्ही फोल्डरमधून फाइल हटवली, पॉज केले किंवा हे बंद केले तरी तुमच्या जर्नलमध्ये जे आधीच आहे ते तसेच राहते.
