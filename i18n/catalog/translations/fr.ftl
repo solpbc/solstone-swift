@@ -4823,3 +4823,23 @@ ios.screenshots.tileprogress = { $count ->
     [many] { $done } sur { $total } terminées
    *[other] { $done } sur { $total } terminées
 }
+
+ios.folders.software.confirmaction = les importer
+
+ios.folders.software.confirmbody = tout ce qu’ils contiennent et qui correspond aux types et à la période que tu as choisis ira dans ton journal. cela peut représenter des milliers de fichiers, et ils y restent si tu désactives cette option plus tard.
+
+ios.folders.software.confirmtitle = importer les paquets logiciels ?
+
+ios.folders.software.heading = paquets logiciels
+
+ios.folders.software.leftout = paquets logiciels exclus
+
+ios.folders.software.offnote = les kits de développement, les bibliothèques de code et les fichiers générés par la compilation ne sont généralement pas ton propre travail ; ils restent donc exclus sauf si tu actives cette option.
+
+ios.folders.software.onnote = les kits de développement, les bibliothèques de code et les fichiers générés par la compilation sont aussi importés, mais uniquement ce qui correspond aux types et à la période que tu as choisis.
+
+ios.folders.software.showall = tout afficher ({ $count })
+
+ios.folders.software.staysnote = ce qui est déjà dans ton journal y reste.
+
+ios.folders.software.toggle = importer les paquets logiciels

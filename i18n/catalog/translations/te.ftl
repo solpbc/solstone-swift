@@ -4729,3 +4729,23 @@ ios.screenshots.tileprogress = { $count ->
     [one] { $total } స్క్రీన్‌షాట్‌లో { $done } పూర్తి
    *[other] { $total } స్క్రీన్‌షాట్‌లలో { $done } పూర్తి
 }
+
+ios.folders.software.confirmaction = వాటిని తీసుకురండి
+
+ios.folders.software.confirmbody = వాటిలో మీరు ఎంచుకున్న రకాలకు, పరిధికి సరిపోయేవి ఏవైనా మీ జర్నల్‌లోకి వెళ్తాయి. అవి వేల కొద్దీ ఫైళ్లు కావచ్చు; తర్వాత దీన్ని ఆఫ్ చేసినా అవి అక్కడే ఉంటాయి.
+
+ios.folders.software.confirmtitle = సాఫ్ట్‌వేర్ ప్యాకేజీలను తీసుకురావాలా?
+
+ios.folders.software.heading = సాఫ్ట్‌వేర్ ప్యాకేజీలు
+
+ios.folders.software.leftout = మినహాయించిన సాఫ్ట్‌వేర్ ప్యాకేజీలు
+
+ios.folders.software.offnote = టూల్‌కిట్‌లు, కోడ్ లైబ్రరీలు, బిల్డ్ అవుట్‌పుట్ సాధారణంగా మీ సొంత పని కాదు, కాబట్టి మీరు దీన్ని ఆన్ చేసే వరకు అవి బయటే ఉంటాయి.
+
+ios.folders.software.onnote = టూల్‌కిట్‌లు, కోడ్ లైబ్రరీలు, బిల్డ్ అవుట్‌పుట్ కూడా వస్తాయి, కానీ మీరు ఎంచుకున్న రకాలకు, పరిధికి సరిపోయేవి మాత్రమే.
+
+ios.folders.software.showall = అన్నీ చూపండి ({ $count })
+
+ios.folders.software.staysnote = ఇప్పటికే మీ జర్నల్‌లో ఉన్నది అక్కడే ఉంటుంది.
+
+ios.folders.software.toggle = సాఫ్ట్‌వేర్ ప్యాకేజీలను తీసుకురండి

@@ -4624,3 +4624,23 @@ ios.safari.remove.title.count = { $count ->
 ios.screenshots.tileprogress = { $count ->
    *[other] 已完成 { $done }/{ $total }
 }
+
+ios.folders.software.confirmaction = 导入它们
+
+ios.folders.software.confirmbody = 其中符合你选择的种类和范围的内容都会进入你的 journal。这可能包含数千个文件。如果之后关闭此项，这些文件仍会留在你的 journal 里。
+
+ios.folders.software.confirmtitle = 导入软件包？
+
+ios.folders.software.heading = 软件包
+
+ios.folders.software.leftout = 已排除的软件包
+
+ios.folders.software.offnote = 工具包、代码库和构建输出通常不是你自己的作品，除非打开此项，否则不会导入。
+
+ios.folders.software.onnote = 工具包、代码库和构建输出也会导入，但只限于符合你选择的种类和范围的内容。
+
+ios.folders.software.showall = 显示全部 { $count } 个
+
+ios.folders.software.staysnote = 已经在你的 journal 里的内容会留着。
+
+ios.folders.software.toggle = 导入软件包

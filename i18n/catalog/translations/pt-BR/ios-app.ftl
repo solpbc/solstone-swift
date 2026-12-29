@@ -2693,3 +2693,23 @@ ios.safari.delete.body.count = { $count ->
     [many] isto exclui os lotes deste dispositivo, então eles não chegam ao seu diário. você não pode desfazer isto.
    *[other] isto exclui os lotes deste dispositivo, então eles não chegam ao seu diário. você não pode desfazer isto.
 }
+
+ios.folders.software.confirmaction = importá-los
+
+ios.folders.software.confirmbody = tudo o que estiver dentro deles e corresponder aos tipos e ao intervalo que você escolheu vai para o seu diário. podem ser milhares de arquivos, e eles ficam lá se você desativar isto depois.
+
+ios.folders.software.confirmtitle = importar pacotes de software?
+
+ios.folders.software.heading = pacotes de software
+
+ios.folders.software.leftout = pacotes de software deixados de fora
+
+ios.folders.software.offnote = kits de ferramentas, bibliotecas de código e saída de compilação geralmente não são trabalho seu, então ficam de fora, a menos que você ative isto.
+
+ios.folders.software.onnote = kits de ferramentas, bibliotecas de código e saída de compilação também entram, mas só o que corresponde aos tipos e ao intervalo que você escolheu.
+
+ios.folders.software.showall = mostrar todos os { $count }
+
+ios.folders.software.staysnote = o que já está no seu diário fica.
+
+ios.folders.software.toggle = importar pacotes de software

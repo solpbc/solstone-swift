@@ -2595,3 +2595,23 @@ ios.app.choiceunsavedretrying = pilihan Anda tetap berlaku. aplikasi solstone te
 ios.safari.delete.body.count = { $count ->
    *[other] tindakan ini menghapusnya dari perangkat ini, sehingga tidak akan sampai ke jurnal Anda. tindakan ini tidak dapat diurungkan.
 }
+
+ios.folders.software.confirmaction = masukkan paket tersebut
+
+ios.folders.software.confirmbody = apa pun di dalamnya yang cocok dengan jenis dan rentang pilihan Anda akan masuk ke jurnal Anda. jumlahnya dapat mencapai ribuan file, dan file tersebut tetap ada di sana jika Anda menonaktifkan opsi ini nanti.
+
+ios.folders.software.confirmtitle = masukkan paket perangkat lunak?
+
+ios.folders.software.heading = paket perangkat lunak
+
+ios.folders.software.leftout = paket perangkat lunak yang tidak disertakan
+
+ios.folders.software.offnote = toolkit, pustaka kode, dan hasil build biasanya bukan hasil kerja Anda sendiri, jadi semuanya tidak disertakan kecuali Anda mengaktifkan opsi ini.
+
+ios.folders.software.onnote = toolkit, pustaka kode, dan hasil build juga masuk, tetapi hanya yang cocok dengan jenis dan rentang pilihan Anda.
+
+ios.folders.software.showall = tampilkan semua ({ $count })
+
+ios.folders.software.staysnote = yang sudah ada di jurnal Anda tetap ada.
+
+ios.folders.software.toggle = masukkan paket perangkat lunak

@@ -4720,3 +4720,23 @@ ios.screenshots.tileprogress = { $count ->
     [one] पूरे हुए: { $total } में से { $done }
    *[other] पूरे हुए: { $total } में से { $done }
 }
+
+ios.folders.software.confirmaction = इन्हें जोड़ें
+
+ios.folders.software.confirmbody = इनके अंदर जो कुछ भी आपके चुने हुए प्रकार और दायरे से मेल खाता है, वह आपके जर्नल में जाएगा। ये हज़ारों फ़ाइलें हो सकती हैं, और बाद में इसे बंद करने पर भी वे वहीं रहती हैं।
+
+ios.folders.software.confirmtitle = सॉफ़्टवेयर पैकेज जोड़ें?
+
+ios.folders.software.heading = सॉफ़्टवेयर पैकेज
+
+ios.folders.software.leftout = शामिल न किए गए सॉफ़्टवेयर पैकेज
+
+ios.folders.software.offnote = टूलकिट, कोड लाइब्रेरी और बिल्ड आउटपुट आमतौर पर आपका अपना काम नहीं होते, इसलिए जब तक आप इसे चालू न करें, ये शामिल नहीं रहते।
+
+ios.folders.software.onnote = टूलकिट, कोड लाइब्रेरी और बिल्ड आउटपुट भी आते हैं, लेकिन सिर्फ़ वही जो आपके चुने हुए प्रकार और दायरे से मेल खाता है।
+
+ios.folders.software.showall = सभी { $count } दिखाएँ
+
+ios.folders.software.staysnote = आपके जर्नल में पहले से मौजूद डेटा वहीं रहता है।
+
+ios.folders.software.toggle = सॉफ़्टवेयर पैकेज जोड़ें

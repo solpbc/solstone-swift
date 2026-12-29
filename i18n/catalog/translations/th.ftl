@@ -4611,3 +4611,23 @@ ios.safari.remove.title.count = { $count ->
 ios.screenshots.tileprogress = { $count ->
    *[other] เสร็จแล้ว { $done } จาก { $total } ภาพ
 }
+
+ios.folders.software.confirmaction = นำเข้าแพ็กเกจเหล่านี้
+
+ios.folders.software.confirmbody = ไฟล์ใดก็ตามข้างในที่ตรงกับประเภทไฟล์และช่วงเวลาที่คุณเลือกจะเข้า journal ของคุณ ซึ่งอาจมีหลายพันไฟล์ และไฟล์เหล่านั้นจะยังอยู่หากคุณปิดตัวเลือกนี้ภายหลัง
+
+ios.folders.software.confirmtitle = นำเข้าแพ็กเกจซอฟต์แวร์ไหม?
+
+ios.folders.software.heading = แพ็กเกจซอฟต์แวร์
+
+ios.folders.software.leftout = แพ็กเกจซอฟต์แวร์ที่เว้นไว้
+
+ios.folders.software.offnote = ชุดเครื่องมือ ไลบรารีโค้ด และผลลัพธ์จากการบิลด์มักไม่ใช่งานของคุณเอง จึงจะเว้นไว้หากคุณไม่เปิดตัวเลือกนี้
+
+ios.folders.software.onnote = ชุดเครื่องมือ ไลบรารีโค้ด และผลลัพธ์จากการบิลด์จะเข้ามาด้วย แต่เฉพาะที่ตรงกับประเภทไฟล์และช่วงเวลาที่คุณเลือก
+
+ios.folders.software.showall = แสดงทั้งหมด { $count } รายการ
+
+ios.folders.software.staysnote = สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่
+
+ios.folders.software.toggle = นำเข้าแพ็กเกจซอฟต์แวร์

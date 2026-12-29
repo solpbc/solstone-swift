@@ -4823,3 +4823,23 @@ ios.screenshots.tileprogress = { $count ->
     [many] { $done } de { $total } completadas
    *[other] { $done } de { $total } completadas
 }
+
+ios.folders.software.confirmaction = agregarlos
+
+ios.folders.software.confirmbody = todo lo que haya dentro de esos paquetes y coincida con los tipos y el período que elegiste irá a tu diario. pueden ser miles de archivos y se quedarán ahí si desactivas esto después.
+
+ios.folders.software.confirmtitle = ¿agregar paquetes de software?
+
+ios.folders.software.heading = paquetes de software
+
+ios.folders.software.leftout = paquetes de software excluidos
+
+ios.folders.software.offnote = los kits de herramientas, las bibliotecas de código y la salida de compilación no suelen ser trabajo tuyo, así que quedan fuera a menos que actives esto.
+
+ios.folders.software.onnote = los kits de herramientas, las bibliotecas de código y la salida de compilación también se reciben, pero solo lo que coincida con los tipos y el período que elegiste.
+
+ios.folders.software.showall = mostrar los { $count }
+
+ios.folders.software.staysnote = lo que ya está en tu diario se queda.
+
+ios.folders.software.toggle = agregar paquetes de software

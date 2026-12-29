@@ -4724,3 +4724,23 @@ ios.screenshots.tileprogress = { $count ->
     [one] { $done } von { $total } fertig
    *[other] { $done } von { $total } fertig
 }
+
+ios.folders.software.confirmaction = übernehmen
+
+ios.folders.software.confirmbody = alles darin, was den gewählten Typen und dem Zeitraum entspricht, wird in dein Journal übernommen. das können tausende Dateien sein, und sie bleiben dort, wenn du das später ausschaltest.
+
+ios.folders.software.confirmtitle = Softwarepakete übernehmen?
+
+ios.folders.software.heading = Softwarepakete
+
+ios.folders.software.leftout = ausgelassene Softwarepakete
+
+ios.folders.software.offnote = Toolkits, Code-Bibliotheken und Build-Ausgaben sind meist nicht deine eigene Arbeit und bleiben daher ausgelassen, sofern du das nicht einschaltest.
+
+ios.folders.software.onnote = Toolkits, Code-Bibliotheken und Build-Ausgaben werden ebenfalls übernommen, aber nur, was den gewählten Typen und dem Zeitraum entspricht.
+
+ios.folders.software.showall = alle { $count } anzeigen
+
+ios.folders.software.staysnote = was schon in deinem Journal ist, bleibt dort.
+
+ios.folders.software.toggle = Softwarepakete übernehmen
