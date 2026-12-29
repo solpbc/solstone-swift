@@ -6,7 +6,6 @@ import os
 import SolstonePhotosCore
 
 nonisolated private let transferLog = Logger(subsystem: "app.solstone.swift", category: "transfer")
-nonisolated private let transferStatusCoalescingDelay: Duration = .milliseconds(250)
 
 nonisolated enum TransferBodyPayload: Sendable {
     case inMemory(Data)
@@ -347,11 +346,13 @@ actor TransferEngine {
     private var initializedForLaunch = false
     private var legacyRepairTask: Task<Void, Never>?
     private let audioInspector: PhoneAudioInspector
+    private let statusCoalescingDelay: Duration
     private var legacyAudioIssues: [UUID: (item: TransferStoredItem, issue: TransferSegmentRepair.AudioIssue)] = [:]
     var lastEventSummary: String?
     private var lastLoggedDispatchDecision: TransferDispatchLogState?
-    var pendingStatusSnapshot: TransferStatusSnapshot?
-    private var statusUpdateScheduled = false
+    var hasPendingStatusUpdate = false
+    private var statusUpdateTask: Task<Void, Never>?
+    private var statusUpdateApplying = false
 
     init(
         spool: TransferSpool,
@@ -375,7 +376,8 @@ actor TransferEngine {
         glowCapability: GlowCapability? = TransferEngine.liveGlowProbe(),
         watchGlowCapability: GlowCapability? = TransferEngine.liveWatchGlowProbe(),
         glowWithdrawn: @escaping @MainActor @Sendable (TransferDispatchOwner) async -> Void = { _ in },
-        audioInspector: PhoneAudioInspector = .live
+        audioInspector: PhoneAudioInspector = .live,
+        statusCoalescingDelay: Duration = .milliseconds(250)
     ) {
         self.spool = spool
         self.transport = transport
@@ -399,6 +401,7 @@ actor TransferEngine {
         self.watchGlowCapability = watchGlowCapability
         self.glowWithdrawn = glowWithdrawn
         self.audioInspector = audioInspector
+        self.statusCoalescingDelay = statusCoalescingDelay
     }
 
     func setUploadProgressObserver(_ observer: (@Sendable () async -> Void)?) {
@@ -979,7 +982,7 @@ actor TransferEngine {
         transferLog.notice("transfer attention retry armed")
         if clearedAuthHold {
             self.lastEventSummary = "resumed"
-            self.pendingStatusSnapshot = self.snapshot()
+            self.hasPendingStatusUpdate = true
             await self.flushStatusUpdate()
             self.scheduleWork()
         }
@@ -993,7 +996,7 @@ actor TransferEngine {
         guard inserted else { return }
         transferLog.notice("transfer source held for auth \(sourceKey, privacy: .public)")
         self.lastEventSummary = "held"
-        self.pendingStatusSnapshot = self.snapshot()
+        self.hasPendingStatusUpdate = true
         await self.flushStatusUpdate()
     }
 
@@ -1008,7 +1011,7 @@ actor TransferEngine {
         guard changed else { return }
         transferLog.notice("transfer auth hold cleared")
         self.lastEventSummary = "resumed"
-        self.pendingStatusSnapshot = self.snapshot()
+        self.hasPendingStatusUpdate = true
         await self.flushStatusUpdate()
         self.scheduleWork()
     }
@@ -1519,26 +1522,125 @@ actor TransferEngine {
 
     func snapshot() -> TransferStatusSnapshot {
         let now = self.clock.wallNow()
-        let backoff = self.backoffPending(now: now)
+        let latestAttemptAt = now.addingTimeInterval(self.pacer.defaults.maxDelay)
+        var backoffPendingCount = 0
+        var soonestNextAttemptAt: Date?
         var resumableProgressByItemID: [UUID: TransferResumableProgress] = [:]
-        for item in self.queuedItems.values {
-            if let progress = self.resumableProgress(for: item) {
-                resumableProgressByItemID[item.manifest.itemID] = progress
+        var heldItemIDs = Set<UUID>(minimumCapacity: self.queuedItems.count + self.attentionItems.count)
+        var queuedBytesBySource: [String: Int64] = [:]
+        var inFlightBytesBySource: [String: Int64] = [:]
+        var watchGlowQueuedCount = 0
+
+        for (itemID, item) in self.queuedItems {
+            let sourceKey = item.manifest.sourceKey
+            heldItemIDs.insert(itemID)
+
+            if !self.inFlight.contains(itemID),
+               let next = item.manifest.nextAttemptAt,
+               next > now,
+               next <= latestAttemptAt
+            {
+                backoffPendingCount += 1
+                if let soonest = soonestNextAttemptAt {
+                    if next < soonest {
+                        soonestNextAttemptAt = next
+                    }
+                } else {
+                    soonestNextAttemptAt = next
+                }
+            }
+
+            let resumable = self.resumableProgress(for: item)
+            if let resumable {
+                resumableProgressByItemID[itemID] = resumable
+            }
+
+            let isConflicted = self.conflictedItemIDs.contains(itemID)
+            if sourceKey == "glow" && item.manifest.isWatchGlow
+                && !self.droppedItemIDs.contains(itemID)
+                && !isConflicted
+            {
+                watchGlowQueuedCount += 1
+            }
+
+            guard !isConflicted, !self.authHeldSources.contains(sourceKey) else {
+                continue
+            }
+            let cachedBytes = self.queuedByteCountByItemID[itemID] ?? 0
+            let itemTotal: Int64
+            let itemSent: Int64
+            if item.manifest.saveThenStart?.phase == .startPending {
+                // Payload bytes are already stored on the journal; only the tiny `/start`
+                // confirmation remains, so remaining upload bytes stay at 0 without regression.
+                itemTotal = cachedBytes
+                itemSent = cachedBytes
+            } else if let resumable {
+                itemTotal = max(resumable.bytesTotal, cachedBytes)
+                itemSent = min(max(Int64(0), resumable.bytesSent), itemTotal)
+            } else {
+                itemTotal = cachedBytes
+                itemSent = min(max(Int64(0), self.inFlightBytesSentByItemID[itemID] ?? 0), itemTotal)
+            }
+            queuedBytesBySource[sourceKey, default: 0] &+= itemTotal
+            inFlightBytesBySource[sourceKey, default: 0] &+= itemSent
+        }
+
+        var pacedBySource: [String: Int] = [:]
+        var readyToReviewBySource: [String: Int] = [:]
+        var reviewExpiredBySource: [String: Int] = [:]
+        var retryableGlowCount = 0
+        for (itemID, item) in self.attentionItems {
+            heldItemIDs.insert(itemID)
+            let sourceKey = item.manifest.sourceKey
+            if sourceKey == "glow", item.manifest.attention?.isRetryableAttention ?? true {
+                retryableGlowCount += 1
+            }
+            if let reviewState = item.manifest.attention?.importReviewState {
+                switch reviewState {
+                case .readyToReview:
+                    readyToReviewBySource[sourceKey, default: 0] += 1
+                case .reviewExpired:
+                    reviewExpiredBySource[sourceKey, default: 0] += 1
+                }
+                continue
+            }
+            if item.manifest.attention?.suppressesAutoRetry == true
+                || (item.manifest.attention?.refusedUnder != nil && self.refusalVerdict(for: item, now: now) == .paced)
+            {
+                pacedBySource[sourceKey, default: 0] += 1
             }
         }
+
+        let allSourceKeys = Set(self.sourceStates.keys).union(self.authHeldSources)
+        let sources = Dictionary(uniqueKeysWithValues: allSourceKeys.map { sourceKey in
+            let state = self.sourceStates[sourceKey] ?? TransferSourceRuntimeState()
+            var sourceSnapshot = state.snapshot(now: now)
+            sourceSnapshot.refusalPacedCount = pacedBySource[sourceKey, default: 0]
+            sourceSnapshot.readyToReviewCount = readyToReviewBySource[sourceKey, default: 0]
+            sourceSnapshot.reviewExpiredCount = reviewExpiredBySource[sourceKey, default: 0]
+            sourceSnapshot.authHeld = self.authHeldSources.contains(sourceKey)
+            sourceSnapshot.queuedBytes = queuedBytesBySource[sourceKey, default: 0]
+            sourceSnapshot.inFlightBytesSent = inFlightBytesBySource[sourceKey, default: 0]
+            if sourceKey == "glow" {
+                sourceSnapshot.watchGlowQueuedCount = watchGlowQueuedCount
+                sourceSnapshot.retryableGlowCount = retryableGlowCount
+            }
+            return (sourceKey, sourceSnapshot)
+        })
+
         self.statusSnapshotSequence &+= 1
         return TransferStatusSnapshot(
             counters: self.counters,
             paused: self.paused,
             policyPaused: self.policyPaused,
-            backoffPendingCount: backoff.count,
-            soonestNextAttemptAt: backoff.soonest,
+            backoffPendingCount: backoffPendingCount,
+            soonestNextAttemptAt: soonestNextAttemptAt,
             endpointHeld: self.endpointHeld,
             lastEventSummary: self.lastEventSummary,
             lastUpdatedAt: now,
-            sources: self.sourceSnapshots(now: now),
+            sources: sources,
             aggregateBytesPerSecond: self.aggregateByteWindow.bytesPerSecond(now: now),
-            heldItemIDs: Set(self.queuedItems.keys).union(self.attentionItems.keys),
+            heldItemIDs: heldItemIDs,
             resumableProgressByItemID: resumableProgressByItemID,
             advertisedResumableThresholdBytes: self.advertisedResumableThresholdBytes,
             aggregateByteWindow: self.aggregateByteWindow.pruned(now: now),
@@ -1593,12 +1695,21 @@ actor TransferEngine {
     /// Returns in-memory item snapshots, optionally filtered by source key.
     /// This read does not touch disk.
     func itemSnapshots(sourceKey: String? = nil) -> [TransferItemSnapshot] {
-        let queued = Array(self.queuedItems.values)
-        let attention = Array(self.attentionItems.values)
-        return (queued + attention)
-            .filter { sourceKey == nil || $0.manifest.sourceKey == sourceKey }
-            .sorted(by: self.itemSort)
-            .map { self.snapshot(for: $0) }
+        var matched: [TransferStoredItem] = []
+        if let sourceKey {
+            for item in self.queuedItems.values where item.manifest.sourceKey == sourceKey {
+                matched.append(item)
+            }
+            for item in self.attentionItems.values where item.manifest.sourceKey == sourceKey {
+                matched.append(item)
+            }
+        } else {
+            matched.reserveCapacity(self.queuedItems.count + self.attentionItems.count)
+            matched.append(contentsOf: self.queuedItems.values)
+            matched.append(contentsOf: self.attentionItems.values)
+        }
+        matched.sort(by: self.itemSort)
+        return matched.map { self.snapshot(for: $0) }
     }
 
     /// Returns a currently committed payload file URL for UI-only reads.
@@ -1716,33 +1827,56 @@ actor TransferEngine {
         return false
     }
 
-    private func orderedCandidates(wallNow: Date) -> [TransferStoredItem] {
-        let waiting = self.queuedItems.values
-            .filter { !self.droppedItemIDs.contains($0.manifest.itemID) }
-            .filter { !self.conflictedItemIDs.contains($0.manifest.itemID) }
-            .filter { !self.authHeldSources.contains($0.manifest.sourceKey) }
-        var candidates: [TransferStoredItem] = []
-        for lane in Dictionary(grouping: waiting, by: { self.laneKey(for: $0.manifest) }).values {
-            let ordered = lane.sorted(by: self.itemSort)
-            if ordered.first?.manifest.sourceKey == "obsidian" {
-                // A vault is one serial lane, including in-flight and backed-off
-                // windows. Attention has already been set aside from this queue.
-                guard let first = ordered.first,
-                      !self.inFlight.contains(first.manifest.itemID),
-                      TransferClockMath.retryEligible(
-                        nextAttemptAt: first.manifest.nextAttemptAt,
-                        wallNow: wallNow,
-                        maxDelay: self.pacer.defaults.maxDelay
-                      )
-                else { continue }
-                candidates.append(first)
+    func orderedCandidates(wallNow: Date) -> [TransferStoredItem] {
+        var lanes: [String: [TransferStoredItem]] = [:]
+        for item in self.queuedItems.values {
+            let itemID = item.manifest.itemID
+            guard !self.droppedItemIDs.contains(itemID),
+                  !self.conflictedItemIDs.contains(itemID),
+                  !self.authHeldSources.contains(item.manifest.sourceKey)
+            else {
                 continue
             }
-            for item in ordered where !self.inFlight.contains(item.manifest.itemID) {
+            lanes[self.laneKey(for: item.manifest), default: []].append(item)
+        }
+        let maxDelay = self.pacer.defaults.maxDelay
+        var candidates: [TransferStoredItem] = []
+        candidates.reserveCapacity(lanes.count)
+        for lane in lanes.values {
+            guard let firstItem = lane.min(by: self.itemSort) else { continue }
+            if firstItem.manifest.sourceKey == "obsidian" {
+                // A vault is one serial lane, including in-flight and backed-off
+                // windows. Attention has already been set aside from this queue.
+                if !self.inFlight.contains(firstItem.manifest.itemID),
+                   TransferClockMath.retryEligible(
+                    nextAttemptAt: firstItem.manifest.nextAttemptAt,
+                    wallNow: wallNow,
+                    maxDelay: maxDelay
+                   )
+                {
+                    candidates.append(firstItem)
+                }
+                continue
+            }
+            if !self.inFlight.contains(firstItem.manifest.itemID) {
+                if TransferClockMath.retryEligible(
+                    nextAttemptAt: firstItem.manifest.nextAttemptAt,
+                    wallNow: wallNow,
+                    maxDelay: maxDelay
+                ) {
+                    candidates.append(firstItem)
+                    continue
+                }
+                if self.isLaneHeld(firstItem) || self.orderedFailureCount(for: firstItem) < Self.orderedRetryLimit {
+                    continue
+                }
+            }
+            guard lane.count > 1 else { continue }
+            for item in lane.sorted(by: self.itemSort).dropFirst() where !self.inFlight.contains(item.manifest.itemID) {
                 if TransferClockMath.retryEligible(
                     nextAttemptAt: item.manifest.nextAttemptAt,
                     wallNow: wallNow,
-                    maxDelay: self.pacer.defaults.maxDelay
+                    maxDelay: maxDelay
                 ) {
                     candidates.append(item)
                     break
@@ -2333,7 +2467,7 @@ actor TransferEngine {
                 "transfer source held for auth \(item.manifest.sourceKey, privacy: .public) status=\(statusCode, privacy: .public)"
             )
             self.lastEventSummary = "held"
-            self.pendingStatusSnapshot = self.snapshot()
+            self.hasPendingStatusUpdate = true
             await self.flushStatusUpdate()
             self.scheduleWork()
             return
@@ -2726,84 +2860,6 @@ extension TransferEngine {
         }
     }
 
-    func sourceSnapshots(now: Date) -> [String: TransferSourceStatusSnapshot] {
-        var pacedBySource: [String: Int] = [:]
-        var readyToReviewBySource: [String: Int] = [:]
-        var reviewExpiredBySource: [String: Int] = [:]
-        var queuedBytesBySource: [String: Int64] = [:]
-        var inFlightBytesBySource: [String: Int64] = [:]
-        var watchGlowQueuedCount = 0
-        var retryableGlowCount = 0
-        for item in self.queuedItems.values {
-            let itemID = item.manifest.itemID
-            let sourceKey = item.manifest.sourceKey
-            if sourceKey == "glow" && item.manifest.isWatchGlow
-                && !self.droppedItemIDs.contains(itemID)
-                && !self.conflictedItemIDs.contains(itemID)
-            {
-                watchGlowQueuedCount += 1
-            }
-            guard !self.conflictedItemIDs.contains(itemID),
-                  !self.authHeldSources.contains(sourceKey)
-            else {
-                continue
-            }
-            let cachedBytes = self.queuedByteCountByItemID[itemID] ?? 0
-            let itemTotal: Int64
-            let itemSent: Int64
-            if item.manifest.saveThenStart?.phase == .startPending {
-                // Payload bytes are already stored on the journal; only the tiny `/start`
-                // confirmation remains, so remaining upload bytes stay at 0 without regression.
-                itemTotal = cachedBytes
-                itemSent = cachedBytes
-            } else if let resumable = self.resumableProgress(for: item) {
-                itemTotal = max(resumable.bytesTotal, cachedBytes)
-                itemSent = min(max(Int64(0), resumable.bytesSent), itemTotal)
-            } else {
-                itemTotal = cachedBytes
-                itemSent = min(max(Int64(0), self.inFlightBytesSentByItemID[itemID] ?? 0), itemTotal)
-            }
-            queuedBytesBySource[sourceKey, default: 0] &+= itemTotal
-            inFlightBytesBySource[sourceKey, default: 0] &+= itemSent
-        }
-        for item in self.attentionItems.values {
-            let sourceKey = item.manifest.sourceKey
-            if sourceKey == "glow", item.manifest.attention?.isRetryableAttention ?? true {
-                retryableGlowCount += 1
-            }
-            if let reviewState = item.manifest.attention?.importReviewState {
-                switch reviewState {
-                case .readyToReview:
-                    readyToReviewBySource[sourceKey, default: 0] += 1
-                case .reviewExpired:
-                    reviewExpiredBySource[sourceKey, default: 0] += 1
-                }
-                continue
-            }
-            if item.manifest.attention?.suppressesAutoRetry == true
-                || (item.manifest.attention?.refusedUnder != nil && self.refusalVerdict(for: item, now: now) == .paced)
-            {
-                pacedBySource[sourceKey, default: 0] += 1
-            }
-        }
-        let allSourceKeys = Set(self.sourceStates.keys).union(self.authHeldSources)
-        return Dictionary(uniqueKeysWithValues: allSourceKeys.map { sourceKey in
-            let state = self.sourceStates[sourceKey] ?? TransferSourceRuntimeState()
-            var snapshot = state.snapshot(now: now)
-            snapshot.refusalPacedCount = pacedBySource[sourceKey, default: 0]
-            snapshot.readyToReviewCount = readyToReviewBySource[sourceKey, default: 0]
-            snapshot.reviewExpiredCount = reviewExpiredBySource[sourceKey, default: 0]
-            snapshot.authHeld = self.authHeldSources.contains(sourceKey)
-            snapshot.queuedBytes = queuedBytesBySource[sourceKey, default: 0]
-            snapshot.inFlightBytesSent = inFlightBytesBySource[sourceKey, default: 0]
-            if sourceKey == "glow" {
-                snapshot.watchGlowQueuedCount = watchGlowQueuedCount
-                snapshot.retryableGlowCount = retryableGlowCount
-            }
-            return (sourceKey, snapshot)
-        })
-    }
-
     func currentDispatchDecision() -> TransferDispatchDecision {
         self.currentDispatchAssessment().decision
     }
@@ -3134,15 +3190,21 @@ extension TransferEngine {
 
     func scheduleStatusUpdate(summary: String?) {
         self.lastEventSummary = summary ?? self.lastEventSummary
-        self.pendingStatusSnapshot = self.snapshot()
+        guard self.statusMirror != nil else { return }
+        self.hasPendingStatusUpdate = true
         self.armScheduledStatusUpdate()
     }
 
     private func armScheduledStatusUpdate() {
-        guard self.statusMirror != nil, !self.statusUpdateScheduled else { return }
-        self.statusUpdateScheduled = true
-        Task {
-            try? await Task.sleep(for: transferStatusCoalescingDelay)
+        guard self.statusMirror != nil, self.statusUpdateTask == nil, !self.statusUpdateApplying else { return }
+        let delay = self.statusCoalescingDelay
+        self.statusUpdateTask = Task { [weak self] in
+            do {
+                try await Task.sleep(for: delay)
+            } catch {
+                return
+            }
+            guard let self else { return }
             await self.applyScheduledStatusUpdate()
         }
     }
@@ -3157,24 +3219,34 @@ extension TransferEngine {
     /// applies wait for the next window, so a burst costs the main actor one
     /// update per window rather than one per item.
     private func applyScheduledStatusUpdate() async {
-        guard let snapshot = self.pendingStatusSnapshot else {
-            self.statusUpdateScheduled = false
-            return
-        }
-        self.pendingStatusSnapshot = nil
+        guard !Task.isCancelled else { return }
+        self.statusUpdateTask = nil
+        guard self.hasPendingStatusUpdate, self.statusMirror != nil else { return }
+        self.hasPendingStatusUpdate = false
+        self.statusUpdateApplying = true
+        let snapshot = self.snapshot()
         await self.applyStatusSnapshot(snapshot)
-        self.statusUpdateScheduled = false
-        if self.pendingStatusSnapshot != nil {
+        self.statusUpdateApplying = false
+        if self.hasPendingStatusUpdate {
             self.armScheduledStatusUpdate()
         }
     }
 
-    /// Applies every pending snapshot before returning, for callers whose next
-    /// step reads the mirror. An armed window that fires afterwards finds
-    /// nothing pending and stands down.
+    /// Applies every pending status update before returning, for callers whose
+    /// next step reads the mirror. Any armed coalescing timer is cancelled so
+    /// it does not fire redundantly after the flush.
     func flushStatusUpdate() async {
-        while let snapshot = self.pendingStatusSnapshot {
-            self.pendingStatusSnapshot = nil
+        self.statusUpdateTask?.cancel()
+        self.statusUpdateTask = nil
+        guard self.statusMirror != nil else {
+            self.hasPendingStatusUpdate = false
+            return
+        }
+        while self.hasPendingStatusUpdate {
+            self.statusUpdateTask?.cancel()
+            self.statusUpdateTask = nil
+            self.hasPendingStatusUpdate = false
+            let snapshot = self.snapshot()
             await self.applyStatusSnapshot(snapshot)
         }
     }

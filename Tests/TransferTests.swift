@@ -4753,6 +4753,698 @@ nonisolated final class TransferTests: XCTestCase {
         XCTAssertEqual(mismatchSnapshot.state, .attention)
         XCTAssertEqual(mismatchSnapshot.manifest.attention?.reason, "receipt_size")
     }
+
+    @MainActor
+    func testBurstEnqueueCoalescesStatusSnapshotAndPreservesFieldParityAfterFlush() async throws {
+        let clock = FakeTransferClock(wall: Self.baseDate)
+        let spool = TransferSpool(rootURL: self.tempDirectory.appendingPathComponent("burst-mirror", isDirectory: true))
+        let attentionID = Self.uuid(9_100)
+        _ = try self.seedAttentionItem(
+            spool: spool,
+            itemID: attentionID,
+            source: "beta",
+            createdAt: Self.baseDate.addingTimeInterval(-120)
+        )
+
+        let mirror = TransferStatusMirror()
+        let engine = self.makeEngine(
+            spool: spool,
+            clock: clock,
+            resolver: TransferEndpointResolverStub(.unavailable("held")),
+            statusMirror: mirror,
+            statusCoalescingDelay: .seconds(30)
+        )
+        try await engine.initialize()
+        await engine.flushStatusUpdate()
+
+        let baseline = await engine.snapshot()
+        let baselineApplies = mirror.applyCount
+
+        // Enqueue 50 items exercising backoff, resumable progress, startPending bytes, and watch glow.
+        for index in 0..<45 {
+            _ = try await engine.enqueue(
+                manifest: self.makeManifest(
+                    itemID: Self.uuid(9_101 + index),
+                    source: index.isMultiple(of: 2) ? "alpha" : "beta",
+                    createdAt: Self.baseDate.addingTimeInterval(TimeInterval(index))
+                ),
+                payloads: self.audioPayloads()
+            )
+        }
+        let laterBackoffAt = Self.baseDate.addingTimeInterval(45)
+        let soonerBackoffAt = Self.baseDate.addingTimeInterval(15)
+        _ = try await engine.enqueue(
+            manifest: self.makeManifest(
+                itemID: Self.uuid(9_146),
+                source: "alpha",
+                createdAt: Self.baseDate.addingTimeInterval(45),
+                nextAttemptAt: laterBackoffAt
+            ),
+            payloads: self.audioPayloads()
+        )
+        _ = try await engine.enqueue(
+            manifest: self.makeManifest(
+                itemID: Self.uuid(9_147),
+                source: "beta",
+                createdAt: Self.baseDate.addingTimeInterval(46),
+                nextAttemptAt: soonerBackoffAt
+            ),
+            payloads: self.audioPayloads()
+        )
+
+        let resumableID = Self.uuid(9_148)
+        let resumablePayload = Data(repeating: 0x5A, count: 16_384)
+        let resumableManifest = TransferManifest(
+            itemID: resumableID,
+            source: ObserverAudioTransferSource.share,
+            createdAt: Self.baseDate.addingTimeInterval(47),
+            priority: TransferPriorityInputs(basePriority: .high, sourceKey: ObserverAudioTransferSource.share, userInitiated: true),
+            payloadParts: [
+                TransferPayloadPartDescriptor(
+                    partID: "file",
+                    kind: .file,
+                    relativePath: "resumable.bin",
+                    filename: "resumable.bin",
+                    contentType: "application/octet-stream",
+                    byteCount: resumablePayload.count
+                ),
+            ],
+            endpoint: TransferEndpointDescriptor(
+                destinationKind: .saveThenStart,
+                path: ImporterServerURL.savePath,
+                startPath: ImporterServerURL.startPath
+            ),
+            saveThenStart: TransferSaveThenStartState(
+                phase: .savePending,
+                resumable: TransferResumableUploadState(
+                    uploadID: "u-burst-1",
+                    remoteOffset: 4_096,
+                    totalBytes: Int64(resumablePayload.count),
+                    chunkBytes: ResumableImportDefaults.minChunkBytes,
+                    phase: .sending
+                )
+            )
+        )
+        _ = try await engine.enqueue(manifest: resumableManifest, payloads: ["file": resumablePayload])
+
+        let startPendingID = Self.uuid(9_149)
+        let startPendingPayload = Data(repeating: 0x5B, count: 2_048)
+        let startPendingManifest = TransferManifest(
+            itemID: startPendingID,
+            source: ObserverAudioTransferSource.share,
+            createdAt: Self.baseDate.addingTimeInterval(48),
+            priority: TransferPriorityInputs(basePriority: .high, sourceKey: ObserverAudioTransferSource.share, userInitiated: true),
+            payloadParts: [
+                TransferPayloadPartDescriptor(
+                    partID: "file",
+                    kind: .file,
+                    relativePath: "staged.bin",
+                    filename: "staged.bin",
+                    contentType: "application/octet-stream",
+                    byteCount: startPendingPayload.count
+                ),
+            ],
+            endpoint: TransferEndpointDescriptor(
+                destinationKind: .saveThenStart,
+                path: ImporterServerURL.savePath,
+                startPath: ImporterServerURL.startPath
+            ),
+            saveThenStart: TransferSaveThenStartState(
+                phase: .startPending,
+                savedPath: "/imports/20261229_120000",
+                savedTimestamp: "20261229_120000"
+            )
+        )
+        _ = try await engine.enqueue(manifest: startPendingManifest, payloads: ["file": startPendingPayload])
+
+        let watchGlowID = Self.uuid(9_150)
+        var watchGlowManifest = self.makeManifest(
+            itemID: watchGlowID,
+            source: "glow",
+            createdAt: Self.baseDate.addingTimeInterval(49)
+        )
+        watchGlowManifest.endpoint = TransferEndpointDescriptor(destinationKind: .glow, path: GlowWire.root)
+        watchGlowManifest.observerIngest = nil
+        watchGlowManifest.meta = .object(["device": .string(GlowWire.Device.watch.rawValue)])
+        _ = try await engine.enqueue(manifest: watchGlowManifest, payloads: self.audioPayloads())
+
+        // Before flush: 50 enqueues must not build intermediate snapshots or push to the mirror.
+        let beforeFlush = await engine.snapshot()
+        XCTAssertEqual(beforeFlush.sequence - baseline.sequence, 1)
+        XCTAssertEqual(mirror.applyCount, baselineApplies)
+        let pendingBeforeFlush = await engine.hasPendingStatusUpdate
+        XCTAssertTrue(pendingBeforeFlush)
+
+        // Flush cancels the coalescing timer and applies one snapshot with full field parity.
+        await engine.flushStatusUpdate()
+        let pendingAfterFlush = await engine.hasPendingStatusUpdate
+        XCTAssertFalse(pendingAfterFlush)
+        XCTAssertEqual(mirror.applyCount, baselineApplies + 1)
+
+        let afterFlush = await engine.snapshot()
+        XCTAssertEqual(afterFlush.sequence - beforeFlush.sequence, 2)
+        XCTAssertEqual(mirror.queuedCount, afterFlush.counters.queuedCount)
+        XCTAssertEqual(mirror.queuedCount, 50)
+        XCTAssertEqual(mirror.attentionCount, afterFlush.counters.attentionCount)
+        XCTAssertEqual(mirror.attentionCount, 1)
+        XCTAssertEqual(mirror.inFlightCount, afterFlush.counters.inFlightCount)
+        XCTAssertEqual(mirror.deliveredCount, afterFlush.counters.deliveredCount)
+        XCTAssertEqual(mirror.droppedCount, afterFlush.counters.droppedCount)
+        XCTAssertEqual(mirror.paused, afterFlush.paused)
+        XCTAssertEqual(mirror.policyPaused, afterFlush.policyPaused)
+        XCTAssertEqual(mirror.backoffPendingCount, afterFlush.backoffPendingCount)
+        XCTAssertEqual(mirror.backoffPendingCount, 2)
+        XCTAssertEqual(mirror.soonestNextAttemptAt, afterFlush.soonestNextAttemptAt)
+        XCTAssertEqual(mirror.soonestNextAttemptAt, soonerBackoffAt)
+        XCTAssertEqual(mirror.endpointHeld, afterFlush.endpointHeld)
+        XCTAssertEqual(mirror.lastEventSummary, afterFlush.lastEventSummary)
+        XCTAssertEqual(mirror.lastUpdatedAt, afterFlush.lastUpdatedAt)
+        XCTAssertEqual(mirror.sources, afterFlush.sources)
+        XCTAssertEqual(mirror.sources["glow"]?.watchGlowQueuedCount, 1)
+        XCTAssertEqual(
+            mirror.sources[ObserverAudioTransferSource.share]?.queuedBytes,
+            Int64(resumablePayload.count + startPendingPayload.count)
+        )
+        XCTAssertEqual(
+            mirror.sources[ObserverAudioTransferSource.share]?.inFlightBytesSent,
+            Int64(4_096 + startPendingPayload.count)
+        )
+        XCTAssertEqual(mirror.aggregateBytesPerSecond, afterFlush.aggregateBytesPerSecond)
+        XCTAssertEqual(mirror.heldItemIDs, afterFlush.heldItemIDs)
+        XCTAssertEqual(mirror.heldItemIDs.count, 51)
+        XCTAssertTrue(mirror.heldItemIDs.contains(attentionID))
+        XCTAssertEqual(mirror.resumableProgressByItemID, afterFlush.resumableProgressByItemID)
+        XCTAssertEqual(mirror.resumableProgressByItemID[resumableID]?.bytesSent, 4_096)
+        XCTAssertEqual(mirror.resumableProgressByItemID[resumableID]?.phase, .paused)
+        XCTAssertEqual(mirror.advertisedResumableThresholdBytes, afterFlush.advertisedResumableThresholdBytes)
+        XCTAssertEqual(mirror.aggregateByteWindow, afterFlush.aggregateByteWindow)
+
+        // Idle flushStatusUpdate() is a no-op and does not advance sequence or applyCount.
+        await engine.flushStatusUpdate()
+        XCTAssertEqual(mirror.applyCount, baselineApplies + 1)
+        let afterIdleFlush = await engine.snapshot()
+        XCTAssertEqual(afterIdleFlush.sequence - afterFlush.sequence, 1)
+
+        // Short-circuit when statusMirror == nil: scheduleStatusUpdate never arms a timer or snapshots.
+        let noMirrorEngine = self.makeEngine(
+            spool: TransferSpool(rootURL: self.tempDirectory.appendingPathComponent("burst-no-mirror", isDirectory: true)),
+            clock: clock,
+            resolver: TransferEndpointResolverStub(.unavailable("held")),
+            statusMirror: nil
+        )
+        try await noMirrorEngine.initialize()
+        let noMirrorPendingAtInit = await noMirrorEngine.hasPendingStatusUpdate
+        XCTAssertFalse(noMirrorPendingAtInit)
+        let noMirrorBaseline = await noMirrorEngine.snapshot()
+        XCTAssertEqual(noMirrorBaseline.sequence, 1)
+
+        for index in 0..<50 {
+            _ = try await noMirrorEngine.enqueue(
+                manifest: self.makeManifest(itemID: Self.uuid(9_200 + index), source: "alpha"),
+                payloads: self.audioPayloads()
+            )
+        }
+        let noMirrorPendingAfterBurst = await noMirrorEngine.hasPendingStatusUpdate
+        XCTAssertFalse(noMirrorPendingAfterBurst)
+        let noMirrorAfterBurst = await noMirrorEngine.snapshot()
+        XCTAssertEqual(noMirrorAfterBurst.sequence - noMirrorBaseline.sequence, 1)
+        XCTAssertEqual(noMirrorAfterBurst.counters.queuedCount, 50)
+        XCTAssertEqual(noMirrorAfterBurst.lastEventSummary, "queued")
+    }
+
+    @MainActor
+    func testAuthHoldAndResumableAttentionTransitionsFlushStatusImmediately() async throws {
+        let clock = FakeTransferClock(wall: Self.baseDate)
+        let mirror = TransferStatusMirror()
+        let engine = self.makeEngine(
+            spool: TransferSpool(rootURL: self.tempDirectory.appendingPathComponent("immediate-auth", isDirectory: true)),
+            clock: clock,
+            resolver: TransferEndpointResolverStub(.unavailable("held")),
+            statusMirror: mirror,
+            statusCoalescingDelay: .seconds(30)
+        )
+        try await engine.initialize()
+        await engine.flushStatusUpdate()
+        let baselineApplies = mirror.applyCount
+
+        // Auth-hold transitions must flush immediately without waiting for the 30s coalescing timer.
+        await engine.markAuthHeld(sourceKey: "alpha")
+        XCTAssertEqual(mirror.applyCount, baselineApplies + 1)
+        XCTAssertEqual(mirror.sources["alpha"]?.authHeld, true)
+        XCTAssertEqual(mirror.lastEventSummary, "held")
+        let pendingAfterMark = await engine.hasPendingStatusUpdate
+        XCTAssertFalse(pendingAfterMark)
+
+        await engine.clearAuthHold(sourceKey: "alpha")
+        XCTAssertEqual(mirror.applyCount, baselineApplies + 2)
+        XCTAssertEqual(mirror.sources["alpha"]?.authHeld, false)
+        XCTAssertEqual(mirror.lastEventSummary, "resumed")
+        let pendingAfterClear = await engine.hasPendingStatusUpdate
+        XCTAssertFalse(pendingAfterClear)
+
+        // Resumable attention transition must also flush immediately despite the 30s coalescing delay.
+        TransferURLProtocol.handler = { request, _ in
+            if request.httpMethod == "POST", request.url?.path == ImporterServerURL.uploadsPath {
+                return (
+                    Self.response(for: request, statusCode: 507),
+                    Data(#"{"error":"journal full","reason_code":"insufficient_journal_space"}"#.utf8)
+                )
+            }
+            return (Self.response(for: request, statusCode: 404), Data())
+        }
+        let resumableMirror = TransferStatusMirror()
+        let probe = FixedResumableCapabilityProbe(
+            result: .supported(ResumableImportConfig(
+                thresholdBytes: 1_024,
+                chunkBytes: ResumableImportDefaults.minChunkBytes,
+                maxFileBytes: ResumableImportDefaults.maxFileBytes
+            ))
+        )
+        let resumableEngine = self.makeEngine(
+            spool: TransferSpool(rootURL: self.tempDirectory.appendingPathComponent("immediate-resumable", isDirectory: true)),
+            clock: clock,
+            resolver: TransferEndpointResolverStub(.available(TransferResolvedEndpoint(
+                baseURL: URL(string: "http://127.0.0.1:7071")!,
+                port: 7071,
+                dispatchOwner: TransferDispatchOwner(
+                    pairingGeneration: 1,
+                    ownerID: Self.uuid(9_300),
+                    credentialCID: "resumable-attention-cid",
+                    journalInstanceID: "journal-resumable-test"
+                )
+            ))),
+            statusMirror: resumableMirror,
+            resumableImportProbe: probe,
+            statusCoalescingDelay: .seconds(30)
+        )
+        try await resumableEngine.start()
+
+        let payload = Data(repeating: 0x3C, count: 4_096)
+        let itemID = Self.uuid(9_301)
+        let manifest = TransferManifest(
+            itemID: itemID,
+            source: ObserverAudioTransferSource.share,
+            createdAt: Self.baseDate,
+            priority: TransferPriorityInputs(basePriority: .high, sourceKey: ObserverAudioTransferSource.share, userInitiated: true),
+            payloadParts: [
+                TransferPayloadPartDescriptor(
+                    partID: "file",
+                    kind: .file,
+                    relativePath: "large.bin",
+                    filename: "large.bin",
+                    contentType: "application/octet-stream",
+                    byteCount: payload.count
+                ),
+            ],
+            endpoint: TransferEndpointDescriptor(
+                destinationKind: .saveThenStart,
+                path: ImporterServerURL.savePath,
+                startPath: ImporterServerURL.startPath
+            ),
+            saveThenStart: TransferSaveThenStartState(phase: .savePending)
+        )
+        _ = try await resumableEngine.enqueue(manifest: manifest, payloads: ["file": payload])
+
+        try await self.waitFor("resumable attention flushed immediately to mirror", timeout: .seconds(2)) {
+            await MainActor.run {
+                resumableMirror.attentionCount == 1
+                    && resumableMirror.queuedCount == 0
+                    && resumableMirror.lastEventSummary == AppStrings.ios_transfer_needsattention()
+            }
+        }
+        let itemSnap = await resumableEngine.itemSnapshot(itemID: itemID)
+        XCTAssertEqual(itemSnap?.state, .attention)
+        XCTAssertEqual(itemSnap?.manifest.attention?.journalReasonCode, TransferReasonCodes.insufficientJournalSpace)
+        await resumableEngine.pause()
+    }
+
+    func testOrderedCandidatesFastPathMatchesFullSortAcrossLaneStates() async throws {
+        let wallNow = Self.baseDate
+        let clock = FakeTransferClock(wall: wallNow)
+        let spool = TransferSpool(rootURL: self.tempDirectory.appendingPathComponent("ordered-parity", isDirectory: true))
+        let engine = self.makeEngine(
+            spool: spool,
+            clock: clock,
+            resolver: TransferEndpointResolverStub(.unavailable("held")),
+            pacer: TransferPacer(defaults: TransferPacerDefaults(ladderSeconds: [60], maxDelay: 300))
+        )
+        try await engine.initialize()
+
+        let futureRetry = wallNow.addingTimeInterval(60)
+        let dueRetry = wallNow.addingTimeInterval(-1)
+        let clockSkewRetry = wallNow.addingTimeInterval(600) // > maxDelay (300) => retryEligible
+
+        // 1. Normal lane: fast path selects oldest (including equal-createdAt UUID tie-break) without sorting.
+        let normalTiedOlder = Self.uuid(9_401)
+        let normalTiedNewer = Self.uuid(9_402)
+        let normalLater = Self.uuid(9_403)
+        try await self.enqueueOrderedItem(on: engine, id: normalLater, source: "normal", createdAt: wallNow.addingTimeInterval(-10))
+        try await self.enqueueOrderedItem(on: engine, id: normalTiedNewer, source: "normal", createdAt: wallNow.addingTimeInterval(-100))
+        try await self.enqueueOrderedItem(on: engine, id: normalTiedOlder, source: "normal", createdAt: wallNow.addingTimeInterval(-100))
+
+        // 2. Obsidian serial lanes across three vaults:
+        //    - vault-ready: oldest eligible -> picked via fast path
+        //    - vault-inflight: oldest in-flight -> blocks vault (no candidate)
+        //    - vault-backed-off: oldest backed off even past orderedRetryLimit -> blocks vault (no candidate)
+        let obsReadyOld = Self.uuid(9_410)
+        let obsReadyNew = Self.uuid(9_411)
+        try await self.enqueueOrderedItem(
+            on: engine,
+            id: obsReadyNew,
+            source: "obsidian",
+            createdAt: wallNow.addingTimeInterval(-20),
+            meta: .object(["vaultID": .string("vault-ready")])
+        )
+        try await self.enqueueOrderedItem(
+            on: engine,
+            id: obsReadyOld,
+            source: "obsidian",
+            createdAt: wallNow.addingTimeInterval(-80),
+            nextAttemptAt: dueRetry,
+            meta: .object(["vaultID": .string("vault-ready")])
+        )
+
+        let obsInFlightHead = Self.uuid(9_412)
+        let obsInFlightTail = Self.uuid(9_413)
+        try await self.enqueueOrderedItem(
+            on: engine,
+            id: obsInFlightHead,
+            source: "obsidian",
+            createdAt: wallNow.addingTimeInterval(-90),
+            meta: .object(["vaultID": .string("vault-inflight")])
+        )
+        try await self.enqueueOrderedItem(
+            on: engine,
+            id: obsInFlightTail,
+            source: "obsidian",
+            createdAt: wallNow.addingTimeInterval(-30),
+            meta: .object(["vaultID": .string("vault-inflight")])
+        )
+
+        let obsBackoffHead = Self.uuid(9_414)
+        let obsBackoffTail = Self.uuid(9_415)
+        try await self.enqueueOrderedItem(
+            on: engine,
+            id: obsBackoffHead,
+            source: "obsidian",
+            createdAt: wallNow.addingTimeInterval(-90),
+            nextAttemptAt: futureRetry,
+            retryCount: TransferEngine.orderedRetryLimit + 2,
+            meta: .object(["vaultID": .string("vault-backed-off")])
+        )
+        try await self.enqueueOrderedItem(
+            on: engine,
+            id: obsBackoffTail,
+            source: "obsidian",
+            createdAt: wallNow.addingTimeInterval(-30),
+            meta: .object(["vaultID": .string("vault-backed-off")])
+        )
+
+        // 3. Non-obsidian lane with in-flight head -> fallback sort skips in-flight head & past-limit 2nd, picks 3rd.
+        let inFlightHead = Self.uuid(9_420)
+        let inFlightSecondPastLimit = Self.uuid(9_421)
+        let inFlightThirdReady = Self.uuid(9_422)
+        try await self.enqueueOrderedItem(on: engine, id: inFlightThirdReady, source: "inflight-multi", createdAt: wallNow.addingTimeInterval(-10))
+        try await self.enqueueOrderedItem(
+            on: engine,
+            id: inFlightSecondPastLimit,
+            source: "inflight-multi",
+            createdAt: wallNow.addingTimeInterval(-50),
+            nextAttemptAt: futureRetry,
+            retryCount: TransferEngine.orderedRetryLimit
+        )
+        try await self.enqueueOrderedItem(on: engine, id: inFlightHead, source: "inflight-multi", createdAt: wallNow.addingTimeInterval(-100))
+
+        // 4. Non-obsidian lane with in-flight head whose 2nd item is backed off below limit -> blocked.
+        let inFlightBlockedHead = Self.uuid(9_423)
+        let inFlightBlockedSecond = Self.uuid(9_424)
+        let inFlightBlockedThird = Self.uuid(9_425)
+        try await self.enqueueOrderedItem(on: engine, id: inFlightBlockedHead, source: "inflight-blocked", createdAt: wallNow.addingTimeInterval(-100))
+        try await self.enqueueOrderedItem(
+            on: engine,
+            id: inFlightBlockedSecond,
+            source: "inflight-blocked",
+            createdAt: wallNow.addingTimeInterval(-50),
+            nextAttemptAt: futureRetry,
+            retryCount: TransferEngine.orderedRetryLimit - 1
+        )
+        try await self.enqueueOrderedItem(on: engine, id: inFlightBlockedThird, source: "inflight-blocked", createdAt: wallNow.addingTimeInterval(-10))
+
+        // 5. Single-item lane whose only item is in-flight -> empty.
+        let inFlightSolo = Self.uuid(9_426)
+        try await self.enqueueOrderedItem(on: engine, id: inFlightSolo, source: "inflight-solo", createdAt: wallNow.addingTimeInterval(-40))
+
+        // 6. Backed-off head BELOW orderedRetryLimit (combining persisted retryCount + in-memory attempts) -> fast-path skip.
+        let belowLimitHead = Self.uuid(9_430)
+        let belowLimitTail = Self.uuid(9_431)
+        try await self.enqueueOrderedItem(
+            on: engine,
+            id: belowLimitHead,
+            source: "below-limit",
+            createdAt: wallNow.addingTimeInterval(-100),
+            nextAttemptAt: futureRetry,
+            retryCount: 1
+        )
+        try await self.enqueueOrderedItem(on: engine, id: belowLimitTail, source: "below-limit", createdAt: wallNow.addingTimeInterval(-20))
+
+        // 7. Backed-off head AT orderedRetryLimit (1 persisted + (limit - 1) in-memory) -> fallback sort picks 2nd.
+        let atLimitHead = Self.uuid(9_432)
+        let atLimitSecond = Self.uuid(9_433)
+        let atLimitThird = Self.uuid(9_434)
+        try await self.enqueueOrderedItem(on: engine, id: atLimitThird, source: "at-limit", createdAt: wallNow.addingTimeInterval(-10))
+        try await self.enqueueOrderedItem(
+            on: engine,
+            id: atLimitHead,
+            source: "at-limit",
+            createdAt: wallNow.addingTimeInterval(-100),
+            nextAttemptAt: futureRetry,
+            retryCount: 1
+        )
+        try await self.enqueueOrderedItem(on: engine, id: atLimitSecond, source: "at-limit", createdAt: wallNow.addingTimeInterval(-50))
+
+        // 8. Backed-off head with laneHold == true ABOVE orderedRetryLimit -> fast-path skip blocks newer items.
+        let laneHoldHead = Self.uuid(9_440)
+        let laneHoldTail = Self.uuid(9_441)
+        try await self.enqueueOrderedItem(
+            on: engine,
+            id: laneHoldHead,
+            source: "lane-hold",
+            createdAt: wallNow.addingTimeInterval(-100),
+            nextAttemptAt: futureRetry,
+            retryCount: TransferEngine.orderedRetryLimit + 5,
+            meta: .object(["laneHold": .bool(true)])
+        )
+        try await self.enqueueOrderedItem(on: engine, id: laneHoldTail, source: "lane-hold", createdAt: wallNow.addingTimeInterval(-20))
+
+        // 9. Clock-skew head (nextAttemptAt > wallNow + maxDelay) -> retryEligible fast-path selects head.
+        let skewHead = Self.uuid(9_450)
+        let skewTail = Self.uuid(9_451)
+        try await self.enqueueOrderedItem(
+            on: engine,
+            id: skewHead,
+            source: "clock-skew",
+            createdAt: wallNow.addingTimeInterval(-100),
+            nextAttemptAt: clockSkewRetry
+        )
+        try await self.enqueueOrderedItem(on: engine, id: skewTail, source: "clock-skew", createdAt: wallNow.addingTimeInterval(-20))
+
+        // 10. Auth-held source and dropped head are excluded from candidates.
+        let authHeldID = Self.uuid(9_460)
+        try await self.enqueueOrderedItem(on: engine, id: authHeldID, source: "auth-held-src", createdAt: wallNow.addingTimeInterval(-50))
+        let droppedHead = Self.uuid(9_461)
+        let survivingTail = Self.uuid(9_462)
+        try await self.enqueueOrderedItem(on: engine, id: droppedHead, source: "dropped-head-src", createdAt: wallNow.addingTimeInterval(-100))
+        try await self.enqueueOrderedItem(on: engine, id: survivingTail, source: "dropped-head-src", createdAt: wallNow.addingTimeInterval(-20))
+
+        let inFlightSet: Set<UUID> = [obsInFlightHead, inFlightHead, inFlightBlockedHead, inFlightSolo]
+        let attemptCounts: [UUID: Int] = [
+            belowLimitHead: TransferEngine.orderedRetryLimit - 2,
+            atLimitHead: TransferEngine.orderedRetryLimit - 1,
+        ]
+        let authHeldSources: Set<String> = ["auth-held-src"]
+        let droppedIDs: Set<UUID> = [droppedHead]
+        await engine.setOrderingTestState(
+            inFlight: inFlightSet,
+            attemptCounts: attemptCounts,
+            authHeldSources: authHeldSources,
+            droppedItemIDs: droppedIDs
+        )
+
+        let actualIDs = Set(await engine.orderedCandidates(wallNow: wallNow).map(\.manifest.itemID))
+        let queued = Array(await engine.queuedItems.values)
+        let referenceIDs = Set(self.referenceFullSortOrderedCandidates(
+            queuedItems: queued,
+            inFlight: inFlightSet,
+            droppedItemIDs: droppedIDs,
+            authHeldSources: authHeldSources,
+            attemptCounts: attemptCounts,
+            wallNow: wallNow,
+            maxDelay: 300
+        ).map(\.manifest.itemID))
+
+        let expectedIDs: Set<UUID> = [
+            normalTiedOlder,
+            obsReadyOld,
+            inFlightThirdReady,
+            atLimitSecond,
+            skewHead,
+            survivingTail,
+        ]
+        XCTAssertEqual(actualIDs, referenceIDs, "fast-path orderedCandidates must match full-sort reference exactly")
+        XCTAssertEqual(actualIDs, expectedIDs)
+
+        // Advance wallNow to futureRetry: backed-off lanes (including obsidian and laneHold) become eligible.
+        let afterBackoffNow = futureRetry
+        let actualAfterBackoff = Set(await engine.orderedCandidates(wallNow: afterBackoffNow).map(\.manifest.itemID))
+        let referenceAfterBackoff = Set(self.referenceFullSortOrderedCandidates(
+            queuedItems: queued,
+            inFlight: inFlightSet,
+            droppedItemIDs: droppedIDs,
+            authHeldSources: authHeldSources,
+            attemptCounts: attemptCounts,
+            wallNow: afterBackoffNow,
+            maxDelay: 300
+        ).map(\.manifest.itemID))
+        let expectedAfterBackoff: Set<UUID> = [
+            normalTiedOlder,
+            obsReadyOld,
+            obsBackoffHead,
+            inFlightSecondPastLimit,
+            inFlightBlockedSecond,
+            belowLimitHead,
+            atLimitHead,
+            laneHoldHead,
+            skewHead,
+            survivingTail,
+        ]
+        XCTAssertEqual(actualAfterBackoff, referenceAfterBackoff)
+        XCTAssertEqual(actualAfterBackoff, expectedAfterBackoff)
+    }
+
+    func testItemSnapshotsFiltersSourceKeyAndMatchesUnfilteredOrderAcrossQueuedAndAttention() async throws {
+        let clock = FakeTransferClock(wall: Self.baseDate)
+        let spool = TransferSpool(rootURL: self.tempDirectory.appendingPathComponent("item-snapshots-filter", isDirectory: true))
+
+        // Interleave "share" and non-"share" items across both queuedItems and attentionItems,
+        // including an identical createdAt tie-break across queued and attention items.
+        let shareAttentionOldest = Self.uuid(9_501)
+        let alphaQueuedEarly = Self.uuid(9_502)
+        let shareQueuedTieA = Self.uuid(9_503)
+        let shareAttentionTieB = Self.uuid(9_504)
+        let betaAttentionMid = Self.uuid(9_505)
+        let mobileQueuedMid = Self.uuid(9_506)
+        let shareQueuedLatest = Self.uuid(9_507)
+        let mobileAttentionLatest = Self.uuid(9_508)
+
+        _ = try self.seedAttentionItem(
+            spool: spool,
+            itemID: shareAttentionOldest,
+            source: ObserverAudioTransferSource.share,
+            createdAt: Self.baseDate.addingTimeInterval(-500)
+        )
+        _ = try self.seedAttentionItem(
+            spool: spool,
+            itemID: shareAttentionTieB,
+            source: ObserverAudioTransferSource.share,
+            createdAt: Self.baseDate.addingTimeInterval(-300)
+        )
+        _ = try self.seedAttentionItem(
+            spool: spool,
+            itemID: betaAttentionMid,
+            source: "beta",
+            createdAt: Self.baseDate.addingTimeInterval(-200)
+        )
+        _ = try self.seedAttentionItem(
+            spool: spool,
+            itemID: mobileAttentionLatest,
+            source: ObserverAudioTransferSource.mobileSegment,
+            createdAt: Self.baseDate.addingTimeInterval(-10)
+        )
+
+        let engine = self.makeEngine(
+            spool: spool,
+            clock: clock,
+            resolver: TransferEndpointResolverStub(.unavailable("held"))
+        )
+        try await engine.initialize()
+
+        // Enqueue queued items out of chronological order so itemSort ordering is exercised.
+        _ = try await engine.enqueue(
+            manifest: self.makeManifest(
+                itemID: shareQueuedLatest,
+                source: ObserverAudioTransferSource.share,
+                createdAt: Self.baseDate.addingTimeInterval(-50)
+            ),
+            payloads: self.audioPayloads()
+        )
+        _ = try await engine.enqueue(
+            manifest: self.makeManifest(
+                itemID: mobileQueuedMid,
+                source: ObserverAudioTransferSource.mobileSegment,
+                createdAt: Self.baseDate.addingTimeInterval(-150)
+            ),
+            payloads: self.audioPayloads()
+        )
+        _ = try await engine.enqueue(
+            manifest: self.makeManifest(
+                itemID: shareQueuedTieA,
+                source: ObserverAudioTransferSource.share,
+                createdAt: Self.baseDate.addingTimeInterval(-300)
+            ),
+            payloads: self.audioPayloads()
+        )
+        _ = try await engine.enqueue(
+            manifest: self.makeManifest(
+                itemID: alphaQueuedEarly,
+                source: "alpha",
+                createdAt: Self.baseDate.addingTimeInterval(-400)
+            ),
+            payloads: self.audioPayloads()
+        )
+
+        let shareSnapshots = await engine.itemSnapshots(sourceKey: ObserverAudioTransferSource.share)
+        let alphaSnapshots = await engine.itemSnapshots(sourceKey: "alpha")
+        let mobileSnapshots = await engine.itemSnapshots(sourceKey: ObserverAudioTransferSource.mobileSegment)
+        let emptySnapshots = await engine.itemSnapshots(sourceKey: "nonexistent")
+        let allSnapshots = await engine.itemSnapshots(sourceKey: nil)
+        let defaultSnapshots = await engine.itemSnapshots()
+
+        XCTAssertEqual(allSnapshots, defaultSnapshots)
+        XCTAssertEqual(
+            shareSnapshots.map(\.itemID),
+            [shareAttentionOldest, shareQueuedTieA, shareAttentionTieB, shareQueuedLatest]
+        )
+        XCTAssertEqual(
+            shareSnapshots.map(\.state),
+            [.attention, .queued, .attention, .queued]
+        )
+        XCTAssertEqual(
+            shareSnapshots,
+            allSnapshots.filter { $0.sourceKey == ObserverAudioTransferSource.share }
+        )
+        XCTAssertEqual(
+            alphaSnapshots,
+            allSnapshots.filter { $0.sourceKey == "alpha" }
+        )
+        XCTAssertEqual(
+            mobileSnapshots,
+            allSnapshots.filter { $0.sourceKey == ObserverAudioTransferSource.mobileSegment }
+        )
+        XCTAssertTrue(emptySnapshots.isEmpty)
+        XCTAssertEqual(
+            allSnapshots.map(\.itemID),
+            [
+                shareAttentionOldest,
+                alphaQueuedEarly,
+                shareQueuedTieA,
+                shareAttentionTieB,
+                betaAttentionMid,
+                mobileQueuedMid,
+                shareQueuedLatest,
+                mobileAttentionLatest,
+            ]
+        )
+    }
 }
 
 private extension TransferTests {
@@ -4789,7 +5481,9 @@ private extension TransferTests {
         dispatchPolicy: TransferDispatchPolicy = TransferDispatchPolicy(),
         maxConcurrent: Int = 3,
         loopback: LoopbackGuard = .shared,
-        bodyBuilder: @escaping TransferBodyBuilder = DefaultTransferBodyBuilder.build
+        bodyBuilder: @escaping TransferBodyBuilder = DefaultTransferBodyBuilder.build,
+        resumableImportProbe: (any ResumableImportCapabilityProbing)? = nil,
+        statusCoalescingDelay: Duration = .milliseconds(250)
     ) -> TransferEngine {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [TransferURLProtocol.self]
@@ -4804,8 +5498,104 @@ private extension TransferTests {
             conditions: conditions,
             dispatchPolicy: dispatchPolicy,
             maxConcurrent: maxConcurrent,
-            bodyBuilder: bodyBuilder
+            bodyBuilder: bodyBuilder,
+            resumableImportProbe: resumableImportProbe,
+            statusCoalescingDelay: statusCoalescingDelay
         )
+    }
+
+    func enqueueOrderedItem(
+        on engine: TransferEngine,
+        id: UUID,
+        source: String,
+        createdAt: Date,
+        nextAttemptAt: Date? = nil,
+        retryCount: Int = 0,
+        meta: JSONValue = .object(["kind": .string("test")])
+    ) async throws {
+        var manifest = self.makeManifest(
+            itemID: id,
+            source: source,
+            createdAt: createdAt,
+            nextAttemptAt: nextAttemptAt
+        )
+        manifest.retryCount = retryCount
+        manifest.meta = meta
+        _ = try await engine.enqueue(manifest: manifest, payloads: self.audioPayloads())
+    }
+
+    func referenceFullSortOrderedCandidates(
+        queuedItems: [TransferStoredItem],
+        inFlight: Set<UUID>,
+        droppedItemIDs: Set<UUID>,
+        authHeldSources: Set<String>,
+        attemptCounts: [UUID: Int],
+        wallNow: Date,
+        maxDelay: TimeInterval
+    ) -> [TransferStoredItem] {
+        func laneKey(_ manifest: TransferManifest) -> String {
+            if manifest.sourceKey == "glow" && manifest.isWatchGlow {
+                return "glow:watch"
+            }
+            if manifest.sourceKey == "obsidian" {
+                if case .object(let fields) = manifest.meta {
+                    if case .string(let id) = fields["vaultID"] { return "obsidian:\(id)" }
+                    if case .string(let id) = fields["vault_id"] { return "obsidian:\(id)" }
+                    if case .string(let id) = fields["vaultId"] { return "obsidian:\(id)" }
+                }
+                return "obsidian:"
+            }
+            return manifest.sourceKey
+        }
+        func isLaneHeld(_ item: TransferStoredItem) -> Bool {
+            if case .object(let fields) = item.manifest.meta,
+               case .bool(let held) = fields["laneHold"]
+            {
+                return held
+            }
+            return false
+        }
+        func itemSort(_ lhs: TransferStoredItem, _ rhs: TransferStoredItem) -> Bool {
+            if lhs.manifest.createdAt == rhs.manifest.createdAt {
+                return lhs.manifest.itemID.uuidString < rhs.manifest.itemID.uuidString
+            }
+            return lhs.manifest.createdAt < rhs.manifest.createdAt
+        }
+
+        let waiting = queuedItems
+            .filter { !droppedItemIDs.contains($0.manifest.itemID) }
+            .filter { !authHeldSources.contains($0.manifest.sourceKey) }
+        var candidates: [TransferStoredItem] = []
+        for lane in Dictionary(grouping: waiting, by: { laneKey($0.manifest) }).values {
+            let ordered = lane.sorted(by: itemSort)
+            if ordered.first?.manifest.sourceKey == "obsidian" {
+                guard let first = ordered.first,
+                      !inFlight.contains(first.manifest.itemID),
+                      TransferClockMath.retryEligible(
+                        nextAttemptAt: first.manifest.nextAttemptAt,
+                        wallNow: wallNow,
+                        maxDelay: maxDelay
+                      )
+                else { continue }
+                candidates.append(first)
+                continue
+            }
+            for item in ordered where !inFlight.contains(item.manifest.itemID) {
+                if TransferClockMath.retryEligible(
+                    nextAttemptAt: item.manifest.nextAttemptAt,
+                    wallNow: wallNow,
+                    maxDelay: maxDelay
+                ) {
+                    candidates.append(item)
+                    break
+                }
+                let failures = item.manifest.retryCount + attemptCounts[item.manifest.itemID, default: 0]
+                if isLaneHeld(item) || failures < TransferEngine.orderedRetryLimit {
+                    break
+                }
+            }
+        }
+        return candidates
     }
 
     func makeManifest(
@@ -5727,4 +6517,40 @@ final class TransferURLProtocol: URLProtocol, @unchecked Sendable {
         }
         return data
     }
+}
+
+private extension TransferEngine {
+    func setOrderingTestState(
+        inFlight: Set<UUID> = [],
+        attemptCounts: [UUID: Int] = [:],
+        authHeldSources: Set<String> = [],
+        droppedItemIDs: Set<UUID> = []
+    ) {
+        self.inFlight = inFlight
+        self.attemptCountByItemID = attemptCounts
+        self.authHeldSources = authHeldSources
+        self.droppedItemIDs = droppedItemIDs
+    }
+}
+
+private actor FixedResumableCapabilityProbe: ResumableImportCapabilityProbing {
+    private let result: ResumableImportCapabilityResult
+
+    init(result: ResumableImportCapabilityResult) {
+        self.result = result
+    }
+
+    func capability(
+        for endpoint: TransferResolvedEndpoint,
+        journalVersion: String?
+    ) async -> ResumableImportCapabilityResult {
+        self.result
+    }
+
+    func markUnsupported(
+        for endpoint: TransferResolvedEndpoint,
+        journalVersion: String?
+    ) async {}
+
+    func invalidate() async {}
 }

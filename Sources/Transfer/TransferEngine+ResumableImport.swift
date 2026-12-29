@@ -1177,7 +1177,7 @@ extension TransferEngine {
         self.persistQueuedManifest(manifest, for: item)
         if flushImmediately {
             self.lastEventSummary = resumable.phase.rawValue
-            self.pendingStatusSnapshot = self.snapshot()
+            self.hasPendingStatusUpdate = true
             Task {
                 await self.flushStatusUpdate()
             }
@@ -1228,7 +1228,7 @@ extension TransferEngine {
             self.persistQueuedManifest(manifest, for: item)
         }
         self.lastEventSummary = summary
-        self.pendingStatusSnapshot = self.snapshot()
+        self.hasPendingStatusUpdate = true
         Task { await self.flushStatusUpdate() }
     }
 
@@ -1266,7 +1266,7 @@ extension TransferEngine {
             detail: retryDetail
         )
         self.lastEventSummary = "paused"
-        self.pendingStatusSnapshot = self.snapshot()
+        self.hasPendingStatusUpdate = true
         Task { await self.flushStatusUpdate() }
         // Its place is free, and another item may be waiting for it.
         self.scheduleWork()
@@ -1339,7 +1339,7 @@ extension TransferEngine {
             detail: "http \(statusCode)"
         )
         self.lastEventSummary = "held"
-        self.pendingStatusSnapshot = self.snapshot()
+        self.hasPendingStatusUpdate = true
         await self.flushStatusUpdate()
         self.scheduleWork()
     }
@@ -1407,7 +1407,7 @@ extension TransferEngine {
             savedInstanceID: savedInstanceID
         )
         self.lastEventSummary = AppStrings.ios_transfer_needsattention()
-        self.pendingStatusSnapshot = self.snapshot()
+        self.hasPendingStatusUpdate = true
         Task { await self.flushStatusUpdate() }
         self.scheduleWork()
     }
