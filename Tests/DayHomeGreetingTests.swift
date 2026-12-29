@@ -30,6 +30,15 @@ nonisolated final class DayHomeGreetingTests: XCTestCase {
             XCTAssertEqual(greetingBand(forHour: 18, language: loc), .evening)
             XCTAssertEqual(greetingBand(forHour: 23, language: loc), .evening)
         }
+        for loc in ["vi", "vi-VN", "vi_VN"] {
+            XCTAssertEqual(greetingBand(forHour: 4, language: loc), .evening)
+            XCTAssertEqual(greetingBand(forHour: 5, language: loc), .morning)
+            XCTAssertEqual(greetingBand(forHour: 12, language: loc), .afternoon)
+            XCTAssertEqual(greetingBand(forHour: 16, language: loc), .afternoon)
+            XCTAssertEqual(greetingBand(forHour: 17, language: loc), .afternoon)
+            XCTAssertEqual(greetingBand(forHour: 18, language: loc), .evening)
+            XCTAssertEqual(greetingBand(forHour: 23, language: loc), .evening)
+        }
         for loc in ["id", "id-ID", "in-ID", "id_ID"] {
             XCTAssertEqual(greetingBand(forHour: 4, language: loc), .evening)
             XCTAssertEqual(greetingBand(forHour: 5, language: loc), .morning)

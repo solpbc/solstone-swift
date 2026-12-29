@@ -22,6 +22,16 @@ nonisolated func isIndonesianCatalogLanguage(_ language: String) -> Bool {
     return primary == "id" || primary == "in"
 }
 
+nonisolated func isVietnameseCatalogLanguage(_ language: String) -> Bool {
+    let primary = language
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+        .lowercased()
+        .replacingOccurrences(of: "_", with: "-")
+        .split(separator: "-")
+        .first
+    return primary == "vi"
+}
+
 nonisolated func greetingBand(forHour hour: Int, language: String = AppStrings.language) -> HomeGreetingBand {
     if (5...11).contains(hour) { return .morning }
     if isIndonesianCatalogLanguage(language) {
@@ -31,6 +41,8 @@ nonisolated func greetingBand(forHour hour: Int, language: String = AppStrings.l
         default: return .evening
         }
     }
+    // Vietnamese afternoon (chiều) lasts until 18:00.
+    if isVietnameseCatalogLanguage(language), hour == 17 { return .afternoon }
     if (12...16).contains(hour) { return .afternoon }
     return .evening
 }
