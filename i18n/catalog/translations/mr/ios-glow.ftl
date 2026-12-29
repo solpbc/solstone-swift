@@ -82,9 +82,9 @@ ios.calendar.waitingforjournalupdate = कॅलेंडर इव्हें�
 
 ios.calendar.writeonly = कॅलेंडरचा ॲक्सेस फक्त इव्हेंट जोडण्यासाठी सेट आहे, त्यामुळे solstone ॲप ते वाचू शकत नाही. तुमचे जर्नल अद्ययावत ठेवण्यासाठी ios सेटिंगमध्ये पूर्ण ॲक्सेसला अनुमती द्या.
 
-ios.calendarvocabulary.allofit = सगळे
+ios.calendarvocabulary.allofit = सर्व काही
 
-ios.calendarvocabulary.nothingfrombeforetoday = आजच्या आधीचे काही नाही
+ios.calendarvocabulary.nothingfrombeforetoday = आजच्या आधीचे काहीही नाही
 
 ios.calendarvocabulary.thelast6months = मागील 6 महिने
 
@@ -152,7 +152,7 @@ ios.glow.delete.action = हटवा
 
 ios.glow.editor.placeholder.a11y = टाइप केलेला विचार
 
-ios.glow.guide.footer.camerasoff = कॅमेरा चालू झाल्यावर, कॅमेरा प्रीव्ह्यू हलवण्यासाठी तो ड्रॅग करा, किंवा बंद करण्यासाठी पिंच करून लहान करा.
+ios.glow.guide.footer.camerasoff = कॅमेरा चालू झाल्यावर, तो हलवण्यासाठी कॅमेरा प्रीव्ह्यू ड्रॅग करा, किंवा बंद करण्यासाठी पिंच करून बंद करा.
 
 ios.glow.guide.footer.ios = टाइप केल्याने मायक्रोफोन म्यूट होतो. स्क्रीन लॉक केल्याने किंवा ॲप सोडल्यानेही ग्लो बंद होतो.
 
@@ -162,15 +162,15 @@ ios.glow.guide.footer.shortcuts.iphone = तुम्ही शॉर्टक�
 
 ios.glow.guide.mic.muted.a11y = मायक्रोफोन म्यूट आहे
 
-ios.glow.guide.mic.on.a11y = मायक्रोफोन चालू आहे
+ios.glow.guide.mic.on.a11y = मायक्रोफोन चालू
 
 ios.glow.guide.mobile.body.both = व्हॉइस मोडमध्ये तुमचा मायक्रोफोन चालू असतो, आणि ग्लो उघडा असताना दोन्ही कॅमेरे चालू असतात. तुम्ही जे शेअर करता ते थेट तुमच्या जर्नलमध्ये जाते. ग्लो तुमच्या जर्नलला तुमचा स्वतःचा आवाज आणि चेहराही शिकवतात.
 
-ios.glow.guide.mobile.body.camerasoff = व्हॉइस मोडमध्ये तुमचा मायक्रोफोन चालू असतो, आणि तुमचे कॅमेरे बंद असतात. तुम्ही जे शेअर करता ते थेट तुमच्या जर्नलमध्ये जाते. ग्लो तुमच्या जर्नलला तुमचा स्वतःचा आवाज शिकवतात, आणि तुम्ही पुढचा कॅमेरा चालू केल्यास चेहराही.
+ios.glow.guide.mobile.body.camerasoff = व्हॉइस मोडमध्ये तुमचा मायक्रोफोन चालू असतो, आणि तुमचे कॅमेरे बंद असतात. तुम्ही जे शेअर करता ते थेट तुमच्या जर्नलमध्ये जाते. ग्लो तुमच्या जर्नलला तुमचा स्वतःचा आवाज आणि तुम्ही पुढचा कॅमेरा चालू केल्यास तुमचा चेहराही शिकवतात.
 
 ios.glow.guide.mobile.body.front = व्हॉइस मोडमध्ये तुमचा मायक्रोफोन चालू असतो, आणि ग्लो उघडा असताना तुमचा पुढचा कॅमेरा चालू असतो. तुम्ही जे शेअर करता ते थेट तुमच्या जर्नलमध्ये जाते. ग्लो तुमच्या जर्नलला तुमचा स्वतःचा आवाज आणि चेहराही शिकवतात.
 
-ios.glow.guide.mobile.body.rear = व्हॉइस मोडमध्ये तुमचा मायक्रोफोन चालू असतो, आणि ग्लो उघडा असताना तुमचा मागचा कॅमेरा चालू असतो. तुम्ही जे शेअर करता ते थेट तुमच्या जर्नलमध्ये जाते. ग्लो तुमच्या जर्नलला तुमचा स्वतःचा आवाज शिकवतात, आणि पुढचा कॅमेरा चालू असताना चेहराही.
+ios.glow.guide.mobile.body.rear = व्हॉइस मोडमध्ये तुमचा मायक्रोफोन चालू असतो, आणि ग्लो उघडा असताना तुमचा मागचा कॅमेरा चालू असतो. तुम्ही जे शेअर करता ते थेट तुमच्या जर्नलमध्ये जाते. ग्लो तुमच्या जर्नलला तुमचा स्वतःचा आवाज आणि पुढचा कॅमेरा चालू असताना तुमचा चेहराही शिकवतात.
 
 ios.glow.guide.mobile.cta = समजले
 
@@ -184,7 +184,7 @@ ios.glow.guide.tile.cameramove.caption = कुठेही हलवण्य�
 
 ios.glow.guide.tile.cameramove.title = कॅमेरा हलवा
 
-ios.glow.guide.tile.cameraon.caption = चालू करण्यासाठी बटण टॅप करा
+ios.glow.guide.tile.cameraon.caption = चालू करण्यासाठी बटणावर टॅप करा
 
 ios.glow.guide.tile.cameraon.title = कॅमेरा चालू करा
 
@@ -224,7 +224,7 @@ ios.glow.guide.watch.tap = मायक्रोफोन बंद करून
 
 ios.glow.home.action.a11y = ग्लो उघडा
 
-ios.glow.home.action.hint.mobile = तुमच्या जर्नलमध्ये बोलण्यासाठी, कॅमेरे वापरण्यासाठी किंवा टाइप करण्यासाठी खाजगी जागा उघडते
+ios.glow.home.action.hint.mobile = बोलण्यासाठी, कॅमेरे वापरण्यासाठी किंवा तुमच्या जर्नलमध्ये टाइप करण्यासाठी खाजगी जागा उघडते
 
 ios.glow.mode.type.a11y = टाइपिंगवर स्विच करा
 
@@ -244,7 +244,7 @@ ios.glow.remove.title.count = { $count ->
 
 ios.glow.settings.cameras.both = दोन्ही कॅमेरे
 
-ios.glow.settings.cameras.denied = कॅमेरा ॲक्सेस बंद आहे
+ios.glow.settings.cameras.denied = कॅमेऱ्याचा ॲक्सेस बंद आहे
 
 ios.glow.settings.cameras.front = पुढचा कॅमेरा
 
@@ -262,7 +262,7 @@ ios.glow.settings.inputs.heading = इनपुट
 
 ios.glow.settings.mic.auto = ऑटोमॅटिक
 
-ios.glow.settings.mic.denied = मायक्रोफोन ॲक्सेस बंद आहे
+ios.glow.settings.mic.denied = मायक्रोफोनचा ॲक्सेस बंद आहे
 
 ios.glow.settings.mic.label = मायक्रोफोन
 
@@ -278,7 +278,7 @@ ios.glow.settings.scene.stars = तारे
 
 ios.glow.settings.sensitivity.heading = आवाजाची संवेदनशीलता
 
-ios.glow.settings.sensitivity.help = हलक्या आवाजाला दृश्य किती तीव्रतेने प्रतिसाद देते.
+ios.glow.settings.sensitivity.help = हळू आवाजाला दृश्य किती तीव्रतेने प्रतिसाद देते.
 
 ios.glow.settings.sensitivity.reset = 3x वर रीसेट करा
 
@@ -296,7 +296,7 @@ ios.glow.state.micdenied.desktop = मायक्रोफोन बंद आ�
 
 ios.glow.state.micdenied.mobile = मायक्रोफोन बंद आहे · टाइपिंग मोड
 
-ios.glow.state.miclost = मायक्रोफोन डिस्कनेक्ट झाला · टाइपिंगवर स्विच केले
+ios.glow.state.miclost = मायक्रोफोन डिस्कनेक्ट झाला · टाइपिंगवर स्विच झाले
 
 ios.glow.state.micselectedmissing = निवडलेला मायक्रोफोन कनेक्ट केलेला नाही · फक्त टाइपिंग
 
@@ -306,7 +306,7 @@ ios.glow.state.micunavailable = मायक्रोफोन उपलब्�
 
 ios.glow.state.micunavailable.mobile = मायक्रोफोन उपलब्ध नाही · टाइपिंग मोड
 
-ios.glow.state.notready = ग्लो या डिव्हाइसवर अजून तयार नाही. तुमच्या जर्नलवरून त्याचा सेटअप पूर्ण होणे बाकी आहे.
+ios.glow.state.notready = ग्लो या डिव्हाइसवर अजून तयार नाही. तुमच्या जर्नलमधून त्याचा सेटअप पूर्ण होणे अजून बाकी आहे.
 
 ios.glow.state.notready.retry = पुन्हा प्रयत्न करा
 
@@ -314,9 +314,9 @@ ios.glow.state.openfailed = ग्लो आत्ता उघडता आल�
 
 ios.glow.state.savefailed.generic = ग्लो या डिव्हाइसवर सेव्ह करता आला नाही. थोड्या वेळाने पुन्हा प्रयत्न करा.
 
-ios.glow.state.savefailed.storagefull = स्टोरेज भरले असल्यामुळे ग्लो सेव्ह करता आला नाही. या डिव्हाइसवर जागा मोकळी करा आणि पुन्हा प्रयत्न करा.
+ios.glow.state.savefailed.storagefull = स्टोरेज भरल्यामुळे ग्लो सेव्ह करता आला नाही. या डिव्हाइसवर जागा मोकळी करा आणि पुन्हा प्रयत्न करा.
 
-ios.glow.state.sendconflict = ग्लो तुमच्या जर्नलमध्ये जोडता आला नाही आणि या डिव्हाइसवर राहिला.
+ios.glow.state.sendconflict = ग्लो तुमच्या जर्नलमध्ये जोडता आला नाही आणि या डिव्हाइसवरच राहिला.
 
 ios.glow.state.sendconflict.count = { $count ->
     [one] { $display } ग्लो तुमच्या जर्नलमध्ये जोडता आला नाही आणि या डिव्हाइसवर राहिला.
@@ -351,7 +351,7 @@ ios.glow.watch.note.body.ijustate.lunch.label = दुपारचे जेव�
 
 ios.glow.watch.note.body.ijustate.lunch.note = मी आत्ताच दुपारचे जेवण केले
 
-ios.glow.watch.note.body.ijustate.skippedameal.label = जेवण वगळले
+ios.glow.watch.note.body.ijustate.skippedameal.label = एक वेळचे जेवण वगळले
 
 ios.glow.watch.note.body.ijustate.skippedameal.note = मी एक वेळचे जेवण वगळले
 
@@ -373,33 +373,33 @@ ios.glow.watch.note.body.imtired.note = मला थकवा जाणवत�
 
 ios.glow.watch.note.body.islept.alot.label = खूप
 
-ios.glow.watch.note.body.islept.alot.note = जास्त झोप झाली
+ios.glow.watch.note.body.islept.alot.note = माझी झोप खूप झाली
 
 ios.glow.watch.note.body.islept.baddreams.label = वाईट स्वप्ने
 
 ios.glow.watch.note.body.islept.baddreams.note = मला वाईट स्वप्ने पडली
 
-ios.glow.watch.note.body.islept.badly.label = वाईट
+ios.glow.watch.note.body.islept.badly.label = नीट नाही
 
-ios.glow.watch.note.body.islept.badly.note = झोप नीट झाली नाही
+ios.glow.watch.note.body.islept.badly.note = माझी झोप नीट झाली नाही
 
 ios.glow.watch.note.body.islept.hadanap.label = डुलकी काढली
 
 ios.glow.watch.note.body.islept.hadanap.note = मी आत्ताच डुलकी काढली
 
-ios.glow.watch.note.body.islept.label = झोप …
+ios.glow.watch.note.body.islept.label = माझी झोप …
 
 ios.glow.watch.note.body.islept.toolittle.label = खूप कमी
 
-ios.glow.watch.note.body.islept.toolittle.note = पुरेशी झोप झाली नाही
+ios.glow.watch.note.body.islept.toolittle.note = माझी झोप पुरेशी झाली नाही
 
 ios.glow.watch.note.body.islept.well.label = चांगली
 
-ios.glow.watch.note.body.islept.well.note = चांगली झोप झाली
+ios.glow.watch.note.body.islept.well.note = माझी झोप छान झाली
 
-ios.glow.watch.note.body.islept.wokeupalot.label = वारंवार जाग आली
+ios.glow.watch.note.body.islept.wokeupalot.label = खूप वेळा जाग आली
 
-ios.glow.watch.note.body.islept.wokeupalot.note = काल रात्री वारंवार जाग आली
+ios.glow.watch.note.body.islept.wokeupalot.note = काल रात्री खूप वेळा जाग आली
 
 ios.glow.watch.note.body.itookmymedicine.label = मी औषध घेतले
 
@@ -409,7 +409,7 @@ ios.glow.watch.note.body.iwasactive.bikeride.label = सायकल फेर�
 
 ios.glow.watch.note.body.iwasactive.bikeride.note = मी आत्ताच सायकल फेरी मारली
 
-ios.glow.watch.note.body.iwasactive.label = व्यायाम केला …
+ios.glow.watch.note.body.iwasactive.label = हालचाल केली …
 
 ios.glow.watch.note.body.iwasactive.run.label = धावणे
 
@@ -457,9 +457,9 @@ ios.glow.watch.note.body.myenergyis.okay.label = ठीक
 
 ios.glow.watch.note.body.myenergyis.okay.note = माझी ऊर्जा ठीक आहे
 
-ios.glow.watch.note.body.myperiod.cramps.label = पोटात दुखणे
+ios.glow.watch.note.body.myperiod.cramps.label = पोटात गोळे
 
-ios.glow.watch.note.body.myperiod.cramps.note = माझ्या पोटात दुखत आहे
+ios.glow.watch.note.body.myperiod.cramps.note = मला पोटात गोळे येत आहेत
 
 ios.glow.watch.note.body.myperiod.ended.label = संपली
 
@@ -469,7 +469,7 @@ ios.glow.watch.note.body.myperiod.heavyday.label = जास्त रक्त�
 
 ios.glow.watch.note.body.myperiod.heavyday.note = आज मासिक पाळीचा रक्तस्राव जास्त आहे
 
-ios.glow.watch.note.body.myperiod.label = मासिक पाळी …
+ios.glow.watch.note.body.myperiod.label = माझी मासिक पाळी …
 
 ios.glow.watch.note.body.myperiod.started.label = सुरू झाली
 
@@ -481,7 +481,7 @@ ios.glow.watch.note.body.notfeelingwell.afever.note = मला ताप आल
 
 ios.glow.watch.note.body.notfeelingwell.allergies.label = ॲलर्जी
 
-ios.glow.watch.note.body.notfeelingwell.allergies.note = माझी ॲलर्जी वाढली आहे
+ios.glow.watch.note.body.notfeelingwell.allergies.note = माझी ॲलर्जी खूप त्रास देत आहे
 
 ios.glow.watch.note.body.notfeelingwell.backpain.label = पाठदुखी
 
@@ -491,7 +491,7 @@ ios.glow.watch.note.body.notfeelingwell.coldorflu.label = सर्दी कि
 
 ios.glow.watch.note.body.notfeelingwell.coldorflu.note = मला सर्दी किंवा फ्लू झाला असावा असे वाटते
 
-ios.glow.watch.note.body.notfeelingwell.dizzy.label = चक्कर
+ios.glow.watch.note.body.notfeelingwell.dizzy.label = चक्कर येत आहे
 
 ios.glow.watch.note.body.notfeelingwell.dizzy.note = मला चक्कर येत आहे
 
@@ -517,17 +517,17 @@ ios.glow.watch.note.body.notfeelingwell.stomach.label = पोट
 
 ios.glow.watch.note.body.notfeelingwell.stomach.note = माझे पोट बिघडले आहे
 
-ios.glow.watch.note.body.notfeelingwell.tile = बरे नाही …
+ios.glow.watch.note.body.notfeelingwell.tile = बरे वाटत नाही …
 
-ios.glow.watch.note.feel.anxious.label = अस्वस्थ
+ios.glow.watch.note.feel.anxious.label = चिंताग्रस्त
 
-ios.glow.watch.note.feel.anxious.note = मला अस्वस्थ वाटत आहे
+ios.glow.watch.note.feel.anxious.note = मला काळजी वाटत आहे
 
 ios.glow.watch.note.feel.calm.label = शांत
 
 ios.glow.watch.note.feel.calm.note = मला शांत वाटत आहे
 
-ios.glow.watch.note.feel.confused.label = गोंधळ
+ios.glow.watch.note.feel.confused.label = गोंधळलेले
 
 ios.glow.watch.note.feel.confused.note = मला गोंधळल्यासारखे वाटत आहे
 
@@ -559,9 +559,9 @@ ios.glow.watch.note.feel.ineedamoment.label = मला थोडा वेळ �
 
 ios.glow.watch.note.feel.ineedamoment.note = मला थोडा वेळ हवा आहे
 
-ios.glow.watch.note.feel.letdown.label = निराशा
+ios.glow.watch.note.feel.letdown.label = निराश
 
-ios.glow.watch.note.feel.letdown.note = माझी निराशा झाली आहे
+ios.glow.watch.note.feel.letdown.note = मला निराश वाटत आहे
 
 ios.glow.watch.note.feel.lonely.label = एकटेपणा
 
@@ -569,7 +569,7 @@ ios.glow.watch.note.feel.lonely.note = मला एकटे वाटत आ�
 
 ios.glow.watch.note.feel.loved.label = प्रेम जाणवते
 
-ios.glow.watch.note.feel.loved.note = मला प्रेम आणि आपुलकी जाणवत आहे
+ios.glow.watch.note.feel.loved.note = मला प्रेम मिळाल्यासारखे वाटत आहे
 
 ios.glow.watch.note.feel.mad.label = राग
 
@@ -591,9 +591,9 @@ ios.glow.watch.note.feel.relieved.label = हायसे वाटणे
 
 ios.glow.watch.note.feel.relieved.note = मला हायसे वाटत आहे
 
-ios.glow.watch.note.feel.restless.label = बेचैन
+ios.glow.watch.note.feel.restless.label = अस्वस्थ
 
-ios.glow.watch.note.feel.restless.note = मला बेचैन वाटत आहे
+ios.glow.watch.note.feel.restless.note = मला अस्वस्थ वाटत आहे
 
 ios.glow.watch.note.feel.sad.label = उदास
 
@@ -601,7 +601,7 @@ ios.glow.watch.note.feel.sad.note = मला उदास वाटत आह�
 
 ios.glow.watch.note.feel.stressed.label = ताण
 
-ios.glow.watch.note.feel.stressed.note = मला ताण जाणवत आहे
+ios.glow.watch.note.feel.stressed.note = मला ताण आला आहे
 
 ios.glow.watch.note.feel.todayisagoodday.label = आजचा दिवस चांगला आहे
 
@@ -623,7 +623,7 @@ ios.glow.watch.note.mind.anidea.someone.note = मला कोणाविष�
 
 ios.glow.watch.note.mind.anidea.somethingtomake.label = काहीतरी बनवायचे
 
-ios.glow.watch.note.mind.anidea.somethingtomake.note = काहीतरी बनवण्याची मला एक कल्पना सुचली
+ios.glow.watch.note.mind.anidea.somethingtomake.note = मला काहीतरी बनवण्याची एक कल्पना सुचली
 
 ios.glow.watch.note.mind.anidea.template = मला { $name } विषयी एक कल्पना सुचली
 
@@ -631,7 +631,7 @@ ios.glow.watch.note.mind.anidea.work.label = काम
 
 ios.glow.watch.note.mind.anidea.work.note = मला कामाविषयी एक कल्पना सुचली
 
-ios.glow.watch.note.mind.comebackto.label = पुन्हा लक्ष द्यायचे …
+ios.glow.watch.note.mind.comebackto.label = यावर परत यायचे आहे …
 
 ios.glow.watch.note.mind.comebackto.thisfeeling.label = ही भावना
 
@@ -645,7 +645,7 @@ ios.glow.watch.note.mind.comebackto.thisplace.label = हे ठिकाण
 
 ios.glow.watch.note.mind.comebackto.thisplace.note = या ठिकाणी पुन्हा यायचे आहे
 
-ios.glow.watch.note.mind.comebackto.thistalk.label = हे बोलणे
+ios.glow.watch.note.mind.comebackto.thistalk.label = हे संभाषण
 
 ios.glow.watch.note.mind.comebackto.thistalk.note = या संभाषणाचा पुन्हा विचार करायचा आहे
 
@@ -653,7 +653,7 @@ ios.glow.watch.note.mind.idecided.home.label = घर
 
 ios.glow.watch.note.mind.idecided.home.note = मी घराविषयी निर्णय घेतला
 
-ios.glow.watch.note.mind.idecided.label = निर्णय घेतला …
+ios.glow.watch.note.mind.idecided.label = मी निर्णय घेतला …
 
 ios.glow.watch.note.mind.idecided.money.label = पैसे
 
@@ -677,9 +677,9 @@ ios.glow.watch.note.mind.idecided.work.note = मी कामाविषयी
 
 ios.glow.watch.note.mind.imstuck.inafeeling.label = एका भावनेत
 
-ios.glow.watch.note.mind.imstuck.inafeeling.note = एका भावनेत अडकल्यासारखे वाटत आहे
+ios.glow.watch.note.mind.imstuck.inafeeling.note = मला एका भावनेत अडकल्यासारखे वाटत आहे
 
-ios.glow.watch.note.mind.imstuck.label = अडकल्यासारखे …
+ios.glow.watch.note.mind.imstuck.label = अडकल्यासारखे वाटत आहे …
 
 ios.glow.watch.note.mind.imstuck.onachoice.label = एका निवडीवर
 
@@ -691,7 +691,7 @@ ios.glow.watch.note.mind.imstuck.onatask.note = एका कामात अड
 
 ios.glow.watch.note.mind.imstuck.withsomeone.label = कोणासोबत तरी
 
-ios.glow.watch.note.mind.imstuck.withsomeone.note = एखाद्या व्यक्तीसोबत गोष्टी अडकल्या आहेत
+ios.glow.watch.note.mind.imstuck.withsomeone.note = एका व्यक्तीसोबत गोष्टी अडकल्या आहेत
 
 ios.glow.watch.note.mind.imthinkingabout.family.label = कुटुंब
 
@@ -721,7 +721,7 @@ ios.glow.watch.note.mind.imthinkingabout.thepast.label = भूतकाळ
 
 ios.glow.watch.note.mind.imthinkingabout.thepast.note = मी भूतकाळाविषयी विचार करत आहे
 
-ios.glow.watch.note.mind.imthinkingabout.tile = विचार …
+ios.glow.watch.note.mind.imthinkingabout.tile = याचा विचार करत आहे …
 
 ios.glow.watch.note.mind.imthinkingabout.whatsnext.label = पुढे काय
 
@@ -731,9 +731,9 @@ ios.glow.watch.note.mind.imthinkingabout.work.label = काम
 
 ios.glow.watch.note.mind.imthinkingabout.work.note = मी कामाविषयी विचार करत आहे
 
-ios.glow.watch.note.mind.imworriedabout.adeadline.label = अंतिम तारीख
+ios.glow.watch.note.mind.imworriedabout.adeadline.label = अंतिम मुदत
 
-ios.glow.watch.note.mind.imworriedabout.adeadline.note = मला एका अंतिम तारखेची काळजी वाटत आहे
+ios.glow.watch.note.mind.imworriedabout.adeadline.note = मला अंतिम मुदतीची काळजी वाटत आहे
 
 ios.glow.watch.note.mind.imworriedabout.family.label = कुटुंब
 
@@ -759,7 +759,7 @@ ios.glow.watch.note.mind.imworriedabout.thefuture.label = भविष्य
 
 ios.glow.watch.note.mind.imworriedabout.thefuture.note = मला भविष्याची काळजी वाटत आहे
 
-ios.glow.watch.note.mind.imworriedabout.tile = काळजी …
+ios.glow.watch.note.mind.imworriedabout.tile = काळजी वाटत आहे …
 
 ios.glow.watch.note.mind.imworriedabout.work.label = काम
 
@@ -775,7 +775,7 @@ ios.glow.watch.note.mind.mymindis.clear.note = माझे मन स्पष�
 
 ios.glow.watch.note.mind.mymindis.label = माझे मन …
 
-ios.glow.watch.note.mind.mymindis.racing.label = वेगात
+ios.glow.watch.note.mind.mymindis.racing.label = वेगाने धावत आहे
 
 ios.glow.watch.note.mind.mymindis.racing.note = माझ्या मनात विचार वेगाने धावत आहेत
 
@@ -783,15 +783,15 @@ ios.glow.watch.note.mind.mymindis.wandering.label = भटकत आहे
 
 ios.glow.watch.note.mind.mymindis.wandering.note = माझे मन भटकत आहे
 
-ios.glow.watch.note.mind.rememberto.adate.label = एक तारीख
+ios.glow.watch.note.mind.rememberto.adate.label = तारीख
 
-ios.glow.watch.note.mind.rememberto.adate.note = एक तारीख लक्षात ठेवायची
+ios.glow.watch.note.mind.rememberto.adate.note = तारीख लक्षात ठेवायची
 
-ios.glow.watch.note.mind.rememberto.buysomething.label = काहीतरी घ्यायचे
+ios.glow.watch.note.mind.rememberto.buysomething.label = काहीतरी खरेदी करायचे
 
-ios.glow.watch.note.mind.rememberto.buysomething.note = काहीतरी घ्यायचे लक्षात ठेवायचे
+ios.glow.watch.note.mind.rememberto.buysomething.note = काहीतरी खरेदी करायचे लक्षात ठेवायचे
 
-ios.glow.watch.note.mind.rememberto.callsomeone.label = कोणालातरी फोन
+ios.glow.watch.note.mind.rememberto.callsomeone.label = कोणाला तरी फोन करा
 
 ios.glow.watch.note.mind.rememberto.callsomeone.note = कोणालातरी फोन करायचे लक्षात ठेवायचे
 
@@ -809,7 +809,7 @@ ios.glow.watch.note.moment.imat.home.label = घर
 
 ios.glow.watch.note.moment.imat.home.note = मी घरी आहे
 
-ios.glow.watch.note.moment.imat.label = मी आहे …
+ios.glow.watch.note.moment.imat.label = मी … येथे आहे
 
 ios.glow.watch.note.moment.imat.ontheroad.label = प्रवासात
 
@@ -839,7 +839,7 @@ ios.glow.watch.note.moment.imwith.acrowd.note = मी गर्दीत आह
 
 ios.glow.watch.note.moment.imwith.afriend.label = मैत्रीतील व्यक्ती
 
-ios.glow.watch.note.moment.imwith.afriend.note = मी एका मैत्रीतील व्यक्तीसोबत आहे
+ios.glow.watch.note.moment.imwith.afriend.note = मी मैत्रीतील एका व्यक्तीसोबत आहे
 
 ios.glow.watch.note.moment.imwith.bymyself.label = एकटे
 
@@ -861,9 +861,9 @@ ios.glow.watch.note.moment.imwith.workpeople.label = कामावरील �
 
 ios.glow.watch.note.moment.imwith.workpeople.note = मी कामावरील लोकांसोबत आहे
 
-ios.glow.watch.note.moment.myday.backhome.label = परत घरी
+ios.glow.watch.note.moment.myday.backhome.label = घरी परत
 
-ios.glow.watch.note.moment.myday.backhome.note = मी आता परत घरी आहे
+ios.glow.watch.note.moment.myday.backhome.note = मी परत घरी आहे
 
 ios.glow.watch.note.moment.myday.donefortheday.label = आजचे काम संपले
 
@@ -873,9 +873,9 @@ ios.glow.watch.note.moment.myday.goingtobed.label = झोपायला जा
 
 ios.glow.watch.note.moment.myday.goingtobed.note = मी झोपायला जात आहे
 
-ios.glow.watch.note.moment.myday.headingout.label = बाहेर निघत आहे
+ios.glow.watch.note.moment.myday.headingout.label = बाहेर पडत आहे
 
-ios.glow.watch.note.moment.myday.headingout.note = मी बाहेर निघत आहे
+ios.glow.watch.note.moment.myday.headingout.note = मी बाहेर पडत आहे
 
 ios.glow.watch.note.moment.myday.label = माझा दिवस …
 
@@ -895,23 +895,23 @@ ios.glow.watch.note.moment.somethinggood.agoodlaugh.label = खूप हसण�
 
 ios.glow.watch.note.moment.somethinggood.agoodlaugh.note = आत्ताच मनसोक्त हसायला मिळाले
 
-ios.glow.watch.note.moment.somethinggood.akindmoment.label = प्रेमळ क्षण
+ios.glow.watch.note.moment.somethinggood.akindmoment.label = आपुलकीचा क्षण
 
-ios.glow.watch.note.moment.somethinggood.akindmoment.note = आत्ताच एक प्रेमळ क्षण घडला
+ios.glow.watch.note.moment.somethinggood.akindmoment.note = आत्ताच एक आपुलकीचा क्षण
 
 ios.glow.watch.note.moment.somethinggood.anicesurprise.label = सुखद धक्का
 
-ios.glow.watch.note.moment.somethinggood.anicesurprise.note = आत्ताच एक सुखद धक्का मिळाला
+ios.glow.watch.note.moment.somethinggood.anicesurprise.note = आत्ताच एक सुखद धक्का
 
 ios.glow.watch.note.moment.somethinggood.asmallwin.label = छोटे यश
 
-ios.glow.watch.note.moment.somethinggood.asmallwin.note = आत्ताच एक छोटे यश मिळाले
+ios.glow.watch.note.moment.somethinggood.asmallwin.note = आत्ताच एक छोटे यश
 
 ios.glow.watch.note.moment.somethinggood.goodnews.label = चांगली बातमी
 
 ios.glow.watch.note.moment.somethinggood.goodnews.note = मला आत्ताच चांगली बातमी मिळाली
 
-ios.glow.watch.note.moment.somethinggood.ihelpedsomeone.label = कोणालातरी मदत केली
+ios.glow.watch.note.moment.somethinggood.ihelpedsomeone.label = मी कोणालातरी मदत केली
 
 ios.glow.watch.note.moment.somethinggood.ihelpedsomeone.note = मी आत्ताच कोणालातरी मदत केली
 
@@ -927,7 +927,7 @@ ios.glow.watch.note.moment.somethinggood.someonehelpedme.note = कोणीत�
 
 ios.glow.watch.note.moment.somethinggood.tile = चांगले …
 
-ios.glow.watch.note.moment.somethinghard.ahardtalk.label = कठीण बोलणे
+ios.glow.watch.note.moment.somethinghard.ahardtalk.label = कठीण संवाद
 
 ios.glow.watch.note.moment.somethinghard.ahardtalk.note = आत्ताच एक कठीण संभाषण झाले
 
@@ -935,7 +935,7 @@ ios.glow.watch.note.moment.somethinghard.aletdown.label = निराशा
 
 ios.glow.watch.note.moment.somethinghard.aletdown.note = आत्ताच एखाद्या गोष्टीमुळे निराशा झाली
 
-ios.glow.watch.note.moment.somethinghard.amistake.label = एक चूक
+ios.glow.watch.note.moment.somethinghard.amistake.label = चूक
 
 ios.glow.watch.note.moment.somethinghard.amistake.note = माझ्याकडून आत्ताच एक चूक झाली
 
@@ -943,13 +943,13 @@ ios.glow.watch.note.moment.somethinghard.anargument.label = वाद
 
 ios.glow.watch.note.moment.somethinghard.anargument.note = आत्ताच वाद झाला
 
-ios.glow.watch.note.moment.somethinghard.ascare.label = भीती वाटली
+ios.glow.watch.note.moment.somethinghard.ascare.label = भीती
 
 ios.glow.watch.note.moment.somethinghard.ascare.note = आत्ताच खूप भीती वाटली
 
 ios.glow.watch.note.moment.somethinghard.asetback.label = अडथळा
 
-ios.glow.watch.note.moment.somethinghard.asetback.note = आत्ताच एक अडथळा आला
+ios.glow.watch.note.moment.somethinghard.asetback.note = आत्ताच एक अडथळा
 
 ios.glow.watch.note.moment.somethinghard.badnews.label = वाईट बातमी
 
@@ -963,7 +963,7 @@ ios.glow.watch.note.moment.somethinghard.someonehurtme.note = कोणीतर
 
 ios.glow.watch.note.moment.somethinghard.tile = कठीण …
 
-ios.glow.watch.note.moment.thisis.afirst.label = पहिल्यांदाच
+ios.glow.watch.note.moment.thisis.afirst.label = पहिला अनुभव
 
 ios.glow.watch.note.moment.thisis.afirst.note = हे पहिल्यांदाच घडत आहे
 
@@ -973,25 +973,25 @@ ios.glow.watch.note.moment.thisis.agoodbye.note = हा निरोप आह�
 
 ios.glow.watch.note.moment.thisis.amilestone.label = महत्त्वाचा टप्पा
 
-ios.glow.watch.note.moment.thisis.amilestone.note = हा एक महत्त्वाचा टप्पा आहे
+ios.glow.watch.note.moment.thisis.amilestone.note = हा महत्त्वाचा टप्पा आहे
 
-ios.glow.watch.note.moment.thisis.aturningpoint.label = मोठे वळण
+ios.glow.watch.note.moment.thisis.aturningpoint.label = कलाटणी देणारा क्षण
 
-ios.glow.watch.note.moment.thisis.aturningpoint.note = हे एक मोठे वळण आहे
+ios.glow.watch.note.moment.thisis.aturningpoint.note = हा कलाटणी देणारा क्षण आहे
 
 ios.glow.watch.note.moment.thisis.beautiful.label = सुंदर
 
-ios.glow.watch.note.moment.thisis.beautiful.note = हे खूप सुंदर आहे
+ios.glow.watch.note.moment.thisis.beautiful.note = हे सुंदर आहे
 
-ios.glow.watch.note.moment.thisis.funny.label = मजेशीर
+ios.glow.watch.note.moment.thisis.funny.label = गमतीदार
 
-ios.glow.watch.note.moment.thisis.funny.note = हे मजेशीर आहे
+ios.glow.watch.note.moment.thisis.funny.note = हे गमतीदार आहे
 
 ios.glow.watch.note.moment.thisis.label = हे आहे …
 
 ios.glow.watch.note.moment.thisis.peaceful.label = शांत
 
-ios.glow.watch.note.moment.thisis.peaceful.note = हे खूप शांत आहे
+ios.glow.watch.note.moment.thisis.peaceful.note = हे शांत आहे
 
 ios.glow.watch.pending = तुमचा iphone घेईपर्यंत तुम्ही ग्लोमध्ये जे शेअर केले ते येथेच राहते.
 
@@ -999,7 +999,7 @@ ios.glow.watch.state.micdenied = मायक्रोफोन बंद आह
 
 ios.glow.watch.state.micdenied.help = ग्लोमध्ये तुमचा आवाज वापरण्यासाठी तुमच्या वॉचच्या सेटिंगमध्ये मायक्रोफोन ॲक्सेसला अनुमती द्या.
 
-ios.glow.watch.state.miclost = मायक्रोफोन थांबला · टॅपिंगवर स्विच केले
+ios.glow.watch.state.miclost = मायक्रोफोन थांबला · टॅपिंगवर स्विच झाले
 
 ios.glow.watch.state.micunavailable = मायक्रोफोन उपलब्ध नाही · फक्त टॅपिंग
 
@@ -1033,7 +1033,7 @@ ios.home.body15 = जर्नलचे रूट
 
 ios.home.body16 = जर्नलची आवृत्ती
 
-ios.home.body2 = छोटी माहिती, मूळ मजकूर कधीही नाही
+ios.home.body2 = छोटी माहिती, कंटेंट कधीही नाही
 
 ios.home.body3 = विषयी
 
@@ -1089,7 +1089,7 @@ ios.home.historyconnection = कनेक्शन तपशील
 
 ios.home.historylocked = तुमचे जर्नल लॉक केलेले आहे.
 
-ios.home.historyoffline = तुमच्या जर्नलशी आत्ता संपर्क होत नाही.
+ios.home.historyoffline = आत्ता तुमच्या जर्नलशी संपर्क होत नाही.
 
 ios.home.historyolder = नोटिफिकेशनचा इतिहास वाचण्यासाठी तुमचे जर्नल अपडेट करा.
 
@@ -1115,7 +1115,7 @@ ios.home.localsectioniphone = या iphone वरील नोटिफिक�
 
 ios.home.localtest = चाचणी नोटिफिकेशन पाठवा
 
-ios.home.localtoggle = तुमच्या जर्नलचे अलर्ट
+ios.home.localtoggle = तुमच्या जर्नलकडून अलर्ट
 
 ios.home.message = चाचणी नोटिफिकेशन पाठवता आले नाही. थोड्या वेळाने पुन्हा प्रयत्न करा.
 
@@ -1198,7 +1198,7 @@ ios.home.statustext = चालू करता आले नाही. थो�
 
 ios.home.statustext2 = चालू होत आहे…
 
-ios.home.statustext3 = तुमच्या जर्नलची वाट पाहत आहे
+ios.home.statustext3 = तुमच्या जर्नलच्या प्रतीक्षेत
 
 ios.home.syncingcount = { $count ->
     [one] { $count } सिंक होत आहे
@@ -1237,15 +1237,15 @@ ios.home.tile.menu.unpin = होमवरून काढून टाका
 
 ios.home.tile.offline = कनेक्ट झाल्यावर उघडते
 
-ios.home.tile.origin.agent = { $agent } ने तयार केलेले
+ios.home.tile.origin.agent = { $agent } ने तयार केलेली
 
-ios.home.tile.origin.file = फाइलमधून जोडलेले
+ios.home.tile.origin.file = फाइलमधून जोडलेली
 
 ios.home.tile.origin.record = @{ $handle } कडून
 
 ios.home.tile.origin.record.nohandle = सार्वजनिक टाइल
 
-ios.home.tile.subline.audio = तुमच्या मायक्रोफोनचा आवाज
+ios.home.tile.subline.audio = तुमच्या मायक्रोफोनमधील आवाज
 
 ios.home.tile.subline.location = तुम्ही कुठे जाता ते
 
@@ -1259,8 +1259,8 @@ ios.home.unreadcount = { $count ->
 }
 
 ios.home.waitingtosynccount = { $count ->
-    [one] { $count } सिंक होण्याच्या प्रतीक्षेत आहे
-   *[other] { $count } सिंक होण्याच्या प्रतीक्षेत आहेत
+    [one] { $count } सिंक होण्याच्या प्रतीक्षेत
+   *[other] { $count } सिंक होण्याच्या प्रतीक्षेत
 }
 
 ios.home.watchdiagnosticsblocktitle = डायग्नोस्टिक्स
@@ -1322,7 +1322,7 @@ ios.journalevents.unreadableline = जर्नलमधील इव्हे�
 
 ios.journalwebpanels.ok = ठीक आहे
 
-ios.lookup.about.licenses = परवाने
+ios.lookup.about.licenses = लायसन्स
 
 ios.lookup.migration.choice.body.arguments = तेच डिव्हाइस "{ $previous_device_label }" चे नाव आणि इतिहास पुढे सुरू ठेवते, आणि जुन्या डिव्हाइसचा तुमच्या जर्नलवरील ॲक्सेस काढून घेते. नवीन डिव्हाइस दोन्ही ठेवते.
 
@@ -1352,7 +1352,7 @@ ios.lookup.migration.decision.unknown.title = तुमची निवड त�
 
 ios.lookup.migration.key.refused.action = पुन्हा पेअर करा
 
-ios.lookup.migration.key.refused.body = या डिव्हाइसला तुमच्या जर्नलशी सेव्ह केलेले कनेक्शन उघडता आले नाही. पाठवण्याच्या प्रतीक्षेत असलेले सर्व अजून येथेच आहे. पुन्हा कनेक्ट करण्यासाठी पुन्हा पेअर करा.
+ios.lookup.migration.key.refused.body = या डिव्हाइसला तुमच्या जर्नलचे सेव्ह केलेले कनेक्शन उघडता आले नाही. पाठवण्याच्या प्रतीक्षेत असलेले सर्व काही येथेच आहे. कनेक्ट करण्यासाठी पुन्हा पेअर करा.
 
 ios.lookup.migration.key.refused.title = पुन्हा पेअर करा
 
@@ -1364,7 +1364,7 @@ ios.lookup.migration.list.unavailable.title = डिव्हाइस उपल
 
 ios.lookup.migration.offline.action = पुन्हा प्रयत्न करा
 
-ios.lookup.migration.offline.body = पाठवण्याच्या प्रतीक्षेत असलेले सर्व या डिव्हाइसवर राहते. तुमच्या जर्नलशी संपर्क झाल्यावर पुन्हा प्रयत्न करा.
+ios.lookup.migration.offline.body = पाठवण्याच्या प्रतीक्षेत असलेले सर्व काही या डिव्हाइसवरच राहते. तुमच्या जर्नलशी संपर्क झाल्यावर पुन्हा प्रयत्न करा.
 
 ios.lookup.migration.offline.title = तुमच्या जर्नलशी संपर्क होत नाही
 
@@ -1374,15 +1374,15 @@ ios.lookup.migration.pending.value = उत्तर दिलेले ना�
 
 ios.lookup.migration.picker.cancel = रद्द करा
 
-ios.lookup.migration.picker.empty = इतर कोणतेही पेअर केलेले डिव्हाइस नाही
+ios.lookup.migration.picker.empty = इतर कोणतीही पेअर केलेली डिव्हाइस नाहीत
 
 ios.lookup.migration.picker.title = डिव्हाइस निवडा
 
-ios.lookup.migration.preparing.body = तयार होईपर्यंत पाठवण्याच्या प्रतीक्षेत असलेले सर्व या डिव्हाइसवर राहते.
+ios.lookup.migration.preparing.body = पाठवण्याच्या प्रतीक्षेत असलेले सर्व काही तयार होईपर्यंत या डिव्हाइसवरच राहते.
 
-ios.lookup.migration.preparing.title = हे डिव्हाइस तयार होत आहे
+ios.lookup.migration.preparing.title = हे डिव्हाइस तयार करत आहे
 
-ios.lookup.migration.replace.confirm.body = हे डिव्हाइस तुमच्या जर्नलमधील निवडलेल्या डिव्हाइसचे नाव आणि इतिहास स्वीकारते. निवडलेल्या डिव्हाइसचा तुमच्या जर्नलवरील ॲक्सेस निघून जाईल.
+ios.lookup.migration.replace.confirm.body = हे डिव्हाइस निवडलेल्या डिव्हाइसचे तुमच्या जर्नलमधील नाव आणि इतिहास स्वतःकडे घेईल. निवडलेल्या डिव्हाइसचा तुमच्या जर्नलमधील ॲक्सेस काढून घेतला जाईल.
 
 ios.lookup.migration.replace.confirm.cancel = रद्द करा
 
@@ -1390,7 +1390,7 @@ ios.lookup.migration.replace.confirm.replace = डिव्हाइस बद�
 
 ios.lookup.migration.replace.confirm.title.arguments = "{ $selected_device_label }" बदलायचे का?
 
-ios.lookup.migration.replace.confirm.title.fallback = निवडलेले डिव्हाइस बदलायचे का?
+ios.lookup.migration.replace.confirm.title.fallback = निवडलेल्या डिव्हाइसच्या जागी ठेवायचे का?
 
 ios.lookup.migration.replace.offer.body = तुम्ही दोन्ही ठेवू शकता, किंवा हे ज्याच्या जागी ठेवायचे ते डिव्हाइस निवडू शकता.
 
@@ -1400,7 +1400,7 @@ ios.lookup.migration.replace.offer.keep = दोन्ही ठेवा
 
 ios.lookup.migration.replace.offer.pick = डिव्हाइस निवडा
 
-ios.lookup.migration.replace.offer.title = हे तुमच्या एखाद्या डिव्हाइसच्या जागी ठेवायचे आहे का?
+ios.lookup.migration.replace.offer.title = हे तुमच्या एका डिव्हाइसच्या जागी येत आहे का?
 
 ios.lookup.migration.storage.unavailable.action = तांत्रिक तपशील
 
@@ -1410,7 +1410,7 @@ ios.lookup.migration.storage.unavailable.title = सेव्ह केलेल
 
 ios.lookup.migration.target.missing.action = डिव्हाइस निवडा
 
-ios.lookup.migration.target.missing.body = ते डिव्हाइस आता तुमच्या जर्नलमधील सूचीत नाही. दुसरे डिव्हाइस निवडा, किंवा दोन्ही ठेवा.
+ios.lookup.migration.target.missing.body = ते डिव्हाइस आता तुमच्या जर्नलमधील सूचीमध्ये नाही. दुसरे डिव्हाइस निवडा, किंवा दोन्ही ठेवा.
 
 ios.lookup.migration.target.missing.title = डिव्हाइस आता उपलब्ध नाही
 
@@ -1420,23 +1420,23 @@ ios.lookup.migration.unsupported.body = तुमचे जर्नल या �
 
 ios.lookup.migration.unsupported.title = जर्नल अपडेट आवश्यक आहे
 
-ios.lookup.pair.flow.not.changed.body = तुमचे पेअरिंग होते तसेच राहते. या डिव्हाइसवर प्रतीक्षेत असलेले काहीही या लिंकमार्फत त्या जर्नलकडे गेले नाही.
+ios.lookup.pair.flow.not.changed.body = तुमचे पेअरिंग जसे होते तसेच राहते. या डिव्हाइसवर प्रतीक्षेत असलेले काहीही या लिंकवरून त्या जर्नलकडे गेले नाही.
 
-ios.lookup.pair.flow.not.changed.title = बदलले नाही
+ios.lookup.pair.flow.not.changed.title = बदललेले नाही
 
 ios.lookup.unknown.journal.body.direct.arguments = { $address } येथे या डिव्हाइसला कशाने तरी प्रतिसाद दिला, आणि ते या डिव्हाइसशी पेअर केलेले जर्नल नाही. ते तो पत्ता वापरणारे दुसरे डिव्हाइस असू शकते, किंवा तुमच्या जर्नलची ओळख रीसेट झाली असल्यास तुमचेच जर्नल असू शकते. "कशाने प्रतिसाद दिला" खालील खूण तुमचे जर्नल आत्ता दाखवत असलेल्या खुणेशी जुळत असल्यास, हे डिव्हाइस पुन्हा पेअर करा.
 
-ios.lookup.unknown.journal.body.relay = रिलेमार्फत या डिव्हाइसला कशाने तरी प्रतिसाद दिला, आणि ते या डिव्हाइसशी पेअर केलेले जर्नल नाही. हे थेट कनेक्शनपेक्षा कमी खात्रीशीर आहे.
+ios.lookup.unknown.journal.body.relay = रिलेमार्फत या डिव्हाइसला कशाने तरी उत्तर दिले, आणि ते या डिव्हाइसशी पेअर केलेले जर्नल नाही. हे थेट कनेक्शनपेक्षा कमी खात्रीशीर आहे.
 
 ios.lookup.unknown.journal.caption.claimed = स्वतः सांगितलेली, पडताळलेली नाही
 
-ios.lookup.unknown.journal.caption.no.identity = कोणतीही ओळख दाखवली नाही
+ios.lookup.unknown.journal.caption.no.identity = ओळख दाखवली नाही
 
 ios.lookup.unknown.journal.expand = तपशील पहा
 
-ios.lookup.unknown.journal.heading = तुमच्या जर्नलऐवजी कशाने तरी प्रतिसाद दिला
+ios.lookup.unknown.journal.heading = तुमच्या जर्नलऐवजी दुसऱ्या कशानेतरी उत्तर दिले
 
-ios.lookup.unknown.journal.label.what.answered = कशाने प्रतिसाद दिला
+ios.lookup.unknown.journal.label.what.answered = कशाने उत्तर दिले
 
 ios.lookup.unknown.journal.label.your.journal = तुमचे जर्नल
 
@@ -1444,7 +1444,7 @@ ios.lookup.unknown.journal.row.direct.arguments = { $address } येथे अ�
 
 ios.lookup.unknown.journal.row.relay = रिलेमार्फत अज्ञात जर्नल दिसले
 
-ios.lookup.unknown.journal.slot.spoken = कोणतीही ओळख दाखवली नाही
+ios.lookup.unknown.journal.slot.spoken = ओळख दाखवली नाही
 
 ios.lookup.unknown.journal.slot.word.n1 = न
 
@@ -1534,7 +1534,7 @@ ios.observer.startsession2 = ऑडिओ आत्ता सुरू होऊ
 
 ios.observer.title = तुमचे लाइव्ह सेशन लवकरच संपेल
 
-ios.obsidian.avaultwiththisname = या नावाचे vault तुमच्या जर्नलमध्ये आधीच आहे
+ios.obsidian.avaultwiththisname = या नावाचा vault तुमच्या जर्नलमध्ये आधीच आहे
 
 ios.obsidian.cantreadthisvaultchoose = हे vault वाचता येत नाही. ॲक्सेस रिस्टोअर करण्यासाठी ते पुन्हा निवडा.
 
@@ -1563,8 +1563,8 @@ ios.obsidian.notcheckedyet = अजून तपासले नाही
 ios.obsidian.notesfromyourchosenvault = तुम्ही निवडलेल्या vault मधील नोट्स तुमच्या जर्नलमध्ये जातात
 
 ios.obsidian.notesprogresscount = { $count ->
-    [one] एकूण { $count } नोटपैकी { $done } तुमच्या जर्नलमध्ये
-   *[other] एकूण { $count } नोट्सपैकी { $done } तुमच्या जर्नलमध्ये
+    [one] { $count } पैकी { $done } नोट तुमच्या जर्नलमध्ये
+   *[other] { $count } पैकी { $done } नोट्स तुमच्या जर्नलमध्ये
 }
 
 ios.obsidian.notestoolargetosend = पाठवण्यासाठी खूप मोठ्या नोट्स
@@ -1923,7 +1923,7 @@ ios.screenshots.ascreenshotalreadyinyour = तुमच्या जर्नल
 
 ios.screenshots.asksiosforaccessto = तुमच्या फोटोंच्या ॲक्सेससाठी ios कडे परवानगी मागते.
 
-ios.screenshots.choosehowfarbackto = किती मागच्या दिवसांपासून सुरू करायचे ते निवडा, नंतर ते जर्नलमध्ये आणा.
+ios.screenshots.choosehowfarbackto = किती मागच्या दिवसांपासून सुरू करायचे ते निवडा, मग ते जर्नलमध्ये आणा.
 
 ios.screenshots.couldntcountyourscreenshots = तुमचे स्क्रीनशॉट मोजता आले नाहीत.
 
@@ -1942,7 +1942,7 @@ ios.screenshots.pageprogresscount = { $count ->
 
 ios.screenshots.photoaccessislimitedto = फोटोचा ॲक्सेस फक्त तुम्ही निवडलेल्या फोटोपुरता मर्यादित आहे.
 
-ios.screenshots.photoaccessisoff = फोटोचा ॲक्सेस बंद आहे.
+ios.screenshots.photoaccessisoff = फोटोंचा ॲक्सेस बंद आहे.
 
 ios.screenshots.photoaccessisoffin = ios सेटिंगमध्ये फोटो ॲक्सेस बंद आहे, त्यामुळे नवीन काहीही येत नाही. तुमच्या जर्नलमध्ये जे आधीच आहे ते तसेच राहते.
 
@@ -1954,7 +1954,7 @@ ios.screenshots.screenshotscomeinontheir = तुम्ही घेतलेल
 
 ios.screenshots.setupscreenshots = स्क्रीनशॉट सेट अप करा
 
-ios.screenshots.thescreenshotsyoutakewait = तुम्ही घेतलेले स्क्रीनशॉट तुम्ही जर्नल कनेक्ट करेपर्यंत या डिव्हाइसवर प्रतीक्षेत राहतात.
+ios.screenshots.thescreenshotsyoutakewait = तुम्ही जर्नल कनेक्ट करेपर्यंत तुम्ही घेतलेले स्क्रीनशॉट या डिव्हाइसवर प्रतीक्षेत राहतात.
 
 ios.screenshots.thesolstoneappcantread = solstone ॲप तुमचे फोटो वाचू शकत नाही. हे चालू करण्यासाठी ios सेटिंगमध्ये पूर्ण ॲक्सेसला अनुमती द्या.
 
@@ -1983,7 +1983,7 @@ ios.screenshots.whatsalreadyinyourjournal = तुम्ही हे पॉज 
 
 ios.screenshots.whilethisisonthe = हे चालू असताना, फक्त तुम्ही घेतलेले स्क्रीनशॉट solstone ॲप घेते, आणि तुम्ही प्रत्येक स्क्रीनशॉट ज्या मिनिटाला घेतला, त्याच मिनिटावर तुमचे जर्नल तो ठेवते.
 
-ios.screenshots.youllseehowmanyscreenshots = स्क्रीनशॉट येण्याआधी ते किती आहेत ते तुम्हाला दिसेल.
+ios.screenshots.youllseehowmanyscreenshots = कोणतेही स्क्रीनशॉट येण्याआधी ते किती आहेत ते तुम्हाला दिसेल.
 
 ios.screenshots.youpausedthisscreenshotsyou = तुम्ही हे पॉज केले आहे. पॉज असताना तुम्ही घेतलेले स्क्रीनशॉट येत नाहीत.
 
@@ -2053,11 +2053,11 @@ ios.shareimportcoordinator.saved = सेव्ह केले
 
 ios.social.join.discard = आमंत्रण टाकून द्या
 
-ios.social.join.needsupdate.body = या आमंत्रणासाठी शेअरिंगला सपोर्ट करणारी तुमच्या जर्नलची नवीन आवृत्ती आवश्यक आहे. हे आमंत्रण या डिव्हाइसवर सेव्ह राहते, त्यामुळे ते पुन्हा पाठवून घेण्याची गरज नाही. तुमचे जर्नल अपडेट झाल्यावर पुन्हा प्रयत्न करा.
+ios.social.join.needsupdate.body = या आमंत्रणासाठी शेअरिंगला सपोर्ट करणारी तुमच्या जर्नलची नवीन आवृत्ती आवश्यक आहे. हे आमंत्रण या डिव्हाइसवर सेव्ह राहते, त्यामुळे ते पुन्हा पाठवून घ्यावे लागणार नाही. तुमचे जर्नल अपडेट झाल्यावर पुन्हा प्रयत्न करा.
 
 ios.social.join.needsupdate.title = तुमचे जर्नल हे आमंत्रण अजून उघडू शकत नाही
 
-ios.social.join.notready.body = तुमचे जर्नल अजून सेट अप किंवा रिस्टोअर होत आहे. हे आमंत्रण या डिव्हाइसवर सेव्ह राहते, त्यामुळे ते पुन्हा पाठवून घेण्याची गरज नाही. तुमच्या जर्नलमध्ये ते पूर्ण करा, मग पुन्हा प्रयत्न करा.
+ios.social.join.notready.body = तुमचे जर्नल अजून सेट अप किंवा रिस्टोअर होत आहे. हे आमंत्रण या डिव्हाइसवर सेव्ह राहते, त्यामुळे ते पुन्हा पाठवून घ्यावे लागणार नाही. तुमच्या जर्नलमध्ये पूर्ण करा, मग पुन्हा प्रयत्न करा.
 
 ios.social.join.notready.title = तुमचे जर्नल अजून तयार नाही
 
@@ -2067,11 +2067,11 @@ ios.social.join.status.needsupdate = आत्ताच तपासले. त�
 
 ios.social.join.status.notready = आत्ताच तपासले. तुमचे जर्नल सेट अप किंवा रिस्टोअर होत आहे.
 
-ios.social.join.status.stillneedsupdate = आत्ताच तपासले. तुमचे जर्नल हे आमंत्रण अजूनही उघडू शकत नाही.
+ios.social.join.status.stillneedsupdate = आत्ताच तपासले. तुमचे जर्नल अजूनही हे आमंत्रण उघडू शकत नाही.
 
 ios.social.join.status.stillnotready = आत्ताच तपासले. तुमचे जर्नल अजूनही सेट अप किंवा रिस्टोअर होत आहे.
 
-ios.social.join.status.unreachable = आत्ता तुमचे जर्नल तपासता आले नाही. हे आमंत्रण अजूनही या डिव्हाइसवर सेव्ह आहे. थोड्या वेळाने पुन्हा प्रयत्न करा.
+ios.social.join.status.unreachable = आत्ता तुमचे जर्नल तपासता आले नाही. आमंत्रण या डिव्हाइसवर अजूनही सेव्ह आहे. थोड्या वेळाने पुन्हा प्रयत्न करा.
 
 ios.sourcevocabularyconnectionprobe.checked = तपासले{ $slot0 }{ $value0 }{ $slot1 }:{ $slot2 }{ $value1 }
 
@@ -2093,7 +2093,7 @@ ios.sourcevocabularyswift.openthesetuppage = सेटअप पेज उघड
 
 ios.sourcevocabularyswift.scanitspairingcode = पेअरिंग लिंक पेस्ट करा किंवा कोड स्कॅन करा
 
-ios.sourcevocabularyswift.sendyourselfthelink = स्वतःला लिंक पाठवा
+ios.sourcevocabularyswift.sendyourselfthelink = ही लिंक स्वतःला पाठवा
 
 ios.sourcevocabularyswift.setupajournal = जर्नल सेट अप करा
 
@@ -2101,7 +2101,7 @@ ios.sourcevocabularyswift.thisdevicescertificate = या डिव्हाइ�
 
 ios.sourcevocabularyswift.todayitlivesona = आज, ते तुमच्या स्वतःच्या कॉम्प्युटरवर असते.
 
-ios.sourcevocabularyswift.whatyousharestayson = तुम्ही ॲपसोबत जे शेअर करता ते या डिव्हाइसवर राहते आणि तुम्ही जर्नल कनेक्ट करेपर्यंत त्यावर प्रोसेसिंग होत नाही.
+ios.sourcevocabularyswift.whatyousharestayson = तुम्ही जे शेअर करता ते या डिव्हाइसवरच राहते आणि तुम्ही जर्नल कनेक्ट करेपर्यंत ते प्रोसेस केले जात नाही.
 
 ios.status.tunnel.running.spoken = खाजगी नेटवर्क: सुरू आहे
 
