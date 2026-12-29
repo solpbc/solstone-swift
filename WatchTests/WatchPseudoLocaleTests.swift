@@ -128,50 +128,15 @@ nonisolated final class WatchPseudoLocaleTests: XCTestCase {
             }
         }
 
-        // Render watch complication text layouts explicitly because SwiftUI's read-only
-        // widgetFamily environment defaults to accessoryCircular inside hostless ImageRenderer.
+        // Render the wide card directly because SwiftUI's read-only widgetFamily environment
+        // defaults to accessoryCircular inside hostless ImageRenderer.
         for item in states {
-            let rect = HStack(alignment: .center, spacing: 6) {
-                Image(systemName: "sun.max.fill")
-                    .foregroundStyle(.orange)
-                    .frame(width: 16, height: 16)
-                VStack(alignment: .leading, spacing: 2) {
-                    if let snap = item.snapshot {
-                        Text(snap.stateWord)
-                            .font(.headline)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                        if let handoff = snap.handoffLine {
-                            Text(handoff)
-                                .font(.caption2)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.75)
-                        }
-                        if let sub = snap.handoffSubtext ?? snap.trustLine {
-                            Text(sub)
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(2)
-                                .minimumScaleFactor(0.75)
-                        }
-                    } else {
-                        Text(SourceVocabulary.watchComplicationUnknownHeadline)
-                            .font(.headline)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                        Text(SourceVocabulary.watchComplicationUnknownDetail)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.75)
-                    }
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(6)
-            .background(Color.black)
-            .foregroundStyle(.white)
-            .environment(\.colorScheme, .dark)
+            let rect = SolstoneWatchComplicationView(entry: SolstoneWatchComplicationEntry(date: Date(), snapshot: item.snapshot))
+                .rectangularView
+                .padding(6)
+                .background(Color.black)
+                .foregroundStyle(.white)
+                .environment(\.colorScheme, .dark)
             let rectName = "watch-rect-\(item.name).png"
             try savePNG(rect, size: CGSize(width: 180, height: 78), to: pngURL.appendingPathComponent(rectName))
             renders.append(rectName)

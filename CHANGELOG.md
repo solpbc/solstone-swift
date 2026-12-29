@@ -16,6 +16,8 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 - when you copied an old file into a folder you'd already turned on, it could show up years back in your journal.
 - on iphone and ipad, in Hindi, Telugu and Burmese, a name or heading that takes two lines could have its lines touch. now there's room between them.
 - on iphone and ipad, at the largest text sizes, some icons could cover the words beside them, and some button text and folder names didn't fit. now there's more room for each.
+- on apple watch, the solstone card could cut off "the solstone app hasn't checked in", and in Hindi and Telugu it could then read as the opposite. now, when that doesn't fit, a shorter message with the same meaning shows instead.
+- on apple watch, the solstone card could also cut off a message about a problem, such as "microphone access is required to take in audio", when recordings were waiting on your watch. now the message takes more lines.
 
 ## [2.0.50 (206)] - 2026-12-28
 

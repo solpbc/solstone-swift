@@ -52,8 +52,8 @@ struct SolstoneWatchComplicationView: View {
     }
 }
 
-private extension SolstoneWatchComplicationView {
-    var snapshot: WatchComplicationSnapshot? {
+extension SolstoneWatchComplicationView {
+    private var snapshot: WatchComplicationSnapshot? {
         self.entry.snapshot
     }
 
@@ -84,9 +84,11 @@ private extension SolstoneWatchComplicationView {
                             }
                             Text(snapshot.stateWord)
                                 .font(.headline)
-                                .lineLimit(3)
+                                .lineLimit(4)
                                 .minimumScaleFactor(0.7)
                         }
+                    } else if snapshot.role == .alert, let handoffLine = snapshot.handoffLine {
+                        self.rectangularAlertHandoff(for: snapshot, line: handoffLine)
                     } else if !snapshot.showsElapsed,
                               let handoffLine = snapshot.handoffLine,
                               let handoffSubtext = snapshot.handoffSubtext {
@@ -96,10 +98,17 @@ private extension SolstoneWatchComplicationView {
                         self.rectangularDetail(for: snapshot)
                     }
                 } else {
-                    Text(SourceVocabulary.watchComplicationUnknownHeadline)
-                        .font(.headline)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                    // In some languages the "not" comes last, and cutting it off says the opposite.
+                    ViewThatFits(in: .horizontal) {
+                        self.oneLineHeadlines(SourceVocabulary.watchComplicationUnknownHeadline)
+                        ViewThatFits(in: .horizontal) {
+                            self.oneLineHeadlines(SourceVocabulary.watchComplicationUnknownInline)
+                            Text(SourceVocabulary.watchComplicationUnknownInline)
+                                .font(.headline.scaled(by: 0.8))
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.85)
+                        }
+                    }
 
                     Text(SourceVocabulary.watchComplicationUnknownDetail)
                         .font(.caption2)
@@ -112,6 +121,15 @@ private extension SolstoneWatchComplicationView {
         .containerBackground(.clear, for: .widget)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(self.accessibilityText)
+    }
+
+    /// For `ViewThatFits`: the text on one line, largest first.
+    func oneLineHeadlines(_ text: String) -> some View {
+        ForEach([1, 0.9, 0.8], id: \.self) { scale in
+            Text(text)
+                .font(.headline.scaled(by: scale))
+                .lineLimit(1)
+        }
     }
 
     @ViewBuilder
@@ -142,7 +160,58 @@ private extension SolstoneWatchComplicationView {
             .minimumScaleFactor(0.8)
     }
 
+    /// Neither the problem nor `line` should be cut off, because the end of either can hold its meaning.
+    /// A problem that doesn't fit on one line wraps into the subtext's room. `line` gets smaller
+    /// first, then the problem, and if they still don't both fit, the problem stands alone.
+    func rectangularAlertHandoff(for snapshot: WatchComplicationSnapshot, line: String) -> some View {
+        ViewThatFits(in: .horizontal) {
+            ZStack(alignment: .leading) {
+                // Never seen: only the problem's own width decides, at the smallest size its line takes.
+                Text(snapshot.stateWord)
+                    .font(.headline.scaled(by: 0.8))
+                    .lineLimit(1)
+                    .hidden()
+                Group {
+                    if let subtext = snapshot.handoffSubtext {
+                        self.rectangularHandoff(for: snapshot, line: line, subtext: subtext)
+                    } else {
+                        VStack(alignment: .leading, spacing: 2) {
+                            self.rectangularHeadline(for: snapshot)
+                            self.rectangularDetail(for: snapshot)
+                        }
+                    }
+                }
+                .frame(idealWidth: 0)
+            }
+            ViewThatFits(in: .vertical) {
+                ForEach(Self.problemScales, id: \.self) { scale in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(snapshot.stateWord)
+                            .font(.headline.scaled(by: scale.problem))
+                        Text(line)
+                            .font(.caption2.scaled(by: scale.line))
+                            .foregroundStyle(self.handoffColor(for: snapshot.handoffRole))
+                    }
+                }
+                Text(snapshot.stateWord)
+                    .font(.headline)
+                    .lineLimit(4)
+                    .minimumScaleFactor(0.7)
+            }
+        }
+    }
+
     static var detailScales: [CGFloat] { [1, 0.875, 0.75] }
+
+    struct ProblemScale: Hashable {
+        let problem: CGFloat
+        let line: CGFloat
+    }
+
+    static var problemScales: [ProblemScale] {
+        self.detailScales.map { ProblemScale(problem: 1, line: $0) }
+            + [0.9, 0.8, 0.7].map { ProblemScale(problem: $0, line: 0.75) }
+    }
 
     /// The end of `line` can hold its meaning, such as "never reached". If it doesn't fit at the
     /// smallest size, it wraps into the subtext's room instead of being cut off. Where a script is

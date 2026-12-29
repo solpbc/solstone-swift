@@ -80,6 +80,39 @@ nonisolated final class WatchComplicationRenderTests: XCTestCase {
         )
     }
 
+    /// When the end of a text is cut off, changing its last letter doesn't change the picture.
+    @MainActor
+    func testProblemCardDrawsBothTextsToTheEnd() throws {
+        func card(problem: String, line: String, subtext: String?) throws -> Data {
+            let snapshot = WatchComplicationSnapshot(
+                stateWord: problem,
+                role: .alert,
+                mark: .attention,
+                showsElapsed: false,
+                sessionStartedAt: nil,
+                handoffLine: line,
+                handoffSubtext: subtext,
+                handoffRole: .calm,
+                trustLine: nil
+            )
+            let view = SolstoneWatchComplicationView(entry: SolstoneWatchComplicationEntry(date: Date(), snapshot: snapshot))
+            let renderer = ImageRenderer(content: view.rectangularView
+                .frame(width: 152, height: 69.5) // the card on a 40 mm watch
+                .environment(\.dynamicTypeSize, .large))
+            renderer.scale = WatchComplicationRenderHarness.rendererScale
+            return try XCTUnwrap(renderer.uiImage?.pngData())
+        }
+
+        let problem = "a problem that needs all of three lines here"
+        let line = "12 recordings never reached it"
+        for subtext in ["a second line", nil] {
+            let whole = try card(problem: problem, line: line, subtext: subtext)
+            XCTAssertEqual(whole, try card(problem: problem, line: line, subtext: subtext))
+            XCTAssertNotEqual(whole, try card(problem: problem.dropLast() + "o", line: line, subtext: subtext), "problem, subtext: \(subtext ?? "none")")
+            XCTAssertNotEqual(whole, try card(problem: problem, line: line.dropLast() + "o", subtext: subtext), "line, subtext: \(subtext ?? "none")")
+        }
+    }
+
     @MainActor
     func testNilSnapshotMatchesDirectQuestionMarkPixels() throws {
         let nilRender = try WatchComplicationRenderHarness.render(Self.complicationView(for: .offline))
