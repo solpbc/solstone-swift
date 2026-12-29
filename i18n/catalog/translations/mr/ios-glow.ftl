@@ -2016,8 +2016,8 @@ ios.share.batchstatus.native = { $slot0 }{ $value0 }{ $slot1 }आयटम स�
 ios.share.batchstatus2.native = { $value1 }{ $slot1 }पैकी{ $slot0 }{ $value0 }{ $slot2 }सेव्ह केले
 
 ios.share.couldntcount = { $count ->
-    [one] { $count } सेव्ह करता आला नाही
-   *[other] { $count } सेव्ह करता आले नाहीत
+    [one] सेव्ह करता न आलेले: { $count }
+   *[other] सेव्ह करता न आलेले: { $count }
 }
 
 ios.share.detail = source={ $path } unresolved={ $unresolved }
@@ -2043,8 +2043,8 @@ ios.share.plainreason5 = सपोर्ट नसलेला फाइल प�
 ios.share.plainreasontoolarge = या डिव्हाइसवरून इंपोर्ट करण्यासाठी हे खूप मोठे आहे
 
 ios.share.savedcount = { $count ->
-    [one] { $count } सेव्ह केला
-   *[other] { $count } सेव्ह केले
+    [one] सेव्ह केलेले: { $count }
+   *[other] सेव्ह केलेले: { $count }
 }
 
 ios.share.updatejournal = तुमची नोट या डिव्हाइसवर सेव्ह केली आहे. तुमचे जर्नल अपडेट करा, मग पुन्हा प्रयत्न करा.
@@ -2349,13 +2349,13 @@ ios.watch.count.watchhandedtophonecount = { $count ->
 }
 
 ios.watch.count.watchsavedonwatchcount = { $count ->
-    [one] तुमच्या वॉचवर { $count } सेव्ह केली
-   *[other] तुमच्या वॉचवर { $count } सेव्ह केल्या
+    [one] तुमच्या वॉचवर सेव्ह केलेले: { $count }
+   *[other] तुमच्या वॉचवर सेव्ह केलेले: { $count }
 }
 
 ios.watch.count.watchsendingcount = { $count ->
-    [one] { $count } पाठवली जात आहे
-   *[other] { $count } पाठवल्या जात आहेत
+    [one] पाठवणे सुरू: { $count }
+   *[other] पाठवणे सुरू: { $count }
 }
 
 ios.watch.diagnosticevidencetext = उपलब्ध · { $hole1 }
