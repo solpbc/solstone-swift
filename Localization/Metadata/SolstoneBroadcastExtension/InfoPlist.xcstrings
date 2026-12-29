@@ -58,6 +58,12 @@
             "value": "화면"
           }
         },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "स्क्रीन"
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",

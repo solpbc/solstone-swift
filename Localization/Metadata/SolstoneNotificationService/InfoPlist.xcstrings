@@ -58,6 +58,12 @@
             "value": "SolstoneNotificationService"
           }
         },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SolstoneNotificationService"
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",

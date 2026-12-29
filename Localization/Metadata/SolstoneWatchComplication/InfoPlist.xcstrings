@@ -58,6 +58,12 @@
             "value": "solstone"
           }
         },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone"
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",

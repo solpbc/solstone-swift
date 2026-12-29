@@ -58,6 +58,12 @@
             "value": "${applicationName}에서 오디오 시작 또는 중지"
           }
         },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} मधील ऑडिओ सुरू करा किंवा थांबवा"
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",
@@ -144,6 +150,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "${applicationName}에서 오디오 전환"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} मधील ऑडिओ टॉगल करा"
           }
         },
         "my": {
@@ -234,6 +246,12 @@
             "value": "${applicationName}에서 오디오 시작"
           }
         },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} मधील ऑडिओ सुरू करा"
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",
@@ -320,6 +338,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "${applicationName}에서 오디오 켜기"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} मधील ऑडिओ चालू करा"
           }
         },
         "my": {
@@ -410,6 +434,12 @@
             "value": "${applicationName} 오디오 켜기"
           }
         },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} ऑडिओ चालू"
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",
@@ -496,6 +526,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "${applicationName}에서 오디오 중지"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} मधील ऑडिओ थांबवा"
           }
         },
         "my": {
@@ -586,6 +622,12 @@
             "value": "${applicationName}에서 오디오 끄기"
           }
         },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} मधील ऑडिओ बंद करा"
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",
@@ -672,6 +714,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "${applicationName} 오디오 끄기"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} ऑडिओ बंद"
           }
         },
         "my": {
@@ -762,6 +810,12 @@
             "value": "${applicationName}에서 내 저널 열기"
           }
         },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} मध्ये तुमचे जर्नल उघडा"
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",
@@ -848,6 +902,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "${applicationName} 저널 열기"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} जर्नल उघडा"
           }
         },
         "my": {
@@ -938,6 +998,12 @@
             "value": "${applicationName}에서 glow 열기"
           }
         },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} मध्ये ग्लो उघडा"
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",
@@ -1024,6 +1090,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "${applicationName}에서 glow 시작"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} मध्ये ग्लो सुरू करा"
           }
         },
         "my": {
@@ -1114,6 +1186,12 @@
             "value": "${applicationName}에서 glow에 입력하기"
           }
         },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} मध्ये ग्लो टाइप करा"
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",
@@ -1200,6 +1278,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "${applicationName}에서 키보드로 glow 열기"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} मध्ये कीबोर्डसह ग्लो उघडा"
           }
         },
         "my": {

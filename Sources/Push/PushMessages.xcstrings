@@ -255,6 +255,34 @@
             }
           }
         },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@quantity@"
+          },
+          "substitutions": {
+            "quantity": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "⁨%2$@⁩ आयटम तयार आहे."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "⁨%2$@⁩ आयटम तयार आहेत."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",
@@ -441,6 +469,12 @@
             "value": "새 테스트 메시지가 준비되었습니다."
           }
         },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नवीन चाचणी मेसेज तयार आहे."
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",
@@ -527,6 +561,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "테스트할 준비가 되었습니다."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "चाचणीसाठी तयार."
           }
         },
         "my": {
@@ -617,6 +657,12 @@
             "value": "테스트를 기다리고 있습니다."
           }
         },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "चाचणीची वाट पाहत आहे."
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",
@@ -705,6 +751,12 @@
             "value": "내 저널에서 보낸 테스트 알림입니다."
           }
         },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "तुमच्या जर्नलकडून चाचणी नोटिफिकेशन."
+          }
+        },
         "my": {
           "stringUnit": {
             "state": "translated",
@@ -788,6 +840,12 @@
           }
         },
         "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone"
+          }
+        },
+        "mr": {
           "stringUnit": {
             "state": "translated",
             "value": "solstone"
