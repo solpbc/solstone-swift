@@ -9,6 +9,7 @@ import XCTest
 
 @MainActor
 final class WatchRelayDiagnosticsCollectorTests: XCTestCase {
+    private static let envelopeBudget = 32 * 1024
     private var tempDirectory: URL!
 
     override func setUpWithError() throws {
@@ -207,7 +208,7 @@ final class WatchRelayDiagnosticsCollectorTests: XCTestCase {
             paths: storage.paths, storageActor: store, session: MockWatchConnectivitySession(),
             environmentProvider: environment
         )
-        let limit = WatchRelayDiagnosticsEnvelope.maxEncodedByteCount
+        let limit = Self.envelopeBudget
         for (build, level, expected) in [
             (String(repeating: "x", count: limit), 0.5, WatchRelayDiagnosticsEnvelopeReason.publicationFailed),
             ("55", Double.nan, WatchRelayDiagnosticsEnvelopeReason.encodeFailed)
@@ -513,7 +514,7 @@ final class WatchRelayDiagnosticsCollectorTests: XCTestCase {
         ))
         let newObject = try XCTUnwrap(JSONSerialization.jsonObject(with: newData) as? [String: Any])
         XCTAssertEqual(newObject["version"] as? Int, WatchRelayDiagnosticsEnvelope.currentVersion)
-        XCTAssertLessThanOrEqual(newData.count, WatchRelayDiagnosticsEnvelope.maxEncodedByteCount)
+        XCTAssertLessThanOrEqual(newData.count, Self.envelopeBudget)
         XCTAssertNotNil(WatchRelayDiagnosticsEnvelope.decodeResult(from: newData).payload)
 
         let oldData = try Self.removingNewDiagnosticKeys(from: newData)
@@ -592,18 +593,15 @@ final class WatchRelayDiagnosticsCollectorTests: XCTestCase {
         let storage = try self.storage("final-entry-cancellation", fileWriter: writer)
         let store = self.storageActor(for: storage)
         let entry = try await self.writeManifest(id: Self.uuid(135), state: .transferring, storage: storage)
-        await writer.armFileExistsBlock(at: storage.audioURL(directory: entry.directoryURL))
         let collector = WatchRelayDiagnosticsCollector(
             paths: storage.paths,
             storageActor: store,
             session: MockWatchConnectivitySession(),
             environmentProvider: MockWatchRelayDiagnosticsEnvironmentProvider()
         )
-        let collection = Task { @MainActor in
-            await collector.makeEnvelopeData(asOf: Self.now)
-        }
-
-        await writer.waitUntilFileExistsBlocked()
+        let collection = try await writer.startCollection(
+            collector, asOf: Self.now, blockingAt: storage.audioURL(directory: entry.directoryURL)
+        )
         collection.cancel()
         await writer.releaseFileExists()
         let envelopeData = await collection.value
@@ -619,13 +617,13 @@ final class WatchRelayDiagnosticsCollectorTests: XCTestCase {
         let storage = try self.storage("changed-membership", fileWriter: writer)
         let store = self.storageActor(for: storage)
         let entry = try await self.writeManifest(id: Self.uuid(136), state: .transferring, storage: storage)
-        await writer.armFileExistsBlock(at: storage.audioURL(directory: entry.directoryURL))
         let collector = WatchRelayDiagnosticsCollector(
             paths: storage.paths, storageActor: store, session: MockWatchConnectivitySession(),
             environmentProvider: MockWatchRelayDiagnosticsEnvironmentProvider()
         )
-        let collection = Task { await collector.makeEnvelopeData(asOf: Self.now) }
-        await writer.waitUntilFileExistsBlocked()
+        let collection = try await writer.startCollection(
+            collector, asOf: Self.now, blockingAt: storage.audioURL(directory: entry.directoryURL)
+        )
         try await store.removeDuringDiagnosticsRead(entry.directoryURL, writer: writer)
 
         let data = await collection.value
@@ -832,7 +830,7 @@ final class WatchRelayDiagnosticsCollectorTests: XCTestCase {
         let data = try XCTUnwrap(envelopeData)
         // Budget baseline: a real orphan observation with attempt identity is 1123 B and a maximal compact history entry is 553 B.
         // With the ten-entry window, the 22-observation floor remains below the 32 KiB envelope limit.
-        XCTAssertLessThanOrEqual(data.count, WatchRelayDiagnosticsEnvelope.maxEncodedByteCount)
+        XCTAssertLessThanOrEqual(data.count, Self.envelopeBudget)
         let payload = try XCTUnwrap(WatchRelayDiagnosticsEnvelope.decodeResult(from: data).payload)
         let queue = try XCTUnwrap(payload.appleQueue.value)
         XCTAssertEqual(queue.outstandingFileTransferCount, 800)
@@ -850,7 +848,7 @@ final class WatchRelayDiagnosticsCollectorTests: XCTestCase {
             generatedAt: now,
             diagnostics: .available(plusOnePayload)
         ))
-        XCTAssertGreaterThan(plusOneData.count, WatchRelayDiagnosticsEnvelope.maxEncodedByteCount)
+        XCTAssertGreaterThan(plusOneData.count, Self.envelopeBudget)
     }
 
     func testFullHistoryRetainsDetailedStartTimingsThroughBoundedEnvelope() async throws {
@@ -874,7 +872,7 @@ final class WatchRelayDiagnosticsCollectorTests: XCTestCase {
         )
         let envelope = await collector.makeEnvelopeData(asOf: Self.now)
         let data = try XCTUnwrap(envelope)
-        XCTAssertLessThanOrEqual(data.count, WatchRelayDiagnosticsEnvelope.maxEncodedByteCount)
+        XCTAssertLessThanOrEqual(data.count, Self.envelopeBudget)
         let payload = try XCTUnwrap(WatchRelayDiagnosticsEnvelope.decodeResult(from: data).payload)
         XCTAssertEqual(payload.sessionHistoryWindow.value?.compactMap(\.startTiming), Array(repeating: timing, count: 10))
     }
@@ -915,10 +913,10 @@ final class WatchRelayDiagnosticsCollectorTests: XCTestCase {
         ))
         // Budget baseline: a real orphan observation with attempt identity is 1123 B and a maximal compact history entry is 445 B
         // (measured after the watch notification fields were removed from WatchCaptureSessionHistoryEntry).
-        XCTAssertLessThanOrEqual(data.count, WatchRelayDiagnosticsEnvelope.maxEncodedByteCount)
+        XCTAssertLessThanOrEqual(data.count, Self.envelopeBudget)
         let maxEntryBytes = try WatchRelayDiagnosticsEnvelope.makeEncoder().encode(Self.historyEntry(99, at: now)).count
         XCTAssertEqual(maxEntryBytes, 445)
-        XCTAssertLessThanOrEqual(10 * maxEntryBytes, WatchRelayDiagnosticsEnvelope.maxEncodedByteCount - 20 * 1024)
+        XCTAssertLessThanOrEqual(10 * maxEntryBytes, Self.envelopeBudget - 20 * 1024)
         let decoded = try XCTUnwrap(WatchRelayDiagnosticsEnvelope.decodeResult(from: data).payload)
         XCTAssertEqual(decoded.sessionHistoryWindow.value, entries)
         XCTAssertEqual(decoded.sessionHistoryDepth, 10)
@@ -969,7 +967,7 @@ final class WatchRelayDiagnosticsCollectorTests: XCTestCase {
         let envelopeData = await collector.makeEnvelopeData(asOf: now)
         let data = try XCTUnwrap(envelopeData)
         let payload = try XCTUnwrap(WatchRelayDiagnosticsEnvelope.decodeResult(from: data).payload)
-        XCTAssertLessThanOrEqual(data.count, WatchRelayDiagnosticsEnvelope.maxEncodedByteCount)
+        XCTAssertLessThanOrEqual(data.count, Self.envelopeBudget)
         XCTAssertGreaterThan(payload.omittedObservationCount, 0)
         XCTAssertEqual(
             payload.sessionHistoryWindow.value?.map(\.sessionID),
@@ -1026,7 +1024,7 @@ final class WatchRelayDiagnosticsCollectorTests: XCTestCase {
 
         let envelopeData = await collector.makeEnvelopeData(asOf: now)
         let data = try XCTUnwrap(envelopeData)
-        XCTAssertLessThanOrEqual(data.count, WatchRelayDiagnosticsEnvelope.maxEncodedByteCount)
+        XCTAssertLessThanOrEqual(data.count, Self.envelopeBudget)
         let payload = try XCTUnwrap(WatchRelayDiagnosticsEnvelope.decodeResult(from: data).payload)
         XCTAssertEqual(payload.observedFileTransfers, [])
         XCTAssertEqual(payload.sessionHistoryWindow.value?.count, 10)
@@ -1082,7 +1080,7 @@ final class WatchRelayDiagnosticsCollectorTests: XCTestCase {
         )
         let envelopeData = await collector.makeEnvelopeData(asOf: now)
         let data = try XCTUnwrap(envelopeData)
-        XCTAssertLessThanOrEqual(data.count, WatchRelayDiagnosticsEnvelope.maxEncodedByteCount)
+        XCTAssertLessThanOrEqual(data.count, Self.envelopeBudget)
         let decoded = try XCTUnwrap(WatchRelayDiagnosticsEnvelope.decodeResult(from: data).payload)
         let queue = try XCTUnwrap(decoded.appleQueue.value)
         XCTAssertGreaterThan(decoded.omittedObservationCount, 0)
@@ -3385,9 +3383,8 @@ private extension WatchCaptureStorageActor {
 private actor BlockingDiagnosticsEntryWriter: WatchFileWriting {
     private let base = FoundationWatchFileWriter()
     private var blockedPath: String?
-    private var didEnterBlock = false
-    private var entryWaiters: [CheckedContinuation<Void, Never>] = []
-    private var releaseWaiters: [CheckedContinuation<Void, Never>] = []
+    private let probe = AsyncStream<Void>.makeStream()
+    private var release: CheckedContinuation<Void, Never>?
 
     func createDirectory(at url: URL) async throws { try await self.base.createDirectory(at: url) }
     func createFileIfNeeded(at url: URL) async throws { try await self.base.createFileIfNeeded(at: url) }
@@ -3395,12 +3392,9 @@ private actor BlockingDiagnosticsEntryWriter: WatchFileWriting {
     func fileExists(at url: URL) async -> Bool {
         if self.blockedPath == url.standardizedFileURL.path {
             self.blockedPath = nil
-            self.didEnterBlock = true
-            let waiters = self.entryWaiters
-            self.entryWaiters.removeAll()
-            for waiter in waiters { waiter.resume() }
             await withCheckedContinuation { continuation in
-                self.releaseWaiters.append(continuation)
+                self.release = continuation
+                self.probe.continuation.yield(())
             }
         }
         return await self.base.fileExists(at: url)
@@ -3440,21 +3434,22 @@ private actor BlockingDiagnosticsEntryWriter: WatchFileWriting {
         try await self.base.contentsOfDirectory(at: url)
     }
 
-    func armFileExistsBlock(at url: URL) {
+    func startCollection(
+        _ collector: WatchRelayDiagnosticsCollector, asOf date: Date, blockingAt url: URL
+    ) async throws -> Task<Data?, Never> {
         self.blockedPath = url.standardizedFileURL.path
-        self.didEnterBlock = false
-    }
-
-    func waitUntilFileExistsBlocked() async {
-        guard !self.didEnterBlock else { return }
-        await withCheckedContinuation { continuation in
-            self.entryWaiters.append(continuation)
+        let collection = Task {
+            defer { self.probe.continuation.finish() }
+            return await collector.makeEnvelopeData(asOf: date)
         }
+        var iterator = self.probe.stream.makeAsyncIterator()
+        let reachedProbe: Void? = await iterator.next()
+        _ = try XCTUnwrap(reachedProbe, "Collection finished without probing the file")
+        return collection
     }
 
     func releaseFileExists() {
-        let waiters = self.releaseWaiters
-        self.releaseWaiters.removeAll()
-        for waiter in waiters { waiter.resume() }
+        self.release?.resume()
+        self.release = nil
     }
 }
