@@ -979,6 +979,13 @@ nonisolated struct TransferSpool: Sendable {
         return heldDigest == sourceDigest
     }
 
+    func committedItemIDs() throws -> [UUID] {
+        try [self.queuedDirectoryURL, self.attentionDirectoryURL].flatMap { directory -> [UUID] in
+            guard self.fileSystem.fileExists(atPath: directory.path) else { return [] }
+            return try self.fileSystem.contentsOfDirectory(at: directory).compactMap { UUID(uuidString: $0.lastPathComponent) }
+        }
+    }
+
     /// Empty when a part is gone, so an item can still be removed. A source offers only what it has just written, so an
     /// offer is never empty. Throws when a part is there and can't be read.
     private func contentDigest(
@@ -994,8 +1001,10 @@ nonisolated struct TransferSpool: Sendable {
         return Data(lines.joined(separator: "\n").utf8)
     }
 
-    /// The originals are in the photo library, and choosing one again makes the same id.
-    private static let sourcesTheOwnerMayAddAgain: Set<String> = [PhotosLibraryWire.sourceKey, ScreenshotsWire.sourceKey]
+    /// The originals are in the photo library or the calendar, and choosing one again makes the same id.
+    private static let sourcesTheOwnerMayAddAgain: Set<String> = [
+        PhotosLibraryWire.sourceKey, ScreenshotsWire.sourceKey, CalendarTransfer.sourceKey,
+    ]
 
     private enum RemovalMark: String {
         /// The owner removed it. Kept, because a source may still hold its own copy.

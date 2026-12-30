@@ -1477,6 +1477,22 @@ actor TransferEngine {
         }
     }
 
+    /// Whether the queue on disk holds something this launch did not load, or can't be listed. A launch before the
+    /// device was first unlocked can read none of it.
+    func hasItemsNotLoaded() -> Bool {
+        guard let itemIDs = try? self.spool.committedItemIDs() else { return true }
+        return itemIDs.contains { self.queuedItems[$0] == nil && self.attentionItems[$0] == nil }
+    }
+
+    /// A waiting item's file, for a source that has to look into what it queued. `nil` once either is gone.
+    func waitingPayload(itemID: UUID, partID: String) throws -> Data? {
+        guard let item = self.queuedItems[itemID] ?? self.attentionItems[itemID],
+              let part = item.manifest.payloadParts.first(where: { $0.partID == partID }),
+              try self.spool.existingPayloadURL(for: part, in: item) != nil
+        else { return nil }
+        return try self.spool.payloadData(for: part, in: item)
+    }
+
     /// Whether the queue has loaded just what a source holds under this id. Only then can the source's own copy go.
     func isHandedOver(itemID: UUID, offering sourceURL: URL) -> Bool {
         guard let item = self.queuedItems[itemID] ?? self.attentionItems[itemID] else { return false }

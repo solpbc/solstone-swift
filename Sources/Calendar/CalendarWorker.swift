@@ -24,6 +24,33 @@ nonisolated struct CalendarImportBatch: Sendable {
     let finished: Bool
 }
 
+/// What switching calendars off cancels: the settings without those notes in their imports, the queued files to
+/// take back, the files that carry on what other calendars had in them, and the record without what never arrived.
+nonisolated struct CalendarSwitchOff: Sendable {
+    var document: CalendarSourceDocument
+    var cancelled: [UUID] = []
+    var files: [CalendarPendingFile] = []
+    var upserts: [String: CalendarSentEntry] = [:]
+}
+
+/// What a queued note says about where it came from.
+nonisolated private struct CalendarWaitingNote: Decodable {
+    let event: String
+    let occurrence: String?
+    let calendar: String?
+    let account: String?
+    let change: CalendarNoteChange
+
+    var identity: CalendarIdentity {
+        CalendarIdentity(event: self.event, occurrence: self.occurrence)
+    }
+
+    func names(_ calendar: CalendarFollowRecord) -> Bool {
+        calendar.title == self.calendar
+            && calendar.accountName.trimmingCharacters(in: .whitespacesAndNewlines) == (self.account ?? "")
+    }
+}
+
 /// Does the calendar source's heavy work away from the main actor: every read, building every
 /// note and file, counting and freezing imports, and reading and writing the frozen sets. It
 /// owns its reader, and with it its own event store. The engine on the main actor keeps only
@@ -63,13 +90,14 @@ actor CalendarWorker {
     ) throws -> CalendarSourceDocument {
         let noticed = CalendarWire.wholeSeconds(now)
         var document = input
-        document.imports.removeAll { $0.kind == .setup }
+        document.imports.removeAll { $0.kind == .setup && !$0.confirmed }
         let spanStart = span.start(now: now, timeZone: timeZone)
         document.span = span
         document.spanStart = CalendarWire.wholeSeconds(spanStart)
         document.setupAt = noticed
+        // A calendar iOS lists anew keeps its key and its switch, as in a routine check.
+        let live = try self.reconcileCalendars(&document)
         let earlier = Dictionary(document.calendars.map { ($0.identifier, $0) }, uniquingKeysWith: { first, _ in first })
-        let live = try self.reader.calendars()
         // A nil selection discovers what is available now, including after re-pairing.
         if let calendarIDs, !calendarIDs.isSubset(of: live.map(\.identifier)) { throw CalendarReadError.incomplete }
         document.calendars = live.map { info in
@@ -134,8 +162,8 @@ actor CalendarWorker {
     }
 
     /// The versions the setup count found failing the contract, recorded once it is confirmed.
-    func skips(importID: String) -> [String: CalendarSentEntry] {
-        self.frozen(id: importID)?.skips ?? [:]
+    func skips(importID: String) throws -> [String: CalendarSentEntry] {
+        try self.frozen(id: importID)?.skips ?? [:]
     }
 
     // MARK: a calendar switched on after setup
@@ -242,8 +270,8 @@ actor CalendarWorker {
         calendarKey: String,
         record: [String: CalendarSentEntry],
         liveKeys: Set<String>
-    ) -> [String: CalendarSentEntry] {
-        let frozen = self.frozen(id: importID)
+    ) throws -> [String: CalendarSentEntry] {
+        let frozen = try self.frozen(id: importID)
         var upserts = frozen?.skips ?? [:]
         var sightings = frozen?.sightings ?? [:]
         for file in frozen?.files ?? [] {
@@ -266,15 +294,14 @@ actor CalendarWorker {
     // MARK: imports
 
     /// The next files of a confirmed import, at most `room` of them. `nil` when its frozen set
-    /// is gone.
+    /// is gone or damaged. Throws when it can't be read just now.
     func importBatch(
         _ importRecord: CalendarImportRecord,
         record: [String: CalendarSentEntry],
-        followedKeys: Set<String>,
         room: Int,
         timeZone: TimeZone
-    ) -> CalendarImportBatch? {
-        guard let frozen = self.frozen(id: importRecord.id) else { return nil }
+    ) throws -> CalendarImportBatch? {
+        guard let frozen = try self.frozen(id: importRecord.id) else { return nil }
         var cursor = importRecord.cursor
         var files: [CalendarPendingFile] = []
         var upserts: [String: CalendarSentEntry] = [:]
@@ -284,10 +311,16 @@ actor CalendarWorker {
             for frozenLine in frozen.files[cursor].lines {
                 let key = frozenLine.line.identity.key
                 let current = upserts[key] ?? record[key]
-                // The record moved on since the freeze: a newer version was already sent.
-                guard current?.changedAt == frozenLine.baseline else { continue }
-                // Its calendars were switched off since the count.
-                guard frozenLine.entry.holders.contains(where: followedKeys.contains) else { continue }
+                // The record moved on since the freeze: a newer version was already sent. A new
+                // pairing empties the record, and then nothing has been.
+                guard current == nil || current?.changedAt == frozenLine.baseline else {
+                    // This calendar holds it too, so switching the other one off leaves it.
+                    if var current, !Set(frozenLine.entry.holders).isSubset(of: current.holders) {
+                        current.holders = Array(Set(current.holders).union(frozenLine.entry.holders)).sorted()
+                        upserts[key] = current
+                    }
+                    continue
+                }
                 var entry = frozenLine.entry
                 if let current {
                     entry.holders = Array(Set(current.holders).union(entry.holders)).sorted()
@@ -308,6 +341,86 @@ actor CalendarWorker {
             cursor: cursor,
             finished: cursor >= frozen.files.count
         )
+    }
+
+    // MARK: calendars switched off
+
+    /// Cancels every confirmed note that has not gone out and that only calendars now off hold. An event another
+    /// followed calendar holds too stays. Throws while an import can't be read. Sets it wrote by then are in no settings.
+    func switchOff(
+        document: CalendarSourceDocument,
+        record: [String: CalendarSentEntry],
+        waiting: [CalendarWaitingFile]
+    ) throws -> CalendarSwitchOff {
+        var result = CalendarSwitchOff(document: document)
+        let known = Set(document.calendars.map(\.key))
+        let off = Set(document.calendars.filter { !$0.followed }.map(\.key))
+        func isOff(_ holders: [String]) -> Bool {
+            let holders = holders.filter(known.contains)
+            return !holders.isEmpty && holders.allSatisfy(off.contains)
+        }
+
+        for (index, old) in document.imports.enumerated().reversed() where old.confirmed {
+            guard let frozen = try self.frozen(id: old.id) else { continue }
+            let left = frozen.files.dropFirst(old.cursor)
+            let files = left
+                .map { CalendarFrozenFile(lines: $0.lines.filter { !isOff($0.entry.holders) }) }
+                .filter { !$0.lines.isEmpty }
+            let count = files.reduce(0) { $0 + $1.lines.count }
+            guard count < left.reduce(0, { $0 + $1.lines.count }) else { continue }
+            guard count > 0 else {
+                result.document.imports.remove(at: index)
+                continue
+            }
+            // Under its own id, so the settings point at the old set or the new one and never at half of each.
+            let id = UUID().uuidString
+            try self.writeFrozen(CalendarFrozenImport(files: files, sightings: [:], skips: [:]), id: id)
+            result.document.imports[index] = CalendarImportRecord(
+                id: id, kind: old.kind, confirmed: true, count: count, fileCount: files.count,
+                cursor: 0, frozenAt: old.frozenAt, selection: old.selection
+            )
+            if document.intakeBaselineImportIDs?.contains(old.id) == true {
+                result.document.intakeBaselineImportIDs?.append(id)
+            }
+        }
+
+        for file in waiting {
+            let lines = String(decoding: file.bytes, as: UTF8.self).split(separator: "\n").map(String.init)
+            guard let notes = try? lines.map({ try JSONDecoder().decode(CalendarWaitingNote.self, from: Data($0.utf8)) }) else {
+                calendarWorkerLog.error("calendar file in the queue not understood; left as it is")
+                continue
+            }
+            var kept: [CalendarFiledLine] = []
+            for (note, json) in zip(notes, lines) {
+                let key = note.identity.key
+                let sent = record[key].flatMap { $0.wasSent ? $0 : nil }
+                // A new pairing empties the record. The note then says itself which calendar it came from.
+                let recorded = sent?.holders.filter(known.contains) ?? []
+                guard isOff(recorded.isEmpty ? document.calendars.filter(note.names).map(\.key) : recorded) else {
+                    kept.append(CalendarFiledLine(identity: note.identity, json: json, window: file.window))
+                    continue
+                }
+                guard var entry = result.upserts[key] ?? sent else { continue }
+                if note.change == .added {
+                    // The note says the event is new to the journal, so switched on again it is.
+                    let holders = entry.holders
+                    entry = CalendarSentEntry(identity: note.identity)
+                    entry.holders = holders
+                } else if entry.wasSent {
+                    // The journal has an older version. Switched on again, the event goes as changed.
+                    entry.fingerprint = nil
+                    entry.placementFree = nil
+                    entry.removed = false
+                }
+                result.upserts[key] = entry
+            }
+            guard kept.count < notes.count else { continue }
+            result.cancelled.append(file.itemID)
+            if !kept.isEmpty {
+                result.files.append(CalendarPendingFile(file: CalendarNoteFiles.file(kept), timeZoneIdentifier: file.timeZoneIdentifier))
+            }
+        }
+        return result
     }
 
     // MARK: routine checks
@@ -463,8 +576,8 @@ actor CalendarWorker {
         }
     }
 
-    func frozenIdentityKeys(importID: String) -> Set<String> {
-        guard let frozen = self.frozen(id: importID) else { return [] }
+    func frozenIdentityKeys(importID: String) throws -> Set<String> {
+        guard let frozen = try self.frozen(id: importID) else { return [] }
         var keys = Set<String>()
         for file in frozen.files {
             for line in file.lines {
@@ -474,16 +587,25 @@ actor CalendarWorker {
         return keys
     }
 
-    private func frozen(id: String) -> CalendarFrozenImport? {
+    /// `nil` when the set is gone, or damaged so it can never be read. Throws when it is there and
+    /// can't be read just now, so nobody takes it for empty.
+    private func frozen(id: String) throws -> CalendarFrozenImport? {
         if let cached = self.frozenCache[id] { return cached }
-        let url = self.frozenURL(id: id)
-        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+        let data: Data
         do {
-            let frozen = try JSONDecoder().decode(CalendarFrozenImport.self, from: Data(contentsOf: url))
+            data = try Data(contentsOf: self.frozenURL(id: id))
+        } catch CocoaError.fileReadNoSuchFile {
+            return nil
+        } catch {
+            calendarWorkerLog.error("calendar import set not readable now: \(String(describing: type(of: error)), privacy: .public)")
+            throw error
+        }
+        do {
+            let frozen = try JSONDecoder().decode(CalendarFrozenImport.self, from: data)
             self.frozenCache[id] = frozen
             return frozen
         } catch {
-            calendarWorkerLog.error("calendar import set unreadable: \(String(describing: type(of: error)), privacy: .public)")
+            calendarWorkerLog.error("calendar import set damaged: \(String(describing: type(of: error)), privacy: .public)")
             return nil
         }
     }
@@ -610,7 +732,8 @@ actor CalendarWorker {
     /// When account and name match more than one calendar, the calendar counts as new, and if
     /// any of the matching calendars was off, it comes back off. A calendar first seen after
     /// setup starts off, as at setup: the owner switches it on, and its switch-on is counted.
-    private func reconcileCalendars(_ document: inout CalendarSourceDocument) throws {
+    @discardableResult
+    private func reconcileCalendars(_ document: inout CalendarSourceDocument) throws -> [CalendarInfo] {
         let live = try self.reader.calendars()
         for index in document.calendars.indices {
             document.calendars[index].present = false
@@ -651,6 +774,7 @@ actor CalendarWorker {
                 present: true
             ))
         }
+        return live
     }
 
     // MARK: building

@@ -1267,7 +1267,7 @@ nonisolated final class CalendarSourceEngineTests: XCTestCase {
             let reopened = CalendarSourceStore(rootURL: harness.rootURL)
             XCTAssertEqual(reopened.document, prior.document)
             XCTAssertEqual(reopened.record, prior.record)
-            XCTAssertNil(reopened.pendingStep)
+            XCTAssertNil(try reopened.pendingStep)
             XCTAssertEqual(harness.engine.access, provider.accessValue)
             XCTAssertEqual(harness.delivery.lines.count, 2)
             provider.readGate = nil
@@ -1474,10 +1474,10 @@ nonisolated final class CalendarSourceEngineTests: XCTestCase {
         harness.provider.seriesResult = .success(nil)
         harness.stopAt(.afterStepWritten)
         await harness.check()
-        XCTAssertNotNil(harness.store.pendingStep)
+        XCTAssertNotNil(try harness.store.pendingStep)
         harness.provider.accessValue = .denied
         await harness.relaunch()
-        XCTAssertNil(harness.store.pendingStep)
+        XCTAssertNil(try harness.store.pendingStep)
         XCTAssertEqual(harness.delivery.lines.count, count + 1)
         await harness.relaunch()
         XCTAssertEqual(harness.delivery.lines.count, count + 1)
@@ -1660,6 +1660,813 @@ nonisolated final class CalendarSourceEngineTests: XCTestCase {
         for index in 0..<3 {
             XCTAssertEqual(resent.filter { $0.contains("\"NP-\(index)\"") && $0.contains(#""change":"added""#) }.count, 1)
         }
+    }
+
+    // MARK: confirmed notes still waiting
+
+    /// Twelve older events confirmed, three of them queued and none in the journal yet. With
+    /// `twoCalendars`, every other event is in a second calendar. With `sharedFiles`, each file holds two events.
+    @MainActor
+    private static func waitingImport(twoCalendars: Bool = false, sharedFiles: Bool = false) async throws -> (harness: CalendarHarness, url: URL) {
+        let harness = Self.harness()
+        harness.delivery.settlesAtOnce = false
+        if twoCalendars { harness.provider.addCalendar("cal-club", title: "Club") }
+        for index in 1...12 {
+            harness.provider.events.append(Self.meeting(
+                "OLD-\(index)", calendar: twoCalendars && index.isMultiple(of: 2) ? "cal-club" : "cal-work", title: "old event \(index)", CalendarFixtures.at(2026, 5, index, 9, 0),
+                lastModified: "2026-05-\(String(format: "%02d", sharedFiles ? (index + 1) / 2 : index))T10:00:00-06:00"
+            ))
+        }
+        await harness.setUpAndConfirm(.lastYear)
+        XCTAssertEqual(harness.engine.setupStep, .importing)
+        XCTAssertEqual(harness.delivery.files.count, harness.settings.importWindow)
+        return (harness, Self.frozenURL(harness, try XCTUnwrap(harness.store.document.imports.first).id))
+    }
+
+    @MainActor
+    private static func frozenURL(_ harness: CalendarHarness, _ id: String) -> URL {
+        harness.rootURL.appendingPathComponent("imports/\(id).json")
+    }
+
+    @MainActor
+    private static func frozenFiles(_ harness: CalendarHarness) -> [String] {
+        ((try? FileManager.default.contentsOfDirectory(atPath: harness.rootURL.appendingPathComponent("imports").path)) ?? []).sorted()
+    }
+
+    /// Every event queued, by its identity, once per time it was offered.
+    @MainActor
+    private static func offered(_ harness: CalendarHarness) -> [String] {
+        harness.delivery.offered.flatMap(\.file.identityKeys)
+    }
+
+    /// Every trigger that queues notes when it may.
+    @MainActor
+    private static func everyTrigger(_ harness: CalendarHarness) async {
+        harness.delivery.settle()
+        harness.engine.deliveryProgressed()
+        await harness.check()
+        harness.engine.storeChanged()
+        _ = await harness.engine.backgroundRefresh()
+        await harness.engine.waitUntilIdle()
+    }
+
+    /// Whether the settings can be saved, and nothing else.
+    @MainActor
+    private static func lockSettings(_ harness: CalendarHarness, _ locked: Bool) throws {
+        try FileManager.default.setAttributes(
+            [.immutable: locked], ofItemAtPath: harness.rootURL.appendingPathComponent("source.json").path
+        )
+    }
+
+    @MainActor
+    private static func setMode(_ mode: Int, _ url: URL) throws {
+        try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: url.path)
+    }
+
+    @MainActor
+    func testConfirmedNotesStillWaitingOutliveANewPairingAndGoOnceTheOwnerConfirmsAgain() async throws {
+        let (harness, url) = try await Self.waitingImport(twoCalendars: true)
+        let frozen = try Data(contentsOf: url)
+        // Since then the old events are gone from the calendar and one new one is in it.
+        harness.provider.events = [Self.meeting("NEW-1", title: "new event", CalendarFixtures.at(2026, 10, 22, 9, 0), lastModified: "2026-10-19T10:00:00-06:00")]
+
+        harness.engine.restartFirstSetup()
+        await harness.engine.waitUntilIdle()
+        for _ in 0..<2 {
+            await Self.everyTrigger(harness)
+            XCTAssertEqual(harness.engine.setupStep, .notSetUp)
+            XCTAssertNil(harness.engine.pendingSetup)
+            XCTAssertNil(harness.engine.calendars.first?.importStep)
+            XCTAssertEqual(harness.engine.calendars.filter(\.followed).count, 2)
+            XCTAssertEqual(harness.delivery.files.count, 3, "nothing goes before the owner confirms")
+            XCTAssertEqual(try Data(contentsOf: url), frozen)
+            XCTAssertEqual(harness.engine.state.notesWaiting, 9)
+            XCTAssertEqual(harness.engine.importFilesNotYetQueued, 9)
+            XCTAssertEqual(harness.engine.importFilesHeld, 9)
+            await harness.relaunch()
+        }
+
+        await harness.engine.setUp(span: .last30Days, calendarIDs: harness.everyCalendar)
+        XCTAssertEqual(harness.engine.setupStep, .readyToConfirm(count: 1))
+        await Self.everyTrigger(harness)
+        XCTAssertEqual(harness.delivery.files.count, 3)
+
+        harness.delivery.settlesAtOnce = true
+        harness.delivery.settle()
+        await harness.engine.confirm()
+        await harness.engine.waitUntilIdle()
+        XCTAssertEqual(harness.engine.setupStep, .on)
+        let offered = Self.offered(harness)
+        XCTAssertEqual(offered.count, 13)
+        XCTAssertEqual(Set(offered).count, 13)
+        XCTAssertTrue(Self.frozenFiles(harness).isEmpty)
+        XCTAssertEqual(harness.engine.importFilesHeld, 0)
+    }
+
+    /// The last journal had the event already. Its edit was waiting when a new pairing emptied the record of what is there.
+    @MainActor
+    func testAWaitingEditOutlivesANewPairing() async {
+        let harness = Self.harness()
+        harness.provider.events = [Self.meeting("Z-1", title: "first", CalendarFixtures.at(2026, 10, 28, 18, 0), lastModified: "2026-10-14T10:00:00-06:00")]
+        await harness.setUpAndConfirm()
+        await harness.engine.setCalendar("cal-work", followed: false)
+        harness.provider.events[0].title = "second"
+        harness.provider.events[0].lastModified = CalendarFixtures.instant("2026-10-19T10:00:00-06:00")
+        for index in 1...5 {
+            harness.provider.events.append(Self.meeting(
+                "A-\(index)", title: "event \(index)", CalendarFixtures.at(2026, 10, 21 + index, 9, 0), lastModified: "2026-10-1\(index)T09:00:00-06:00"
+            ))
+        }
+        harness.delivery.settlesAtOnce = false
+        await harness.engine.setCalendar("cal-work", followed: true)
+        await harness.engine.confirmCalendar("cal-work")
+        await harness.engine.waitUntilIdle()
+        XCTAssertEqual(harness.delivery.lines(event: "Z-1").count, 1, "its edit waits")
+
+        harness.provider.events = []
+        harness.engine.restartFirstSetup()
+        await harness.engine.waitUntilIdle()
+        await harness.engine.setUp(span: .last30Days, calendarIDs: harness.everyCalendar)
+        harness.delivery.settlesAtOnce = true
+        harness.delivery.settle()
+        await harness.engine.confirm()
+        await harness.engine.waitUntilIdle()
+        XCTAssertEqual(harness.delivery.lines(event: "Z-1").map { $0["change"] as? String }, ["added", "changed"])
+        XCTAssertEqual(Set(Self.offered(harness)).count, 6)
+    }
+
+    @MainActor
+    func testAPauseHoldsWaitingNotesThroughANewPairingUntilItEnds() async throws {
+        let (harness, _) = try await Self.waitingImport()
+        harness.engine.pause()
+        harness.engine.restartFirstSetup()
+        await harness.engine.waitUntilIdle()
+        await harness.engine.setUp(span: .last30Days, calendarIDs: harness.everyCalendar)
+        await harness.engine.confirm()
+        await Self.everyTrigger(harness)
+        await harness.relaunch()
+        XCTAssertEqual(harness.delivery.files.count, 3)
+        XCTAssertEqual(harness.engine.importFilesHeld, 9)
+        harness.delivery.settlesAtOnce = true
+        await harness.engine.resume()
+        await harness.engine.waitUntilIdle()
+        XCTAssertEqual(Set(Self.offered(harness)).count, 12)
+        XCTAssertEqual(Self.offered(harness).count, 12)
+        XCTAssertEqual(harness.engine.setupStep, .on)
+    }
+
+    @MainActor
+    func testANewPairingDropsACountTheOwnerNeverConfirmed() async throws {
+        let harness = Self.harness()
+        harness.provider.events = [Self.meeting("ONLY-SEEN", title: "seen", CalendarFixtures.at(2026, 10, 22, 9, 0), lastModified: "2026-10-19T10:00:00-06:00")]
+        await harness.ensureLaunched()
+        await harness.engine.setUp(span: .last30Days, calendarIDs: harness.everyCalendar)
+        XCTAssertEqual(harness.engine.setupStep, .readyToConfirm(count: 1))
+        XCTAssertEqual(Self.frozenFiles(harness).count, 1)
+        harness.engine.restartFirstSetup()
+        await harness.engine.waitUntilIdle()
+        await harness.relaunch()
+        XCTAssertTrue(harness.store.document.imports.isEmpty)
+        XCTAssertTrue(Self.frozenFiles(harness).isEmpty)
+        XCTAssertTrue(harness.delivery.offered.isEmpty)
+    }
+
+    @MainActor
+    func testANewerCountWinsOverAWaitingVersionOfTheSameEvent() async throws {
+        let (harness, _) = try await Self.waitingImport()
+        harness.provider.events[11].title = "renamed"
+        harness.provider.events[11].lastModified = CalendarFixtures.instant("2026-10-20T10:00:00-06:00")
+        harness.engine.restartFirstSetup()
+        await harness.engine.waitUntilIdle()
+        let before = harness.delivery.offered.count
+        harness.delivery.settlesAtOnce = true
+        harness.delivery.settle()
+        await harness.setUpAndConfirm(.lastYear)
+        XCTAssertEqual(harness.engine.setupStep, .on)
+        XCTAssertEqual(harness.delivery.offered.count - before, 12)
+        XCTAssertEqual(harness.delivery.lines.filter { $0.contains("\"OLD-12\"") }.count, 1)
+        XCTAssertTrue(harness.delivery.lines.contains { $0.contains("renamed") })
+    }
+
+    // MARK: a calendar switched off with notes waiting
+
+    /// The events in what went or still will, sorted.
+    @MainActor
+    private static func queuedEvents(_ harness: CalendarHarness) -> [Int] {
+        harness.delivery.lines.compactMap { line in
+            (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
+                .flatMap { $0["event"] as? String }.flatMap { Int($0.dropFirst(4)) }
+        }.sorted()
+    }
+
+    /// Whether anything of the club calendar is still in the source's own imports.
+    @MainActor
+    private static func importsNameTheClub(_ harness: CalendarHarness) throws -> Bool {
+        try Self.frozenFiles(harness).contains {
+            try String(contentsOf: harness.rootURL.appendingPathComponent("imports/\($0)"), encoding: .utf8).contains("Club")
+        }
+    }
+
+    /// Every file holds one note of each calendar. Six notes are queued and six wait in the import.
+    @MainActor
+    func testSwitchingACalendarOffCancelsWhatHasNotGoneAndKeepsTheOtherCalendarsNotes() async throws {
+        let runs: [(paired: Bool, paused: Bool, kill: CalendarStepPoint?)] = [
+            (false, false, nil), (false, true, nil), (true, false, nil),
+            (false, false, .afterStepWritten), (false, false, .afterRecordWritten), (false, false, .afterFileQueued(0)),
+            (true, false, .afterStepWritten), (true, true, .afterFileQueued(2)),
+        ]
+        for (paired, paused, kill) in runs {
+            let label = "paired=\(paired) paused=\(paused) kill=\(String(describing: kill))"
+            let (harness, _) = try await Self.waitingImport(twoCalendars: true, sharedFiles: true)
+            XCTAssertEqual(Self.queuedEvents(harness), [1, 2, 3, 4, 5, 6])
+            if paused { harness.engine.pause() }
+            if paired {
+                harness.engine.restartFirstSetup()
+                await harness.engine.waitUntilIdle()
+            }
+            await harness.relaunch()
+            XCTAssertEqual(harness.delivery.cancelled, 0, "a pause or a new pairing cancels nothing, \(label)")
+            XCTAssertEqual(harness.engine.state.notesWaiting, 6, label)
+
+            if let kill { harness.stopAt(kill) }
+            await harness.engine.setCalendar("cal-club", followed: false)
+            await harness.engine.waitUntilIdle()
+            XCTAssertEqual(harness.sendingHeld, kill != nil, label)
+            if kill != nil {
+                XCTAssertEqual(harness.delivery.cancelled, 0, label)
+                await harness.relaunch()
+            }
+            XCTAssertFalse(harness.sendingHeld, label)
+            XCTAssertEqual(harness.store.document.switchOffOwed, false, label)
+            XCTAssertEqual(harness.delivery.cancelled, 3, label)
+            XCTAssertEqual(Self.queuedEvents(harness), [1, 3, 5], label)
+            XCTAssertEqual(harness.engine.state.notesWaiting, 3, label)
+            XCTAssertEqual(harness.engine.importFilesNotYetQueued, 3, label)
+            XCTAssertFalse(try Self.importsNameTheClub(harness), label)
+
+            // On again, before the rest has gone: the old set brings none of them back.
+            harness.delivery.settlesAtOnce = true
+            harness.delivery.settle()
+            if paused { await harness.engine.resume() }
+            if paired {
+                await harness.engine.setUp(span: .lastYear)
+                await harness.engine.confirm()
+            }
+            await Self.everyTrigger(harness)
+            await harness.relaunch()
+            XCTAssertEqual(harness.engine.setupStep, .on, label)
+            XCTAssertEqual(Self.queuedEvents(harness), [1, 3, 5, 7, 9, 11], label)
+
+            await harness.engine.setCalendar("cal-club", followed: true)
+            XCTAssertEqual(harness.engine.calendars.first { $0.id == "cal-club" }?.importStep, .readyToConfirm(count: 6), label)
+            await harness.engine.confirmCalendar("cal-club")
+            await Self.everyTrigger(harness)
+            XCTAssertEqual(Self.queuedEvents(harness), Array(1...12), label)
+            XCTAssertTrue(harness.delivery.lines.allSatisfy { $0.contains(#""change":"added""#) }, label)
+        }
+    }
+
+    @MainActor
+    func testACalendarSwitchedOffAndStraightBackOnStillAsksBeforeItsNotesGo() async throws {
+        let (harness, _) = try await Self.waitingImport(twoCalendars: true, sharedFiles: true)
+        await harness.engine.setCalendar("cal-club", followed: false)
+        await harness.engine.setCalendar("cal-club", followed: true)
+        harness.delivery.settlesAtOnce = true
+        harness.delivery.settle()
+        await Self.everyTrigger(harness)
+        XCTAssertEqual(Self.queuedEvents(harness), [1, 3, 5, 7, 9, 11])
+        XCTAssertEqual(harness.engine.calendars.first { $0.id == "cal-club" }?.importStep, .readyToConfirm(count: 6))
+    }
+
+    @MainActor
+    func testSwitchingOffTheOnlyCalendarOfAnImportEndsIt() async throws {
+        let (harness, _) = try await Self.waitingImport()
+        await harness.engine.setCalendar("cal-work", followed: false)
+        await harness.engine.waitUntilIdle()
+        XCTAssertEqual(harness.delivery.cancelled, 3)
+        XCTAssertEqual(harness.engine.setupStep, .on)
+        XCTAssertTrue(harness.delivery.lines.isEmpty)
+        XCTAssertTrue(Self.frozenFiles(harness).isEmpty)
+        XCTAssertEqual(harness.engine.state.notesWaiting, 0)
+    }
+
+    /// The files here hold one event each, so what is cancelled makes room for the other calendar's.
+    @MainActor
+    func testAnImportCarriesOnByItselfWhenACalendarOfItIsSwitchedOff() async throws {
+        let (harness, _) = try await Self.waitingImport(twoCalendars: true)
+        XCTAssertEqual(Self.queuedEvents(harness), [1, 2, 3])
+        await harness.engine.setCalendar("cal-club", followed: false)
+        await harness.engine.waitUntilIdle()
+        XCTAssertEqual(Self.queuedEvents(harness), [1, 3, 5])
+    }
+
+    private enum SwitchOffFault: CaseIterable {
+        case queueNotLoaded, cancelRefused, importUnreadable
+    }
+
+    /// The switch is saved. The notes are cancelled once that is possible, and until then the queue is held.
+    @MainActor
+    func testASwitchOffThatCannotFinishHoldsTheQueueAndFinishesLater() async throws {
+        for fault in SwitchOffFault.allCases {
+            for relaunches in [false, true] {
+                let label = "\(fault) relaunches=\(relaunches)"
+                let (harness, url) = try await Self.waitingImport(twoCalendars: true, sharedFiles: true)
+                switch fault {
+                case .queueNotLoaded: harness.delivery.queueNotLoaded = true
+                case .cancelRefused: harness.delivery.cancelFails = true
+                case .importUnreadable: try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: url.path)
+                }
+                // The import is read again from here on.
+                await harness.relaunch()
+                await harness.engine.setCalendar("cal-club", followed: false)
+                let offered = harness.delivery.offered.count
+                for _ in 0..<2 {
+                    await harness.check()
+                    harness.engine.deliveryProgressed()
+                    await harness.engine.waitUntilIdle()
+                    XCTAssertEqual(harness.engine.calendars.first { $0.id == "cal-club" }?.followed, false, label)
+                    XCTAssertEqual(harness.delivery.cancelled, 0, label)
+                    // What can't be loaded can't go either, and the rest of the queue is not held for it.
+                    XCTAssertEqual(harness.sendingHeld, fault != .queueNotLoaded, label)
+                    // At most what the other calendar had in the same files.
+                    let since = harness.delivery.offered.dropFirst(offered).flatMap(\.file.identityKeys).compactMap { Int($0.dropFirst(4).prefix(while: \.isNumber)) }
+                    XCTAssertTrue(Set(since).isSubset(of: [1, 3, 5]), "\(since) \(label)")
+                    if relaunches { await harness.relaunch() }
+                }
+                harness.delivery.queueNotLoaded = false
+                harness.delivery.cancelFails = false
+                if FileManager.default.fileExists(atPath: url.path) {
+                    try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+                }
+                await harness.check()
+                XCTAssertFalse(harness.sendingHeld, label)
+                XCTAssertEqual(harness.delivery.cancelled, 3, label)
+                harness.delivery.settlesAtOnce = true
+                harness.delivery.settle()
+                await Self.everyTrigger(harness)
+                XCTAssertEqual(Self.queuedEvents(harness), [1, 3, 5, 7, 9, 11], label)
+            }
+        }
+    }
+
+    /// A new phone or an account added again: iOS lists the same calendar under another identifier.
+    @MainActor
+    func testACalendarListedAnewAtANewPairingStaysOnUntilItIsSwitchedOff() async throws {
+        let (harness, _) = try await Self.waitingImport()
+        harness.provider.addCalendar("cal-home", title: "Home")
+        harness.provider.events.append(Self.meeting(
+            "HOME-1", calendar: "cal-home", title: "dinner", CalendarFixtures.at(2026, 10, 22, 19, 0), lastModified: "2026-10-10T10:00:00-06:00"
+        ))
+        Self.resync(harness, ["cal-work": "cal-work-2"])
+        harness.engine.restartFirstSetup()
+        await harness.engine.setUp(span: .last30Days)
+        await harness.engine.setCalendar("cal-home", followed: true)
+        XCTAssertEqual(harness.engine.calendars.filter(\.followed).map(\.id).sorted(), ["cal-home", "cal-work-2"])
+        XCTAssertEqual(harness.delivery.cancelled, 0)
+        XCTAssertEqual(harness.engine.importFilesNotYetQueued, 9)
+
+        await harness.engine.setCalendar("cal-work-2", followed: false)
+        await harness.engine.waitUntilIdle()
+        XCTAssertEqual(harness.delivery.cancelled, 3)
+        harness.delivery.settlesAtOnce = true
+        await harness.engine.confirm()
+        await Self.everyTrigger(harness)
+        XCTAssertEqual(harness.delivery.lines.count, 1)
+        XCTAssertEqual(harness.delivery.lines(event: "HOME-1").count, 1)
+    }
+
+    /// Neither the event nor the edit after it has gone. Switched on again, it is one new event.
+    @MainActor
+    func testAnEventAndItsEditBothWaitingAreCancelledTogether() async {
+        let harness = Self.harness()
+        harness.delivery.settlesAtOnce = false
+        harness.provider.events = [Self.meeting("IN-1", title: "first", CalendarFixtures.at(2026, 10, 28, 18, 0), lastModified: "2026-10-14T10:00:00-06:00")]
+        await harness.setUpAndConfirm()
+        harness.provider.events[0].title = "second"
+        harness.provider.events[0].lastModified = CalendarFixtures.instant("2026-10-20T16:45:00-06:00")
+        harness.advance(minutes: 20)
+        await harness.check()
+        XCTAssertEqual(harness.delivery.waiting, 2)
+        await harness.engine.setCalendar("cal-work", followed: false)
+        XCTAssertTrue(harness.delivery.lines.isEmpty)
+        await harness.engine.setCalendar("cal-work", followed: true)
+        await harness.engine.confirmCalendar("cal-work")
+        XCTAssertEqual(harness.delivery.lines(event: "IN-1").map { $0["change"] as? String }, ["added"])
+        XCTAssertEqual(harness.delivery.lines(event: "IN-1").first?["title"] as? String, "second")
+    }
+
+    /// Settings saved before switching off cancelled anything.
+    @MainActor
+    func testNotesOfACalendarSwitchedOffBeforeThisUpdateAreCancelledAtLaunch() async throws {
+        let (harness, _) = try await Self.waitingImport(twoCalendars: true, sharedFiles: true)
+        var document = harness.store.document
+        let index = try XCTUnwrap(document.calendars.firstIndex { $0.identifier == "cal-club" })
+        document.calendars[index].followed = false
+        document.switchOffOwed = nil
+        try harness.store.writeDocument(document)
+        await harness.relaunch()
+        XCTAssertEqual(Self.queuedEvents(harness), [1, 3, 5])
+        XCTAssertEqual(harness.engine.state.notesWaiting, 3)
+    }
+
+    @MainActor
+    func testAnEventAnotherCalendarAlsoHoldsStaysUntilThatOneIsOffToo() async {
+        let harness = Self.harness()
+        harness.delivery.settlesAtOnce = false
+        harness.provider.addCalendar("cal-club", title: "Club")
+        harness.provider.events = ["cal-work", "cal-club"].map {
+            Self.meeting("BOTH-1", calendar: $0, title: "shared", CalendarFixtures.at(2026, 10, 28, 18, 0), lastModified: "2026-10-14T10:00:00-06:00")
+        }
+        await harness.setUpAndConfirm()
+        XCTAssertEqual(harness.delivery.lines(event: "BOTH-1").map { $0["calendar"] as? String }, ["Club"])
+        await harness.engine.setCalendar("cal-club", followed: false)
+        XCTAssertEqual(harness.delivery.cancelled, 0)
+        await harness.engine.setCalendar("cal-work", followed: false)
+        XCTAssertEqual(harness.delivery.cancelled, 1)
+        XCTAssertTrue(harness.delivery.lines.isEmpty)
+    }
+
+    /// The second calendar is confirmed while the first one's import is still going, and reaches the event once it is
+    /// queued. The event is older than a routine check looks, so nothing would bring it back.
+    @MainActor
+    func testAnEventALaterCalendarAlsoHoldsStaysWhenTheFirstIsSwitchedOff() async throws {
+        let harness = Self.harness()
+        harness.delivery.settlesAtOnce = false
+        harness.provider.addCalendar("cal-club", title: "Club")
+        harness.provider.events = (1...12).map { index in
+            Self.meeting("OLD-\(index)", title: "old event \(index)", CalendarFixtures.at(2026, 5, index, 9, 0), lastModified: "2026-05-\(String(format: "%02d", index))T10:00:00-06:00")
+        }
+        harness.provider.events.append(Self.meeting(
+            "OLD-12", calendar: "cal-club", title: "old event 12", CalendarFixtures.at(2026, 5, 12, 9, 0), lastModified: "2026-05-12T10:00:00-06:00"
+        ))
+        await harness.setUpAndConfirm(.lastYear, calendarIDs: ["cal-work"])
+        XCTAssertEqual(harness.delivery.waiting, 3)
+        await harness.engine.setCalendar("cal-club", followed: true)
+        XCTAssertEqual(harness.engine.calendars.first { $0.id == "cal-club" }?.importStep, .readyToConfirm(count: 1))
+        await harness.engine.confirmCalendar("cal-club")
+        for _ in 0..<12 where !harness.store.document.imports.isEmpty {
+            harness.delivery.settle(1)
+            harness.engine.deliveryProgressed()
+            await harness.engine.waitUntilIdle()
+        }
+        XCTAssertTrue(harness.store.document.imports.isEmpty)
+        XCTAssertEqual(harness.delivery.waiting, 2)
+        await harness.engine.setCalendar("cal-work", followed: false)
+        XCTAssertEqual(harness.delivery.cancelled, 1)
+        XCTAssertEqual(harness.delivery.waiting, 1)
+        XCTAssertEqual(harness.delivery.lines(event: "OLD-12").count, 1)
+    }
+
+    /// A step that isn't a switch-off can't finish. Nothing in the queue is up for cancelling, so the queue goes on.
+    @MainActor
+    func testAnUnfinishedImportStepDoesNotHoldTheQueue() async throws {
+        let (harness, _) = try await Self.waitingImport()
+        harness.stopAt(.afterStepWritten)
+        harness.delivery.settle(1)
+        harness.engine.deliveryProgressed()
+        await harness.engine.waitUntilIdle()
+        await harness.check()
+        XCTAssertNotNil(try harness.store.pendingStep)
+        XCTAssertFalse(harness.sendingHeld)
+    }
+
+    /// One of two imports can't be read. The other is written anew without the cancelled events before that shows,
+    /// and each try leaves nothing behind.
+    @MainActor
+    func testASwitchOffThatCannotReadOneImportLeavesNothingBehind() async throws {
+        let (harness, _) = try await Self.waitingImport(twoCalendars: true)
+        for (index, calendar) in ["cal-work", "cal-club"].enumerated() {
+            harness.provider.events.append(Self.meeting(
+                "NEW-\(index)", calendar: calendar, title: "new event \(index)", CalendarFixtures.at(2026, 10, 22 + index, 9, 0), lastModified: "2026-10-1\(index)T10:00:00-06:00"
+            ))
+        }
+        harness.engine.restartFirstSetup()
+        await harness.setUpAndConfirm()
+        let before = Self.frozenFiles(harness)
+        XCTAssertEqual(before.count, 2)
+        let url = Self.frozenURL(harness, try XCTUnwrap(harness.store.document.imports.first).id)
+        try Self.setMode(0, url)
+        await harness.relaunch()
+        await harness.engine.setCalendar("cal-club", followed: false)
+        for _ in 0..<2 { await harness.check() }
+        XCTAssertEqual(Self.frozenFiles(harness), before)
+        try Self.setMode(0o600, url)
+        harness.delivery.settlesAtOnce = true
+        harness.delivery.settle()
+        await Self.everyTrigger(harness)
+        XCTAssertTrue(Self.frozenFiles(harness).isEmpty)
+        XCTAssertEqual(harness.delivery.lines(event: "NEW-0").count, 1)
+        XCTAssertTrue(harness.delivery.lines(event: "NEW-1").isEmpty)
+    }
+
+    /// The journal has the first version. A cancelled edit or removal of it goes once the calendar is on again.
+    @MainActor
+    func testACancelledEditOrRemovalGoesOnceTheCalendarIsOnAgain() async {
+        for removal in [false, true] {
+            let harness = Self.harness()
+            harness.provider.events = [Self.meeting("IN-1", title: "first", CalendarFixtures.at(2026, 10, 28, 18, 0), lastModified: "2026-10-14T10:00:00-06:00")]
+            await harness.setUpAndConfirm()
+            harness.delivery.settlesAtOnce = false
+            if removal {
+                harness.provider.events = []
+            } else {
+                harness.provider.events[0].title = "second"
+                harness.provider.events[0].lastModified = CalendarFixtures.instant("2026-10-20T16:45:00-06:00")
+            }
+            for _ in 0..<2 {
+                harness.advance(minutes: 11)
+                await harness.check()
+            }
+            XCTAssertEqual(harness.delivery.waiting, 1)
+            await harness.engine.setCalendar("cal-work", followed: false)
+            XCTAssertEqual(harness.delivery.lines.count, 1, "the version in the journal stays")
+            harness.delivery.settlesAtOnce = true
+            harness.advance(minutes: 11)
+            await harness.check()
+            XCTAssertEqual(harness.delivery.lines.count, 1)
+
+            await harness.engine.setCalendar("cal-work", followed: true)
+            XCTAssertEqual(harness.engine.calendars.first?.importStep, .readyToConfirm(count: removal ? 0 : 1))
+            await harness.engine.confirmCalendar("cal-work")
+            for _ in 0..<2 {
+                harness.advance(minutes: 11)
+                await harness.check()
+            }
+            XCTAssertEqual(harness.delivery.lines(event: "IN-1").map { $0["change"] as? String }, ["added", removal ? "removed" : "changed"])
+        }
+    }
+
+    @MainActor
+    func testAnImportSetThatCannotBeReadWaitsAndAMissingOneEnds() async throws {
+        for relaunches in [false, true] {
+            let (harness, url) = try await Self.waitingImport()
+            let id = try XCTUnwrap(harness.store.document.imports.first).id
+            try Self.setMode(0, url)
+            await harness.relaunch()
+            await Self.everyTrigger(harness)
+            XCTAssertEqual(harness.store.document.imports.map(\.id), [id])
+            XCTAssertEqual(harness.engine.setupStep, .importing)
+            XCTAssertEqual(harness.delivery.files.count, 3)
+            // Readable again: every note goes, once.
+            harness.delivery.settlesAtOnce = true
+            try Self.setMode(0o600, url)
+            if relaunches { await harness.relaunch() } else { await Self.everyTrigger(harness) }
+            XCTAssertEqual(Set(Self.offered(harness)).count, 12)
+            XCTAssertEqual(Self.offered(harness).count, 12)
+            XCTAssertEqual(harness.engine.setupStep, .on)
+        }
+
+        let (missing, missingURL) = try await Self.waitingImport()
+        try FileManager.default.removeItem(at: missingURL)
+        missing.delivery.settle()
+        // Ending it has to be saved before anything else runs.
+        try Self.lockSettings(missing, true)
+        defer { try? Self.lockSettings(missing, false) }
+        await missing.relaunch()
+        XCTAssertEqual(missing.engine.setupStep, .importing)
+        XCTAssertEqual(missing.engine.checkCount, 0)
+        try Self.lockSettings(missing, false)
+        await Self.everyTrigger(missing)
+        XCTAssertTrue(missing.store.document.imports.isEmpty)
+        XCTAssertEqual(missing.engine.setupStep, .on)
+    }
+
+    @MainActor
+    func testAnImportEndsOnlyOnceItsSettingsAreSaved() async throws {
+        let (harness, url) = try await Self.waitingImport()
+        for _ in 0..<2 {
+            harness.delivery.settle()
+            harness.engine.deliveryProgressed()
+            await harness.engine.waitUntilIdle()
+        }
+        XCTAssertEqual(harness.engine.importFilesNotYetQueued, 3)
+        try Self.lockSettings(harness, true)
+        defer { try? Self.lockSettings(harness, false) }
+        for _ in 0..<2 {
+            await Self.everyTrigger(harness)
+            XCTAssertEqual(harness.delivery.files.count, 9)
+            XCTAssertEqual(harness.store.document.imports.count, 1)
+            XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
+            await harness.relaunch()
+        }
+        try Self.lockSettings(harness, false)
+        await Self.everyTrigger(harness)
+        XCTAssertEqual(harness.engine.setupStep, .on)
+        XCTAssertEqual(Set(Self.offered(harness)).count, 12)
+        XCTAssertEqual(Self.offered(harness).count, 12)
+        XCTAssertTrue(Self.frozenFiles(harness).isEmpty)
+    }
+
+    @MainActor
+    func testAStepThatCannotBeReadIsNeverTakenForNone() async throws {
+        for pairs in [false, true] {
+            let (harness, _) = try await Self.waitingImport()
+            harness.stopAt(.afterRecordWritten)
+            harness.delivery.settle()
+            harness.engine.deliveryProgressed()
+            await harness.engine.waitUntilIdle()
+            let url = harness.rootURL.appendingPathComponent("pending.json")
+            let step = try Data(contentsOf: url)
+            try Self.setMode(0, url)
+            await harness.relaunch()
+            if pairs { harness.engine.restartFirstSetup() }
+            for _ in 0..<2 { await Self.everyTrigger(harness) }
+            XCTAssertEqual(harness.delivery.files.count, 3)
+            try Self.setMode(0o600, url)
+            XCTAssertEqual(try Data(contentsOf: url), step)
+
+            await Self.everyTrigger(harness)
+            await harness.relaunch()
+            if pairs {
+                // The step was under way before the pairing. The chooser comes back all the same.
+                XCTAssertEqual(harness.engine.setupStep, .notSetUp)
+                XCTAssertEqual(Self.offered(harness).count, 6)
+                harness.provider.events.removeAll()
+                harness.delivery.settlesAtOnce = true
+                harness.delivery.settle()
+                await harness.setUpAndConfirm()
+            } else {
+                harness.delivery.settlesAtOnce = true
+                await Self.everyTrigger(harness)
+            }
+            XCTAssertEqual(harness.engine.setupStep, .on, "pairs=\(pairs)")
+            XCTAssertEqual(Set(Self.offered(harness)).count, 12, "pairs=\(pairs)")
+            XCTAssertEqual(Self.offered(harness).count, 12, "pairs=\(pairs)")
+        }
+    }
+
+    @MainActor
+    func testANewPairingNotSavedYetStillOpensTheChooserAfterARelaunch() async throws {
+        let (harness, url) = try await Self.waitingImport()
+        try Self.lockSettings(harness, true)
+        defer { try? Self.lockSettings(harness, false) }
+        harness.engine.restartFirstSetup()
+        await harness.engine.waitUntilIdle()
+        for _ in 0..<2 {
+            await harness.relaunch()
+            await Self.everyTrigger(harness)
+            XCTAssertEqual(harness.engine.setupStep, .notSetUp)
+            XCTAssertEqual(harness.delivery.files.count, 3)
+        }
+        try Self.lockSettings(harness, false)
+        await harness.relaunch()
+        XCTAssertEqual(harness.engine.setupStep, .notSetUp)
+        XCTAssertEqual(harness.engine.importFilesHeld, 9)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
+
+        harness.provider.events.removeAll()
+        harness.delivery.settlesAtOnce = true
+        harness.delivery.settle()
+        await harness.setUpAndConfirm()
+        // One pairing asks once.
+        await harness.relaunch()
+        XCTAssertEqual(harness.engine.setupStep, .on)
+        XCTAssertEqual(Set(Self.offered(harness)).count, 12)
+    }
+
+    @MainActor
+    func testANewPairingStopsNotesStillBeingPrepared() async throws {
+        // The next files of an import.
+        let (harness, _) = try await Self.waitingImport()
+        harness.delivery.settle()
+        harness.delivery.whileCounting = { [weak harness] in
+            harness?.delivery.whileCounting = nil
+            harness?.engine.restartFirstSetup()
+        }
+        harness.engine.deliveryProgressed()
+        await harness.engine.waitUntilIdle()
+        XCTAssertEqual(harness.engine.setupStep, .notSetUp)
+        XCTAssertEqual(harness.delivery.files.count, 3)
+        XCTAssertEqual(harness.engine.importFilesHeld, 9)
+
+        // What a routine check found.
+        let checking = Self.harness()
+        await checking.setUpAndConfirm()
+        let provider = checking.provider
+        provider.events = [Self.meeting("NEW-1", title: "new event", CalendarFixtures.at(2026, 10, 22, 9, 0), lastModified: "2026-10-19T10:00:00-06:00")]
+        provider.readGate = { [weak provider, engine = checking.engine] in
+            provider?.readGate = nil
+            DispatchQueue.main.sync { MainActor.assumeIsolated { engine.restartFirstSetup() } }
+        }
+        await checking.check()
+        XCTAssertNil(provider.readGate)
+        XCTAssertEqual(checking.engine.setupStep, .notSetUp)
+        XCTAssertTrue(checking.delivery.files.isEmpty)
+    }
+
+    @MainActor
+    func testANewPairingBeforeTheLaunchHasFinishedSendsNothing() async throws {
+        let (harness, _) = try await Self.waitingImport()
+        harness.delivery.settle()
+        harness.rebuild()
+        harness.engine.restartFirstSetup()
+        await harness.engine.launch()
+        await Self.everyTrigger(harness)
+        XCTAssertEqual(harness.engine.setupStep, .notSetUp)
+        XCTAssertEqual(harness.delivery.files.count, 3)
+        XCTAssertEqual(harness.engine.importFilesHeld, 9)
+    }
+
+    @MainActor
+    func testAConfirmWaitsWhileItsCountCannotBeRead() async throws {
+        let harness = Self.harness()
+        harness.provider.events = [Self.meeting("ONE", title: "one", CalendarFixtures.at(2026, 10, 22, 9, 0), lastModified: "2026-10-19T10:00:00-06:00")]
+        await harness.ensureLaunched()
+        await harness.engine.setUp(span: .last30Days, calendarIDs: harness.everyCalendar)
+        let url = Self.frozenURL(harness, try XCTUnwrap(harness.store.document.imports.first).id)
+        await harness.relaunch()
+        try Self.setMode(0, url)
+        await harness.engine.confirm()
+        await harness.engine.waitUntilIdle()
+        XCTAssertEqual(harness.engine.setupStep, .readyToConfirm(count: 1))
+        try Self.setMode(0o600, url)
+        await harness.engine.confirm()
+        await harness.engine.waitUntilIdle()
+        XCTAssertEqual(harness.engine.setupStep, .on)
+        XCTAssertEqual(harness.delivery.files.count, 1)
+    }
+
+    @MainActor
+    func testANewPairingThatCannotBeSavedKeepsTheNotesAndSendsNothingUntilItIs() async throws {
+        let (harness, url) = try await Self.waitingImport()
+        let frozen = try Data(contentsOf: url)
+        try Self.setMode(0o500, harness.rootURL)
+        defer { try? Self.setMode(0o700, harness.rootURL) }
+        harness.engine.restartFirstSetup()
+        await harness.engine.waitUntilIdle()
+        await Self.everyTrigger(harness)
+        XCTAssertEqual(try Data(contentsOf: url), frozen)
+        XCTAssertEqual(harness.delivery.files.count, 3)
+
+        try Self.setMode(0o700, harness.rootURL)
+        await Self.everyTrigger(harness)
+        await harness.relaunch()
+        XCTAssertEqual(harness.engine.setupStep, .notSetUp)
+        XCTAssertEqual(try Data(contentsOf: url), frozen)
+        XCTAssertEqual(harness.delivery.files.count, 3)
+        harness.delivery.settlesAtOnce = true
+        harness.provider.events.removeAll()
+        await harness.setUpAndConfirm()
+        XCTAssertEqual(Set(Self.offered(harness)).count, 12)
+        XCTAssertEqual(Self.offered(harness).count, 12)
+    }
+
+    @MainActor
+    func testANewPairingWaitsForAnInterruptedStepAndSendsNothingMeanwhile() async throws {
+        let (harness, url) = try await Self.waitingImport()
+        harness.stopAt(.afterRecordWritten)
+        harness.delivery.settle()
+        harness.engine.deliveryProgressed()
+        await harness.engine.waitUntilIdle()
+        XCTAssertNotNil(try harness.store.pendingStep)
+        harness.engine.restartFirstSetup()
+        await harness.engine.waitUntilIdle()
+        await Self.everyTrigger(harness)
+        XCTAssertEqual(harness.delivery.files.count, 3)
+        // The step was already under way, so its files join the queue. The rest wait.
+        harness.store.interruption = nil
+        await Self.everyTrigger(harness)
+        XCTAssertEqual(harness.engine.setupStep, .notSetUp)
+        XCTAssertEqual(harness.delivery.files.count, 6)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
+        await harness.relaunch()
+        XCTAssertEqual(harness.engine.importFilesNotYetQueued, 6)
+        harness.delivery.settlesAtOnce = true
+        harness.delivery.settle()
+        harness.provider.events.removeAll()
+        await harness.setUpAndConfirm()
+        XCTAssertEqual(Set(Self.offered(harness)).count, 12)
+        XCTAssertEqual(Self.offered(harness).count, 12)
+    }
+
+    @MainActor
+    func testALastJournalsRecordThatWouldNotClearNeverHidesTheNewSetupsNotes() async throws {
+        let (harness, _) = try await Self.waitingImport()
+        let manager = FileManager.default
+        try? manager.removeItem(at: harness.store.recordURL)
+        // Nothing can be written over a folder with something in it.
+        let block = harness.store.recordURL.appendingPathComponent("block", isDirectory: true)
+        try manager.createDirectory(at: block, withIntermediateDirectories: true)
+        harness.engine.restartFirstSetup()
+        await harness.engine.waitUntilIdle()
+        XCTAssertEqual(harness.engine.setupStep, .notSetUp)
+        // Confirming clears it first, and waits while it can't.
+        await harness.engine.setUp(span: .lastYear, calendarIDs: harness.everyCalendar)
+        await harness.engine.confirm()
+        await harness.engine.waitUntilIdle()
+        XCTAssertEqual(harness.engine.setupStep, .readyToConfirm(count: 12))
+        try manager.removeItem(at: harness.store.recordURL)
+
+        let before = Self.offered(harness).count
+        harness.delivery.settle()
+        await harness.setUpAndConfirm(.lastYear)
+        harness.delivery.settlesAtOnce = true
+        harness.delivery.settle()
+        await harness.relaunch()
+        XCTAssertEqual(harness.engine.setupStep, .on)
+        let again = Self.offered(harness).dropFirst(before)
+        XCTAssertEqual(Set(again).count, 12)
+        XCTAssertEqual(again.count, 12)
     }
 
     @MainActor

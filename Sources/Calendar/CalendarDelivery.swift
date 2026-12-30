@@ -63,6 +63,18 @@ nonisolated enum CalendarTransfer {
     }
 }
 
+/// A file in the transfer queue, as the source reads it back.
+nonisolated struct CalendarWaitingFile: Sendable {
+    let itemID: UUID
+    let window: CalendarWindow
+    let timeZoneIdentifier: String
+    let bytes: Data
+}
+
+nonisolated enum CalendarDeliveryError: Error {
+    case notCancelled
+}
+
 /// Where the source's files go once a step is written.
 @MainActor
 protocol CalendarNoteDelivering: AnyObject {
@@ -70,6 +82,11 @@ protocol CalendarNoteDelivering: AnyObject {
     func deliver(_ file: CalendarPendingFile) async throws
     /// Calendar files queued and not yet in the journal.
     func queuedFileCount() async -> Int
+    /// Those files themselves, and the ones the journal turned away. Not `complete` while one can't be read, or
+    /// while the queue holds something this launch could not load.
+    func waitingFiles() async -> (files: [CalendarWaitingFile], complete: Bool)
+    /// Takes a waiting file back. An upload already under way may still arrive.
+    func cancel(_ itemID: UUID) async throws
     /// Removes what a kill left half-staged. Called at launch, before a step is replayed.
     func clearStaging()
 }
@@ -88,6 +105,9 @@ final class CalendarTransferDelivery: CalendarNoteDelivering {
     }
 
     func deliver(_ pending: CalendarPendingFile) async throws {
+        // The id is made from the bytes, so a file waiting under it is this one. The queue would refuse it when the
+        // phone's time zone goes by another name than it did then.
+        guard await self.engine.itemSnapshot(itemID: pending.file.itemID) == nil else { return }
         try self.fileManager.createDirectory(at: self.stagingURL, withIntermediateDirectories: true)
         let url = self.stagingURL.appendingPathComponent("\(UUID().uuidString)-\(pending.file.name)")
         try pending.file.bytes.write(to: url, options: .atomic)
@@ -109,6 +129,37 @@ final class CalendarTransferDelivery: CalendarNoteDelivering {
         await self.engine.itemSnapshots(sourceKey: CalendarTransfer.sourceKey)
             .filter { $0.state != .attention }
             .count
+    }
+
+    func waitingFiles() async -> (files: [CalendarWaitingFile], complete: Bool) {
+        var files: [CalendarWaitingFile] = []
+        var complete = await !self.engine.hasItemsNotLoaded()
+        for snapshot in await self.engine.itemSnapshots(sourceKey: CalendarTransfer.sourceKey) {
+            let payload: Data?
+            do {
+                payload = try await self.engine.waitingPayload(itemID: snapshot.itemID, partID: CalendarTransfer.partID)
+            } catch {
+                complete = false
+                continue
+            }
+            guard let ingest = snapshot.manifest.observerIngest, let bytes = payload else { continue }
+            files.append(CalendarWaitingFile(
+                itemID: snapshot.itemID,
+                window: CalendarWindow(
+                    day: ingest.day,
+                    segment: ingest.segment,
+                    start: ingest.startedAt,
+                    offsetSeconds: ingest.utcOffsetSeconds ?? 0
+                ),
+                timeZoneIdentifier: ingest.tz ?? TimeZone.current.identifier,
+                bytes: bytes
+            ))
+        }
+        return (files, complete)
+    }
+
+    func cancel(_ itemID: UUID) async throws {
+        guard await self.engine.drop(itemID: itemID) else { throw CalendarDeliveryError.notCancelled }
     }
 }
 
@@ -139,6 +190,7 @@ actor CalendarCapabilityGate: TransferSourceGate {
     private var reading = false
     private var retryScheduled = false
     private var journal: (identity: String?, version: String?) = (nil, nil)
+    private var held = false
     /// Status reads made. For tests.
     private(set) var readCount = 0
 
@@ -172,6 +224,7 @@ actor CalendarCapabilityGate: TransferSourceGate {
 
     func admits(sourceKey: String, endpoint: TransferResolvedEndpoint) async -> Bool {
         guard sourceKey == CalendarTransfer.sourceKey else { return true }
+        guard !self.held else { return false }
         if self.endpoint != endpoint {
             self.endpoint = endpoint
             self.reset()
@@ -184,6 +237,15 @@ actor CalendarCapabilityGate: TransferSourceGate {
         case .unknown:
             self.startRead()
             return false
+        }
+    }
+
+    /// Nothing of the calendar goes while a switch-off that may cancel what is waiting is unfinished.
+    func hold(_ held: Bool) async {
+        guard held != self.held else { return }
+        self.held = held
+        if !held {
+            await self.wake?()
         }
     }
 
@@ -307,11 +369,14 @@ final class CalendarTransferHolder {
         self.capability == .notListed ? max(0, self.pendingCount - self.inFlightCount) : 0
     }
 
-    /// Waiting files no drain can send: those held for the journal, or, otherwise, import files
+    /// The gate holds the queue for a switch-off that is not finished.
+    var heldForSwitchOff = false
+
+    /// Waiting files no drain can send: those held for the journal or a switch-off, or, otherwise, import files
     /// held in the source's own store while it is paused or cannot read the calendar. They stay
     /// in the owner's count.
     var unsendableCount: Int {
-        if self.capability == .notListed { return self.heldForJournalCount }
+        if self.capability == .notListed || self.heldForSwitchOff { return max(0, self.pendingCount - self.inFlightCount) }
         return min(self.pendingCount, self.importFilesHeld())
     }
 

@@ -365,7 +365,12 @@ final class FakeCalendarDelivery: CalendarNoteDelivering {
     private(set) var stagingClears = 0
     private(set) var files: [CalendarPendingFile] = []
     /// Files queued and not yet settled.
-    private(set) var waiting = 0
+    private(set) var queue: [CalendarPendingFile] = []
+    var waiting: Int { self.queue.count }
+    private(set) var cancelled = 0
+    /// As after a launch that could read nothing of the queue.
+    var queueNotLoaded = false
+    var cancelFails = false
     /// When true, each file is in the journal as soon as it is queued.
     var settlesAtOnce = true
     private(set) var mostWaiting = 0
@@ -378,13 +383,17 @@ final class FakeCalendarDelivery: CalendarNoteDelivering {
         guard !self.files.contains(where: { $0.file.name == file.file.name }) else { return }
         self.files.append(file)
         if !self.settlesAtOnce {
-            self.waiting += 1
+            self.queue.append(file)
             self.mostWaiting = max(self.mostWaiting, self.waiting)
         }
     }
 
+    /// Runs while the source asks how many files are waiting.
+    var whileCounting: (() -> Void)?
+
     func queuedFileCount() async -> Int {
-        self.waiting
+        self.whileCounting?()
+        return self.waiting
     }
 
     func clearStaging() {
@@ -392,7 +401,23 @@ final class FakeCalendarDelivery: CalendarNoteDelivering {
     }
 
     func settle(_ count: Int = .max) {
-        self.waiting = max(0, self.waiting - count)
+        self.queue.removeFirst(min(count, self.queue.count))
+    }
+
+    func waitingFiles() async -> (files: [CalendarWaitingFile], complete: Bool) {
+        guard !self.queueNotLoaded else { return ([], false) }
+        return (self.queue.map {
+            CalendarWaitingFile(itemID: $0.file.itemID, window: $0.file.window, timeZoneIdentifier: $0.timeZoneIdentifier, bytes: $0.file.bytes)
+        }, true)
+    }
+
+    /// `files` keeps what went or still will.
+    func cancel(_ itemID: UUID) async throws {
+        guard !self.cancelFails else { throw CalendarDeliveryError.notCancelled }
+        guard self.queue.contains(where: { $0.file.itemID == itemID }) else { return }
+        self.queue.removeAll { $0.file.itemID == itemID }
+        self.files.removeAll { $0.file.itemID == itemID }
+        self.cancelled += 1
     }
 
     var lines: [String] {
@@ -431,6 +456,8 @@ final class CalendarHarness {
     var settings: CalendarSourceEngine.Settings
     private(set) var store: CalendarSourceStore
     private(set) var engine: CalendarSourceEngine
+    /// What the source last told the queue's gate.
+    private(set) var sendingHeld = false
     var intake: SourceIntakeStore? = nil
     private let engineDelivery: any CalendarNoteDelivering
     private let dependencies: ((CalendarHarness) -> CalendarSourceEngine.Dependencies)?
@@ -478,7 +505,8 @@ final class CalendarHarness {
             settings: self.settings,
             dependencies: self.dependencies?(self) ?? CalendarSourceEngine.Dependencies(
                 now: { [weak self] in self?.now ?? Date() },
-                timeZone: { provider.deviceTimeZone }
+                timeZone: { provider.deviceTimeZone },
+                holdSending: { [weak self] in self?.sendingHeld = $0 }
             ),
             intake: self.intake
         )
@@ -532,9 +560,12 @@ final class CalendarHarness {
         self.now = self.now.addingTimeInterval(days * 86_400)
     }
 
+    /// As a kill at `point`: nothing past it is reached until the relaunch.
     func stopAt(_ point: CalendarStepPoint) {
+        var killed = false
         self.store.interruption = { reached in
-            if reached == point { throw CalendarSimulatedKill() }
+            killed = killed || reached == point
+            if killed { throw CalendarSimulatedKill() }
         }
     }
 }

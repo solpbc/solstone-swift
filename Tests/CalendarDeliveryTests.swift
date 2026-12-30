@@ -68,6 +68,189 @@ nonisolated final class CalendarDeliveryTests: XCTestCase {
         XCTAssertEqual(Set(CalendarIngestURLProtocol.calendarRequests.compactMap(\.fileName)).count, 8)
     }
 
+    /// Through the real queue: off with no journal in reach, a restart, then a journal.
+    @MainActor
+    func testACalendarSwitchedOffOfflineStaysCancelledThroughARestartAndGoesOnceItIsOnAgain() async throws {
+        let rig = try await CalendarDeliveryRig(capabilities: ["calendar_notes"])
+        rig.resolver.set(.unavailable("waiting"))
+        rig.addMeetings(count: 8)
+        rig.harness.provider.addCalendar("cal-home", title: "Home")
+        // In the same file as the first meeting.
+        rig.harness.provider.events.append(CalendarSourceEngineTests.meeting(
+            "HOME-1", calendar: "cal-home", title: "dinner", CalendarFixtures.at(2026, 10, 22, 19, 0), lastModified: "2026-10-10T10:00:00-06:00"
+        ))
+        await rig.harness.setUpAndConfirm()
+        await rig.harness.engine.setCalendar("cal-work", followed: false)
+        await rig.harness.relaunch()
+        await rig.harness.check()
+
+        func waiting(_ engine: TransferEngine) async -> [Int] {
+            await engine.itemSnapshots(sourceKey: "calendar").map { CalendarTransfer.noteCount($0.manifest) }
+        }
+        let left = await waiting(rig.engine)
+        XCTAssertEqual(left, [1])
+        let restarted = TransferEngine(
+            spool: TransferSpool(rootURL: rig.root.appendingPathComponent("Transfers", isDirectory: true)),
+            transport: TransferTransport(sessionConfiguration: .ephemeral),
+            endpointResolver: rig.resolver
+        )
+        try await restarted.initialize()
+        let afterRestart = await waiting(restarted)
+        XCTAssertEqual(afterRestart, [1])
+
+        rig.resolver.set(.available(CalendarDeliveryRig.endpoint(credential: "journal-a")))
+        await rig.engine.endpointAvailabilityChanged()
+        try await rig.waitFor("the other calendar's note arrives") { rig.holder.deliveredCount == 1 && rig.holder.pendingCount == 0 }
+        XCTAssertEqual(CalendarIngestURLProtocol.calendarRequests.count, 1)
+
+        // The same notes give the same files as the ones that were cancelled.
+        await rig.harness.engine.setCalendar("cal-work", followed: true)
+        XCTAssertEqual(rig.harness.engine.calendars.first { $0.id == "cal-work" }?.importStep, .readyToConfirm(count: 8))
+        await rig.harness.engine.confirmCalendar("cal-work")
+        try await rig.waitFor("the calendar switched on again arrives") { rig.holder.deliveredCount == 9 && rig.holder.pendingCount == 0 }
+        XCTAssertEqual(Set(CalendarIngestURLProtocol.calendarRequests.compactMap(\.fileName)).count, 9)
+    }
+
+    /// The journal is in reach the whole time. Nothing of the calendar goes before the switch-off is finished.
+    @MainActor
+    func testNothingGoesWhileASwitchOffIsUnfinished() async throws {
+        let rig = try await CalendarDeliveryRig(capabilities: ["calendar_notes"])
+        rig.resolver.set(.unavailable("waiting"))
+        rig.addMeetings(count: 2)
+        rig.harness.provider.addCalendar("cal-home", title: "Home")
+        rig.harness.provider.events.append(CalendarSourceEngineTests.meeting(
+            "HOME-1", calendar: "cal-home", title: "dinner", CalendarFixtures.at(2026, 10, 22, 19, 0), lastModified: "2026-10-10T10:00:00-06:00"
+        ))
+        await rig.harness.setUpAndConfirm()
+        rig.harness.stopAt(.afterStepWritten)
+        await rig.harness.engine.setCalendar("cal-work", followed: false)
+        await rig.harness.engine.waitUntilIdle()
+        rig.resolver.set(.available(CalendarDeliveryRig.endpoint(credential: "journal-a")))
+        await rig.engine.endpointAvailabilityChanged()
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertEqual(CalendarIngestURLProtocol.calendarRequests.count, 0)
+        XCTAssertGreaterThan(rig.holder.pendingCount, 0)
+        XCTAssertEqual(sendableUploadTotals(mobileSegment: rig.mobile, watch: rig.watch, share: rig.share, calendar: rig.holder).pending, 0, "a sync does not wait on them")
+
+        await rig.harness.relaunch()
+        try await rig.waitFor("the other calendar's note arrives") { rig.holder.deliveredCount == 1 && rig.holder.pendingCount == 0 }
+        XCTAssertEqual(CalendarIngestURLProtocol.calendarRequests.count, 1)
+    }
+
+    /// The phone's zone goes by another name, with the same clock. The same events make the same files, and the queue
+    /// has them already.
+    @MainActor
+    func testTheSameEventsUnderAnotherNameOfTheZoneAreQueuedOnce() async throws {
+        let rig = try await CalendarDeliveryRig(capabilities: ["calendar_notes"])
+        rig.resolver.set(.unavailable("waiting"))
+        rig.addMeetings(count: 2)
+        await rig.harness.setUpAndConfirm()
+        rig.harness.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Boise"))
+        rig.harness.engine.restartFirstSetup()
+        await rig.harness.setUpAndConfirm()
+        XCTAssertNil(try rig.harness.store.pendingStep)
+        XCTAssertEqual(rig.harness.engine.setupStep, .on)
+        let queued = await rig.engine.itemSnapshots(sourceKey: "calendar").count
+        XCTAssertEqual(queued, 2)
+
+        rig.resolver.set(.available(CalendarDeliveryRig.endpoint(credential: "journal-a")))
+        await rig.engine.endpointAvailabilityChanged()
+        try await rig.waitFor("the queued files were sent") { rig.holder.deliveredCount == 2 && rig.holder.pendingCount == 0 }
+    }
+
+    /// The other calendar's event waits alone in one file and with the cancelled one in another. Taking the cancelled
+    /// one out leaves the same file twice, under two names of the zone.
+    @MainActor
+    func testASwitchOffThatLeavesAFileTheQueueHasFinishes() async throws {
+        let rig = try await CalendarDeliveryRig(capabilities: ["calendar_notes"])
+        rig.resolver.set(.unavailable("waiting"))
+        rig.harness.provider.addCalendar("cal-home", title: "Home")
+        rig.addMeetings(count: 1)
+        rig.harness.provider.events.append(CalendarSourceEngineTests.meeting(
+            "HOME-1", calendar: "cal-home", title: "dinner", CalendarFixtures.at(2026, 10, 22, 19, 0), lastModified: "2026-10-10T10:00:00-06:00"
+        ))
+        await rig.harness.setUpAndConfirm(calendarIDs: ["cal-home"])
+        func waiting() async -> [Int] {
+            await rig.engine.itemSnapshots(sourceKey: "calendar").map { CalendarTransfer.noteCount($0.manifest) }.sorted()
+        }
+        var counts = await waiting()
+        XCTAssertEqual(counts, [1])
+        rig.harness.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Boise"))
+        rig.harness.engine.restartFirstSetup()
+        await rig.harness.setUpAndConfirm()
+        counts = await waiting()
+        XCTAssertEqual(counts, [1, 2])
+
+        await rig.harness.engine.setCalendar("cal-work", followed: false)
+        await rig.harness.engine.waitUntilIdle()
+        XCTAssertNil(try rig.harness.store.pendingStep)
+        counts = await waiting()
+        XCTAssertEqual(counts, [1])
+        rig.resolver.set(.available(CalendarDeliveryRig.endpoint(credential: "journal-a")))
+        await rig.engine.endpointAvailabilityChanged()
+        try await rig.waitFor("the other calendar's note arrives") { rig.holder.deliveredCount == 1 && rig.holder.pendingCount == 0 }
+    }
+
+    @MainActor
+    func testSwitchingACalendarOffTakesBackWhatTheJournalTurnedAway() async throws {
+        CalendarIngestURLProtocol.answer = "calendar_note_invalid"
+        let rig = try await CalendarDeliveryRig(capabilities: ["calendar_notes"])
+        rig.addMeetings(count: 1)
+        await rig.harness.setUpAndConfirm()
+        try await rig.waitFor("refused") { rig.holder.failedCount == 1 }
+        await rig.harness.engine.setCalendar("cal-work", followed: false)
+        let left = await rig.engine.itemSnapshots(sourceKey: "calendar").count
+        XCTAssertEqual(left, 0)
+    }
+
+    /// iOS can start the app before the device is first unlocked, and then none of the queue can be read.
+    @MainActor
+    func testAQueueNotFullyReadIsNeverTakenForAllThereIs() async throws {
+        let rig = try await CalendarDeliveryRig(capabilities: ["calendar_notes"])
+        rig.resolver.set(.unavailable("waiting"))
+        rig.addMeetings(count: 2)
+        await rig.harness.setUpAndConfirm()
+        let transfers = rig.root.appendingPathComponent("Transfers", isDirectory: true)
+        let queued = try FileManager.default.contentsOfDirectory(at: transfers.appendingPathComponent("queued", isDirectory: true), includingPropertiesForKeys: nil)
+        XCTAssertEqual(queued.count, 2)
+        func setReadable(_ readable: Bool, _ urls: [URL]) throws {
+            for url in urls {
+                try FileManager.default.setAttributes([.posixPermissions: readable ? 0o600 : 0], ofItemAtPath: url.path)
+            }
+        }
+        func launched() async throws -> (engine: TransferEngine, delivery: CalendarTransferDelivery) {
+            let engine = TransferEngine(
+                spool: TransferSpool(rootURL: transfers),
+                transport: TransferTransport(sessionConfiguration: .ephemeral),
+                endpointResolver: rig.resolver
+            )
+            try await engine.initialize()
+            return (engine, CalendarTransferDelivery(engine: engine, stagingURL: rig.root.appendingPathComponent("staging", isDirectory: true)))
+        }
+        let manifests = queued.map { $0.appendingPathComponent(TransferSpool.manifestFilename) }
+
+        try setReadable(false, manifests)
+        let locked = try await launched()
+        try setReadable(true, manifests)
+        let none = await locked.delivery.waitingFiles()
+        XCTAssertTrue(none.files.isEmpty)
+        XCTAssertFalse(none.complete)
+
+        let unlocked = try await launched()
+        let all = await unlocked.delivery.waitingFiles()
+        XCTAssertEqual(all.files.count, 2)
+        XCTAssertTrue(all.complete)
+
+        let snapshot = await unlocked.engine.itemSnapshots(sourceKey: "calendar")[0]
+        let part = try XCTUnwrap(snapshot.manifest.payloadParts.first)
+        let payload = transfers.appendingPathComponent("queued/\(snapshot.itemID.uuidString)/\(part.relativePath)")
+        try setReadable(false, [payload])
+        let some = await unlocked.delivery.waitingFiles()
+        XCTAssertEqual(some.files.count, 1)
+        XCTAssertFalse(some.complete)
+        try setReadable(true, [payload])
+    }
+
     @MainActor
     func testNotesWaitWhileThePairedJournalDoesNotListCalendarNotesAndGoOnceItDoes() async throws {
         let rig = try await CalendarDeliveryRig(capabilities: ["something_else"])
@@ -621,6 +804,7 @@ final class CalendarDeliveryRig {
         let holder = CalendarTransferHolder(transferEngine: self.engine, mirror: self.mirror)
         self.holder = holder
         let engine = self.engine
+        let gate = self.gate
         await self.gate.connect(
             wake: { await engine.kick() },
             publish: { capability in Task { @MainActor in holder.capability = capability } }
@@ -645,7 +829,11 @@ final class CalendarDeliveryRig {
                     now: { [weak harness] in harness?.now ?? Date() },
                     timeZone: { [weak harness] in harness?.provider.deviceTimeZone ?? .current },
                     delivery: { (holder.notesWaiting, holder.notesNeedingAttention, holder.waitingForJournalUpdate) },
-                    deliveryChanged: { Task { await holder.refreshNoteCounts() } }
+                    deliveryChanged: { Task { await holder.refreshNoteCounts() } },
+                    holdSending: {
+                        holder.heldForSwitchOff = $0
+                        await gate.hold($0)
+                    }
                 )
             }
         )

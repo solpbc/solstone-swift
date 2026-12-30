@@ -199,6 +199,9 @@ nonisolated struct CalendarSourceDocument: Codable, Equatable, Sendable {
     var recent: [CalendarRecentNote] = []
     /// Import ids that were already confirmed the first time this code launched. Nil until that snapshot.
     var intakeBaselineImportIDs: [String]? = nil
+    /// A calendar was switched off and its waiting notes are not all cancelled yet. Nil in settings
+    /// from before switching off cancelled anything.
+    var switchOffOwed: Bool? = nil
 
     mutating func noteRecent(_ notes: [CalendarRecentNote]) {
         guard !notes.isEmpty else { return }
@@ -242,6 +245,8 @@ nonisolated struct CalendarPendingStep: Codable, Equatable, Sendable {
     let files: [CalendarPendingFile]
     let upserts: [String: CalendarSentEntry]
     let document: CalendarSourceDocument
+    /// Queued files it takes back, after `files` are queued.
+    var cancelled: [UUID]? = nil
 }
 
 nonisolated enum CalendarStoreError: Error {
@@ -421,10 +426,16 @@ final class CalendarSourceStore {
     }
 
     /// Forgets everything sent. A new pairing does this, so its setup brings every event in
-    /// again.
+    /// again. The journal goes first: left behind, it would bring the old entries back at the
+    /// next launch. `record` empties only once both are gone.
     func clearRecord() throws {
         guard self.isLoaded else { throw CalendarStoreError.notLoaded }
-        try self.replaceRecord([:])
+        if self.fileManager.fileExists(atPath: self.recordJournalURL.path) {
+            try self.fileManager.removeItem(at: self.recordJournalURL)
+        }
+        self.journalEntries = 0
+        try self.encodeAndWrite([String: CalendarSentEntry](), to: self.recordURL)
+        self.recordCache = [:]
     }
 
     /// Replaces the whole record. For tests that start from a large record.
@@ -433,8 +444,23 @@ final class CalendarSourceStore {
         try self.compactRecord()
     }
 
+    /// The step a kill interrupted. Throws while it is there and can't be read, so nobody takes it
+    /// for finished and writes the next one over it.
     var pendingStep: CalendarPendingStep? {
-        Self.read(CalendarPendingStep.self, at: self.pendingURL, fileManager: self.fileManager).value
+        get throws {
+            let data: Data
+            do {
+                data = try Data(contentsOf: self.pendingURL)
+            } catch CocoaError.fileReadNoSuchFile {
+                return nil
+            }
+            do {
+                return try JSONDecoder().decode(CalendarPendingStep.self, from: data)
+            } catch {
+                calendarStoreLog.error("calendar step damaged: \(String(describing: type(of: error)), privacy: .public)")
+                return nil
+            }
+        }
     }
 
     func writePendingStep(_ step: CalendarPendingStep) throws {
@@ -443,6 +469,22 @@ final class CalendarSourceStore {
 
     func clearPendingStep() {
         try? self.fileManager.removeItem(at: self.pendingURL)
+    }
+
+    /// Beside the settings while a new pairing's return to the chooser isn't saved in them, in case
+    /// the app stops first.
+    private var setupOwedURL: URL { self.rootURL.appendingPathComponent("setup-owed") }
+
+    var isSetupOwed: Bool {
+        get { self.fileManager.fileExists(atPath: self.setupOwedURL.path) }
+        set {
+            guard newValue else {
+                try? self.fileManager.removeItem(at: self.setupOwedURL)
+                return
+            }
+            try? self.fileManager.createDirectory(at: self.rootURL, withIntermediateDirectories: true)
+            try? Data().write(to: self.setupOwedURL)
+        }
     }
 
     func interrupt(at point: CalendarStepPoint) throws {
@@ -461,11 +503,6 @@ final class CalendarSourceStore {
         case absent
         case found(T)
         case unreadable
-
-        var value: T? {
-            if case .found(let value) = self { return value }
-            return nil
-        }
     }
 
     private static func read<T: Decodable>(_ type: T.Type, at url: URL, fileManager: FileManager) -> ReadResult<T> {

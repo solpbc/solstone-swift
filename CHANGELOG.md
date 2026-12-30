@@ -18,6 +18,9 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- on iphone and ipad, switching a calendar off now stops its waiting events from going to your journal. before, some still went. what's already in your journal stays, and you can switch the calendar on again to bring in the rest.
+- on iphone and ipad, if you paired a journal while calendar events you'd chosen to bring in were still waiting, and then didn't go as far back when you set calendar up again, the older ones never reached your journal. now they wait, and go into the journal you paired once you've set calendar up for it.
+- on iphone and ipad, if the app couldn't read waiting calendar events for a moment, some might never reach your journal. now it tries again.
 - on iphone and ipad, if the app closed while audio was on and you paired a journal soon after, the screen where you confirm it didn't say that audio was still waiting on your device. now it tells you your waiting memories will go to that journal.
 - on iphone and ipad, if the app closed while audio was on and you opened it again right away, the last stretch of audio could wait on your device until you left the app and came back. now it goes to your journal by itself, about five minutes later, if the app is still open.
 - on iphone and ipad, if the app couldn't read a screen recording or its sound for a moment, it could remove it before it reached your journal. now the recording stays on your device, along with the audio and location from the same few minutes, and the app tries again.

@@ -148,7 +148,7 @@ func makeDropCommit(
             }
         }
     case .calendarTransfer, .obsidianTransfer:
-        // Calendar and Obsidian notes are never deleted on the phone; they wait until the journal has them.
+        // Not removed one by one. They wait until the journal has them, or their calendar is switched off.
         return nil
     }
 }

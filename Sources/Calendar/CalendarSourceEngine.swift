@@ -97,6 +97,8 @@ final class CalendarSourceEngine {
         var delivery: @MainActor () -> (waiting: Int, attention: Int, waitingForJournalUpdate: Bool) = { (0, 0, false) }
         /// Called after files are queued.
         var deliveryChanged: @MainActor () -> Void = {}
+        /// While true, nothing of the calendar in the transfer queue may go.
+        var holdSending: @MainActor (Bool) async -> Void = { _ in }
     }
 
     private(set) var access: CalendarAccess
@@ -125,6 +127,11 @@ final class CalendarSourceEngine {
     /// The span the owner asked for last. A count for any other span is superseded and kept
     /// nowhere.
     @ObservationIgnored private var latestSpanRequest: CalendarSpanChoice?
+    /// A new pairing whose return to the chooser is not saved yet. Nothing else runs until it is,
+    /// in this launch or the next.
+    @ObservationIgnored private var restartOwed: Bool {
+        didSet { self.store.isSetupOwed = self.restartOwed }
+    }
     /// Whether `document` has been taken from a loaded store.
     @ObservationIgnored private var storeSynced: Bool
     /// Routine checks that read the calendars. For tests.
@@ -157,6 +164,7 @@ final class CalendarSourceEngine {
         self.access = access.access()
         self.document = store.document
         self.storeSynced = store.isLoaded
+        self.restartOwed = store.isSetupOwed
     }
 
     // MARK: what the screens read
@@ -179,9 +187,15 @@ final class CalendarSourceEngine {
         )
     }
 
+    /// What the pages show of the imports. One the owner confirmed before a new pairing waits
+    /// behind the chooser, and counts only in the notes waiting.
+    private var shownImports: [CalendarImportRecord] {
+        self.document.everOn ? self.document.imports : self.document.imports.filter { !$0.confirmed }
+    }
+
     var setupStep: CalendarSetupStep {
         if self.isCountingSetup { return .counting }
-        if let setup = self.document.imports.first(where: { $0.kind == .setup }) {
+        if let setup = self.shownImports.first(where: { $0.kind == .setup }) {
             return setup.confirmed ? .importing : .readyToConfirm(count: setup.count)
         }
         return self.document.everOn ? .on : .notSetUp
@@ -194,7 +208,7 @@ final class CalendarSourceEngine {
                 let importStep: CalendarImportStep?
                 if self.countingCalendarKeys.contains(calendar.key) {
                     importStep = .counting
-                } else if let record = self.document.imports.first(where: { $0.kind == .calendar(key: calendar.key) }) {
+                } else if let record = self.shownImports.first(where: { $0.kind == .calendar(key: calendar.key) }) {
                     importStep = record.confirmed ? .importing : .readyToConfirm(count: record.count)
                 } else {
                     importStep = nil
@@ -229,9 +243,9 @@ final class CalendarSourceEngine {
     }
 
     /// Of `importFilesNotYetQueued`, the files nothing will queue until the owner acts: the
-    /// source is paused, or the calendar cannot be read.
+    /// source is paused, a new pairing waits for its first confirm, or the calendar cannot be read.
     var importFilesHeld: Int {
-        guard self.document.paused || !self.accessProvider.access().canRead else { return 0 }
+        guard self.document.paused || !self.document.everOn || !self.accessProvider.access().canRead else { return 0 }
         return self.importFilesNotYetQueued
     }
 
@@ -307,6 +321,8 @@ final class CalendarSourceEngine {
     func setCalendar(_ identifier: String, followed: Bool) async {
         guard await self.untilLaunched() else { return }
         await self.perform { await self.changeCalendar(identifier, followed: followed) }
+        // What it cancelled leaves room for the rest of an import.
+        if !followed { self.requestPump() }
     }
 
     /// Cancels a calendar's pending switch-on: its frozen set is discarded and it is not
@@ -327,15 +343,10 @@ final class CalendarSourceEngine {
     /// stay. Files already in the transfer queue still go, to the journal paired now.
     func restartFirstSetup() {
         self.latestSpanRequest = nil
-        guard self.launched else {
-            // Like an owner operation, it waits for the launch to finish an interrupted step.
-            Task { @MainActor in
-                _ = await self.untilLaunched()
-                await self.perform { await self.restartSetup() }
-            }
-            return
-        }
-        self.enqueue { await self.restartSetup() }
+        self.restartOwed = true
+        // Before the launch, the launch itself does it, after a step a kill interrupted.
+        guard self.started else { return }
+        self.enqueue { _ = await self.finishPendingStep() }
     }
 
     // MARK: when the source checks
@@ -540,7 +551,7 @@ final class CalendarSourceEngine {
             self.store.saveDocument(document)
             self.document = self.store.document
         }
-        let history = await self.intakeHistoryKeys()
+        guard let history = try? await self.intakeHistoryKeys() else { return }
         let pending = self.store.record.compactMap { $0.value.intakePending == true ? $0.key : nil }
         let result = intake.seedCalendar(history: Array(history), pending: pending, now: self.dependencies.now())
         if result == .recorded || result == .unchanged {
@@ -548,12 +559,12 @@ final class CalendarSourceEngine {
         }
     }
 
-    private func intakeHistoryKeys() async -> Set<String> {
+    private func intakeHistoryKeys() async throws -> Set<String> {
         var keys = Set(self.store.record.compactMap { key, entry in
             (entry.wasSent && entry.intakePending != true) ? key : nil
         })
         for id in self.document.intakeBaselineImportIDs ?? [] {
-            keys.formUnion(await self.worker.frozenIdentityKeys(importID: id))
+            keys.formUnion(try await self.worker.frozenIdentityKeys(importID: id))
         }
         return keys
     }
@@ -570,12 +581,23 @@ final class CalendarSourceEngine {
         try self.store.applyRecord(clearing)
     }
 
-    /// Finishes a step a kill interrupted. `false` while it still cannot be finished, or while
-    /// the store cannot be read.
+    /// Finishes a step a kill interrupted, then a calendar switched off, then a new pairing not saved yet. `false`
+    /// while one of them still cannot be finished, or while the store cannot be read, and then nothing else runs.
     private func finishPendingStep() async -> Bool {
+        guard await self.finishInterruptedStep(), await self.finishSwitchOff() else {
+            // Only a switch-off cancels what is waiting. Nothing else has a reason to stop the queue.
+            await self.dependencies.holdSending(!self.ensureStore() || self.switchOffOwed)
+            return false
+        }
+        await self.dependencies.holdSending(false)
+        guard self.restartOwed else { return true }
+        return await self.saveRestart()
+    }
+
+    private func finishInterruptedStep() async -> Bool {
         guard self.ensureStore() else { return false }
-        guard let step = self.store.pendingStep else { return true }
         do {
+            guard let step = try self.store.pendingStep else { return true }
             try await self.apply(step)
             calendarEngineLog.notice("calendar step finished after relaunch files=\(step.files.count, privacy: .public)")
             return true
@@ -585,19 +607,60 @@ final class CalendarSourceEngine {
         }
     }
 
+    /// Settings saved before this existed don't say.
+    private var switchOffOwed: Bool {
+        self.document.switchOffOwed ?? self.document.calendars.contains { !$0.followed }
+    }
+
+    /// Switching a calendar off cancels its notes that have not gone out: in confirmed imports and in the transfer
+    /// queue. The switch is saved first, so a kill leaves this to the next launch, before anything is sent. It is
+    /// owed until a look finds nothing more to cancel in a queue that is all there.
+    private func finishSwitchOff() async -> Bool {
+        guard self.switchOffOwed else { return true }
+        do {
+            let waiting = await self.delivery.waitingFiles()
+            let result = try await self.worker.switchOff(document: self.document, record: self.store.record, waiting: waiting.files)
+            var document = result.document
+            document.switchOffOwed = !waiting.complete || !result.cancelled.isEmpty
+            guard document != self.document || !result.cancelled.isEmpty else { return true }
+            try await self.commit(files: result.files, upserts: result.upserts, document: document, cancelled: result.cancelled)
+            calendarEngineLog.notice("calendar switched off, files cancelled=\(result.cancelled.count, privacy: .public)")
+            return true
+        } catch {
+            calendarEngineLog.error("calendar switch-off not finished: \(String(describing: type(of: error)), privacy: .public)")
+            await self.removeSetsNoStepNames()
+            return false
+        }
+    }
+
+    /// Every try writes its sets anew. A step that was saved names them and finishes later.
+    private func removeSetsNoStepNames() async {
+        do {
+            guard try self.store.pendingStep == nil else { return }
+        } catch {
+            return
+        }
+        await self.worker.removeFrozen(except: Set(self.document.imports.map(\.id)))
+    }
+
     /// Writes the step first, then the record, the settings and the queue. A kill at any point
     /// is finished from the written step on the next launch, so a step leaves either nothing
     /// or all of it, and no file is queued twice.
-    private func commit(files: [CalendarPendingFile], upserts: [String: CalendarSentEntry], document: CalendarSourceDocument) async throws {
+    private func commit(
+        files: [CalendarPendingFile],
+        upserts: [String: CalendarSentEntry],
+        document: CalendarSourceDocument,
+        cancelled: [UUID] = []
+    ) async throws {
         var document = document
         document.paused = self.document.paused
-        guard !files.isEmpty || !upserts.isEmpty else {
+        guard !files.isEmpty || !upserts.isEmpty || !cancelled.isEmpty else {
             try self.store.writeDocument(document)
             self.document = document
             await self.worker.removeFrozen(except: Set(document.imports.map(\.id)))
             return
         }
-        let step = CalendarPendingStep(files: files, upserts: upserts, document: document)
+        let step = CalendarPendingStep(files: files, upserts: upserts, document: document, cancelled: cancelled.isEmpty ? nil : cancelled)
         try self.store.writePendingStep(step)
         try self.store.interrupt(at: .afterStepWritten)
         try await self.apply(step)
@@ -605,7 +668,7 @@ final class CalendarSourceEngine {
 
     private func apply(_ step: CalendarPendingStep) async throws {
         let gate = self.intake?.calendarGate() ?? .flagOnly(seen: [])
-        let history = await self.intakeHistoryKeys()
+        let history = try await self.intakeHistoryKeys()
         var upserts = step.upserts
         if self.intake != nil {
             for (key, entry) in upserts {
@@ -632,9 +695,12 @@ final class CalendarSourceEngine {
             try await self.delivery.deliver(file)
             try self.store.interrupt(at: .afterFileQueued(index))
         }
+        for itemID in step.cancelled ?? [] {
+            try await self.delivery.cancel(itemID)
+        }
         self.store.clearPendingStep()
         await self.worker.removeFrozen(except: Set(document.imports.map(\.id)))
-        if !step.files.isEmpty {
+        if !step.files.isEmpty || step.cancelled != nil {
             self.dependencies.deliveryChanged()
         }
     }
@@ -682,14 +748,22 @@ final class CalendarSourceEngine {
             return
         }
         var document = self.document
-        let record = document.imports[index]
-        document.imports[index].confirmed = true
+        var record = document.imports.remove(at: index)
+        record.confirmed = true
+        // Before anything still waiting from an earlier pairing: this count is newer, and the older
+        // set then adds only what it leaves out.
+        document.imports.insert(record, at: 0)
         document.everOn = true
         // The setup read counts as a completed check.
         document.lastCompletedCheck = record.frozenAt
         document.lastNoticed = max(document.lastNoticed ?? record.frozenAt, record.frozenAt)
-        let skips = await self.worker.skips(importID: record.id)
         do {
+            let skips = try await self.worker.skips(importID: record.id)
+            // A setup starts from an empty record. A new pairing that could not empty it left the
+            // last journal's, and every note in it would be taken as sent already.
+            if !self.store.record.isEmpty {
+                try self.store.clearRecord()
+            }
             try await self.commit(files: [], upserts: skips, document: document)
             calendarEngineLog.notice("calendar setup confirmed notes=\(record.count, privacy: .public)")
             if self.started {
@@ -700,30 +774,37 @@ final class CalendarSourceEngine {
         }
     }
 
-    private func restartSetup() async {
-        guard await self.finishPendingStep() else {
-            calendarEngineLog.error("calendar setup could not restart for the new pairing")
-            return
-        }
+    /// Back to the chooser for a new pairing. `false` when the settings could not be written. They
+    /// then still point at every frozen set.
+    private func saveRestart() async -> Bool {
         var document = self.document
         document.everOn = false
         document.span = nil
         document.spanStart = nil
         document.setupAt = nil
-        document.imports = []
+        // What the owner confirmed and is still waiting stays, and goes once they confirm again.
+        document.imports.removeAll { !$0.confirmed }
         document.lastCompletedCheck = nil
         document.recent = []
+        self.document = document
         do {
             // Settings first: a kill before the record is cleared leaves the chooser, never a
             // source that sends without the owner's count.
             try self.store.writeDocument(document)
-            self.document = document
-            try self.store.clearRecord()
         } catch {
-            calendarEngineLog.error("calendar setup restart failed: \(String(describing: type(of: error)), privacy: .public)")
+            calendarEngineLog.error("calendar setup restart not saved: \(String(describing: type(of: error)), privacy: .public)")
+            return false
         }
-        await self.worker.removeFrozen(except: [])
-        calendarEngineLog.notice("calendar setup restarted for a new pairing")
+        self.restartOwed = false
+        await self.worker.removeFrozen(except: Set(document.imports.map(\.id)))
+        do {
+            try self.store.clearRecord()
+            calendarEngineLog.notice("calendar setup restarted for a new pairing")
+        } catch {
+            // Confirming a setup clears it again.
+            calendarEngineLog.error("calendar record not cleared: \(String(describing: type(of: error)), privacy: .public)")
+        }
+        return true
     }
 
     // MARK: calendars on and off
@@ -736,6 +817,9 @@ final class CalendarSourceEngine {
         }
         var document = self.document
         let key = document.calendars[index].key
+        if document.calendars[index].followed, !followed {
+            document.switchOffOwed = true
+        }
         document.calendars[index].followed = followed
         if document.everOn, followed {
             guard !self.document.calendars[index].followed else { return }
@@ -780,6 +864,7 @@ final class CalendarSourceEngine {
             return
         }
         await self.worker.removeFrozen(except: Set(document.imports.map(\.id)))
+        guard await self.finishPendingStep() else { return }
         if !document.everOn, let span = document.span {
             await self.countSetup(
                 span: span,
@@ -798,13 +883,13 @@ final class CalendarSourceEngine {
         var document = self.document
         let importRecord = document.imports[index]
         document.imports[index].confirmed = true
-        let upserts = await self.worker.confirmUpserts(
-            importID: importRecord.id,
-            calendarKey: calendar.key,
-            record: self.store.record,
-            liveKeys: Set(document.calendars.filter(\.present).map(\.key))
-        )
         do {
+            let upserts = try await self.worker.confirmUpserts(
+                importID: importRecord.id,
+                calendarKey: calendar.key,
+                record: self.store.record,
+                liveKeys: Set(document.calendars.filter(\.present).map(\.key))
+            )
             try await self.commit(files: [], upserts: upserts, document: document)
         } catch {
             calendarEngineLog.error("calendar import confirm failed: \(String(describing: type(of: error)), privacy: .public)")
@@ -816,9 +901,9 @@ final class CalendarSourceEngine {
     /// Sends confirmed imports a few files at a time: the frozen set stays in the source's own
     /// store and enters the transfer queue only while fewer than `importWindow` of the source's
     /// files are waiting there, whether or not a journal is connected. An import has finished
-    /// when its last file is queued.
+    /// when its last file is queued. After a new pairing nothing goes until the owner confirms.
     private func pumpImports() async {
-        guard await self.finishPendingStep() else { return }
+        guard await self.finishPendingStep(), self.document.everOn else { return }
         while let importRecord = self.document.imports.first(where: \.confirmed) {
             guard !self.document.paused, self.accessProvider.access().canRead else { return }
             var room = self.settings.importWindow
@@ -826,21 +911,31 @@ final class CalendarSourceEngine {
                 room -= await self.delivery.queuedFileCount()
                 guard room > 0 else { return }
             }
-            let batch = await self.worker.importBatch(
-                importRecord,
-                record: self.store.record,
-                followedKeys: Set(self.document.calendars.filter(\.followed).map(\.key)),
-                room: room,
-                timeZone: self.dependencies.timeZone()
-            )
-            // A pause while the worker built the batch stops it here.
-            guard !self.document.paused else { return }
+            let batch: CalendarImportBatch?
+            do {
+                batch = try await self.worker.importBatch(
+                    importRecord,
+                    record: self.store.record,
+                    room: room,
+                    timeZone: self.dependencies.timeZone()
+                )
+            } catch {
+                calendarEngineLog.error("calendar import waits until its set can be read")
+                return
+            }
+            // A pause or a new pairing while the worker built the batch stops it here.
+            guard !self.document.paused, !self.restartOwed else { return }
             var document = self.document
             guard let index = document.imports.firstIndex(where: { $0.id == importRecord.id }) else { return }
             guard let batch else {
                 calendarEngineLog.error("calendar import set missing; import ended")
                 document.imports.remove(at: index)
-                try? await self.commit(files: [], upserts: [:], document: document)
+                do {
+                    try await self.commit(files: [], upserts: [:], document: document)
+                } catch {
+                    calendarEngineLog.error("calendar import not ended: \(String(describing: type(of: error)), privacy: .public)")
+                    return
+                }
                 continue
             }
             if batch.finished {
@@ -883,7 +978,9 @@ final class CalendarSourceEngine {
             timeZone: self.dependencies.timeZone()
         )
         self.refreshAccess()
-        guard let outcome, self.access.canRead, self.accessLosses == losses, !self.document.paused else { return }
+        guard let outcome, self.access.canRead, self.accessLosses == losses,
+              !self.document.paused, !self.restartOwed
+        else { return }
         do {
             try await self.commit(files: outcome.files, upserts: outcome.upserts, document: outcome.document)
             if !outcome.files.isEmpty {
