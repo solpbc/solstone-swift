@@ -261,6 +261,8 @@ struct GlowSettings: View {
     @ViewBuilder
     private func name(_ label: String, selected: Bool) -> some View {
         Text(label)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
         if selected { Image(systemName: "checkmark").accessibilityHidden(true) }
     }
 }
