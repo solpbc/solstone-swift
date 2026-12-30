@@ -695,9 +695,12 @@ actor WatchCaptureStorageActor {
 
     // Keep the lighter scan private to recovery. Only return unfinished entries,
     // after checking identity and duplicates against all the finished ones.
-    func scanForRecovery() async -> (rootState: WatchCaptureCatalogRootState, entries: [WatchCaptureCatalogEntry]) {
+    // `zone` names recordings from before a manifest kept its own.
+    func scanForRecovery(
+        zone: TimeZone? = nil
+    ) async -> (rootState: WatchCaptureCatalogRootState, entries: [WatchCaptureCatalogEntry]) {
         let catalog = await self.scanCatalogInner(
-            transactionClass: .captureSafety, boundary: .manifestScan, recoveryOnly: true
+            transactionClass: .captureSafety, boundary: .manifestScan, recoveryOnly: true, recoveryZone: zone
         )
         return (catalog.rootState, catalog.entries.filter { [.captured, .persisted].contains($0.manifest.state) })
     }
@@ -1749,6 +1752,7 @@ actor WatchCaptureStorageActor {
         transactionClass: WatchCaptureStorageTransactionClass,
         boundary: WatchSignpostBoundary,
         recoveryOnly: Bool = false,
+        recoveryZone: TimeZone? = nil,
         maintenanceCheckpoint: @Sendable () async -> Void = { await Task.yield() }
     ) async -> WatchCaptureCatalog {
         let generation = self.relevantMutationGeneration
@@ -1800,7 +1804,8 @@ actor WatchCaptureStorageActor {
                         at: segmentURL,
                         day: day,
                         boundary: boundary,
-                        recoveryOnly: recoveryOnly
+                        recoveryOnly: recoveryOnly,
+                        recoveryZone: recoveryZone
                     )
                 }
                 let inspection = segmentStep.value
@@ -1904,7 +1909,8 @@ actor WatchCaptureStorageActor {
         at segmentURL: URL,
         day: String,
         boundary: WatchSignpostBoundary,
-        recoveryOnly: Bool = false
+        recoveryOnly: Bool = false,
+        recoveryZone: TimeZone? = nil
     ) async -> CatalogSegmentInspection {
         let segment = segmentURL.lastPathComponent
         let id = WatchCaptureCatalogEntryID(day: day, segment: segment)
@@ -1933,12 +1939,17 @@ actor WatchCaptureStorageActor {
         }
         do {
             let data = try await self.fileWriter.readData(from: manifestURL)
-            let manifest = try self.manifestDecoder.decode(WatchSegmentManifest.self, from: data)
-            guard manifest.day == day, manifest.segment == segment else {
-                return CatalogSegmentInspection(
-                    entry: nil,
-                    issues: [self.issue(.pathMismatch, namespace: namespace)]
-                )
+            var manifest = try self.manifestDecoder.decode(WatchSegmentManifest.self, from: data)
+            if manifest.day != day || manifest.segment != segment {
+                guard recoveryOnly,
+                      let renamed = await self.interruptedRename(manifest, at: segmentURL, day: day, zone: recoveryZone)
+                else {
+                    return CatalogSegmentInspection(
+                        entry: nil,
+                        issues: [self.issue(.pathMismatch, namespace: namespace)]
+                    )
+                }
+                manifest = renamed
             }
             let mediaURLs = self.withSynchronousActorWork(boundary) {
                 [
@@ -1995,6 +2006,57 @@ actor WatchCaptureStorageActor {
                 issues: [self.issue(.manifestDecodeFailure, namespace: namespace)]
             )
         }
+    }
+
+    /// The app ended after a finished recording's folder got its final name and before its manifest did.
+    /// That is certain only when the folder the manifest names is gone and naming the recording again,
+    /// from what is in it, gives exactly this folder. Anything else stays refused.
+    private func interruptedRename(
+        _ manifest: WatchSegmentManifest,
+        at directoryURL: URL,
+        day: String,
+        zone: TimeZone?
+    ) async -> WatchSegmentManifest? {
+        let segment = directoryURL.lastPathComponent
+        let original = self.paths.segmentDirectoryURL(day: manifest.day, segment: manifest.segment)
+        guard manifest.state == .captured || manifest.state == .persisted,
+              (try? await self.fileWriter.itemKind(at: original)) == .missing
+        else { return nil }
+
+        var renamed = manifest
+        renamed.day = day
+        renamed.segment = segment
+        let audioURL = self.paths.audioURL(directory: directoryURL)
+        if (try? await self.fileWriter.itemKind(at: audioURL)) == .missing {
+            // Without sound, the length is only in the name.
+            guard manifest.sensors.contains(.location),
+                  (try? await self.fileWriter.itemKind(at: WatchAudioPackaging.recordingURL(for: audioURL))) == .missing,
+                  let bytes = try? await self.fileWriter.fileSize(at: self.paths.locationURL(directory: directoryURL)), bytes > 0,
+                  let seconds = segment.split(separator: "_").last.flatMap({ Double($0) })
+            else { return nil }
+            renamed.duration = seconds
+            // It finished opening with sound, and finishing took out sound nothing could play.
+            renamed.lost = manifest.state == .persisted && manifest.sensors.contains(.audio)
+        } else {
+            guard case let .decodable(seconds) = await self.audioProbe.probe(at: audioURL) else { return nil }
+            renamed.duration = seconds
+        }
+
+        let expected: (day: String, segment: String)
+        if manifest.zoneSnapshotRecorded {
+            expected = await self.resolveSegment(
+                day: manifest.day,
+                stem: manifest.segment.components(separatedBy: "_").first ?? manifest.segment,
+                durationSuffix: "\(SegmentWireTimeFormatter.durationSuffix(seconds: renamed.duration))",
+                excludingDirectoryName: segment
+            )
+        } else {
+            guard let zone else { return nil }
+            expected = (manifest.day, self.paths.segmentString(
+                for: manifest.startedAt, durationSeconds: max(renamed.duration, 1), timeZone: zone
+            ))
+        }
+        return expected == (day, segment) ? renamed : nil
     }
 
     private func currentRelayEntry(

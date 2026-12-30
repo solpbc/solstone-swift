@@ -1312,6 +1312,324 @@ final class WatchCaptureTests: XCTestCase {
         XCTAssertEqual(entry.manifest.duration, Double(file.length) / 16_000, accuracy: 0.001)
     }
 
+    // MARK: The app ended between a finished recording's folder and its manifest getting their final name
+
+    private enum RenameZone: CaseIterable { case absent, null, stamped }
+
+    private static let renamedStart = Date(timeIntervalSince1970: 1_713_624_000)
+
+    /// Saves an unfinished recording the way the watch does, `offset` seconds in.
+    @discardableResult
+    private func saveUnfinished(
+        in harness: Harness,
+        offset: TimeInterval = 0,
+        zone kind: RenameZone = .stamped,
+        timeZone zone: TimeZone = .current,
+        sensors: [WatchSensor] = [.audio],
+        state: WatchSegmentState = .persisted,
+        audio: Data? = nil
+    ) async throws -> (manifest: WatchSegmentManifest, directory: URL) {
+        let startedAt = Self.renamedStart.addingTimeInterval(offset)
+        let day = harness.storage.paths.dayString(for: startedAt, timeZone: zone)
+        let segment = harness.storage.paths.provisionalSegmentString(for: startedAt, timeZone: zone)
+        let directory = try await harness.storageActor.prepareSegmentDirectory(day: day, segment: segment)
+        let stamp = SegmentTimeZoneStamp(timeZone: zone, startedAt: startedAt)
+        let manifest = WatchSegmentManifest(
+            id: UUID(), day: day, segment: segment, startedAt: startedAt, duration: 0, sensors: sensors,
+            partial: false, lost: false, gap: false, fixCount: 0, state: state,
+            tz: kind == .stamped ? stamp.tz : nil,
+            utcOffsetSeconds: kind == .stamped ? stamp.utcOffsetSeconds : nil,
+            zoneSnapshotRecorded: kind != .absent
+        )
+        try await harness.storageActor.writeManifest(manifest, ensuringDirectory: false, transactionClass: .captureSafety)
+        if sensors.contains(.audio) {
+            let bytes = try audio ?? Data(contentsOf: self.cleanTwelveSeconds)
+            try bytes.write(to: harness.storage.audioURL(directory: directory))
+        }
+        return (manifest, directory)
+    }
+
+    private var cleanTwelveSeconds: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("Fixtures/AudioRecovery/clean12.m4a", isDirectory: false)
+    }
+
+    /// Another launch over the same disk, reading the real audio.
+    private func relaunchAndRecover(_ harness: Harness, zone: TimeZone = .current) async {
+        let actor = WatchCaptureStorageActor(paths: harness.storage.paths, fileWriter: harness.storage.fileWriter)
+        let engine = WatchCaptureEngine(
+            audioRecorder: MockWatchAudioRecorder(microphonePermission: .granted),
+            audioSession: MockWatchAudioSession(),
+            locationProvider: MockWatchLocationProvider(authorizationStatus: .authorized),
+            paths: harness.storage.paths,
+            storageActor: actor,
+            clock: harness.clock,
+            zoneSource: ScriptedWatchCaptureZoneSource(zone: zone),
+            environmentProvider: MockWatchRelayDiagnosticsEnvironmentProvider(),
+            notificationCenter: NotificationCenter()
+        )
+        engine.reconcileOnLaunch()
+        await engine.settled()
+    }
+
+    private func catalog(_ harness: Harness) async -> WatchCaptureCatalog {
+        await WatchCaptureStorageActor(paths: harness.storage.paths, fileWriter: harness.storage.fileWriter)
+            .scanCatalog(transactionClass: .maintenance)
+    }
+
+    func testARecordingRenamedBeforeItsManifestIsRecoveredOnce() async throws {
+        for kind in RenameZone.allCases {
+            for failedWrite in [1, 2] {
+                let writer = FailingWatchFileWriter(failAppend: false)
+                let harness = try self.makeHarness(fileWriter: writer)
+                let cut = try await self.saveUnfinished(in: harness, offset: 0.6, zone: kind)
+                let neighbor = try await self.saveUnfinished(in: harness, offset: 300, zone: kind)
+                let final = harness.storage.segmentDirectoryURL(
+                    day: cut.manifest.day, segment: harness.storage.segmentString(for: cut.manifest.startedAt, durationSeconds: 12)
+                )
+                let manifestURL = harness.storage.manifestURL(directory: final)
+                writer.failWriteData(at: manifestURL, ordinal: failedWrite)
+                await self.relaunchAndRecover(harness)
+                XCTAssertFalse(FileManager.default.fileExists(atPath: cut.directory.path), "it was renamed")
+                if failedWrite == 1 {
+                    XCTAssertEqual(self.readManifestSynchronously(at: manifestURL)?.segment, cut.manifest.segment)
+                    let refused = await self.catalog(harness)
+                    XCTAssertEqual(refused.issues.map(\.kind), [.pathMismatch])
+                }
+
+                for _ in 0..<2 {
+                    await self.relaunchAndRecover(harness)
+                    let after = await self.catalog(harness)
+                    XCTAssertEqual(after.rootState, .complete, "\(kind) write \(failedWrite)")
+                    XCTAssertEqual(after.entries.map(\.manifest.id), [cut.manifest.id, neighbor.manifest.id])
+                    XCTAssertEqual(after.entries.map(\.manifest.state), [.queued, .queued])
+                    let entry = try XCTUnwrap(after.entries.first)
+                    XCTAssertEqual(entry.directoryURL.lastPathComponent, final.lastPathComponent)
+                    XCTAssertEqual(entry.manifest.duration, 12, accuracy: 0.2)
+                    XCTAssertFalse(entry.manifest.lost)
+                    XCTAssertEqual(entry.manifest.startedAt, Self.renamedStart, "a start is saved in whole seconds")
+                    XCTAssertEqual(entry.manifest.tz == nil, kind == .null)
+                    XCTAssertEqual(
+                        try Data(contentsOf: harness.storage.audioURL(directory: final)), try Data(contentsOf: self.cleanTwelveSeconds)
+                    )
+                }
+            }
+        }
+    }
+
+    func testARecordingPackagedAndRenamedBeforeItsManifestIsRecovered() async throws {
+        let writer = FailingWatchFileWriter(failAppend: false)
+        let harness = try self.makeHarness(fileWriter: writer)
+        let cut = try await self.saveUnfinished(in: harness)
+        let audioURL = harness.storage.audioURL(directory: cut.directory)
+        try FileManager.default.removeItem(at: audioURL)
+        var packets = Data()
+        for _ in 0..<64 { packets.append(self.silentPacket) }
+        try packets.write(to: WatchAudioPackaging.recordingURL(for: audioURL))
+        let final = harness.storage.segmentDirectoryURL(
+            day: cut.manifest.day, segment: harness.storage.segmentString(for: cut.manifest.startedAt, durationSeconds: 4)
+        )
+        writer.failWriteData(at: harness.storage.manifestURL(directory: final), ordinal: 1)
+        await self.relaunchAndRecover(harness)
+        XCTAssertEqual(self.readManifestSynchronously(at: harness.storage.manifestURL(directory: final))?.state, .persisted)
+        let packaged = try Data(contentsOf: harness.storage.audioURL(directory: final))
+
+        await self.relaunchAndRecover(harness)
+        let after = await self.catalog(harness)
+        XCTAssertEqual(after.rootState, .complete)
+        XCTAssertEqual(after.entries.map(\.manifest.id), [cut.manifest.id])
+        XCTAssertEqual(after.entries.map(\.manifest.state), [.queued])
+        XCTAssertEqual(try Data(contentsOf: harness.storage.audioURL(directory: final)), packaged)
+    }
+
+    /// Its own second was taken, so it moved to the next one, over midnight.
+    func testARecordingRenamedIntoTheNextDayIsRecovered() async throws {
+        let utc = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
+        let writer = FailingWatchFileWriter(failAppend: false)
+        let harness = try self.makeHarness(fileWriter: writer)
+        let lastSecond = try XCTUnwrap(ISO8601DateFormatter().date(from: "2024-04-20T23:59:59Z"))
+        let cut = try await self.saveUnfinished(
+            in: harness, offset: lastSecond.timeIntervalSince(Self.renamedStart), timeZone: utc
+        )
+        XCTAssertEqual(cut.manifest.segment, "235959_1")
+        let neighbor = try await harness.storageActor.prepareSegmentDirectory(day: "20240420", segment: "235959_30")
+        try await harness.storageActor.writeManifest(
+            WatchSegmentManifest(
+                id: UUID(), day: "20240420", segment: "235959_30", startedAt: lastSecond, duration: 30, sensors: [.audio],
+                partial: false, lost: false, gap: false, fixCount: 0, state: .queued, zoneSnapshotRecorded: true
+            ),
+            ensuringDirectory: false, transactionClass: .captureSafety
+        )
+        try Data([1]).write(to: harness.storage.audioURL(directory: neighbor))
+        let final = harness.storage.segmentDirectoryURL(day: "20240421", segment: "000000_12")
+        writer.failWriteData(at: harness.storage.manifestURL(directory: final), ordinal: 1)
+        await self.relaunchAndRecover(harness, zone: utc)
+        XCTAssertEqual(self.readManifestSynchronously(at: harness.storage.manifestURL(directory: final))?.day, "20240420")
+
+        await self.relaunchAndRecover(harness, zone: utc)
+        let after = await self.catalog(harness)
+        XCTAssertEqual(after.rootState, .complete)
+        XCTAssertEqual(after.entries.map(\.directoryURL.lastPathComponent), ["235959_30", "000000_12"])
+        XCTAssertEqual(after.entries.last?.manifest.id, cut.manifest.id)
+        XCTAssertEqual(after.entries.last?.manifest.state, .queued)
+    }
+
+    func testARenamedRecordingWithOnlyLocationKeepsTheLengthInItsName() async throws {
+        // With sound declared, sound that could not be played was taken out before the rename. The
+        // phone is told, unless the recording never finished opening.
+        for (sensors, state) in [([WatchSensor.location], WatchSegmentState.persisted), ([.audio, .location], .persisted),
+                                 ([.audio, .location], .captured)]
+        {
+            let harness = try self.makeHarness()
+            let cut = try await self.saveUnfinished(in: harness, sensors: sensors, state: state)
+            if sensors.contains(.audio) { try FileManager.default.removeItem(at: harness.storage.audioURL(directory: cut.directory)) }
+            try await harness.storageActor.openLocationLogHeader(at: harness.storage.locationURL(directory: cut.directory))
+            try await harness.storageActor.appendLocationFix(
+                Self.fix(time: Self.renamedStart), at: harness.storage.locationURL(directory: cut.directory)
+            )
+            let segment = harness.storage.segmentString(for: cut.manifest.startedAt, durationSeconds: 290)
+            _ = try await harness.storageActor.moveSegmentDirectoryIfNeeded(
+                currentURL: cut.directory, day: cut.manifest.day, currentSegment: cut.manifest.segment, finalSegment: segment
+            )
+            await self.relaunchAndRecover(harness)
+            let after = await self.catalog(harness)
+            XCTAssertEqual(after.rootState, .complete)
+            XCTAssertEqual(after.entries.map(\.manifest.segment), [segment])
+            XCTAssertEqual(after.entries.first?.manifest.duration, 290)
+            XCTAssertEqual(after.entries.first?.manifest.state, .queued)
+            XCTAssertEqual(after.entries.first?.manifest.sensors, [.location])
+            XCTAssertEqual(after.entries.first?.manifest.lost, sensors.contains(.audio) && state == .persisted)
+        }
+    }
+
+    func testARenamedRecordingStillMarkedAsOpeningIsRecovered() async throws {
+        let harness = try self.makeHarness()
+        let cut = try await self.saveUnfinished(in: harness, state: .captured)
+        let segment = harness.storage.segmentString(for: cut.manifest.startedAt, durationSeconds: 12)
+        _ = try await harness.storageActor.moveSegmentDirectoryIfNeeded(
+            currentURL: cut.directory, day: cut.manifest.day, currentSegment: cut.manifest.segment, finalSegment: segment
+        )
+        await self.relaunchAndRecover(harness)
+        let after = await self.catalog(harness)
+        XCTAssertEqual(after.rootState, .complete)
+        XCTAssertEqual(after.entries.map(\.manifest.segment), [segment])
+        XCTAssertEqual(after.entries.first?.manifest.state, .queued)
+    }
+
+    func testAFolderThatIsNotCertainlyTheSameRecordingStaysRefused() async throws {
+        enum Doubt: CaseIterable {
+            case originalStillThere, originalDamaged, otherLength, otherStart, otherDay, finished, damagedAudio, noAudio, otherZone, unknownZone
+            case emptyLocation, unpackagedAudio
+        }
+        let zone = try XCTUnwrap(TimeZone(identifier: "Asia/Tokyo"))
+        for doubt in Doubt.allCases {
+            let harness = try self.makeHarness()
+            let old = doubt == .otherZone || doubt == .unknownZone || doubt == .originalDamaged
+            let cut = try await self.saveUnfinished(
+                in: harness, zone: old ? .absent : .stamped, timeZone: zone,
+                sensors: doubt == .emptyLocation ? [.location] : doubt == .unpackagedAudio ? [.audio, .location] : [.audio],
+                state: doubt == .finished ? .finalized : .persisted,
+                audio: doubt == .damagedAudio ? Data("not audio".utf8) : nil
+            )
+            let paths = harness.storage.paths
+            var day = cut.manifest.day
+            var segment = paths.segmentString(for: cut.manifest.startedAt, durationSeconds: 12, timeZone: zone)
+            switch doubt {
+            case .otherLength: segment = paths.segmentString(for: cut.manifest.startedAt, durationSeconds: 300, timeZone: zone)
+            case .otherStart: segment = paths.segmentString(
+                    for: cut.manifest.startedAt.addingTimeInterval(60), durationSeconds: 12, timeZone: zone
+                )
+            case .otherDay: day = "20300101"
+            default: break
+            }
+            let audioURL = harness.storage.audioURL(directory: cut.directory)
+            if doubt == .emptyLocation || doubt == .unpackagedAudio {
+                try Data((doubt == .emptyLocation ? "" : "{}\n").utf8).write(to: harness.storage.locationURL(directory: cut.directory))
+            }
+            if doubt == .unpackagedAudio {
+                try FileManager.default.moveItem(at: audioURL, to: WatchAudioPackaging.recordingURL(for: audioURL))
+            }
+            let target = harness.storage.segmentDirectoryURL(day: day, segment: segment)
+            if doubt == .originalStillThere || doubt == .originalDamaged {
+                try FileManager.default.copyItem(at: cut.directory, to: target)
+                // With the original refused for itself, nothing else shows that the recording has two folders.
+                if doubt == .originalDamaged {
+                    try Data("damaged".utf8).write(to: harness.storage.manifestURL(directory: cut.directory))
+                }
+            } else {
+                if doubt == .noAudio { try FileManager.default.removeItem(at: audioURL) }
+                try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try FileManager.default.moveItem(at: cut.directory, to: target)
+            }
+            let before = try FileManager.default.contentsOfDirectory(atPath: target.path).sorted().map {
+                ($0, try Data(contentsOf: target.appendingPathComponent($0)))
+            }
+            let recovery = await WatchCaptureStorageActor(paths: paths, fileWriter: harness.storage.fileWriter).scanForRecovery(
+                zone: doubt == .unknownZone ? nil : doubt == .otherZone ? TimeZone(identifier: "Europe/Berlin") : zone
+            )
+            XCTAssertEqual(recovery.rootState, .partial, "\(doubt)")
+            XCTAssertEqual(
+                recovery.entries.map(\.directoryURL.lastPathComponent),
+                doubt == .originalStillThere ? [cut.directory.lastPathComponent] : [], "\(doubt)"
+            )
+            // A whole launch, which does write, leaves it alone too.
+            let berlin = try XCTUnwrap(TimeZone(identifier: "Europe/Berlin"))
+            if doubt != .unknownZone { await self.relaunchAndRecover(harness, zone: doubt == .otherZone ? berlin : zone) }
+            let after = try FileManager.default.contentsOfDirectory(atPath: target.path).sorted().map {
+                ($0, try Data(contentsOf: target.appendingPathComponent($0)))
+            }
+            XCTAssertEqual(after.map(\.0), before.map(\.0), "\(doubt)")
+            XCTAssertEqual(after.map(\.1), before.map(\.1), "\(doubt)")
+        }
+    }
+
+    // MARK: Checking that sound is still recording, across a five-minute change
+
+    func testASlowSegmentChangeKeepsCheckingThatSoundIsRecording() async throws {
+        for stopsDuringTheChange in [false, true] {
+            let writer = FailingWatchFileWriter(failAppend: false)
+            let harness = try self.makeHarness(locationAuthorization: .denied, fileWriter: writer)
+            let publications = self.capturePublications(in: harness)
+            harness.engine.start()
+            await harness.engine.settled()
+            await self.drain(until: { self.pendingSleeperCount(in: harness.clock) >= 2 })
+            let gate = WatchCaptureHoldGate()
+            writer.writeDataGateURL = harness.storage.manifestURL(directory: self.successorDirectory(in: harness))
+            writer.writeDataGateOrdinal = 2
+            writer.writeDataGate = gate
+            harness.clock.advance(by: WatchCaptureTiming.segmentDurationSeconds)
+            await self.waitForGate(gate)
+            await self.drain(until: { self.pendingSleeperCount(in: harness.clock) >= 1 })
+
+            // A check falls due while the next segment is still opening.
+            harness.clock.advance(by: 15)
+            await self.drain(until: { self.pendingSleeperCount(in: harness.clock) >= 1 })
+            if stopsDuringTheChange { harness.engine.stop() }
+            publications.statuses.removeAll()
+            writer.writeDataGateURL = nil
+            await gate.release()
+            await harness.engine.settled()
+            if stopsDuringTheChange {
+                XCTAssertFalse(harness.engine.ownerPresentation.isSessionRunning)
+                XCTAssertFalse(publications.statuses.contains { $0.phase == .observing })
+                await self.advanceCancelledSleepers(in: harness.clock)
+                continue
+            }
+            XCTAssertTrue(harness.engine.ownerPresentation.isSessionRunning)
+
+            await self.drain(until: { self.pendingSleeperCount(in: harness.clock) >= 2 })
+            harness.recorder.currentTime = 5
+            publications.statuses.removeAll()
+            harness.clock.advance(by: 15)
+            await self.drain(until: { publications.statuses.contains { $0.phase == .observing } })
+            await self.drain(until: { self.pendingSleeperCount(in: harness.clock) >= 2 })
+            harness.clock.advance(by: 15)
+            await self.drain(until: { publications.statuses.contains { $0.audioTerminalReason == .audioClockStalled } })
+            await harness.engine.settled()
+            XCTAssertFalse(harness.engine.ownerPresentation.isSessionRunning)
+        }
+    }
+
     func testFailedPackagingKeepsAudioForRelaunch() async throws {
         let harness = try self.makeHarness()
         let directory = try await self.writeManifest(

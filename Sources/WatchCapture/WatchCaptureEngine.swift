@@ -346,7 +346,7 @@ final class WatchCaptureEngine {
             return nil
         }
         let manifestScan = self.signposter.begin(.manifestScan)
-        let catalog = await self.storageActor.scanForRecovery()
+        let catalog = await self.storageActor.scanForRecovery(zone: try? self.zoneSource.currentTimeZone())
         var recoveryFailed = false
         for entry in catalog.entries {
             do {
@@ -2309,7 +2309,10 @@ extension WatchCaptureEngine {
                 } catch {
                     return
                 }
-                guard !Task.isCancelled, self.activeSegment != nil else { return }
+                guard !Task.isCancelled else { return }
+                // Between two segments there is nothing to check yet. The next beat checks the new one.
+                if self.activeSegment == nil, self.rolloverPriorSegment != nil { continue }
+                guard self.activeSegment != nil else { return }
                 guard self.evaluateAudioLiveness(source: source) else { return }
                 await self.publishStatus(.observing, envelopeAttachment: .omit)
             }
