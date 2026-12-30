@@ -685,6 +685,12 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
         XCTAssertNil(verdict.nextStep)
         XCTAssertEqual(caughtUpTwin.kind, .caughtUp)
         XCTAssertEqual(caughtUpTwin.headline, SourceVocabulary.syncedHeadline)
+        let keepsMore = Self.steadyVerdict(
+            input(terminalReason: nil, terminalDisposition: nil),
+            facts: Self.facts(watchAppCheckedIn: true),
+            keepsMore: true
+        )
+        XCTAssertEqual(keepsMore.kind, .quiet, "something from another watch is still on this phone")
     }
 
     func testSteadyVerdictReceivingReusesReceivingSubtext() {
@@ -1562,13 +1568,15 @@ private extension WatchPipelineReducerTests {
             installTapped: false,
             firstSegmentCelebrationShown: false
         ),
-        calendar: Calendar = Calendar(identifier: .gregorian)
+        calendar: Calendar = Calendar(identifier: .gregorian),
+        keepsMore: Bool = false
     ) -> WatchSteadyVerdict {
         WatchSteadyVerdictReducer.reduce(
             input,
             waiting: waiting ?? WatchPipelineReducer.waitingBreakdown(input),
             facts: facts,
-            calendar: calendar
+            calendar: calendar,
+            keepsMore: keepsMore
         )
     }
 

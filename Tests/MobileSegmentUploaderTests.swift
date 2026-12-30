@@ -1412,6 +1412,10 @@ private final class MoveFailingTransferFileSystem: TransferFileSystem, @unchecke
         try self.delegate.contentsOfDirectory(at: url)
     }
 
+    func flush(_ url: URL) throws {
+        try self.delegate.flush(url)
+    }
+
     func removeItem(at url: URL) throws {
         try self.delegate.removeItem(at: url)
     }

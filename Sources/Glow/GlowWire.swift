@@ -6,6 +6,7 @@ import Foundation
 
 nonisolated enum GlowWire {
     static let root = "/app/devices/ingest/glow"
+    static let opus = "opus"
     static let maxItem = 2 * 1024 * 1024
     static let maxBody = 4 * 1024 * 1024
     static let maxNotesBytes = 256 * 1024

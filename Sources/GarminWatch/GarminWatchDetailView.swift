@@ -99,6 +99,8 @@ struct GarminWatchDetailView: View {
                 }
 
                 SourceIntakeFacts(source: .watch)
+
+                GarminKeptGlowDetails()
             }
             .paneColumn()
             .padding()
@@ -124,6 +126,50 @@ struct GarminWatchDetailView: View {
             self.garminManager.openConnectIQStore()
         case .retryLink:
             self.garminManager.retryStalledLink()
+        }
+    }
+}
+
+/// What is kept of a Garmin watch's glows and can't go to the journal, or not yet. Shows nothing when there is none.
+struct GarminKeptGlowDetails: View {
+    @Environment(GarminWatchManager.self) private var garminManager: GarminWatchManager?
+    @State private var pieceToDrop: GarminGlowSpool.Piece?
+
+    var body: some View {
+        if let garminManager, !garminManager.keptGlow.pieces.isEmpty {
+            DisclosureGroup(SourceVocabulary.watchTechnicalDetailTitle) {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(garminManager.keptGlow.pieces) { piece in
+                        LabeledContent(piece.date.formatted(date: .abbreviated, time: .shortened).latinDigits) {
+                            HStack(spacing: 12) {
+                                Text(Int64(piece.bytes).formatted(.byteCount(style: .file)).latinDigits)
+                                if piece.isDamaged {
+                                    Button(SourceVocabulary.drop, role: .destructive) { self.pieceToDrop = piece }
+                                        .frame(minHeight: 44)
+                                        .accessibilityIdentifier("garminWatch.glowPiece.drop")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .font(.subheadline)
+            .accessibilityIdentifier("garminWatch.technicalDetails")
+            .confirmationDialog(
+                SourceVocabulary.onThisPhoneDropConfirmTitle,
+                isPresented: Binding { self.pieceToDrop != nil } set: { if !$0 { self.pieceToDrop = nil } },
+                titleVisibility: .visible,
+                presenting: self.pieceToDrop
+            ) { piece in
+                Button(SourceVocabulary.drop, role: .destructive) {
+                    Task { await garminManager.deleteGlowPiece(piece) }
+                }
+                .accessibilityIdentifier("garminWatch.glowPiece.drop.confirm")
+
+                Button(SourceVocabulary.cancel, role: .cancel) {}
+            } message: { _ in
+                Text(SourceVocabulary.onThisPhoneDropConfirmMessage(sendState: .needsAttention))
+            }
         }
     }
 }

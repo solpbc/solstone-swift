@@ -132,6 +132,7 @@ private struct AppGroupSnapshotInputs: Equatable {
     let backlogCount: WatchAwareBacklog
     let backlogKnown: Bool
     let hasPendingFolderFiles: Bool
+    let keepsGlow: Bool
     let safariHasLoaded: Bool
     let pairing: AppGroupMirror.PairingSnapshot
     let microphonePermission: AppGroupMirror.MicrophonePermissionSnapshot
@@ -150,7 +151,8 @@ func writeObserverWidgetSnapshot(
     backlogCount: Int,
     awaitingMarkConfirmation: Bool,
     backlogKnown: Bool = true,
-    hasPendingFolderFiles: Bool = false
+    hasPendingFolderFiles: Bool = false,
+    keepsGlow: Bool = false
 ) -> Result<Void, AppGroupMirror.StorageError> {
     mirror.updateSessionAndSources(
         pairing: pairing,
@@ -160,7 +162,8 @@ func writeObserverWidgetSnapshot(
         backlogCount: backlogCount,
         awaitingMarkConfirmation: awaitingMarkConfirmation,
         backlogKnown: backlogKnown,
-        hasPendingFolderFiles: hasPendingFolderFiles
+        hasPendingFolderFiles: hasPendingFolderFiles,
+        keepsGlow: keepsGlow
     )
 }
 
@@ -672,7 +675,8 @@ struct DayHomeView: View {
                 backlogCount: self.backlogCount.knownCount,
                 awaitingMarkConfirmation: self.appConfig.awaitingMarkConfirmation,
                 backlogKnown: self.safariSource?.waitingIsKnown != false,
-                hasPendingFolderFiles: self.hasPendingFolderFiles
+                hasPendingFolderFiles: self.hasPendingFolderFiles,
+                keepsGlow: self.keepsGlow
             )
         }
     }
@@ -756,6 +760,7 @@ private extension DayHomeView {
             backlogCount: self.backlogCount,
             backlogKnown: self.safariSource?.waitingIsKnown != false,
             hasPendingFolderFiles: self.hasPendingFolderFiles,
+            keepsGlow: self.keepsGlow,
             safariHasLoaded: self.safariSource?.hasLoaded != false,
             pairing: self.appGroupPairing,
             microphonePermission: self.appGroupMicrophonePermission,
@@ -1405,6 +1410,10 @@ private extension DayHomeView {
 
     var hasPendingFolderFiles: Bool {
         (self.foldersSourceHandle?.source.waitingCount ?? 0) > 0
+    }
+
+    var keepsGlow: Bool {
+        self.garminWatchManager?.keptGlow.isEmpty == false
     }
 
     var backlogCount: WatchAwareBacklog {

@@ -62,6 +62,10 @@ final class TransferRemovalTests: XCTestCase {
             }
             return try self.real.contentsOfDirectory(at: url)
         }
+        func flush(_ url: URL) throws {
+            try self.real.flush(url)
+        }
+
         func removeItem(at url: URL) throws { try self.real.removeItem(at: url) }
         func replaceItem(at original: URL, withItemAt new: URL) throws { try self.real.replaceItem(at: original, withItemAt: new) }
         func data(contentsOf url: URL) throws -> Data { try self.real.data(contentsOf: url) }

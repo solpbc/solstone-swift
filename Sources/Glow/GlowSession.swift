@@ -29,6 +29,7 @@ final class GlowSession {
 
     private let mirror: TransferStatusMirror
     private(set) var watchGlowCapability: SourceCapabilityGate.Capability = .unknown
+    private(set) var opusGlowCapability: SourceCapabilityGate.Capability = .unknown
     var pendingCount: Int { self.mirror.sources["glow"]?.queuedCount ?? 0 }
     var failedCount: Int { self.mirror.sources["glow"]?.attentionCount ?? 0 }
     var refusalPacedCount: Int { self.mirror.sources["glow"]?.refusalPacedCount ?? 0 }
@@ -40,6 +41,9 @@ final class GlowSession {
         if self.watchGlowCapability == .notListed {
             return min(source.queuedCount, source.watchGlowQueuedCount)
         }
+        if self.opusGlowCapability == .notListed {
+            return min(source.queuedCount, source.opusGlowQueuedCount)
+        }
         return 0
     }
     var waiting: Int { self.pendingCount }
@@ -48,6 +52,10 @@ final class GlowSession {
 
     func noteWatchGlowCapability(_ capability: SourceCapabilityGate.Capability) {
         self.watchGlowCapability = capability
+    }
+
+    func noteOpusGlowCapability(_ capability: SourceCapabilityGate.Capability) {
+        self.opusGlowCapability = capability
     }
 
     init(

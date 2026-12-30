@@ -110,7 +110,8 @@ enum ObserverCaptureControlMirrorWriter {
             backlogCount: backlogCount,
             awaitingMarkConfirmation: awaitingMarkConfirmation,
             backlogKnown: backlogKnown,
-            hasPendingFolderFiles: priorIsFresh && prior?.hasPendingFolderFiles == true
+            hasPendingFolderFiles: priorIsFresh && prior?.hasPendingFolderFiles == true,
+            keepsGlow: priorIsFresh && prior?.keepsGlow == true
         )
         controls.reloadControls(ofKind: observerCaptureControlKind)
         return result

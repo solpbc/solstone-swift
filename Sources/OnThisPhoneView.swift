@@ -123,6 +123,7 @@ struct OnThisPhoneMomentsView: View {
     @Environment(FinishSyncingCoordinator.self) private var finishSyncingCoordinator
     @Environment(LocationManager.self) private var locationManager
     @Environment(ExportBackgroundDownloadCoordinator.self) private var exportBackgroundDownloadCoordinator: ExportBackgroundDownloadCoordinator?
+    @Environment(GarminWatchManager.self) private var garminWatchManager: GarminWatchManager?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .largeTitle) private var heroCountSize: CGFloat = 56
     @AppStorage(AudioStorageKey.enrolled) private var audioEnrolled = false
@@ -141,6 +142,8 @@ struct OnThisPhoneMomentsView: View {
     @State private var coalescer = OnThisPhoneSnapshotCoalescer()
     private let pulsePoller = HomePulsePoller()
     private let journalState: DayHomeJournalState?
+    /// Something of a Garmin watch's glows is here and isn't on its way.
+    private var keepsGlow: Bool { self.garminWatchManager?.keptGlow.isEmpty == false }
 
     init(
         onTurnOnSource: @escaping () -> Void = {},
@@ -397,11 +400,13 @@ private extension OnThisPhoneMomentsView {
                             .foregroundStyle(Color(uiColor: .label))
                     case .upToDate:
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(SourceVocabulary.syncedHeadline)
+                            Text(self.keepsGlow ? SourceVocabulary.connectedLabel : SourceVocabulary.syncedHeadline)
                                 .font(.headline)
-                            Text(SourceVocabulary.syncedBody)
-                                .font(.subheadline)
-                                .foregroundStyle(Color(uiColor: .label))
+                            if !self.keepsGlow {
+                                Text(SourceVocabulary.syncedBody)
+                                    .font(.subheadline)
+                                    .foregroundStyle(Color(uiColor: .label))
+                            }
                         }
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("onThisPhone.status.headline")
@@ -715,12 +720,14 @@ private extension OnThisPhoneMomentsView {
                         .frame(width: 18, height: 18)
                         .opacity(0.55)
 
-                    Text(SourceVocabulary.onThisPhoneAllQuietHeadline)
+                    Text(self.keepsGlow ? SourceVocabulary.connectedLabel : SourceVocabulary.onThisPhoneAllQuietHeadline)
                         .font(.headline)
 
-                    Text(SourceVocabulary.onThisPhoneAllQuietBody)
-                        .font(.subheadline)
-                        .foregroundStyle(Color(uiColor: .label))
+                    if !self.keepsGlow {
+                        Text(SourceVocabulary.onThisPhoneAllQuietBody)
+                            .font(.subheadline)
+                            .foregroundStyle(Color(uiColor: .label))
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("onThisPhone.allQuiet")

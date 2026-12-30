@@ -6,7 +6,7 @@ import UIKit
 import XCTest
 @testable import solstone_swift
 
-private final class MockGarminTransport: GarminTransportAdapting, @unchecked Sendable {
+final class MockGarminTransport: GarminTransportAdapting, @unchecked Sendable {
     var canLinkWatch: Bool = true
     var isConnectMobileInstalled: Bool = true
     var bluetoothState: GarminBluetoothState = .poweredOn

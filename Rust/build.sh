@@ -5,6 +5,8 @@ cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$PATH"
 shasum -a 256 -c vendor/solstone-folder-eligibility.sha256
 cmp Rust/include/folder.h vendor/solstone-folder-eligibility/ffi/folder.h
+shasum -a 256 -c vendor/solstone-core-garmin-glow.sha256
+shasum -a 256 -c vendor/solstone-core-ogg-opus.sha256
 shasum -a 256 -c vendor/solstone-core-structured-exports.sha256
 shasum -a 256 -c vendor/solstone-import-transfer.sha256
 shasum -a 256 -c vendor/solstone-notice-presentation.sha256
@@ -46,6 +48,7 @@ with (cache / "mobile.lock").open("a") as lock:
         clean = ["cargo", "clean", "--locked", "-p", "solstone-mobile",
                  "-p", "solstone-watch-smile",
                  "-p", "solstone-import-transfer", "-p", "solstone-core-structured-exports",
+                 "-p", "solstone-core-garmin-glow", "-p", "solstone-core-ogg-opus",
                  "-p", "solstone-notice-presentation"]
         targets = set(re.findall(r'"([^"]+)"',
                                  re.search(r"targets\s*=\s*\[([^]]+)\]", Path("rust-toolchain.toml").read_text()).group(1)))

@@ -10,6 +10,8 @@ nonisolated enum ObserverStatusPresentation: Equatable, Sendable {
     case waiting(count: Int)
     case awaitingMarkConfirmation(count: Int)
     case waitingToSync
+    /// Nothing is on its way, and this device keeps something. Nothing says that all is synced.
+    case connected
     case caughtUp
 
     var label: String {
@@ -26,6 +28,8 @@ nonisolated enum ObserverStatusPresentation: Equatable, Sendable {
             SourceVocabulary.confirmTheMarkAction
         case .waitingToSync:
             SourceVocabulary.waitingToSync
+        case .connected:
+            SourceVocabulary.connectedLabel
         case .caughtUp:
             SourceVocabulary.syncedHeadline
         }
@@ -45,6 +49,8 @@ nonisolated enum ObserverStatusPresentation: Equatable, Sendable {
             "hand.raised"
         case .waitingToSync:
             "arrow.triangle.2.circlepath"
+        case .connected:
+            "link.circle"
         case .caughtUp:
             "checkmark.circle"
         }
@@ -56,13 +62,18 @@ nonisolated enum ObserverStatusPresentation: Equatable, Sendable {
             count
         case let .awaitingMarkConfirmation(count):
             count > 0 ? count : nil
-        case .unavailable, .notPaired, .needsAttention, .waitingToSync, .caughtUp:
+        case .unavailable, .notPaired, .needsAttention, .waitingToSync, .connected, .caughtUp:
             nil
         }
     }
 }
 
 nonisolated enum ObserverStatusPresentations {
+    private static func withoutBacklog(_ snapshot: AppGroupMirror.Snapshot) -> ObserverStatusPresentation {
+        if snapshot.hasPendingFolderFiles { return .waitingToSync }
+        return snapshot.keepsGlow ? .connected : .caughtUp
+    }
+
     static func small(snapshot: AppGroupMirror.Snapshot?, sourceKind: SourceKind?) -> ObserverStatusPresentation {
         guard let snapshot,
               let sourceKind,
@@ -93,7 +104,7 @@ nonisolated enum ObserverStatusPresentations {
             return .waiting(count: snapshot.backlogCount)
         }
 
-        return snapshot.hasPendingFolderFiles ? .waitingToSync : .caughtUp
+        return Self.withoutBacklog(snapshot)
     }
 
     static func medium(snapshot: AppGroupMirror.Snapshot?) -> ObserverStatusPresentation {
@@ -119,7 +130,7 @@ nonisolated enum ObserverStatusPresentations {
             return .waiting(count: snapshot.backlogCount)
         }
 
-        return snapshot.hasPendingFolderFiles ? .waitingToSync : .caughtUp
+        return Self.withoutBacklog(snapshot)
     }
 
     static func circular(snapshot: AppGroupMirror.Snapshot?) -> ObserverStatusPresentation {
@@ -145,6 +156,6 @@ nonisolated enum ObserverStatusPresentations {
             return .waiting(count: snapshot.backlogCount)
         }
 
-        return snapshot.hasPendingFolderFiles ? .waitingToSync : .caughtUp
+        return Self.withoutBacklog(snapshot)
     }
 }

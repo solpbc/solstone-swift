@@ -3,6 +3,7 @@
 
 mod download;
 mod folder;
+mod garmin;
 mod import;
 mod notice;
 mod spl;

@@ -204,7 +204,9 @@ final class FinishSyncingCoordinator {
     /// A `.queue` submission that has not launched (or was abandoned before launch) never sets this,
     /// so `BackgroundDrainCoordinator` still drains and disconnects if the task never starts.
     private(set) var isSustainingBackground = false
-    private(set) var lastOutcome: Outcome?
+    private var outcome: Outcome?
+    /// Nothing says it finished while this device keeps something a run can't send.
+    var lastOutcome: Outcome? { self.outcome == .completed && self.keepsMore() ? nil : self.outcome }
     /// Tracks whether the active or most recent run included an import so `ImportView` remains
     /// domain-scoped without showing passive non-import runs.
     private(set) var activeRunIncludesImport = false
@@ -221,6 +223,7 @@ final class FinishSyncingCoordinator {
     @ObservationIgnored private let shouldDisconnectOnExit: () -> Bool
     @ObservationIgnored private let disconnect: () async -> Void
     @ObservationIgnored private let onPausedWithBacklog: () async -> Void
+    @ObservationIgnored private let keepsMore: () -> Bool
     @ObservationIgnored private let backgroundRefreshAvailableProvider: () -> Bool
     @ObservationIgnored private let scheduling: any FinishSyncingScheduling
     @ObservationIgnored private let clock: any ObserverClock
@@ -258,6 +261,7 @@ final class FinishSyncingCoordinator {
         shouldDisconnectOnExit: @escaping () -> Bool = { true },
         disconnect: @escaping () async -> Void,
         onPausedWithBacklog: @escaping () async -> Void = {},
+        keepsMore: @escaping () -> Bool = { false },
         isBackgroundRefreshAvailable: @escaping () -> Bool = {
             UIApplication.shared.backgroundRefreshStatus == .available
         },
@@ -279,6 +283,7 @@ final class FinishSyncingCoordinator {
         self.shouldDisconnectOnExit = shouldDisconnectOnExit
         self.disconnect = disconnect
         self.onPausedWithBacklog = onPausedWithBacklog
+        self.keepsMore = keepsMore
         self.backgroundRefreshAvailableProvider = isBackgroundRefreshAvailable
         self.isBackgroundRefreshAvailable = isBackgroundRefreshAvailable()
         self.scheduling = scheduling
@@ -442,13 +447,14 @@ final class FinishSyncingCoordinator {
         else {
             return nil
         }
-        self.lastOutcome = nil
+        self.outcome = nil
         let remaining = self.totals()
         let backlog = remaining.failed + remaining.pending
         let bytes = self.byteProgress()
         let initialSubtitle = Self.initialSubtitle(
             bytes: bytes,
-            remainingItems: backlog
+            remainingItems: backlog,
+            nothingLeft: self.nothingLeftSubtitle
         )
         let identifier = Self.taskIdentifierPrefix + "." + UUID().uuidString
         self.submitGeneration &+= 1
@@ -676,18 +682,20 @@ final class FinishSyncingCoordinator {
             if self.lastAppliedSystemState?.completedUnits != finalTotalUnits {
                 handle.setProgressCompleted(finalTotalUnits)
             }
-            handle.updateTitle(
-                SourceVocabulary.finishSyncingSystemDoneTitle,
-                subtitle: SourceVocabulary.finishSyncingSystemDoneSubtitle
-            )
-            self.lastOutcome = .completed
+            if !self.keepsMore() {
+                handle.updateTitle(
+                    SourceVocabulary.finishSyncingSystemDoneTitle,
+                    subtitle: SourceVocabulary.finishSyncingSystemDoneSubtitle
+                )
+            }
+            self.outcome = .completed
         } else {
             let pausedSubtitle = self.pausedSystemSubtitle(remainingHeld: remainingHeld)
             handle.updateTitle(
                 SourceVocabulary.finishSyncingSystemPausedTitle,
                 subtitle: pausedSubtitle
             )
-            self.lastOutcome = .paused
+            self.outcome = .paused
             // Await unattended BGProcessingTask scheduling strictly before completing the
             // continued-processing task so iOS does not suspend mid-XPC.
             await self.onPausedWithBacklog()
@@ -711,7 +719,7 @@ final class FinishSyncingCoordinator {
     }
 
     func dismissOutcome() {
-        self.lastOutcome = nil
+        self.outcome = nil
         if !self.isFinishing {
             self.availability = .ready
         }
@@ -744,7 +752,8 @@ final class FinishSyncingCoordinator {
 
     private nonisolated static func initialSubtitle(
         bytes: FinishSyncingByteSnapshot,
-        remainingItems: Int
+        remainingItems: Int,
+        nothingLeft: String
     ) -> String {
         let totalBytes = max(bytes.totalBytes, bytes.remainingBytes)
         if totalBytes > 0 {
@@ -760,7 +769,12 @@ final class FinishSyncingCoordinator {
         if remainingItems > 0 {
             return SourceVocabulary.finishSyncingSystemSubtitle(remaining: remainingItems)
         }
-        return SourceVocabulary.finishSyncingSystemDoneSubtitle
+        return nothingLeft
+    }
+
+    /// Nothing is left to send, which isn't everything while this device keeps something else.
+    private var nothingLeftSubtitle: String {
+        self.keepsMore() ? SourceVocabulary.finishSyncingSystemChecking : SourceVocabulary.finishSyncingSystemDoneSubtitle
     }
 
     private func applySystemProgress(to handle: any FinishSyncingTaskHandle, paused: Bool) {
@@ -806,7 +820,7 @@ final class FinishSyncingCoordinator {
             units = (completed: completedItems, total: totalItems)
             subtitle = effectiveRemaining > 0
                 ? SourceVocabulary.finishSyncingSystemSubtitle(remaining: effectiveRemaining)
-                : SourceVocabulary.finishSyncingSystemDoneSubtitle
+                : self.nothingLeftSubtitle
         }
 
         let title = paused

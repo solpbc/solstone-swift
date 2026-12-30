@@ -146,6 +146,7 @@ struct SolstoneSwiftApp: App {
         screenshotsGate: SourceCapabilityGate? = nil,
         photosGate: SourceCapabilityGate? = nil,
         watchGlowGate: SourceCapabilityGate? = nil,
+        opusGlowGate: SourceCapabilityGate? = nil,
         glow: GlowLibrary? = nil
     ) {
         watchLink.journalVersionProvider = { [metadata, weak glow] in
@@ -200,6 +201,7 @@ struct SolstoneSwiftApp: App {
                 await screenshotsGate?.journalChanged(identity: identity, version: version)
                 await photosGate?.journalChanged(identity: identity, version: version)
                 await watchGlowGate?.journalChanged(identity: identity, version: version)
+                await opusGlowGate?.journalChanged(identity: identity, version: version)
             }
         }
     }
@@ -498,6 +500,19 @@ struct SolstoneSwiftApp: App {
                 }
             )
             : nil
+        let opusGlowGate: SourceCapabilityGate? = GlowFeature.enabled
+            ? SourceCapabilityGate(
+                sourceKey: "glow",
+                capability: "glow_opus",
+                read: { endpoint in
+                    guard let port = endpoint.port else { return .failed }
+                    return await homeClient.fetchStatusReport(localPort: port, strictGlow: true)
+                },
+                isCurrent: { endpoint in
+                    await transferEndpointResolver.isCurrent(endpoint)
+                }
+            )
+            : nil
         let transferStatusMirror = TransferStatusMirror()
         let transferConditionsSource = TransferConditionsSource()
         let transferSpool: TransferSpool
@@ -541,7 +556,8 @@ struct SolstoneSwiftApp: App {
                 obsidian: obsidianGate,
                 screenshots: screenshotsGate,
                 photos: photosIngestGate,
-                watchGlow: watchGlowGate
+                watchGlow: watchGlowGate,
+                opusGlow: opusGlowGate
             ),
             resumableImportProbe: resumableImportProbe,
             deviceNoun: JournalImportQueueIntake.currentDeviceNoun(),
@@ -560,6 +576,18 @@ struct SolstoneSwiftApp: App {
                     publish: { capability in
                         Task { @MainActor in
                             appConfig.glowSession?.noteWatchGlowCapability(capability)
+                        }
+                    }
+                )
+            }
+        }
+        if let opusGlowGate {
+            Task {
+                await opusGlowGate.connect(
+                    wake: { await transferEngine.kick() },
+                    publish: { capability in
+                        Task { @MainActor in
+                            appConfig.glowSession?.noteOpusGlowCapability(capability)
                         }
                     }
                 )
@@ -785,6 +813,7 @@ struct SolstoneSwiftApp: App {
             screenshotsGate: screenshotsGate,
             photosGate: photosIngestGate,
             watchGlowGate: watchGlowGate,
+            opusGlowGate: opusGlowGate,
             glow: appConfig.glow
         )
         let shareImportStore = ShareImportStore(
@@ -842,6 +871,7 @@ struct SolstoneSwiftApp: App {
         }
         let foldersInFlightBox = WeakFoldersInFlightBox()
         weak var finishSyncingRef: FinishSyncingCoordinator?
+        weak var garminWatchRef: GarminWatchManager?
         weak var exportBackgroundDownloadRef: ExportBackgroundDownloadCoordinator?
         weak var observerManagerRef: ObserverManager?
         weak var observerBackgroundTunnelRef: ObserverBackgroundTunnelCoordinator?
@@ -1254,7 +1284,8 @@ struct SolstoneSwiftApp: App {
                 await calendarBackgroundRefresh.scheduleSyncProcessingIfNeededAsync(
                     earliestBeginDate: Date(timeIntervalSinceNow: CalendarBackgroundRefresh.syncProcessingRetryDelay)
                 )
-            }
+            },
+            keepsMore: { garminWatchRef?.keptGlow.isEmpty == false }
         )
         finishSyncingRef = finishSyncing
         foldersEngine.onProgressChanged = { [weak finishSyncing] in
@@ -1363,6 +1394,54 @@ struct SolstoneSwiftApp: App {
         let pairFlowPresence = PairFlowPresence()
         let pendingGlowOpen = PendingGlowOpenState()
         let ageSignal = AgeSignalModel.live()
+        let garminSpool = GarminSlabSpool(rootURL: GarminSlabSpool.defaultRootURL()) { [transferEnqueuer, sourceIntakeStore] segment in
+            do {
+                let outcome = try await transferEnqueuer.enqueueGarminWatchSegment(segment)
+                sourceIntakeStore?.recordWatch(
+                    id: segment.itemID,
+                    duration: TimeInterval(segment.durationSeconds),
+                    lost: false,
+                    now: Date()
+                )
+                switch outcome {
+                case .enqueued:
+                    return .committed
+                case .alreadyPresent:
+                    return .duplicate
+                }
+            } catch {
+                return ObserverAudioTransferEnqueuer.mapGarminCommitError(error)
+            }
+        }
+        let garminWatchManager = GarminWatchManager(
+            spool: garminSpool,
+            transport: Self.makeGarminTransportAdapter(),
+            kickTransferEngine: { [transferEngine] in
+                await transferEngine.kick()
+            },
+            isAgeGateClosed: { [weak ageSignal] in
+                !(ageSignal?.allowsActivity ?? true)
+            },
+            glow: GarminGlowCourier(
+                spool: GarminGlowSpool(root: GarminGlowSpool.defaultRootURL()) { [transferEngine] manifest, files in
+                    do {
+                        // A message can start the app. What the queue has on disk is loaded before it is asked.
+                        try await transferEngine.initialize()
+                    } catch {
+                        return .wait(String(describing: error))
+                    }
+                    return await transferEngine.takeGlow(manifest, files: files)
+                },
+                offer: {
+                    await GarminGlowOffer.current(
+                        store: appConfig.store,
+                        allowsSend: { appConfig.confirmationStore.allowsSend(pairing: $0) },
+                        words: { await appConfig.glow.cachedWords(for: $0) }
+                    )
+                }
+            )
+        )
+        garminWatchRef = garminWatchManager
         ageSignal.onBlocked = { [weak observerManager, weak locationManager, weak tunnel, weak pendingGlowOpen] in
             pendingGlowOpen?.clear()
             pendingGlowOpen?.clearCoverPresented()
@@ -1441,6 +1520,7 @@ struct SolstoneSwiftApp: App {
                     photosLibraryEngine: photosOutboxSource,
                     foldersEngine: foldersEngine,
                     watchGlowComposer: watchGlowComposer,
+                    garminWatchManager: garminWatchManager,
                     diagnosticLog: log,
                     isAppActive: isAppActive
                 )
@@ -1515,6 +1595,7 @@ struct SolstoneSwiftApp: App {
                 await observerBackgroundTunnelCoordinator?.bootstrapTransferIfNeeded()
                 await appConfig.glowSession?.recoverAndWait()
                 await watchGlowComposer?.composeAllPending()
+                await garminWatchManager.leaveGlow()
                 await transferEngine.flushStatusUpdate()
                 if SafariSourceModel.isBundled {
                     await safariSource?.refreshAsync()
@@ -1556,35 +1637,6 @@ struct SolstoneSwiftApp: App {
                 return !Task.isCancelled && (final.failed + final.pending) == 0
             },
             ledger: backgroundRefreshLedger
-        )
-        let garminSpool = GarminSlabSpool(rootURL: GarminSlabSpool.defaultRootURL()) { [transferEnqueuer, sourceIntakeStore] segment in
-            do {
-                let outcome = try await transferEnqueuer.enqueueGarminWatchSegment(segment)
-                sourceIntakeStore?.recordWatch(
-                    id: segment.itemID,
-                    duration: TimeInterval(segment.durationSeconds),
-                    lost: false,
-                    now: Date()
-                )
-                switch outcome {
-                case .enqueued:
-                    return .committed
-                case .alreadyPresent:
-                    return .duplicate
-                }
-            } catch {
-                return ObserverAudioTransferEnqueuer.mapGarminCommitError(error)
-            }
-        }
-        let garminWatchManager = GarminWatchManager(
-            spool: garminSpool,
-            transport: Self.makeGarminTransportAdapter(),
-            kickTransferEngine: { [transferEngine] in
-                await transferEngine.kick()
-            },
-            isAgeGateClosed: { [weak ageSignal] in
-                !(ageSignal?.allowsActivity ?? true)
-            }
         )
         if !Self.isUnitTest {
             observerBackgroundTunnelCoordinator.install(on: observerManager)
@@ -2124,6 +2176,7 @@ struct SolstoneSwiftApp: App {
                     await watchGlowComposer.composeAllPending()
                 }
             }
+            Task { await self.garminWatchManager.leaveGlow() }
             Task {
                 await self.screencastManager.reconcileScreencast(reason: .foreground)
             }
@@ -2232,6 +2285,7 @@ struct SolstoneSwiftApp: App {
         photosLibraryEngine: PhotosLibraryEngine?,
         foldersEngine: FoldersEngine,
         watchGlowComposer: WatchGlowSegmentComposer?,
+        garminWatchManager: GarminWatchManager,
         diagnosticLog: DiagnosticLog,
         isAppActive: Bool
     ) async {
@@ -2353,6 +2407,7 @@ struct SolstoneSwiftApp: App {
                 shareImportStore.refreshFromDisk()
                 await watchGlowComposer?.sweepAbandonedStaging()
                 await watchGlowComposer?.composeAllPending()
+                await garminWatchManager.leaveGlow()
                 // The photo-library import is retired. An album import that was in progress does not continue.
                 // The calendar source finishes a step a kill interrupted before anything is sent.
                 // It reads nothing unless the owner has set it up.

@@ -332,6 +332,36 @@ nonisolated final class FinishSyncingCoordinatorTests: XCTestCase {
         }
     }
 
+    /// All that can be sent was. It doesn't say so while this device keeps something else, and says it after that.
+    @MainActor
+    func testARunIsNotCalledFinishedWhileSomethingIsKept() async {
+        let totals = FinishSyncingTotalsBox(failed: 0, pending: 1)
+        let handle = SpyFinishSyncingTaskHandle()
+        var keepsMore = true
+        let coordinator = FinishSyncingCoordinator(
+            totals: { totals.snapshot },
+            inFlight: { 0 },
+            backoff: { TransferBackoffStatus(backoffPendingCount: 0, endpointHeld: false) },
+            drive: { totals.pending = 0 },
+            setPacingMode: { _ in },
+            isConnected: { true },
+            disconnect: {},
+            keepsMore: { keepsMore },
+            scheduling: SpyFinishSyncingScheduling(),
+            clock: MockObserverClock()
+        )
+
+        await coordinator.runTask(handle)
+
+        XCTAssertEqual(handle.completedSuccess, true)
+        XCTAssertNil(coordinator.lastOutcome)
+        XCTAssertFalse(handle.titleUpdates.contains {
+            $0.title == SourceVocabulary.finishSyncingSystemDoneTitle || $0.subtitle == SourceVocabulary.finishSyncingSystemDoneSubtitle
+        })
+        keepsMore = false
+        XCTAssertEqual(coordinator.lastOutcome, .completed)
+    }
+
     @MainActor
     func testCompletionSetsSuccessOutcomeAndDoneTitle() async {
         let totals = FinishSyncingTotalsBox(failed: 1, pending: 1)

@@ -40,11 +40,13 @@ extension WatchWaitingBreakdown {
 }
 
 nonisolated enum WatchSteadyVerdictReducer {
+    /// `keepsMore`: this phone keeps something from another watch, so not everything is in the journal.
     static func reduce(
         _ input: WatchPipelineInput,
         waiting: WatchWaitingBreakdown,
         facts: WatchSourceFacts.Snapshot,
-        calendar: Calendar
+        calendar: Calendar,
+        keepsMore: Bool = false
     ) -> WatchSteadyVerdict {
         let recordingStatus = watchRecordingStatus(
             context: input.watchStatus,
@@ -139,7 +141,8 @@ nonisolated enum WatchSteadyVerdictReducer {
             )
         }
 
-        if case .available = input.phoneLedgerSnapshot,
+        if !keepsMore,
+           case .available = input.phoneLedgerSnapshot,
            waiting.freshWatchWaitingCountOrNil == 0,
            max(0, waiting.phone.count) == 0,
            facts.hasCheckedIn || input.lifetimeReceived > 0 || input.lifetimeHanded > 0 {

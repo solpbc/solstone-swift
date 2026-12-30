@@ -325,8 +325,17 @@ actor TransferEngine {
             return report.lists("glow") && report.lists("glow_watch")
         }
     }
+    private nonisolated static func liveOpusGlowProbe() -> GlowCapability? {
+        guard GlowFeature.enabled else { return nil }
+        return { port in
+            let report = await AuthenticatedHomeClient().fetchStatusReport(localPort: port, strictGlow: true)
+            guard case .read = report else { return nil }
+            return report.lists("glow") && report.lists("glow_watch") && report.lists("glow_opus")
+        }
+    }
     private let glowCapability: GlowCapability?
     private let watchGlowCapability: GlowCapability?
+    private let opusGlowCapability: GlowCapability?
     private let glowWithdrawn: @MainActor @Sendable (TransferDispatchOwner) async -> Void
     private var deliveredHooks: [String: TransferDeliveredHook] = [:]
     private var obsidianAcknowledgementCommit: ObsidianAcknowledgementCommit?
@@ -374,6 +383,7 @@ actor TransferEngine {
         journalVersion: String? = nil,
         glowCapability: GlowCapability? = TransferEngine.liveGlowProbe(),
         watchGlowCapability: GlowCapability? = TransferEngine.liveWatchGlowProbe(),
+        opusGlowCapability: GlowCapability? = TransferEngine.liveOpusGlowProbe(),
         glowWithdrawn: @escaping @MainActor @Sendable (TransferDispatchOwner) async -> Void = { _ in },
         audioInspector: PhoneAudioInspector = .live,
         statusCoalescingDelay: Duration = .milliseconds(250)
@@ -398,6 +408,7 @@ actor TransferEngine {
         self.journalVersion = TransferRefusalConditions.normalizedJournalVersion(journalVersion)
         self.glowCapability = glowCapability
         self.watchGlowCapability = watchGlowCapability
+        self.opusGlowCapability = opusGlowCapability
         self.glowWithdrawn = glowWithdrawn
         self.audioInspector = audioInspector
         self.statusCoalescingDelay = statusCoalescingDelay
@@ -885,10 +896,16 @@ actor TransferEngine {
         for diagnostic in staged.recoveryDiagnostics {
             self.emitRecoveryDiagnostic(diagnostic)
         }
-        let committed = try self.spool.commitStagedItem(
-            itemID: staged.item.manifest.itemID,
-            now: self.clock.wallNow()
-        )
+        let committed: TransferStoredItem
+        do {
+            committed = try self.spool.commitStagedItem(
+                itemID: staged.item.manifest.itemID,
+                now: self.clock.wallNow()
+            )
+        } catch {
+            self.spool.discardStagedGlow(staged.item)
+            throw error
+        }
         self.legacyAudioIssues.removeValue(forKey: committed.manifest.itemID)
         self.droppedItemIDs.remove(committed.manifest.itemID)
         self.setQueuedItem(committed)
@@ -1599,6 +1616,7 @@ actor TransferEngine {
         var queuedBytesBySource: [String: Int64] = [:]
         var inFlightBytesBySource: [String: Int64] = [:]
         var watchGlowQueuedCount = 0
+        var opusGlowQueuedCount = 0
 
         for (itemID, item) in self.queuedItems {
             let sourceKey = item.manifest.sourceKey
@@ -1630,6 +1648,7 @@ actor TransferEngine {
                 && !isConflicted
             {
                 watchGlowQueuedCount += 1
+                if item.manifest.isOpusGlow { opusGlowQueuedCount += 1 }
             }
 
             guard !isConflicted, !self.authHeldSources.contains(sourceKey) else {
@@ -1692,6 +1711,7 @@ actor TransferEngine {
             sourceSnapshot.inFlightBytesSent = inFlightBytesBySource[sourceKey, default: 0]
             if sourceKey == "glow" {
                 sourceSnapshot.watchGlowQueuedCount = watchGlowQueuedCount
+                sourceSnapshot.opusGlowQueuedCount = opusGlowQueuedCount
                 sourceSnapshot.retryableGlowCount = retryableGlowCount
             }
             return (sourceKey, sourceSnapshot)
@@ -1875,7 +1895,8 @@ actor TransferEngine {
     /// indefinitely.
     private func laneKey(for manifest: TransferManifest) -> String {
         if manifest.sourceKey == "glow" && manifest.isWatchGlow {
-            return "glow:watch"
+            // A journal can take one and not yet the other.
+            return manifest.isOpusGlow ? "glow:opus" : "glow:watch"
         }
         if manifest.sourceKey == "obsidian" {
             if case .object(let fields) = manifest.meta {
@@ -3367,6 +3388,35 @@ extension TransferEngine {
 }
 
 extension TransferEngine {
+    /// For a source that keeps its own copy of a glow until this queue has the same one, on disk.
+    /// A glow that is handed over twice is sent twice at worst, and the journal then answers with its receipt.
+    func takeGlow(_ manifest: TransferManifest, files: [String: URL]) async -> GlowHandOver {
+        if let answer = self.answerIfHeld(manifest) { return answer }
+        do {
+            guard try await self.enqueueIfAbsent(manifest: manifest, payloadFileURLs: files) == .enqueued else {
+                return self.isRemovedByOwner(manifest.itemID) ? .letGo : .wait("it is on disk and not loaded")
+            }
+        } catch {
+            return .wait(String(describing: error))
+        }
+        // That took a moment. A glow that is no longer here has been delivered.
+        return self.answerIfHeld(manifest) ?? .letGo
+    }
+
+    private func answerIfHeld(_ manifest: TransferManifest) -> GlowHandOver? {
+        if self.isRemovedByOwner(manifest.itemID) { return .letGo }
+        guard let item = self.queuedItems[manifest.itemID] ?? self.attentionItems[manifest.itemID] else { return nil }
+        guard item.manifest.payloadParts.map(\.contentHash) == manifest.payloadParts.map(\.contentHash) else {
+            return .another
+        }
+        do {
+            try self.spool.flush(item)
+            return .letGo
+        } catch {
+            return .wait("not flushed: \(error)")
+        }
+    }
+
     // One bounded request per dispatch. Progress belongs to this particular pairing.
     private func dispatchGlow(_ item: TransferStoredItem, pairing: String?) async {
         let id = item.manifest.itemID
@@ -3383,6 +3433,7 @@ extension TransferEngine {
             if item.manifest.meta != .string("received") {
                 let session = item.manifest.glowSession
                 let isWatchGlow = item.manifest.isWatchGlow
+                let isOpusGlow = item.manifest.isOpusGlow
                 if !isWatchGlow {
                     try GlowDraft.retire(id, session: session)
                 }
@@ -3394,14 +3445,14 @@ extension TransferEngine {
                     await self.glowWithdrawn(owner)
                     throw CancellationError()
                 }
-                if isWatchGlow, let watchGlowCapability {
-                    let watchAnswer = await watchGlowCapability(port)
+                if isWatchGlow, let capability = isOpusGlow ? self.opusGlowCapability : self.watchGlowCapability {
+                    let watchAnswer = await capability(port)
                     if watchAnswer == nil { try self.transport.checkTimeCalled() }
                     guard let watchListed = watchAnswer, !self.paused, self.inFlight.contains(id),
                           await self.endpointResolver.isCurrent(endpoint) else { throw CancellationError() }
                     if !watchListed {
-                        // A pre-upgrade journal without `"glow_watch"` backs off cleanly without
-                        // withdrawing phone Glow or tight-spinning on cancellation.
+                        // A pre-upgrade journal without `"glow_watch"` or `"glow_opus"` backs off cleanly
+                        // without withdrawing phone Glow or tight-spinning on cancellation.
                         result = TransferHTTPResult(statusCode: 503, issue: nil)
                         await self.handleCompletion(itemID: id, result: result, phase: .observerIngest, endpoint: endpoint, pairing: pairing)
                         return
@@ -3438,6 +3489,7 @@ extension TransferEngine {
                     var progress: [String: JSONValue] = ["pairing": .string(key), "next": .int(reset ? 0 : index + 1)]
                     if let session { progress["session"] = .string(session.uuidString.lowercased()) }
                     if isWatchGlow { progress["device"] = .string(GlowWire.Device.watch.rawValue) }
+                    if isOpusGlow { progress["codec"] = .string(GlowWire.opus) }
                     manifest.meta = finish && receipt ? .string("received") : .object(progress)
                     self.setQueuedItem(try self.spool.updateQueuedManifest(manifest, directoryURL: item.directoryURL))
                     if !finish && receipt {

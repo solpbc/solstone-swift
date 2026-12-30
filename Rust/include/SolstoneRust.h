@@ -3,6 +3,7 @@
 #include "download.h"
 #include "Import.h"
 #include "folder.h"
+#include "garmin.h"
 #include "notice.h"
 #include "spl_client_ffi.h"
 #include <stddef.h>

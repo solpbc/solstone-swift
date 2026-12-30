@@ -5534,7 +5534,7 @@ private extension TransferTests {
     ) -> [TransferStoredItem] {
         func laneKey(_ manifest: TransferManifest) -> String {
             if manifest.sourceKey == "glow" && manifest.isWatchGlow {
-                return "glow:watch"
+                return manifest.isOpusGlow ? "glow:opus" : "glow:watch"
             }
             if manifest.sourceKey == "obsidian" {
                 if case .object(let fields) = manifest.meta {
@@ -6046,6 +6046,10 @@ private final class CountingTransferFileSystem: TransferFileSystem, @unchecked S
         )
     }
 
+    func flush(_ url: URL) throws {
+        try FileFlush.flush(url)
+    }
+
     func removeItem(at url: URL) throws {
         try self.fileManager.removeItem(at: url)
     }
@@ -6114,6 +6118,10 @@ final class FailingManifestWriteFileSystem: TransferFileSystem, @unchecked Senda
             includingPropertiesForKeys: [.isDirectoryKey],
             options: [.skipsHiddenFiles]
         )
+    }
+
+    func flush(_ url: URL) throws {
+        try FileFlush.flush(url)
     }
 
     func removeItem(at url: URL) throws {
@@ -6213,6 +6221,10 @@ private final class FullStorageFileSystem: TransferFileSystem, @unchecked Sendab
         try self.base.createDirectory(at: url, withIntermediateDirectories: withIntermediateDirectories)
     }
     func contentsOfDirectory(at url: URL) throws -> [URL] { try self.base.contentsOfDirectory(at: url) }
+    func flush(_ url: URL) throws {
+        try self.base.flush(url)
+    }
+
     func removeItem(at url: URL) throws { try self.base.removeItem(at: url) }
     func moveItem(at sourceURL: URL, to destinationURL: URL) throws {
         try self.base.moveItem(at: sourceURL, to: destinationURL)
@@ -6255,6 +6267,10 @@ private final class FailingMoveTransferFileSystem: TransferFileSystem, @unchecke
             includingPropertiesForKeys: [.isDirectoryKey],
             options: [.skipsHiddenFiles]
         )
+    }
+
+    func flush(_ url: URL) throws {
+        try FileFlush.flush(url)
     }
 
     func removeItem(at url: URL) throws {
@@ -6328,6 +6344,10 @@ final class BlockingHashFileSystem: TransferFileSystem, @unchecked Sendable {
 
     func contentsOfDirectory(at url: URL) throws -> [URL] {
         try self.underlying.contentsOfDirectory(at: url)
+    }
+
+    func flush(_ url: URL) throws {
+        try self.underlying.flush(url)
     }
 
     func removeItem(at url: URL) throws {

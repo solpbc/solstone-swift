@@ -45,6 +45,7 @@ final class AppGroupMirror {
         var backlogCount: Int
         var backlogKnown: Bool = true
         var hasPendingFolderFiles: Bool = false
+        var keepsGlow: Bool = false
         var awaitingMarkConfirmation: Bool = false
     }
 
@@ -132,7 +133,8 @@ final class AppGroupMirror {
         backlogCount: Int,
         awaitingMarkConfirmation: Bool,
         backlogKnown: Bool = true,
-        hasPendingFolderFiles: Bool = false
+        hasPendingFolderFiles: Bool = false,
+        keepsGlow: Bool = false
     ) -> Result<Void, StorageError> {
         let outcome: (result: Result<Void, StorageError>, shouldReload: Bool) = Self.ioLock.withLock {
             let now = self.now()
@@ -143,6 +145,7 @@ final class AppGroupMirror {
                 && existing.snapshot.backlogCount == backlogCount
                 && existing.snapshot.backlogKnown == backlogKnown
                 && existing.snapshot.hasPendingFolderFiles == hasPendingFolderFiles
+                && existing.snapshot.keepsGlow == keepsGlow
                 && existing.snapshot.pairing == pairing
                 && existing.snapshot.microphonePermission == microphonePermission
                 && existing.snapshot.awaitingMarkConfirmation == awaitingMarkConfirmation
@@ -158,6 +161,7 @@ final class AppGroupMirror {
             snapshot.backlogCount = backlogCount
             snapshot.backlogKnown = backlogKnown
             snapshot.hasPendingFolderFiles = hasPendingFolderFiles
+            snapshot.keepsGlow = keepsGlow
             snapshot.awaitingMarkConfirmation = awaitingMarkConfirmation
             snapshot.writtenAt = now
 
@@ -228,6 +232,7 @@ nonisolated extension AppGroupMirror.Snapshot: Codable {
         case backlogCount
         case backlogKnown
         case hasPendingFolderFiles
+        case keepsGlow
         case awaitingMarkConfirmation
     }
 
@@ -242,6 +247,7 @@ nonisolated extension AppGroupMirror.Snapshot: Codable {
         self.backlogCount = try container.decode(Int.self, forKey: .backlogCount)
         self.backlogKnown = try container.decodeIfPresent(Bool.self, forKey: .backlogKnown) ?? true
         self.hasPendingFolderFiles = try container.decodeIfPresent(Bool.self, forKey: .hasPendingFolderFiles) ?? false
+        self.keepsGlow = try container.decodeIfPresent(Bool.self, forKey: .keepsGlow) ?? false
         // For up to 60s after upgrade (`Snapshot.maximumAge`) a pre-upgrade file with no key
         // reads as not awaiting; past `maximumAge`, `snapshot()` is nil anyway. Accepted.
         self.awaitingMarkConfirmation = try container.decodeIfPresent(Bool.self, forKey: .awaitingMarkConfirmation) ?? false
@@ -258,6 +264,7 @@ nonisolated extension AppGroupMirror.Snapshot: Codable {
         try container.encode(self.backlogCount, forKey: .backlogCount)
         try container.encode(self.backlogKnown, forKey: .backlogKnown)
         try container.encode(self.hasPendingFolderFiles, forKey: .hasPendingFolderFiles)
+        try container.encode(self.keepsGlow, forKey: .keepsGlow)
         try container.encode(self.awaitingMarkConfirmation, forKey: .awaitingMarkConfirmation)
     }
 }

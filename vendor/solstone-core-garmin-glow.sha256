@@ -1,0 +1,6 @@
+ffacd9b8dc3b388d59f3399e1d13ca9d7e8683c49485020c1e9c6a88bb2fda11  vendor/solstone-core-garmin-glow/Cargo.toml
+0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0  vendor/solstone-core-garmin-glow/LICENSE
+f39cfc255fd5ef43a1eb5dd99ce0244ddf23e3a30a3025cc93530faf9857bcbb  vendor/solstone-core-garmin-glow/src/disk.rs
+3770a025ac791d0440eaa6b551f9a88660d7b04aaec9d96b72442a89c447705d  vendor/solstone-core-garmin-glow/src/lib.rs
+b9d524874530e47569631812788170fb60828e2144ba628640850d093dd91e9c  vendor/solstone-core-garmin-glow/src/message.rs
+a776156225924ccb12f36f18a0a7b73f1c3d5e4fc0b0bc959a8c350c492627d5  vendor/solstone-core-garmin-glow/src/tests.rs

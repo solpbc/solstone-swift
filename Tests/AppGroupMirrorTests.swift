@@ -120,6 +120,23 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
     }
 
     @MainActor
+    func testAKeptGlowIsNeverCalledCaughtUp() throws {
+        let mirror = self.makeMirror()
+        for (keeps, backlog) in [(true, 0), (true, 2), (false, 0)] {
+            self.assertSuccess(mirror.updateSessionAndSources(
+                pairing: self.pairedPairing, microphonePermission: .granted,
+                session: .notLive, sourceStates: [.observer: .active], backlogCount: backlog,
+                awaitingMarkConfirmation: false, keepsGlow: keeps
+            ))
+            let stored = try XCTUnwrap(mirror.snapshot())
+            let expected: ObserverStatusPresentation = backlog > 0 ? .waiting(count: backlog) : keeps ? .connected : .caughtUp
+            XCTAssertEqual(ObserverStatusPresentations.small(snapshot: stored, sourceKind: .observer), expected)
+            XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: stored), expected)
+            XCTAssertEqual(ObserverStatusPresentations.circular(snapshot: stored), expected)
+        }
+    }
+
+    @MainActor
     func testDecodesPreUpgradeSnapshotWithJournalGapAndAudioInterruptedAndOmitsOnReencode() throws {
         let now = Date(timeIntervalSince1970: 1_776_144_000)
         let dateSource = AppGroupMirrorDateSource(now)

@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import Crypto
+import Darwin
 import Foundation
 import SolstonePhotosCore
 import os
@@ -20,9 +21,25 @@ nonisolated protocol TransferFileSystem: Sendable {
     func byteCount(at url: URL) throws -> Int
     func readChunks(at url: URL, chunkSize: Int, _ consume: (Data) throws -> Void) throws
     func readForHash(at url: URL, chunkSize: Int, _ consume: (Data) throws -> Void) async throws
+    func copyItem(at sourceURL: URL, to destinationURL: URL) throws
+    /// Takes the place of what is there in one step.
+    func rename(at sourceURL: URL, to destinationURL: URL) throws
+    /// Returns once what a file or folder holds would outlast a power cut. It has no default here, so
+    /// that nothing that stands in for the disk can leave it out unnoticed.
+    func flush(_ url: URL) throws
 }
 
 nonisolated extension TransferFileSystem {
+    func copyItem(at sourceURL: URL, to destinationURL: URL) throws {
+        try FileManager.default.copyItem(at: sourceURL, to: destinationURL)
+    }
+
+    func rename(at sourceURL: URL, to destinationURL: URL) throws {
+        guard Darwin.rename(sourceURL.path, destinationURL.path) == 0 else {
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+    }
+
     func readForHash(at url: URL, chunkSize: Int, _ consume: (Data) throws -> Void) async throws {
         try self.readChunks(at: url, chunkSize: chunkSize, consume)
     }
@@ -61,6 +78,10 @@ nonisolated final class FoundationTransferFileSystem: TransferFileSystem, @unche
 
     func replaceItem(at originalURL: URL, withItemAt newURL: URL) throws {
         _ = try self.fileManager.replaceItemAt(originalURL, withItemAt: newURL)
+    }
+
+    func flush(_ url: URL) throws {
+        try FileFlush.flush(url)
     }
 
     func write(_ data: Data, to url: URL, options: Data.WritingOptions) throws {
@@ -396,14 +417,17 @@ nonisolated struct TransferSpool: Sendable {
                     // Keep the frozen producer intact until the entire send is adopted.
                     // Recovery promotes only complete filenames. A partial copy must stay invisible.
                     let temporary = destinationURL.appendingPathExtension("partial")
-                    try FileManager.default.copyItem(at: sourceURL, to: temporary)
+                    try self.fileSystem.copyItem(at: sourceURL, to: temporary)
+                    // What a launch finds under a file's own name is whole, also after a power cut.
+                    try self.fileSystem.flush(temporary)
                     try self.fileSystem.moveItem(at: temporary, to: destinationURL)
                 } else {
                     try self.fileSystem.moveItem(at: sourceURL, to: destinationURL)
                 }
                 consumedPartIDs.append(part.partID)
             } catch {
-                if consumedPartIDs.isEmpty {
+                // A glow's files are copies, so nothing is lost with them, and the next try starts clean.
+                if consumedPartIDs.isEmpty || manifest.endpoint.destinationKind == .glow {
                     self.cleanupUnconsumedStagingDirectory(itemDirectory, itemID: manifest.itemID)
                 }
                 throw TransferSpoolError.partialFileMove(
@@ -414,10 +438,36 @@ nonisolated struct TransferSpool: Sendable {
                 )
             }
         }
+        if manifest.endpoint.destinationKind == .glow {
+            do {
+                try self.fileSystem.flush(itemDirectory)
+            } catch {
+                self.cleanupUnconsumedStagingDirectory(itemDirectory, itemID: manifest.itemID)
+                throw error
+            }
+        }
         return TransferSpoolStageResult(
             item: TransferStoredItem(manifest: stagedManifest, directoryURL: itemDirectory),
             recoveryDiagnostics: prepared.diagnostics
         )
+    }
+
+    /// A glow that couldn't be committed is staged again from its source.
+    func discardStagedGlow(_ item: TransferStoredItem) {
+        guard item.manifest.endpoint.destinationKind == .glow else { return }
+        self.cleanupUnconsumedStagingDirectory(item.directoryURL, itemID: item.manifest.itemID)
+    }
+
+    /// Returns once a committed item would outlast a power cut: its files, its folder, and those above it.
+    func flush(_ item: TransferStoredItem) throws {
+        for part in item.manifest.payloadParts {
+            try self.fileSystem.flush(self.payloadURL(for: part, in: item.directoryURL))
+        }
+        try self.fileSystem.flush(self.manifestURL(in: item.directoryURL))
+        let state = item.directoryURL.deletingLastPathComponent()
+        for folder in [item.directoryURL, state, state.deletingLastPathComponent()] {
+            try self.fileSystem.flush(folder)
+        }
     }
 
     private func cleanupUnconsumedStagingDirectory(_ itemDirectory: URL, itemID: UUID) {
@@ -520,7 +570,11 @@ nonisolated struct TransferSpool: Sendable {
         let tempURL = directoryURL.appendingPathComponent(".manifest-\(UUID().uuidString).tmp", isDirectory: false)
         try self.fileSystem.write(data, to: tempURL, options: .atomic)
         do {
-            if self.fileSystem.fileExists(atPath: manifestURL.path) {
+            if manifest.endpoint.destinationKind == .glow {
+                // After a power cut there is the old manifest or this one, and never an empty one.
+                try self.fileSystem.flush(tempURL)
+                try self.fileSystem.rename(at: tempURL, to: manifestURL)
+            } else if self.fileSystem.fileExists(atPath: manifestURL.path) {
                 try self.fileSystem.replaceItem(at: manifestURL, withItemAt: tempURL)
             } else {
                 try self.fileSystem.moveItem(at: tempURL, to: manifestURL)
@@ -1099,6 +1153,11 @@ nonisolated struct TransferSpool: Sendable {
                 manifest = try self.readManifest(in: url).validatedForScan(expectedDiskState: .queued)
                 let item = TransferStoredItem(manifest: manifest, directoryURL: url)
                 if self.firstMissingDeclaredPayload(in: item) != nil {
+                    if manifest.endpoint.destinationKind == .glow {
+                        // Its source still has the whole glow, and hands it over again.
+                        self.discardStagedGlow(item)
+                        continue
+                    }
                     diagnostics.append(try self.salvageDirectory(url, reason: "incomplete_staging", manifest: manifest))
                     continue
                 }

@@ -84,6 +84,11 @@ final class GlowLibrary {
         self.clock = clock
     }
 
+    /// The words for a Garmin watch, which asks while no window is open. `owner` is the phone's own pairing.
+    func cachedWords(for owner: GlowOwner) async -> GlowTypedWordsPayload? {
+        try? await self.cache.cachedTypedWords(for: owner)
+    }
+
     func waitForRefresh() async {
         await self.refresh?.value
     }
@@ -151,6 +156,7 @@ final class GlowLibrary {
             glowCapabilitiesLive: true
         )
         self.onTypedWordsCleared?()
+        GarminGlowSupport.withdraw()
         do {
             _ = try await self.cache.admit(owner, supported: false, watchSupported: false, now: self.clock())
             try await self.cache.clearTypedWords()
@@ -314,6 +320,7 @@ final class GlowLibrary {
             guard let port = connection?.port, (1...65535).contains(port),
                   case let .read(_, capabilities?) = await self.statusReader(port),
                   current() else { return }
+            GarminGlowSupport.save(capabilities, of: snapshot.pairing)
             let listed = capabilities.contains("glow")
             let watchListed = listed && capabilities.contains("glow_watch")
             let typedWordsListed = listed && capabilities.contains("glow_typed_words")
@@ -364,6 +371,7 @@ final class GlowLibrary {
                     guard current() else { return }
                     if status == 404 || status == 405 {
                         bundleWithdrawn = true
+                        GarminGlowSupport.withdraw()
                         self.bundle = nil
                         self.typedWords = nil
                         self.revision = UUID()

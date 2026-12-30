@@ -36,9 +36,23 @@ git diff -- vendor/solstone-import-transfer*
 
 The app checks identifiers and field types. Rust checks the reply against the request and calculates the next chunk size. Keep files, clocks and queue updates in the app.
 
+## Refresh the Garmin glow inbox
+
+Change the rules and run their tests in solpbc/solstone-journal. Set `JOURNAL` and `REV` as for the transcript reader. Take both crates from the same commit.
+
+```sh
+for CRATE in solstone-core-ogg-opus solstone-core-garmin-glow; do
+  python3 "$JOURNAL/scripts/vendor-structured-exports.py" --rev "$REV" --crate "$CRATE" .
+  python3 "$JOURNAL/scripts/vendor-structured-exports.py" --rev "$REV" --crate "$CRATE" --check .
+done
+git diff -- vendor/solstone-core-ogg-opus* vendor/solstone-core-garmin-glow*
+```
+
+This is the one call that writes files. The app passes the folder and the time, and the crate keeps its messages there. `GarminGlowSpool` takes finished glows out of `sealed`. It moves one it can't use into `aside`. The queue, the settings and the link to the watch stay in the app.
+
 ## Add a call
 
-Add a reviewed path dependency to `Rust/Cargo.toml`. Reuse the static library. Keep the format rules and examples upstream. Declare the entry point in `Rust/include/SolstoneRust.h`, validate lengths before borrowing memory and contain panics. The bridge receives bytes for one call. File access, settings and delivery stay in native code.
+Add a reviewed path dependency to `Rust/Cargo.toml`. Reuse the static library. Keep the format rules and examples upstream. Declare the entry point in `Rust/include/SolstoneRust.h`, validate lengths before borrowing memory and contain panics. The bridge receives bytes for one call. File access, settings and delivery stay in native code, apart from the Garmin glow inbox above.
 
 For structured exports, keep no match, transcript, unreadable and bridge failure distinct. Only no match can fall through to document handling. The parser runs serially. A mobile guard checks JSON structural density before the shared parser builds a tree. A refusal withholds contents even for an otherwise valid export. The budget estimates expansion and does not measure process memory.
 

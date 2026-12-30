@@ -3,6 +3,7 @@
 
 import Foundation
 import Observation
+import SolstoneMobile
 import UIKit
 import os
 
@@ -38,6 +39,7 @@ final class GarminWatchManager {
     private let endBackgroundTask: BackgroundTaskEnder
     private let openExternalURL: @MainActor (URL) -> Void
     private let isAgeGateClosed: @MainActor () -> Bool
+    private let glow: GarminGlowCourier?
 
     private(set) var contact: GarminWatchContactRecord
     private(set) var isConnectMobileInstalled: Bool
@@ -46,6 +48,8 @@ final class GarminWatchManager {
     private(set) var watchAppStatus: GarminInstalledAppStatus
     private(set) var isLinkStalled: Bool = false
     private(set) var isRetryingStalledLink: Bool = false
+    /// What is kept of the watch's glows and isn't on its way.
+    private(set) var keptGlow: GarminGlowSpool.Kept
     var showsTwoWatchesUnsupportedNotice: Bool = false
     var pendingOpenWatchPage: Bool = false
 
@@ -85,7 +89,8 @@ final class GarminWatchManager {
         openExternalURL: @escaping @MainActor (URL) -> Void = { url in
             UIApplication.shared.open(url)
         },
-        isAgeGateClosed: @escaping @MainActor () -> Bool = { false }
+        isAgeGateClosed: @escaping @MainActor () -> Bool = { false },
+        glow: GarminGlowCourier? = nil
     ) {
         self.contactStore = contactStore
         self.spool = spool
@@ -98,6 +103,8 @@ final class GarminWatchManager {
         self.endBackgroundTask = endBackgroundTask
         self.openExternalURL = openExternalURL
         self.isAgeGateClosed = isAgeGateClosed
+        self.glow = glow
+        self.keptGlow = GarminGlowSpool.Kept(isUnread: glow?.spool.mayKeepSomething == true)
 
         let loaded = contactStore.load()
         self.contact = loaded
@@ -172,6 +179,7 @@ final class GarminWatchManager {
         self.ackGeneration &+= 1
         self.ackInFlight = false
         self.queuedAck = nil
+        self.glow?.release()
         self.lastSentAckSeq = -1
         self.isLinkStalled = false
         self.isRetryingStalledLink = false
@@ -286,7 +294,8 @@ final class GarminWatchManager {
                 self.inFlightSlabCount = max(0, self.inFlightSlabCount - 1)
                 holdingSlabSlot = false
             }
-            if !invokedEnqueueAck, !self.isAgeGateClosed(), self.inFlightSlabCount == 0, self.doorbellTask == nil, self.queuedAck != nil {
+            if !invokedEnqueueAck, !self.isAgeGateClosed(), self.inFlightSlabCount == 0, self.doorbellTask == nil,
+               self.queuedAck != nil || self.glow?.isDue == true {
                 self.flushQueuedAckIfPossible()
             }
         }
@@ -324,6 +333,11 @@ final class GarminWatchManager {
             return
         }
 
+        if GarminGlowInbox.isGlow(rawData) {
+            await self.receiveGlow(device: device, rawData: rawData, now: now, bgTaskID: bgTaskID)
+            return
+        }
+
         guard GarminSlv3Protocol.isSlv3(rawData) else {
             self.finishBackgroundTask(bgTaskID)
             return
@@ -343,8 +357,10 @@ final class GarminWatchManager {
         if !isMalformedFrame {
             self.lastSentAckSeq = min(self.lastSentAckSeq, action.ackSeq)
             if let queued = self.queuedAck, queued.ackSeq > action.ackSeq {
-                self.doorbellTask?.cancel()
-                self.doorbellTask = nil
+                if self.glow?.isDue != true { // its answer waits for the same timer
+                    self.doorbellTask?.cancel()
+                    self.doorbellTask = nil
+                }
                 self.queuedAck = nil
                 if self.isRetryingStalledLink && !self.ackInFlight {
                     self.ackWatchdogTask?.cancel()
@@ -399,6 +415,94 @@ final class GarminWatchManager {
             self.enqueueAck(device: device, ackSeq: action.ackSeq, isBgOrigin: action.isBgOrigin, bgTaskID: bgTaskID)
         } else {
             self.finishBackgroundTask(bgTaskID)
+        }
+    }
+
+    // MARK: - Glow
+
+    private func receiveGlow(
+        device: GarminDeviceDescriptor,
+        rawData: Data,
+        now: Date,
+        bgTaskID: UIBackgroundTaskIdentifier
+    ) async {
+        guard let glow = self.glow, let heard = await glow.spool.receive(rawData) else {
+            self.finishBackgroundTask(bgTaskID)
+            return
+        }
+        // A burst brings many messages, and each update writes a file.
+        if !self.contact.isActivated || self.contact.device == nil
+            || self.contact.lastContactAt.map({ abs(now.timeIntervalSince($0)) >= 10 }) ?? true {
+            self.contact = self.contactStore.update { record in
+                record.isActivated = true
+                record.device = record.device ?? device
+                record.lastContactAt = now
+            }
+        }
+        self.promoteReadyOnLiveInboundMessage()
+        if heard.took != .nothing {
+            self.keptGlow = await glow.spool.kept()
+        }
+        if await glow.spool.isLeaveDue {
+            Task { await self.leaveGlow() }
+        } else if heard.took == .glow {
+            Task { await self.handOnGlow { await $0.handOn() } }
+        }
+        guard !self.isLinkStalled else {
+            self.finishBackgroundTask(bgTaskID)
+            return
+        }
+        glow.owe(heard, rawData)
+        if !heard.background {
+            // The watch's app is open, so its background part has gone.
+            self.doorbellTask?.cancel()
+            self.doorbellTask = nil
+            self.flushQueuedAckIfPossible(completingBackgroundTask: bgTaskID)
+        } else if glow.isDue || self.queuedAck != nil {
+            self.scheduleDoorbellFlush(bgTaskID: bgTaskID)
+        } else {
+            self.finishBackgroundTask(bgTaskID)
+        }
+    }
+
+    /// Makes a glow of what is ready and hands on what waits. Safe to call whenever there may be something.
+    func leaveGlow() async {
+        await self.handOnGlow { await $0.leave() }
+    }
+
+    func deleteGlowPiece(_ piece: GarminGlowSpool.Piece) async {
+        guard let glow = self.glow else { return }
+        await glow.spool.delete(piece)
+        self.keptGlow = await glow.spool.kept()
+    }
+
+    private func handOnGlow(_ work: (GarminGlowSpool) async -> Void) async {
+        guard let glow = self.glow, !self.isAgeGateClosed() else { return }
+        let bgTaskID = self.beginBoundedBackgroundTask(named: "solstone.garmin.glow")
+        if self.keptGlow.isUnread { self.keptGlow = await glow.spool.kept() }
+        await work(glow.spool)
+        let kept = await glow.spool.kept()
+        if self.keptGlow != kept { self.keptGlow = kept }
+        self.finishBackgroundTask(bgTaskID)
+    }
+
+    /// An answer about glows goes through the same slot as one about recordings, which go first.
+    private func flushGlowAnswer(completingBackgroundTask bgTaskID: UIBackgroundTaskIdentifier) {
+        guard let glow = self.glow, glow.isDue, let device = self.contact.device else {
+            self.finishBackgroundTask(bgTaskID)
+            return
+        }
+        self.ackInFlight = true
+        self.ackGeneration &+= 1
+        let generation = self.ackGeneration
+        Task { @MainActor [weak self] in
+            let answer = await glow.takeAnswer()
+            guard let self else { return }
+            guard self.ackGeneration == generation else {
+                self.finishBackgroundTask(bgTaskID)
+                return
+            }
+            self.send(answer, to: device, generation: generation, completingBackgroundTask: bgTaskID)
         }
     }
 
@@ -491,6 +595,7 @@ final class GarminWatchManager {
         }
     }
 
+    /// The watch's background part has to be gone before an answer can wake it. Both kinds of answer wait for this.
     private func scheduleDoorbellFlush(bgTaskID: UIBackgroundTaskIdentifier) {
         self.doorbellTask?.cancel()
         let delay = self.bgDoorbellDelaySeconds
@@ -524,8 +629,13 @@ final class GarminWatchManager {
             self.finishBackgroundTask(bgTaskID)
             return
         }
-        guard let next = self.queuedAck else {
+        // While the watch's background part may still run, nothing goes. That timer ends in another flush.
+        guard self.doorbellTask == nil else {
             self.finishBackgroundTask(bgTaskID)
+            return
+        }
+        guard let next = self.queuedAck else {
+            self.flushGlowAnswer(completingBackgroundTask: bgTaskID)
             return
         }
 
@@ -537,7 +647,21 @@ final class GarminWatchManager {
 
         let tzInfo = self.tzPointIfNeeded(forHello: next.ackSeq < 0)
         let payload = GarminSlv3Protocol.buildAckPayload(ackSeq: next.ackSeq, tzPointLatLon100: tzInfo.point)
+        self.send(payload, to: next.device, generation: generation, completingBackgroundTask: bgTaskID) { [weak self] in
+            guard let self, let tzKey = tzInfo.key else { return }
+            self.contact = self.contactStore.update { record in
+                record.lastAckTzKey = tzKey
+            }
+        }
+    }
 
+    private func send(
+        _ payload: [String: Any],
+        to device: GarminDeviceDescriptor,
+        generation: UInt64,
+        completingBackgroundTask bgTaskID: UIBackgroundTaskIdentifier,
+        onSuccess: @escaping @MainActor () -> Void = {}
+    ) {
         let watchdogDelay = self.ackWatchdogSeconds
         self.ackWatchdogTask?.cancel()
         self.ackWatchdogTask = Task { @MainActor [weak self] in
@@ -548,11 +672,12 @@ final class GarminWatchManager {
             self.sawDisconnectWhileStalled = self.sawDisconnectWhileStalled || Self.isDisconnectedStatus(self.connectionStatus)
             self.ackInFlight = false
             self.queuedAck = nil
+            self.glow?.release()
             garminLog.error("garmin outbound ACK watchdog expired; marking link stalled")
             self.finishBackgroundTask(bgTaskID)
         }
 
-        self.transport.sendAck(payload, to: next.device) { [weak self] outcome in
+        self.transport.sendAck(payload, to: device) { [weak self] outcome in
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 guard self.ackGeneration == generation else {
@@ -567,11 +692,7 @@ final class GarminWatchManager {
                     self.isLinkStalled = false
                     self.isRetryingStalledLink = false
                     self.sawDisconnectWhileStalled = false
-                    if let tzKey = tzInfo.key {
-                        self.contact = self.contactStore.update { record in
-                            record.lastAckTzKey = tzKey
-                        }
-                    }
+                    onSuccess()
                 case .failure(let reason):
                     garminLog.warning("garmin outbound ACK failed reason=\(reason, privacy: .public)")
                     if self.isRetryingStalledLink {
@@ -581,10 +702,7 @@ final class GarminWatchManager {
                         self.queuedAck = nil
                     }
                 }
-                self.finishBackgroundTask(bgTaskID)
-                if self.queuedAck != nil {
-                    self.flushQueuedAckIfPossible()
-                }
+                self.flushQueuedAckIfPossible(completingBackgroundTask: bgTaskID)
             }
         }
     }

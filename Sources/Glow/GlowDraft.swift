@@ -365,4 +365,10 @@ extension TransferManifest {
         else { return false }
         return value == GlowWire.Device.watch.rawValue
     }
+
+    /// Whether this glow has sound as a Garmin watch makes it, which not every journal takes.
+    nonisolated var isOpusGlow: Bool {
+        guard case .object(let fields) = self.meta else { return false }
+        return fields["codec"] == .string(GlowWire.opus)
+    }
 }

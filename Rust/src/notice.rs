@@ -12,7 +12,7 @@ pub struct SolstoneNoticeBytes {
     pub len: usize,
 }
 
-fn into_ffi_bytes(bytes: Vec<u8>) -> SolstoneNoticeBytes {
+pub(crate) fn into_ffi_bytes(bytes: Vec<u8>) -> SolstoneNoticeBytes {
     if bytes.is_empty() {
         return SolstoneNoticeBytes {
             ptr: ptr::null_mut(),

@@ -232,14 +232,14 @@ nonisolated struct StatusPaneLead: Equatable, Sendable {
         waitingTotal: Int,
         showsConnectionDetails: Bool,
         waitingIsKnown: Bool = true,
-        hasPendingFolderFiles: Bool = false
+        keepsMore: Bool = false
     ) -> StatusPaneLead {
         var resolved = Self.resolveLead(
             pillState: pillState,
             waitingTotal: waitingTotal,
             showsConnectionDetails: showsConnectionDetails
         )
-        if hasPendingFolderFiles && waitingTotal == 0 && pillState == .caughtUp {
+        if keepsMore && waitingTotal == 0 && pillState == .caughtUp {
             resolved.lead = .headline(SourceVocabulary.connectedLabel)
         }
         if !waitingIsKnown {
@@ -477,7 +477,8 @@ struct StatusPane: View {
             waitingTotal: self.waitingTotal,
             showsConnectionDetails: self.showsConnectionDetails,
             waitingIsKnown: self.safariSource?.waitingIsKnown != false,
-            hasPendingFolderFiles: (self.foldersSourceHandle?.source.waitingCount ?? 0) > 0
+            keepsMore: (self.foldersSourceHandle?.source.waitingCount ?? 0) > 0
+                || self.garminWatchManager?.keptGlow.isEmpty == false
         )
     }
 

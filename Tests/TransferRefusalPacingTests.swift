@@ -1474,6 +1474,10 @@ nonisolated final class BodyCacheDeleteFailingFileSystem: TransferFileSystem, @u
         try self.base.createDirectory(at: url, withIntermediateDirectories: withIntermediateDirectories)
     }
     func contentsOfDirectory(at url: URL) throws -> [URL] { try self.base.contentsOfDirectory(at: url) }
+    func flush(_ url: URL) throws {
+        try self.base.flush(url)
+    }
+
     func removeItem(at url: URL) throws {
         if url.lastPathComponent == TransferSpool.bodyUploadFilename,
            let itemID = self.failing.withLock({ $0 }),

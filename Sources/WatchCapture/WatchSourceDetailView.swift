@@ -118,6 +118,8 @@ struct WatchSourceDetailView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     self.content(assembly: assembly, facts: facts)
                     SourceIntakeFacts(source: .watch)
+                    // From a Garmin that was linked before this Apple Watch was paired.
+                    GarminKeptGlowDetails()
                 }
                 .paneColumn()
                 .padding()
@@ -464,7 +466,7 @@ private extension WatchSourceDetailView {
     }
 
     var watchPipelineAssembly: WatchPipelineAssembly {
-        self.watchPipelineInputs.assembly(now: self.now)
+        self.watchPipelineInputs.assembly(now: self.now, keepsMore: self.garminWatchManager?.keptGlow.isEmpty == false)
     }
 
     var watchFactsSnapshot: WatchSourceFacts.Snapshot {
