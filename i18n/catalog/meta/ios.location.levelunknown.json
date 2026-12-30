@@ -1,0 +1,16 @@
+{
+  "description": "your saved location settings are missing a detail level. choose one to resume.",
+  "context": "No level is selected. The owner must choose one before resuming.",
+  "surfaces": [
+    "location"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 78,
+  "source_revision": "30c1913b39a8d19bfab383f0e2f6701c3e3562771c9d279388309c209529831c",
+  "risk": "routine",
+  "auto_merge": true
+}

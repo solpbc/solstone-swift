@@ -1,0 +1,16 @@
+{
+  "description": "location updates stopped because your saved settings don't show whether you paused them.",
+  "context": "A saved detail level remains selected. The owner can pause or resume.",
+  "surfaces": [
+    "location"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 88,
+  "source_revision": "082f4e85d8d9e854c6fe0384339a78643ed9e774fbaac4a32f7b2620074573cf",
+  "risk": "routine",
+  "auto_merge": true
+}

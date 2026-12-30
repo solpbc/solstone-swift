@@ -149112,6 +149112,20 @@
       ]
     },
     {
+      "id": "ios.location.incomplete",
+      "source": "554682f22071ae92ef1798040157c63179b168c91767d5096a4c41e54f6cdf48",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "ios.location.levelunknown",
+      "source": "30c1913b39a8d19bfab383f0e2f6701c3e3562771c9d279388309c209529831c",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "ios.location.lightbody",
       "source": "e6b2ce6ac8bdca867c73a45c877159b898b75ce6d0c91e3c57da36fb5ca73470",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -150190,6 +150204,13 @@
       ]
     },
     {
+      "id": "ios.location.pausedlevelunknown",
+      "source": "940efe199c5f14b3a79bc8cc98f0e74a917726abbbec7d21aa53206a3ceb1ae2",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "ios.location.pauseslocationupdatestoyour",
       "source": "4554894c4bf45870591d67719f236dda0873022f50a50290c303a821b91d77b5",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -150286,6 +150307,13 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "ios.location.pauseunknown",
+      "source": "082f4e85d8d9e854c6fe0384339a78643ed9e774fbaac4a32f7b2620074573cf",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "ios.location.preenrollmentvaluepaired",

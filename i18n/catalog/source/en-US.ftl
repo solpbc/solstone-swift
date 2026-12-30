@@ -1292,6 +1292,14 @@ ios.location.lightbody = the places you stop — home, work, an event.
 
 ios.location.lightlabel = places only
 
+ios.location.incomplete = saved settings are incomplete.
+
+ios.location.pauseunknown = location updates stopped because your saved settings don't show whether you paused them.
+
+ios.location.levelunknown = your saved location settings are missing a detail level. choose one to resume.
+
+ios.location.pausedlevelunknown = you paused location updates. your saved detail level is missing. choose one to resume.
+
 ios.location.locationattentionbelowchosen = ios allows less than you chose.
 
 ios.location.locationattentiondenied = location access is off.

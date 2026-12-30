@@ -786,9 +786,317 @@ nonisolated final class LocationManagerTests: XCTestCase {
     }
 
     @MainActor
-    func testResumeIfEnabledRearmsWithoutPromptAndStartsObservation() async {
+    func testIncompleteOnStopsInheritedMonitoringAndWaitsForAChoice() async throws {
+        for (key, values) in [
+            ("location.paused", [nil, 0, 1, "false", "yes", [true]] as [Any?]),
+            ("location.tier", [nil, "unknown", true, 1, ["light"]] as [Any?])
+        ] {
+            for value in values {
+                self.saveLocation()
+                self.seedDamagedValue(value, forKey: key)
+                let provider = SuspendingLocationProvider(capability: .always(accuracy: .full))
+                try await provider.startObservation(modes: [.visits, .significantChanges])
+                await provider.beginBackgroundSustain()
+                let manager = LocationManager(
+                    provider: provider, mobileSegmentEngine: self.mobileSegmentEngine,
+                    clock: self.clock, defaults: self.defaults
+                )
+                XCTAssertEqual(manager.sourceState, .needsAttention)
+                XCTAssertNotNil(manager.sourceAttention)
+                XCTAssertFalse(locationShowsEnrollment(state: manager.sourceState, hasAttention: manager.sourceAttention != nil))
+                await manager.resumeIfEnabled()
+                XCTAssertFalse(provider.isObserving)
+                XCTAssertFalse(provider.isSustaining)
+                XCTAssertTrue(provider.modes.isEmpty)
+                XCTAssertFalse(self.mobileSegmentEngine.currentSources.contains(.location))
+                await manager.start(tier: .defaultTier)
+                await manager.resume()
+                await manager.matchToAllowed()
+                await manager.changeTier(.light)
+                await LocationEnrollmentCoordinator(manager: manager).confirm()
+                provider.onAuthorizationChanged?(provider.capability)
+                await self.yieldToMainActor()
+                await manager.resumeIfEnabled()
+                XCTAssertEqual(provider.startCallCount, 1, "only the inherited observation")
+                XCTAssertEqual(manager.sourceState, .needsAttention)
+                await manager.stop()
+            }
+        }
+    }
+
+    @MainActor
+    func testOnlyBooleanOnRearmsLocation() async {
+        self.provider.capability = .always(accuracy: .full)
+        for value in [nil, false, 1, "YES", "true", [true]] as [Any?] {
+            self.saveLocation()
+            self.seedDamagedValue(value, forKey: "location.enabled")
+            let manager = self.makeManager()
+            await manager.resumeIfEnabled()
+            XCTAssertEqual(manager.sourceState, .readyToSetUp)
+            XCTAssertFalse(manager.isEnabled)
+            await manager.stop()
+        }
+        XCTAssertEqual(self.provider.startCallCount, 0)
+        XCTAssertEqual(self.provider.requestWhenInUseCallCount, 0)
+        XCTAssertEqual(self.provider.requestAlwaysCallCount, 0)
+    }
+
+    @MainActor
+    func testExplicitChoicesReplaceEqualNumericValuesWithBooleans() async {
+        self.provider.capability = .always(accuracy: .full)
+        self.saveLocation(tier: "light")
+        self.seedDamagedValue(0, forKey: "location.paused")
+        let resume = self.makeManager()
+        await resume.confirmRecovery(tier: .light)
+        XCTAssertEqual(resume.sourceState, .active)
+        await resume.stop()
+        let next = self.makeManager()
+        await next.resumeIfEnabled()
+        XCTAssertEqual(next.sourceState, .active)
+        await next.stop()
+
+        self.seedDamagedValue(1, forKey: "location.paused")
+        let pause = self.makeManager()
+        await pause.pause()
+        let paused = self.makeManager()
+        await paused.resumeIfEnabled()
+        XCTAssertNil(paused.incompleteChoice)
+        XCTAssertEqual(paused.sourceState, .paused)
+
+        self.seedDamagedValue(1, forKey: "location.enabled")
+        let setup = self.makeManager()
+        XCTAssertFalse(setup.isEnabled)
+        await setup.start(tier: .light)
+        XCTAssertTrue(setup.isEnabled)
+        await setup.stop()
+        let final = self.makeManager()
+        await final.resumeIfEnabled()
+        XCTAssertEqual(final.sourceState, .active)
+        await final.stop()
+    }
+
+    @MainActor
+    func testLosingTheLevelWhileActiveEndsLocation() async {
+        self.provider.capability = .always(accuracy: .full)
+        let manager = self.makeManager()
+        await manager.start(tier: .full)
+        self.provider.emitFix()
+        await self.waitUntil { manager.sunArcPresentationCoordinate != nil }
+        self.clock.advance(by: 10)
+        self.defaults.removeObject(forKey: "location.tier")
+        await manager.resumeIfEnabled()
+        XCTAssertEqual(manager.sourceState, .needsAttention)
+        XCTAssertNil(manager.sunArcPresentationCoordinate)
+        XCTAssertFalse(self.mobileSegmentEngine.currentSources.contains(.location))
+        XCTAssertEqual(self.provider.stopCallCount, 1)
+        XCTAssertEqual(self.provider.endBackgroundSustainCallCount, 1)
+        XCTAssertEqual(self.mobileSegmentUploader.summary(for: .location).pendingCount, 1)
+    }
+
+    @MainActor
+    func testSavedModesAndExplicitRecoverySurviveRelaunch() async throws {
+        let modes: [String: Set<LocationObservationMode>] = [
+            "light": [.visits],
+            "balanced": [.visits, .significantChanges],
+            "full": [.liveUpdates, .significantChanges]
+        ]
+        for (level, expected) in modes {
+            self.saveLocation(tier: level)
+            let provider = SuspendingLocationProvider(capability: .always(accuracy: .full))
+            let manager = LocationManager(
+                provider: provider, mobileSegmentEngine: self.mobileSegmentEngine, clock: self.clock, defaults: self.defaults
+            )
+            await manager.resumeIfEnabled()
+            XCTAssertEqual(provider.modes, expected)
+            await manager.stop()
+
+            self.defaults.removeObject(forKey: "location.paused")
+            try await provider.startObservation(modes: [.visits, .significantChanges])
+            let next = LocationManager(
+                provider: provider, mobileSegmentEngine: self.mobileSegmentEngine, clock: self.clock, defaults: self.defaults
+            )
+            let choice = try XCTUnwrap(next.incompleteChoice)
+            XCTAssertEqual(choice.tier?.rawValue, level)
+            XCTAssertNil(choice.paused)
+            await next.confirmRecovery(tier: try XCTUnwrap(choice.tier))
+            XCTAssertEqual(provider.modes, expected)
+            XCTAssertEqual(next.sourceState, .active)
+            await next.stop()
+
+            self.provider.capability = .always(accuracy: .full)
+            let relaunched = self.makeManager()
+            await relaunched.resumeIfEnabled()
+            XCTAssertEqual(self.provider.currentStartedModes, expected)
+            await relaunched.stop()
+        }
+    }
+
+    @MainActor
+    func testPausedWithNoLevelNeedsSelectionEvenAfterPermissionChange() async {
+        self.saveLocation(paused: true)
+        self.defaults.removeObject(forKey: "location.tier")
+        self.provider.capability = .always(accuracy: .full)
+        let manager = self.makeManager()
+        await manager.resumeIfEnabled()
+        await manager.resume()
+        await manager.matchToAllowed()
+        let coordinator = LocationEnrollmentCoordinator(manager: manager)
+        await coordinator.confirm()
+        self.provider.emitAuthorization(.always(accuracy: .full))
+        await self.yieldToMainActor()
+        XCTAssertEqual(manager.sourceState, .paused)
+        XCTAssertNotNil(manager.incompleteChoice)
+        XCTAssertNil(manager.incompleteChoice?.tier)
+        XCTAssertTrue(self.defaults.bool(forKey: "location.paused"))
+        XCTAssertNil(self.defaults.object(forKey: "location.tier"))
+        XCTAssertEqual(self.provider.startCallCount, 0)
+        XCTAssertEqual(self.provider.beginBackgroundSustainCallCount, 0)
+        XCTAssertEqual(self.provider.requestAlwaysCallCount, 0)
+        XCTAssertEqual(self.provider.requestWhenInUseCallCount, 0)
+
+        let next = self.makeManager()
+        await next.resumeIfEnabled()
+        XCTAssertEqual(next.sourceState, .paused)
+        self.provider.capability = .whenInUse(accuracy: .full)
+        await next.confirmRecovery(tier: .full)
+        XCTAssertNil(next.incompleteChoice)
+        XCTAssertEqual(self.provider.requestAlwaysCallCount, 1)
+        XCTAssertEqual(self.provider.startCallCount, 0)
+        self.provider.emitAuthorization(.always(accuracy: .full))
+        await self.waitUntil { next.sourceState == .active }
+        XCTAssertEqual(self.provider.startCallCount, 1)
+        XCTAssertEqual(self.provider.currentStartedModes, [.liveUpdates, .significantChanges])
+        await next.stop()
+        let final = self.makeManager()
+        await final.resumeIfEnabled()
+        XCTAssertEqual(final.tier, .full)
+        XCTAssertEqual(final.sourceState, .active)
+        await final.stop()
+    }
+
+    @MainActor
+    func testBackgroundVisitCannotPassDamagedChoiceOrEraseEarlierFix() async throws {
+        self.provider.capability = .always(accuracy: .full)
+        let manager = self.makeManager()
+        await manager.start(tier: .balanced)
+        self.provider.emitFix()
+        await self.waitUntil { manager.sunArcPresentationCoordinate != nil }
+        self.clock.advance(by: 10)
+        self.defaults.removeObject(forKey: "location.paused")
+        self.provider.emitVisit()
+        await self.waitUntil { manager.state == .idle }
+        XCTAssertNil(manager.sunArcPresentationCoordinate)
+        let payload = try self.pendingLocationPayload()
+        XCTAssertTrue(payload.contains("solstone.location.fix"))
+        XCTAssertFalse(payload.contains("solstone.location.visit"))
+        XCTAssertEqual(manager.sourceState, .needsAttention)
+        await manager.pause()
+        let relaunched = self.makeManager()
+        await relaunched.resumeIfEnabled()
+        XCTAssertEqual(relaunched.sourceState, .paused)
+        XCTAssertNil(relaunched.incompleteChoice)
+        XCTAssertEqual(self.provider.startCallCount, 1)
+    }
+
+    @MainActor
+    func testProviderGapAfterLosingPauseStopsWithoutAddingASegment() async {
+        self.provider.capability = .always(accuracy: .full)
+        let manager = self.makeManager()
+        await manager.start(tier: .balanced)
+        self.clock.advance(by: 10)
+        self.defaults.removeObject(forKey: "location.paused")
+        self.provider.emitGap()
+        await self.waitUntil { manager.state == .idle }
+        XCTAssertEqual(manager.sourceState, .needsAttention)
+        XCTAssertFalse(self.mobileSegmentEngine.currentSources.contains(.location))
+        XCTAssertEqual(self.mobileSegmentUploader.summary(for: .location).pendingCount, 0)
+    }
+
+    @MainActor
+    func testDamageDuringActivationCannotRepairItself() async throws {
+        let held = try await self.holdResume(at: .observation)
+        self.defaults.removeObject(forKey: "location.tier")
+        held.release.open()
+        await held.resumed.value
+        XCTAssertEqual(held.manager.sourceState, .needsAttention)
+        XCTAssertFalse(held.provider.isObserving)
+        XCTAssertFalse(held.provider.isSustaining)
+        XCTAssertFalse(self.mobileSegmentEngine.currentSources.contains(.location))
+        XCTAssertNil(self.defaults.object(forKey: "location.tier"))
+    }
+
+    private func seedDamagedValue(_ value: Any?, forKey key: String) {
+        // Replacing a Boolean with an equal integer can leave the original Boolean in defaults.
+        self.defaults.removeObject(forKey: key)
+        self.defaults.set(value, forKey: key)
+        let stored = self.defaults.object(forKey: key)
+        guard let value else {
+            XCTAssertNil(stored, key)
+            return
+        }
+        if type(of: value) == Int.self {
+            guard let number = stored as? NSNumber else { return XCTFail("missing number for \(key)") }
+            XCTAssertNotEqual(String(cString: number.objCType), "c", "expected integer for \(key) = \(value)")
+        } else {
+            XCTAssertNotNil(stored, key)
+        }
+    }
+
+    @MainActor
+    func testMalformedOnEndsInheritedAndWarmMonitoring() async throws {
+        for warm in [false, true] {
+            let provider = SuspendingLocationProvider(capability: .always(accuracy: .full))
+            self.saveLocation()
+            if !warm {
+                self.seedDamagedValue("YES", forKey: "location.enabled")
+                try await provider.startObservation(modes: [.visits, .significantChanges])
+                await provider.beginBackgroundSustain()
+            }
+            let manager = LocationManager(
+                provider: provider, mobileSegmentEngine: self.mobileSegmentEngine, clock: self.clock, defaults: self.defaults
+            )
+            await manager.resumeIfEnabled()
+            if warm {
+                XCTAssertTrue(provider.isObserving)
+                self.seedDamagedValue("YES", forKey: "location.enabled")
+                provider.onFix?(MockLocationProvider.fix())
+                await self.waitUntil { manager.state == .idle }
+            }
+            XCTAssertFalse(provider.isObserving)
+            XCTAssertFalse(provider.isSustaining)
+            XCTAssertEqual(provider.startCallCount, 1)
+            XCTAssertEqual(manager.sourceState, .readyToSetUp)
+            XCTAssertFalse(self.mobileSegmentEngine.currentSources.contains(.location))
+            XCTAssertNil(manager.sunArcPresentationCoordinate)
+        }
+    }
+
+    @MainActor
+    func testDamageWinsOverInterruptedResumeAndPermissionFailure() async throws {
+        for key in ["location.enabled", "location.paused"] {
+            let held = try await self.holdResume(at: .observation)
+            self.seedDamagedValue("YES", forKey: key)
+            if key == "location.paused" { held.provider.capability = .whenInUse(accuracy: .full) }
+            held.release.open()
+            await held.resumed.value
+            XCTAssertEqual(held.manager.sourceState, key == "location.enabled" ? .readyToSetUp : .needsAttention)
+            XCTAssertEqual(held.manager.state, .idle)
+            XCTAssertFalse(held.provider.isObserving)
+            XCTAssertFalse(held.provider.isSustaining)
+            XCTAssertFalse(self.mobileSegmentEngine.currentSources.contains(.location))
+            XCTAssertEqual(self.defaults.object(forKey: key) as? String, "YES")
+        }
+    }
+
+    private func saveLocation(tier: String = "balanced", paused: Bool = false) {
         self.defaults.set(true, forKey: "location.enabled")
-        self.defaults.set(false, forKey: "location.paused")
+        self.defaults.set(paused, forKey: "location.paused")
+        self.defaults.set(tier, forKey: "location.tier")
+    }
+
+    @MainActor
+    func testResumeIfEnabledRearmsWithoutPromptAndStartsObservation() async {
+        self.saveLocation()
         self.provider.capability = .always(accuracy: .reduced)
         let manager = self.makeManager()
 
@@ -808,8 +1116,7 @@ nonisolated final class LocationManagerTests: XCTestCase {
         defer { UserDefaults(suiteName: ageSuite)?.removePersistentDomain(forName: ageSuite) }
         let ageStore = AgeSignalStore(suiteName: ageSuite)
         ageStore.saveOutcome(.stopped)
-        self.defaults.set(true, forKey: "location.enabled")
-        self.defaults.set(false, forKey: "location.paused")
+        self.saveLocation()
         self.provider.capability = .always(accuracy: .reduced)
         let manager = LocationManager(
             provider: self.provider,
@@ -831,7 +1138,7 @@ nonisolated final class LocationManagerTests: XCTestCase {
     /// still ends the system monitoring that woke it, and keeps the owner's choice.
     @MainActor
     func testHaltingFromIdleEndsSystemMonitoringAndKeepsTheOwnersChoice() async {
-        self.defaults.set(true, forKey: "location.enabled")
+        self.saveLocation()
         let manager = self.makeManager()
         XCTAssertEqual(manager.state, .idle)
 
@@ -845,8 +1152,7 @@ nonisolated final class LocationManagerTests: XCTestCase {
 
     @MainActor
     func testResumeIfEnabledPausedRestoresPausedWithoutStarting() async {
-        self.defaults.set(true, forKey: "location.enabled")
-        self.defaults.set(true, forKey: "location.paused")
+        self.saveLocation(paused: true)
         self.provider.capability = .always(accuracy: .full)
         let manager = self.makeManager()
 
@@ -917,7 +1223,7 @@ nonisolated final class LocationManagerTests: XCTestCase {
     /// something they enabled stopped working.
     @MainActor
     func testDeclinedPermissionIsStillAFaultOnceEnabled() async {
-        self.defaults.set(true, forKey: "location.enabled")
+        self.saveLocation()
         self.provider.capability = .denied
         let manager = self.makeManager()
 
@@ -931,7 +1237,7 @@ nonisolated final class LocationManagerTests: XCTestCase {
     /// choice is reported as a choice. ⛔ Only the absence of a record reads as never set up.
     @MainActor
     func testEnabledButIdleStillReadsOff() async {
-        self.defaults.set(true, forKey: "location.enabled")
+        self.saveLocation()
         let manager = self.makeManager()
 
         XCTAssertEqual(manager.sourceState, .off)
@@ -952,8 +1258,7 @@ nonisolated final class LocationManagerTests: XCTestCase {
 
     @MainActor
     func testResumeIfEnabledNotDeterminedDoesNotRequestPermission() async {
-        self.defaults.set(true, forKey: "location.enabled")
-        self.defaults.set(false, forKey: "location.paused")
+        self.saveLocation()
         self.provider.capability = .notDetermined
         let manager = self.makeManager()
 
@@ -967,8 +1272,7 @@ nonisolated final class LocationManagerTests: XCTestCase {
 
     @MainActor
     func testResumeIfEnabledDeniedDoesNotRequestPermission() async {
-        self.defaults.set(true, forKey: "location.enabled")
-        self.defaults.set(false, forKey: "location.paused")
+        self.saveLocation()
         self.provider.capability = .denied
         let manager = self.makeManager()
 
@@ -982,8 +1286,7 @@ nonisolated final class LocationManagerTests: XCTestCase {
 
     @MainActor
     func testResumeIfEnabledWhenInUseForBalancedDoesNotRequestAlways() async {
-        self.defaults.set(true, forKey: "location.enabled")
-        self.defaults.set(false, forKey: "location.paused")
+        self.saveLocation()
         self.provider.capability = .whenInUse(accuracy: .full)
         let manager = self.makeManager()
 
@@ -1150,8 +1453,7 @@ nonisolated final class LocationManagerTests: XCTestCase {
 
     @MainActor
     func testAttentionLineBelowChosenOnInsufficientError() async {
-        self.defaults.set(true, forKey: "location.enabled")
-        self.defaults.set(false, forKey: "location.paused")
+        self.saveLocation()
         self.provider.capability = .whenInUse(accuracy: .full)
         let manager = self.makeManager()
 
@@ -1164,8 +1466,7 @@ nonisolated final class LocationManagerTests: XCTestCase {
 
     @MainActor
     func testAttentionLineRestrictedOnInsufficientError() async {
-        self.defaults.set(true, forKey: "location.enabled")
-        self.defaults.set(false, forKey: "location.paused")
+        self.saveLocation()
         self.provider.capability = .restricted
         let manager = self.makeManager()
 
@@ -1178,8 +1479,7 @@ nonisolated final class LocationManagerTests: XCTestCase {
 
     @MainActor
     func testAttentionLineServicesOffOnInsufficientError() async {
-        self.defaults.set(true, forKey: "location.enabled")
-        self.defaults.set(false, forKey: "location.paused")
+        self.saveLocation()
         self.provider.capability = .servicesDisabled
         let manager = self.makeManager()
 
@@ -1192,8 +1492,7 @@ nonisolated final class LocationManagerTests: XCTestCase {
 
     @MainActor
     func testAttentionLineNotAllowedYetWhenEnabledAndNotDetermined() async {
-        self.defaults.set(true, forKey: "location.enabled")
-        self.defaults.set(false, forKey: "location.paused")
+        self.saveLocation()
         self.provider.capability = .notDetermined
         let manager = self.makeManager()
 
@@ -1205,8 +1504,7 @@ nonisolated final class LocationManagerTests: XCTestCase {
 
     @MainActor
     func testAttentionLineDeniedWhenEnabledAndDenied() async {
-        self.defaults.set(true, forKey: "location.enabled")
-        self.defaults.set(false, forKey: "location.paused")
+        self.saveLocation()
         self.provider.capability = .denied
         let manager = self.makeManager()
 
@@ -1266,8 +1564,7 @@ nonisolated final class LocationManagerTests: XCTestCase {
 
     @MainActor
     func testChangeTierSatisfiedFromRelaunchErrorStartsSession() async {
-        self.defaults.set(true, forKey: "location.enabled")
-        self.defaults.set(false, forKey: "location.paused")
+        self.saveLocation()
         self.provider.capability = .whenInUse(accuracy: .full)
         let manager = self.makeManager()
 
@@ -1346,8 +1643,7 @@ nonisolated final class LocationManagerTests: XCTestCase {
 
     @MainActor
     func testChangeTierUnsatisfiedFromRelaunchErrorStaysError() async {
-        self.defaults.set(true, forKey: "location.enabled")
-        self.defaults.set(false, forKey: "location.paused")
+        self.saveLocation()
         self.provider.capability = .whenInUse(accuracy: .full)
         let manager = self.makeManager()
 
@@ -1365,8 +1661,7 @@ nonisolated final class LocationManagerTests: XCTestCase {
 
     @MainActor
     func testChangeTierDoesNotStartWhenOffPausedOrStarting() async {
-        self.defaults.set(true, forKey: "location.enabled")
-        self.defaults.set(false, forKey: "location.paused")
+        self.saveLocation()
         self.provider.capability = .whenInUse(accuracy: .full)
         let offManager = self.makeManager()
 
@@ -1375,8 +1670,7 @@ nonisolated final class LocationManagerTests: XCTestCase {
         XCTAssertEqual(offManager.state, .idle)
         XCTAssertEqual(self.provider.startCallCount, 0)
 
-        self.defaults.set(true, forKey: "location.enabled")
-        self.defaults.set(true, forKey: "location.paused")
+        self.saveLocation(paused: true)
         self.provider.capability = .always(accuracy: .full)
         let pausedManager = self.makeManager()
 
@@ -1407,8 +1701,7 @@ nonisolated final class LocationManagerTests: XCTestCase {
 
     @MainActor
     func testMatchToAllowedFromRelaunchErrorStartsSessionOnce() async {
-        self.defaults.set(true, forKey: "location.enabled")
-        self.defaults.set(false, forKey: "location.paused")
+        self.saveLocation()
         self.provider.capability = .whenInUse(accuracy: .full)
         let manager = self.makeManager()
 
@@ -1429,8 +1722,7 @@ nonisolated final class LocationManagerTests: XCTestCase {
 
     @MainActor
     func testMatchToAllowedFromRelaunchErrorDoesNotStartAgainWhenActivationThrows() async {
-        self.defaults.set(true, forKey: "location.enabled")
-        self.defaults.set(false, forKey: "location.paused")
+        self.saveLocation()
         self.provider.capability = .whenInUse(accuracy: .full)
         let manager = self.makeManager()
 
@@ -1555,8 +1847,7 @@ nonisolated final class LocationManagerTests: XCTestCase {
         _ = liveProvider.currentCapability()
         XCTAssertEqual(calls.withLock { $0.count }, 0, "currentCapability() must not call servicesEnabled synchronously")
 
-        self.defaults.set(true, forKey: "location.enabled")
-        self.defaults.set(false, forKey: "location.paused")
+        self.saveLocation()
         let resumeManager = LocationManager(
             provider: liveProvider,
             mobileSegmentEngine: self.mobileSegmentEngine,
@@ -1592,7 +1883,7 @@ nonisolated final class LocationManagerTests: XCTestCase {
                 let n = orderIndex.withLock { v -> Int in v += 1; return v }
                 if n == 1 {
                     slowEntered.signal()
-                    slowRelease.wait()
+                    XCTAssertEqual(slowRelease.wait(timeout: .now() + 10), .success)
                     return false
                 }
                 return true
@@ -1631,8 +1922,7 @@ nonisolated final class LocationManagerTests: XCTestCase {
     func testLocationManagerLifecycleGenerationGuardsMidAwaitInterruptions() async {
         // Negative twin: uninterrupted resumeIfEnabled() starts observation once.
         do {
-            self.defaults.set(true, forKey: "location.enabled")
-            self.defaults.set(false, forKey: "location.paused")
+            self.saveLocation()
             let provider = SuspendingLocationProvider(capability: .always(accuracy: .full))
             let manager = LocationManager(
                 provider: provider,
@@ -1648,8 +1938,7 @@ nonisolated final class LocationManagerTests: XCTestCase {
 
         // Interrupting resumeIfEnabled() mid-refresh with stop() or pause() prevents observation from starting.
         for action in ["stop", "pause"] {
-            self.defaults.set(true, forKey: "location.enabled")
-            self.defaults.set(false, forKey: "location.paused")
+            self.saveLocation()
             let provider = SuspendingLocationProvider(capability: .always(accuracy: .full))
             let manager = LocationManager(
                 provider: provider,
@@ -1680,8 +1969,7 @@ nonisolated final class LocationManagerTests: XCTestCase {
 
         // Concurrent start(tier:) arriving mid-resumeIfEnabled() supersedes resumeIfEnabled() cleanly (starts once, not twice).
         do {
-            self.defaults.set(true, forKey: "location.enabled")
-            self.defaults.set(false, forKey: "location.paused")
+            self.saveLocation()
             let provider = SuspendingLocationProvider(capability: .always(accuracy: .full))
             let manager = LocationManager(
                 provider: provider,
@@ -1753,9 +2041,7 @@ nonisolated final class LocationManagerTests: XCTestCase {
     private func holdResume(at step: StartStep) async throws -> (
         manager: LocationManager, provider: SuspendingLocationProvider, release: LocationAsyncGate, resumed: Task<Void, Never>
     ) {
-        self.defaults.set(true, forKey: "location.enabled")
-        self.defaults.set(false, forKey: "location.paused")
-        self.defaults.set(LocationTier.full.rawValue, forKey: "location.tier")
+        self.saveLocation(tier: "full")
         let provider = SuspendingLocationProvider(capability: .always(accuracy: .full))
         let engine = MobileSegmentEngine(uploader: self.mobileSegmentUploader, clock: self.clock)
         self.mobileSegmentEngine = engine
@@ -2023,6 +2309,39 @@ nonisolated final class LocationManagerTests: XCTestCase {
     }
 
     @MainActor
+    func testLaunchDuringRecoveryTeardownKeepsTheExplicitPermissionRequest() async {
+        self.saveLocation(tier: "full")
+        self.defaults.removeObject(forKey: "location.paused")
+        let provider = SuspendingLocationProvider(capability: .whenInUse(accuracy: .full))
+        let manager = LocationManager(
+            provider: provider, mobileSegmentEngine: self.mobileSegmentEngine, clock: self.clock, defaults: self.defaults
+        )
+        let entered = LocationAsyncGate()
+        let release = LocationAsyncGate()
+        provider.onStop = {
+            entered.open()
+            await release.wait()
+        }
+        let recovery = Task { await manager.confirmRecovery(tier: .full) }
+        await entered.wait()
+        provider.onStop = nil
+        // A launch wake and foreground recheck arrive while inherited modes drain.
+        await manager.resumeIfEnabled()
+        await manager.holdIncompleteChoice()
+        XCTAssertEqual(provider.requestAlwaysCallCount, 0)
+        release.open()
+        await recovery.value
+        XCTAssertEqual(provider.requestAlwaysCallCount, 1)
+        XCTAssertEqual(provider.startCallCount, 0)
+        provider.capability = .always(accuracy: .full)
+        provider.onAuthorizationChanged?(provider.capability)
+        await self.waitUntil { manager.sourceState == .active }
+        XCTAssertEqual(provider.startCallCount, 1)
+        XCTAssertEqual(provider.modes, [.liveUpdates, .significantChanges])
+        await manager.stop()
+    }
+
+    @MainActor
     func testAnAutomaticResumeDuringAStopWaitsForIt() async {
         for paused in [false, true] {
             self.defaults.removePersistentDomain(forName: self.suiteName)
@@ -2199,7 +2518,14 @@ private nonisolated final class LocationAsyncGate: @unchecked Sendable {
         for waiter in waiters { waiter.resume() }
     }
 
-    func wait() async {
+    func wait(file: StaticString = #filePath, line: UInt = #line) async {
+        let timeout = Task {
+            do { try await Task.sleep(for: .seconds(10)) } catch { return }
+            guard !self.state.withLock({ $0.opened }) else { return }
+            XCTFail("location gate timed out", file: file, line: line)
+            self.open()
+        }
+        defer { timeout.cancel() }
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             let resumeNow = self.state.withLock { s -> Bool in
                 if s.opened { return true }
@@ -2220,6 +2546,7 @@ private final class SuspendingLocationProvider: LocationProviding {
 
     var capability: LocationCapability
     var startCallCount = 0
+    var requestAlwaysCallCount = 0
     var onRefresh: (@Sendable () async -> LocationCapability)?
     var onBeginSustain: (@Sendable () async -> Void)?
     var onStart: (@Sendable () async -> Void)?
@@ -2244,16 +2571,17 @@ private final class SuspendingLocationProvider: LocationProviding {
     }
 
     func requestWhenInUseAuthorization() {}
-    func requestAlwaysAuthorization() {}
+    func requestAlwaysAuthorization() { self.requestAlwaysCallCount += 1 }
     func startObservation(modes: Set<LocationObservationMode>) async throws {
         self.startCallCount += 1
         self.isObserving = true
-        self.modes = modes
+        self.modes.formUnion(modes)
         await self.onStart?()
         self.isObserving = true // a wait inside the start ends with location on, as Core Location's does
     }
     func stopObservation() async {
         self.isObserving = false
+        self.modes.removeAll()
         await self.onStop?()
     }
     func beginBackgroundSustain() async {

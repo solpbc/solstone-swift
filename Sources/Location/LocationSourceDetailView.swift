@@ -34,6 +34,7 @@ struct LocationSourceDetailView: View {
     @Environment(MobileSegmentTransferHolder.self) private var mobileSegmentTransferHolder
     @Environment(TunnelManager.self) private var tunnelManager
     @Environment(PendingJournalOpenState.self) private var pendingJournalOpen: PendingJournalOpenState?
+    @State private var recoveryTier: LocationTier?
     @State private var recentResult: LocationRecentResult?
     @State private var recentPort: Int?
     @State private var awaitingJournalReturn = false
@@ -59,6 +60,9 @@ struct LocationSourceDetailView: View {
         }
         .navigationTitle(LocationVocabulary.sourceDisplayName)
         .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: self.locationManager.incompleteChoice) { _, _ in
+            self.recoveryTier = nil
+        }
         .task(id: self.recentKey) {
             await self.loadRecent()
         }
@@ -84,12 +88,22 @@ private extension LocationSourceDetailView {
 
     @ViewBuilder
     var stateContent: some View {
-        SourceDetailBlock(title: LocationVocabulary.stateBlockTitle) {
-            self.stateBlock
-        }
+        if let choice = self.locationManager.incompleteChoice {
+            SourceDetailBlock(title: LocationVocabulary.stateBlockTitle) {
+                SourceDetailVerdictLine(state: self.locationManager.sourceState)
+                SourceDetailReasonLine(message: choice.reason)
+            }
+            SourceDetailBlock(title: LocationVocabulary.tierBlockTitle) {
+                self.choiceBlock(choice)
+            }
+        } else {
+            SourceDetailBlock(title: LocationVocabulary.stateBlockTitle) {
+                self.stateBlock
+            }
 
-        SourceDetailBlock(title: LocationVocabulary.tierBlockTitle) {
-            self.tierBlock
+            SourceDetailBlock(title: LocationVocabulary.tierBlockTitle) {
+                self.tierBlock
+            }
         }
 
         SourceDetailBlock(title: LocationVocabulary.recentBlockTitle) {
@@ -98,6 +112,34 @@ private extension LocationSourceDetailView {
 
         SourceDetailBlock(title: LocationVocabulary.deliveryBlockTitle) {
             self.deliveryBlock
+        }
+    }
+
+    private func choiceBlock(_ choice: LocationManager.IncompleteChoice) -> some View {
+        let selected = self.recoveryTier ?? choice.tier
+        return VStack(alignment: .leading, spacing: 12) {
+            ForEach(LocationTier.allCases, id: \.self) { tier in
+                self.tierButton(tier)
+            }
+            Text(LocationVocabulary.batteryHonesty)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            Button(SourceVocabulary.resume) {
+                guard let selected else { return }
+                Task { await self.locationManager.confirmRecovery(tier: selected) }
+            }
+            .buttonStyle(BrandProminentButtonStyle())
+            .disabled(selected == nil)
+            .accessibilityIdentifier("location.choice.resume")
+
+            if choice.paused == nil {
+                Button(SourceVocabulary.pause) {
+                    Task { await self.locationManager.pause() }
+                }
+                .buttonStyle(BrandQuietButtonStyle())
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("location.choice.pause")
+            }
         }
     }
 
@@ -280,10 +322,13 @@ private extension LocationSourceDetailView {
     }
 
     func tierButton(_ tier: LocationTier) -> some View {
-        let isSelected = self.locationManager.tier == tier
+        let choice = self.locationManager.incompleteChoice
+        let isSelected = choice == nil ? self.locationManager.tier == tier : (self.recoveryTier ?? choice?.tier) == tier
         return Button {
-            Task {
-                await self.locationManager.changeTier(tier)
+            if choice != nil {
+                self.recoveryTier = tier
+            } else {
+                Task { await self.locationManager.changeTier(tier) }
             }
         } label: {
             HStack(spacing: 10) {
@@ -292,8 +337,15 @@ private extension LocationSourceDetailView {
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .frame(width: 24)
 
-                Text(tier.label)
-                    .font(.subheadline.weight(isSelected ? .semibold : .regular))
+                VStack(alignment: .leading) {
+                    Text(tier.label)
+                        .font(.subheadline.weight(isSelected ? .semibold : .regular))
+                    if choice != nil {
+                        Text(tier.body)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                }
 
                 Spacer(minLength: 0)
             }
@@ -302,7 +354,8 @@ private extension LocationSourceDetailView {
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityHint(tier == .light ? AppStrings.ios_location_tierbutton() : tier == .balanced ? AppStrings.ios_location_tierbutton2_native() : AppStrings.ios_location_usesthecompletepicturefrom())
+        .accessibilityIdentifier("location.level.\(tier.rawValue)")
+        .accessibilityHint(choice != nil ? "" : tier == .light ? AppStrings.ios_location_tierbutton() : tier == .balanced ? AppStrings.ios_location_tierbutton2_native() : AppStrings.ios_location_usesthecompletepicturefrom())
     }
 
     func handlePauseResumeTap() async {

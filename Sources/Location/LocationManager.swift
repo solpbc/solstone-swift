@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
+import CoreFoundation
 import Foundation
 import Observation
 import os
@@ -53,14 +54,28 @@ final class LocationManager {
             }
         }
     }
-    var tier: LocationTier
+    struct IncompleteChoice: Equatable {
+        let tier: LocationTier?
+        let paused: Bool?
+
+        var reason: String {
+            if tier != nil { return AppStrings.ios_location_pauseunknown() }
+            if paused == true { return AppStrings.ios_location_pausedlevelunknown() }
+            return AppStrings.ios_location_levelunknown()
+        }
+    }
+
+    private(set) var incompleteChoice: IncompleteChoice?
+    private(set) var tier: LocationTier
     private(set) var sunArcPresentationCoordinate: SunArcCoordinate?
 
     @ObservationIgnored private let provider: any LocationProviding
     @ObservationIgnored private let mobileSegmentEngine: MobileSegmentEngine
     @ObservationIgnored private let clock: any ObserverClock
     @ObservationIgnored private let defaults: UserDefaults?
-    @ObservationIgnored private var paused = false
+    private var paused = false
+    // First setup has no saved On until activation succeeds. A returning session already needs it.
+    @ObservationIgnored private var requiresSavedOn: Bool
     @ObservationIgnored private var currentSessionID: UUID?
     @ObservationIgnored private var sessionStartedAt: Date?
     @ObservationIgnored private var currentSegmentIndex = 0
@@ -97,7 +112,11 @@ final class LocationManager {
         self.mobileSegmentEngine = mobileSegmentEngine
         self.clock = clock
         self.defaults = defaults
-        self.tier = Self.readTier(defaults: defaults)
+        let saved = SavedChoice(defaults)
+        self.tier = saved.tier ?? .defaultTier
+        self.requiresSavedOn = saved.enabled == true
+        self.paused = saved.enabled == true && saved.paused == true
+        self.incompleteChoice = saved.incomplete
         self.lastCapability = provider.currentCapability()
         self.provider.onAuthorizationChanged = { [weak self] capability in
             Task { @MainActor [weak self] in
@@ -106,17 +125,18 @@ final class LocationManager {
         }
         self.provider.onFix = { [weak self] fix in
             Task { @MainActor [weak self] in
-                self?.handleFix(fix)
+                await self?.handleFix(fix)
             }
         }
         self.provider.onVisit = { [weak self] visit in
             Task { @MainActor [weak self] in
-                self?.handleVisit(visit)
+                await self?.handleVisit(visit)
             }
         }
         self.provider.onGap = { [weak self] _ in
             Task { @MainActor [weak self] in
-                self?.markGap()
+                guard let self, await !self.holdIncompleteChoice() else { return }
+                self.markGap()
             }
         }
         self.mobileSegmentEngine.onLocationStartFailed = { [weak self] in
@@ -126,7 +146,7 @@ final class LocationManager {
         }
     }
 
-    var isEnabled: Bool { Self.readEnabled(defaults: defaults) }
+    var isEnabled: Bool { SavedChoice.boolean(Key.enabled, in: defaults) == true }
 
     var sourceState: SourceState {
         self.sourcePresentation.state
@@ -155,10 +175,35 @@ final class LocationManager {
     }
 
     var recoveryActions: [LocationRecovery] {
-        self.recoveryActions(for: self.effectiveCapability())
+        self.incompleteChoice == nil ? self.recoveryActions(for: self.effectiveCapability()) : []
+    }
+
+    /// A foreground transition checks for damage without retrying an ordinary stopped session.
+    @discardableResult
+    func holdIncompleteChoice() async -> Bool {
+        let saved = SavedChoice(self.defaults)
+        guard saved.incomplete != nil || (self.requiresSavedOn && saved.enabled != true) else { return false }
+        self.requiresSavedOn = saved.enabled == true
+        self.incompleteChoice = saved.incomplete
+        self.paused = self.incompleteChoice?.paused == true
+        self.beginStop(includingIdle: true)
+        await self.stopWork?.value
+        return true
+    }
+
+    /// Only the recovery form can commit a level. Its selection stays local until this tap.
+    func confirmRecovery(tier: LocationTier) async {
+        guard self.incompleteChoice != nil else { return }
+        // A tap can beat the launch task. Drain inherited modes before starting a lighter level.
+        self.beginStop(includingIdle: true)
+        self.persistTier(tier)
+        self.persistPaused(false)
+        self.incompleteChoice = nil
+        await self.start(tier: tier)
     }
 
     func start(tier: LocationTier) async {
+        guard await !self.holdIncompleteChoice() else { return }
         switch self.state {
         case .idle, .error, .stopping:
             break
@@ -171,6 +216,9 @@ final class LocationManager {
         let generation = self.lifecycleGeneration
         self.clearSunArcPresentationCoordinate()
         self.persistTier(tier)
+        // Own the refresh while waiting for teardown too. A launch resume must not
+        // supersede this explicit start and skip its permission request.
+        self.isRefreshingForStart = true
         if let stopWork {
             await stopWork.value
             guard self.lifecycleGeneration == generation else { return }
@@ -178,31 +226,35 @@ final class LocationManager {
         self.paused = false
         self.state = .starting
         self.hasRequestedAlwaysForCurrentStart = false
-        self.isRefreshingForStart = true
         let capability = await self.provider.refreshServicesEnabled()
         if self.lifecycleGeneration == generation {
             self.isRefreshingForStart = false
         }
         self.lastCapability = capability
-        guard self.lifecycleGeneration == generation, case .starting = self.state, !self.paused else {
+        guard self.lifecycleGeneration == generation, case .starting = self.state, !self.paused,
+              await !self.holdIncompleteChoice() else {
             return
         }
         await self.advanceStartFlow(with: capability)
     }
 
     func stop() async {
+        self.beginStop(includingIdle: false)
+        await self.stopWork?.value
+    }
+
+    private func beginStop(includingIdle: Bool) {
         self.lifecycleGeneration &+= 1
         self.isRefreshingForStart = false
         self.clearSunArcPresentationCoordinate()
         switch self.state {
         case .idle:
             // A resume stays idle until it succeeds, and may already be observing.
-            guard self.observationWorkInFlight > 0 else { return }
+            guard includingIdle || self.observationWorkInFlight > 0 else { return }
             self.state = .stopping
         case .starting, .active, .error:
             self.state = .stopping
         case .stopping:
-            await self.stopWork?.value
             return
         }
 
@@ -214,7 +266,6 @@ final class LocationManager {
             self.stopWork = nil
         }
         self.stopWork = work
-        await work.value
     }
 
     /// Ends system location monitoring a session left running, whatever this process's state:
@@ -233,21 +284,28 @@ final class LocationManager {
         self.lifecycleGeneration &+= 1
         self.paused = true
         self.persistPaused(true)
-        await self.stop()
+        if self.incompleteChoice != nil {
+            self.incompleteChoice = SavedChoice(self.defaults).incomplete
+            await self.haltSystemMonitoring()
+        } else {
+            await self.stop()
+        }
     }
 
     func resume() async {
+        guard await !self.holdIncompleteChoice() else { return }
         self.paused = false
         self.persistPaused(false)
         await self.start(tier: self.tier)
     }
 
     func resumeIfEnabled() async {
+        guard await !self.holdIncompleteChoice(), !self.isRefreshingForStart else { return }
         switch self.state {
         case .idle, .error:
             break
         case .starting:
-            guard !self.isRefreshingForStart, !self.isActivating else { return }
+            guard !self.isActivating else { return }
             self.lifecycleGeneration &+= 1
             let generation = self.lifecycleGeneration
             self.isRefreshingForStart = true
@@ -256,7 +314,8 @@ final class LocationManager {
                 self.isRefreshingForStart = false
             }
             self.lastCapability = capability
-            guard self.lifecycleGeneration == generation, case .starting = self.state, !self.paused else {
+            guard self.lifecycleGeneration == generation, case .starting = self.state, !self.paused,
+                  await !self.holdIncompleteChoice() else {
                 return
             }
             await self.advanceStartFlow(with: capability)
@@ -269,14 +328,19 @@ final class LocationManager {
             guard self.lifecycleGeneration == generation else { return }
         }
 
-        guard Self.readEnabled(defaults: self.defaults) else {
+        let saved = SavedChoice(self.defaults)
+        guard saved.enabled == true else {
             self.paused = false
-            self.clearSunArcPresentationCoordinate()
-            self.state = .idle
+            if self.defaults?.object(forKey: Key.enabled) != nil && saved.enabled == nil {
+                await self.haltSystemMonitoring()
+            } else {
+                self.clearSunArcPresentationCoordinate()
+                self.state = .idle
+            }
             return
         }
 
-        guard !Self.readPaused(defaults: self.defaults) else {
+        guard let tier = saved.tier, saved.paused == false else {
             self.paused = true
             self.clearSunArcPresentationCoordinate()
             self.state = .idle
@@ -286,10 +350,12 @@ final class LocationManager {
         guard !self.isActivating else { return }
         self.lifecycleGeneration &+= 1
         let generation = self.lifecycleGeneration
+        self.requiresSavedOn = true
+        self.tier = tier
         self.paused = false
         let capability = await self.provider.refreshServicesEnabled()
         self.lastCapability = capability
-        guard self.lifecycleGeneration == generation else { return }
+        guard self.lifecycleGeneration == generation, await !self.holdIncompleteChoice() else { return }
         switch self.state {
         case .idle, .error:
             break
@@ -310,6 +376,7 @@ final class LocationManager {
 
     @discardableResult
     func changeTier(_ tier: LocationTier) async -> Bool {
+        guard await !self.holdIncompleteChoice() else { return false }
         self.persistTier(tier)
         switch self.state {
         case .active:
@@ -334,6 +401,7 @@ final class LocationManager {
     }
 
     func matchToAllowed() async {
+        guard await !self.holdIncompleteChoice() else { return }
         guard let suggested = LocationTier.matchToAllowed(for: self.effectiveCapability()) else { return }
         let generation = self.lifecycleGeneration
         let didActivate = await self.changeTier(suggested)
@@ -353,6 +421,10 @@ final class LocationManager {
 
 private extension LocationManager {
     var sourcePresentation: (state: SourceState, attention: SourceAttention?, attentionLine: String?) {
+        if let choice = self.incompleteChoice {
+            return (choice.paused == true ? .paused : .needsAttention,
+                    SourceAttention(message: choice.reason), AppStrings.ios_location_incomplete())
+        }
         switch self.state {
         case .idle:
             if self.paused {
@@ -360,7 +432,7 @@ private extension LocationManager {
             }
             // `location.enabled` is the owner's own record that they turned location on at
             // least once. Without it, `off` would report a choice nobody made.
-            return Self.readEnabled(defaults: self.defaults) ? (.off, nil, nil) : (.readyToSetUp, nil, nil)
+            return self.isEnabled ? (.off, nil, nil) : (.readyToSetUp, nil, nil)
         case .starting:
             return (.enrolling, nil, nil)
         case .active:
@@ -386,28 +458,35 @@ private extension LocationManager {
             //     against it; the gap between the two is exactly what they need told.
             if case .capabilityInsufficient = error,
                case .denied = self.effectiveCapability(),
-               !Self.readEnabled(defaults: self.defaults) {
+               !self.isEnabled {
                 return (state: .readyToSetUp, attention: attention, attentionLine: nil)
             }
             return (state: .needsAttention, attention: attention, attentionLine: mapped.2 ?? LocationVocabulary.locationAttentionNotRunning)
         }
     }
 
-    static func readTier(defaults: UserDefaults?) -> LocationTier {
-        guard let rawValue = defaults?.string(forKey: Key.tier),
-              let tier = LocationTier(rawValue: rawValue)
-        else {
-            return .defaultTier
+    struct SavedChoice {
+        let enabled: Bool?
+        let paused: Bool?
+        let tier: LocationTier?
+
+        init(_ defaults: UserDefaults?) {
+            self.enabled = Self.boolean(Key.enabled, in: defaults)
+            self.paused = Self.boolean(Key.paused, in: defaults)
+            self.tier = (defaults?.object(forKey: Key.tier) as? String).flatMap(LocationTier.init(rawValue:))
         }
-        return tier
-    }
 
-    static func readEnabled(defaults: UserDefaults?) -> Bool {
-        defaults?.bool(forKey: Key.enabled) ?? false
-    }
+        var incomplete: IncompleteChoice? {
+            guard enabled == true, paused == nil || tier == nil else { return nil }
+            return IncompleteChoice(tier: tier, paused: paused)
+        }
 
-    static func readPaused(defaults: UserDefaults?) -> Bool {
-        defaults?.bool(forKey: Key.paused) ?? false
+        // UserDefaults.bool and a bridging cast to Bool both accept non-Boolean values.
+        static func boolean(_ key: String, in defaults: UserDefaults?) -> Bool? {
+            guard let value = defaults?.object(forKey: key) as? NSNumber,
+                  CFGetTypeID(value) == CFBooleanGetTypeID() else { return nil }
+            return value.boolValue
+        }
     }
 
     func persistTier(_ tier: LocationTier) {
@@ -416,11 +495,20 @@ private extension LocationManager {
     }
 
     func persistEnabled(_ enabled: Bool) {
-        self.defaults?.set(enabled, forKey: Key.enabled)
+        self.persistBoolean(enabled, forKey: Key.enabled)
     }
 
     func persistPaused(_ paused: Bool) {
-        self.defaults?.set(paused, forKey: Key.paused)
+        self.persistBoolean(paused, forKey: Key.paused)
+    }
+
+    private func persistBoolean(_ value: Bool, forKey key: String) {
+        guard let defaults else { return }
+        // An equal 0 or 1 can survive a write as a number. Replace only malformed values.
+        if defaults.object(forKey: key) != nil, SavedChoice.boolean(key, in: defaults) == nil {
+            defaults.removeObject(forKey: key)
+        }
+        defaults.set(value, forKey: key)
     }
 
     func effectiveCapability() -> LocationCapability {
@@ -429,6 +517,7 @@ private extension LocationManager {
 
     func handleAuthorizationChanged(_ capability: LocationCapability) async {
         self.lastCapability = capability
+        guard await !self.holdIncompleteChoice() else { return }
 
         if case .active = self.state, !self.tier.isSatisfied(by: self.effectiveCapability()) {
             self.markGap()
@@ -520,13 +609,16 @@ private extension LocationManager {
 
     /// Runs `work` after any earlier start or restart, unless a newer start, stop, pause or halt arrives first.
     /// If one arrives while `work` runs, whatever it began is ended and the state is left to the newer intent.
-    func runObservationWork(_ work: @escaping @MainActor (_ isCurrent: () -> Bool) async -> Void) async {
+    func runObservationWork(_ work: @escaping @MainActor (_ isCurrent: @MainActor () async -> Bool) async -> Void) async {
         let generation = self.lifecycleGeneration
         let previous = self.observationWork
         let task = Task { @MainActor in
             await previous?.value
-            guard self.lifecycleGeneration == generation else { return }
-            await work { self.lifecycleGeneration == generation }
+            guard self.lifecycleGeneration == generation, await !self.holdIncompleteChoice() else { return }
+            await work {
+                guard self.lifecycleGeneration == generation else { return false }
+                return await !self.holdIncompleteChoice()
+            }
             if self.lifecycleGeneration != generation {
                 await self.endObservation()
             }
@@ -556,12 +648,12 @@ private extension LocationManager {
         }
     }
 
-    private func activateSession(capability: LocationCapability, isCurrent: () -> Bool) async {
+    private func activateSession(capability: LocationCapability, isCurrent: @MainActor () async -> Bool) async {
         // Stopped or held by the launch check: no session, and no system monitoring left to
         // wake the app for one. The owner's choice to have location on is kept for later.
         guard self.ageGate.allowsActivity() else {
             await self.provider.stopObservation()
-            guard isCurrent() else { return }
+            guard await isCurrent() else { return }
             self.clearSunArcPresentationCoordinate()
             self.state = .idle
             return
@@ -576,7 +668,7 @@ private extension LocationManager {
         do {
             if tier.requiredAuthorization == .always {
                 await self.provider.beginBackgroundSustain()
-                guard isCurrent() else { return }
+                guard await isCurrent() else { return }
             }
             guard self.tier.isSatisfied(by: self.effectiveCapability()) else {
                 self.clearSunArcPresentationCoordinate()
@@ -585,9 +677,9 @@ private extension LocationManager {
             }
             self.observedTier = tier
             try await self.provider.startObservation(modes: tier.modes)
-            guard isCurrent() else { return }
+            guard await isCurrent() else { return }
         } catch {
-            guard isCurrent() else { return }
+            guard await isCurrent() else { return }
             locationLog.error("location observation failed to start: \(String(describing: error), privacy: .public)")
             self.clearSunArcPresentationCoordinate()
             self.state = .error(.unavailable(reason: LocationVocabulary.locationAttentionNotRunning))
@@ -596,7 +688,7 @@ private extension LocationManager {
 
         guard self.tier.isSatisfied(by: self.effectiveCapability()) else {
             await self.provider.stopObservation()
-            guard isCurrent() else { return }
+            guard await isCurrent() else { return }
             self.clearSunArcPresentationCoordinate()
             self.state = .error(.capabilityInsufficient)
             return
@@ -604,10 +696,10 @@ private extension LocationManager {
 
         do {
             try await self.mobileSegmentEngine.startLocation(tier: tier, accuracy: self.currentAccuracy())
-            guard isCurrent() else { return }
+            guard await isCurrent() else { return }
             guard self.tier.isSatisfied(by: self.effectiveCapability()) else {
                 await self.provider.stopObservation()
-                guard isCurrent() else { return }
+                guard await isCurrent() else { return }
                 self.clearSunArcPresentationCoordinate()
                 self.state = .error(.capabilityInsufficient)
                 return
@@ -625,11 +717,12 @@ private extension LocationManager {
             ))
             self.persistEnabled(true)
             self.persistPaused(false)
+            self.requiresSavedOn = self.defaults != nil
         } catch {
-            guard isCurrent() else { return }
+            guard await isCurrent() else { return }
             locationLog.error("location segment recording failed to start: \(String(describing: error), privacy: .public)")
             await self.provider.stopObservation()
-            guard isCurrent() else { return }
+            guard await isCurrent() else { return }
             self.clearSunArcPresentationCoordinate()
             self.state = .error(.unavailable(reason: LocationVocabulary.locationAttentionNotRunning))
         }
@@ -641,25 +734,26 @@ private extension LocationManager {
         }
     }
 
-    private func restartObservation(isCurrent: () -> Bool) async {
+    private func restartObservation(isCurrent: @MainActor () async -> Bool) async {
         // The provider is about to be torn down and rebuilt for the new tier, so any
         // fix presented under the old tier is stale the instant `stopObservation()`
         // runs — clear before stop/start, not only on the error path below.
         self.clearSunArcPresentationCoordinate()
         await self.provider.stopObservation()
-        guard isCurrent() else { return }
+        guard await isCurrent() else { return }
         if self.tier.requiredAuthorization == .always {
             await self.provider.beginBackgroundSustain()
         } else {
             await self.provider.endBackgroundSustain()
         }
-        guard isCurrent() else { return }
+        guard await isCurrent() else { return }
         do {
             self.observedTier = self.tier
             try await self.provider.startObservation(modes: self.tier.modes)
+            guard await isCurrent() else { return }
             self.mobileSegmentEngine.updateLocation(tier: self.tier, accuracy: self.currentAccuracy())
         } catch {
-            guard isCurrent() else { return }
+            guard await isCurrent() else { return }
             locationLog.error("location observation failed to restart: \(String(describing: error), privacy: .public)")
             self.clearSunArcPresentationCoordinate()
             self.state = .error(.unavailable(reason: LocationVocabulary.locationAttentionNotRunning))
@@ -676,14 +770,14 @@ private extension LocationManager {
         ))
     }
 
-    func handleFix(_ fix: LocationFix) {
-        guard case .active = self.state else { return }
+    func handleFix(_ fix: LocationFix) async {
+        guard case .active = self.state, await !self.holdIncompleteChoice() else { return }
         self.updateSunArcPresentationCoordinate(SunArcCoordinate(latitude: fix.lat, longitude: fix.lon))
         self.mobileSegmentEngine.recordLocationFix(fix)
     }
 
-    func handleVisit(_ visit: LocationVisit) {
-        guard case .active = self.state else { return }
+    func handleVisit(_ visit: LocationVisit) async {
+        guard case .active = self.state, await !self.holdIncompleteChoice() else { return }
         self.mobileSegmentEngine.recordLocationVisit(visit)
     }
 

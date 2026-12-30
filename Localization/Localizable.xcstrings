@@ -172341,6 +172341,206 @@
         }
       }
     },
+    "m696f732e6c6f636174696f6e2e696e636f6d706c657465": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "saved settings are incomplete."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "saved settings are incomplete."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "saved settings are incomplete."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "saved settings are incomplete."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "saved settings are incomplete."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "saved settings are incomplete."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "saved settings are incomplete."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "saved settings are incomplete."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "saved settings are incomplete."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "saved settings are incomplete."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "saved settings are incomplete."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "saved settings are incomplete."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "saved settings are incomplete."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "saved settings are incomplete."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "saved settings are incomplete."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "saved settings are incomplete."
+          }
+        }
+      }
+    },
+    "m696f732e6c6f636174696f6e2e6c6576656c756e6b6e6f776e": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your saved location settings are missing a detail level. choose one to resume."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your saved location settings are missing a detail level. choose one to resume."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your saved location settings are missing a detail level. choose one to resume."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your saved location settings are missing a detail level. choose one to resume."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your saved location settings are missing a detail level. choose one to resume."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your saved location settings are missing a detail level. choose one to resume."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your saved location settings are missing a detail level. choose one to resume."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your saved location settings are missing a detail level. choose one to resume."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your saved location settings are missing a detail level. choose one to resume."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your saved location settings are missing a detail level. choose one to resume."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your saved location settings are missing a detail level. choose one to resume."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your saved location settings are missing a detail level. choose one to resume."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your saved location settings are missing a detail level. choose one to resume."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your saved location settings are missing a detail level. choose one to resume."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your saved location settings are missing a detail level. choose one to resume."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your saved location settings are missing a detail level. choose one to resume."
+          }
+        }
+      }
+    },
     "m696f732e6c6f636174696f6e2e6c69676874626f6479": {
       "localizations": {
         "de": {
@@ -173441,6 +173641,106 @@
         }
       }
     },
+    "m696f732e6c6f636174696f6e2e7061757365646c6576656c756e6b6e6f776e": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+          }
+        }
+      }
+    },
     "m696f732e6c6f636174696f6e2e7061757365736c6f636174696f6e75706461746573746f796f7572": {
       "localizations": {
         "de": {
@@ -173537,6 +173837,106 @@
           "stringUnit": {
             "state": "translated",
             "value": "暂停向你的 journal 发送位置更新。"
+          }
+        }
+      }
+    },
+    "m696f732e6c6f636174696f6e2e7061757365756e6b6e6f776e": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "location updates stopped because your saved settings don't show whether you paused them."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "location updates stopped because your saved settings don't show whether you paused them."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "location updates stopped because your saved settings don't show whether you paused them."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "location updates stopped because your saved settings don't show whether you paused them."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "location updates stopped because your saved settings don't show whether you paused them."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "location updates stopped because your saved settings don't show whether you paused them."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "location updates stopped because your saved settings don't show whether you paused them."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "location updates stopped because your saved settings don't show whether you paused them."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "location updates stopped because your saved settings don't show whether you paused them."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "location updates stopped because your saved settings don't show whether you paused them."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "location updates stopped because your saved settings don't show whether you paused them."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "location updates stopped because your saved settings don't show whether you paused them."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "location updates stopped because your saved settings don't show whether you paused them."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "location updates stopped because your saved settings don't show whether you paused them."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "location updates stopped because your saved settings don't show whether you paused them."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "location updates stopped because your saved settings don't show whether you paused them."
           }
         }
       }

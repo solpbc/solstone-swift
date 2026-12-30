@@ -2105,6 +2105,7 @@ struct SolstoneSwiftApp: App {
         self.connectionSyncModel.setInBackground(newPhase == .background)
         switch newPhase {
         case .active:
+            Task { await self.locationManager.holdIncompleteChoice() }
             self.finishSyncingCoordinator.refreshAvailability()
             self.mobileSegmentUploader.scheduleRefreshCounts()
             self.sourceIntakeModel.reload()

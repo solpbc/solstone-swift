@@ -2847,6 +2847,10 @@ nonisolated enum AppStrings {
     static func ios_location_fulllabel_resource() -> LocalizedStringResource { resource("m696f732e6c6f636174696f6e2e66756c6c6c6162656c") }
     static func ios_location_honestgap() -> String { render("m696f732e6c6f636174696f6e2e686f6e657374676170", []) }
     static func ios_location_honestgap_resource() -> LocalizedStringResource { resource("m696f732e6c6f636174696f6e2e686f6e657374676170") }
+    static func ios_location_incomplete() -> String { render("m696f732e6c6f636174696f6e2e696e636f6d706c657465", []) }
+    static func ios_location_incomplete_resource() -> LocalizedStringResource { resource("m696f732e6c6f636174696f6e2e696e636f6d706c657465") }
+    static func ios_location_levelunknown() -> String { render("m696f732e6c6f636174696f6e2e6c6576656c756e6b6e6f776e", []) }
+    static func ios_location_levelunknown_resource() -> LocalizedStringResource { resource("m696f732e6c6f636174696f6e2e6c6576656c756e6b6e6f776e") }
     static func ios_location_lightbody() -> String { render("m696f732e6c6f636174696f6e2e6c69676874626f6479", []) }
     static func ios_location_lightbody_resource() -> LocalizedStringResource { resource("m696f732e6c6f636174696f6e2e6c69676874626f6479") }
     static func ios_location_lightlabel() -> String { render("m696f732e6c6f636174696f6e2e6c696768746c6162656c", []) }
@@ -2869,8 +2873,12 @@ nonisolated enum AppStrings {
     static func ios_location_onitsway_resource() -> LocalizedStringResource { resource("m696f732e6c6f636174696f6e2e6f6e697473776179") }
     static func ios_location_openiossettings() -> String { render("m696f732e6c6f636174696f6e2e6f70656e696f7373657474696e6773", []) }
     static func ios_location_openiossettings_resource() -> LocalizedStringResource { resource("m696f732e6c6f636174696f6e2e6f70656e696f7373657474696e6773") }
+    static func ios_location_pausedlevelunknown() -> String { render("m696f732e6c6f636174696f6e2e7061757365646c6576656c756e6b6e6f776e", []) }
+    static func ios_location_pausedlevelunknown_resource() -> LocalizedStringResource { resource("m696f732e6c6f636174696f6e2e7061757365646c6576656c756e6b6e6f776e") }
     static func ios_location_pauseslocationupdatestoyour() -> String { render("m696f732e6c6f636174696f6e2e7061757365736c6f636174696f6e75706461746573746f796f7572", []) }
     static func ios_location_pauseslocationupdatestoyour_resource() -> LocalizedStringResource { resource("m696f732e6c6f636174696f6e2e7061757365736c6f636174696f6e75706461746573746f796f7572") }
+    static func ios_location_pauseunknown() -> String { render("m696f732e6c6f636174696f6e2e7061757365756e6b6e6f776e", []) }
+    static func ios_location_pauseunknown_resource() -> LocalizedStringResource { resource("m696f732e6c6f636174696f6e2e7061757365756e6b6e6f776e") }
     static func ios_location_preenrollmentvaluepaired() -> String { render("m696f732e6c6f636174696f6e2e707265656e726f6c6c6d656e7476616c7565706169726564", []) }
     static func ios_location_preenrollmentvaluepaired_resource() -> LocalizedStringResource { resource("m696f732e6c6f636174696f6e2e707265656e726f6c6c6d656e7476616c7565706169726564") }
     static func ios_location_preenrollmentvalueunpaired() -> String { render("m696f732e6c6f636174696f6e2e707265656e726f6c6c6d656e7476616c7565756e706169726564", []) }

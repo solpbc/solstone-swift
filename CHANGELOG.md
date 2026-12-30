@@ -18,6 +18,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- on iphone and ipad, location updates could resume after a pause or use a different detail level if part of your settings went missing. updates now wait for you to choose again.
 - on apple watch, if the app closed just as a recording finished, that recording could stay on your watch and never go to your journal. now the app finds it the next time it opens, including ones left there before this update.
 - on apple watch, if audio stopped partway through a long recording, the app could miss it and still say it was taking in audio. now it tells you audio stopped.
 - on iphone and ipad, switching a calendar off now stops its waiting events from going to your journal. before, some still went. what's already in your journal stays, and you can switch the calendar on again to bring in the rest.

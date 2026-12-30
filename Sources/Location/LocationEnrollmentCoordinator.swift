@@ -51,6 +51,7 @@ final class LocationEnrollmentCoordinator {
     }
 
     func confirm() async {
+        guard self.manager.incompleteChoice == nil else { return }
         self.emit(.startRequested(self.selectedTier))
         await self.manager.start(tier: self.selectedTier)
     }

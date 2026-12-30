@@ -1025,7 +1025,8 @@ private extension DayHomeView {
                 source: item.source,
                 route: .location,
                 control: .toggle,
-                isOn: self.locationIsOn
+                isOn: self.locationIsOn,
+                switchDisabled: self.locationManager.incompleteChoice != nil
             )
         case .screencast:
             HomeSourceTile(
@@ -1367,6 +1368,7 @@ private extension DayHomeView {
             },
             set: { isOn in
                 Task { @MainActor in
+                    guard self.locationManager.incompleteChoice == nil else { return }
                     if isOn {
                         if self.locationManager.sourceState == .paused {
                             await self.locationManager.resume()

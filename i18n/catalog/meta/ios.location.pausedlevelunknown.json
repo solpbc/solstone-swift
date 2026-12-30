@@ -1,0 +1,16 @@
+{
+  "description": "you paused location updates. your saved detail level is missing. choose one to resume.",
+  "context": "The saved pause remains in effect. Choose a level before resuming.",
+  "surfaces": [
+    "location"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 86,
+  "source_revision": "940efe199c5f14b3a79bc8cc98f0e74a917726abbbec7d21aa53206a3ceb1ae2",
+  "risk": "routine",
+  "auto_merge": true
+}

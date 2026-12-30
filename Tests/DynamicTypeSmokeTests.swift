@@ -141,6 +141,8 @@ nonisolated final class DynamicTypeSmokeTests: XCTestCase {
         let needsAttentionDefaults = UserDefaults(suiteName: needsAttentionSuite)!
         defer { needsAttentionDefaults.removePersistentDomain(forName: needsAttentionSuite) }
         needsAttentionDefaults.set(true, forKey: "location.enabled")
+        needsAttentionDefaults.set(false, forKey: "location.paused")
+        needsAttentionDefaults.set("balanced", forKey: "location.tier")
         let needsAttentionLocationManager = LocationManager(
             provider: needsAttentionLocationProvider,
             mobileSegmentEngine: mobileSegmentEngine,

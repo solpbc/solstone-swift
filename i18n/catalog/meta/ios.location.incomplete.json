@@ -1,0 +1,16 @@
+{
+  "description": "saved settings are incomplete.",
+  "context": "Short Home tile reason for location updates stopping until a choice is made.",
+  "surfaces": [
+    "location"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 30,
+  "source_revision": "554682f22071ae92ef1798040157c63179b168c91767d5096a4c41e54f6cdf48",
+  "risk": "routine",
+  "auto_merge": true
+}
