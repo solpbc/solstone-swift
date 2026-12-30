@@ -4844,6 +4844,6 @@ ios.folders.software.staysnote = lo que ya está en tu diario se queda.
 
 ios.folders.software.toggle = agregar paquetes de software
 
-ios.app.screenunconfirmedalertbody = la app de solstone no puede confirmar que la transmisión de pantalla haya comenzado. toca para abrir la página de pantalla, detén la transmisión e inténtalo de nuevo.
+ios.app.screenunconfirmedalertbody = la app de solstone no puede confirmar que la transmisión de pantalla haya comenzado. toca para abrir la página de pantalla, detén la transmisión y vuelve a intentarlo.
 
 ios.app.screenunconfirmedalerttitle = transmisión de pantalla sin confirmar

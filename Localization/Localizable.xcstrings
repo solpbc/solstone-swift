@@ -39580,7 +39580,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app can't confirm that screen sharing started. tap to open the screen page, then stop sharing and try again."
+            "value": "die solstone-App kann nicht bestätigen, dass die Bildschirmfreigabe gestartet ist. tippe, um die Bildschirmseite zu öffnen, stoppe die Freigabe und versuche es erneut."
           }
         },
         "en-US": {
@@ -39592,31 +39592,31 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app can't confirm that screen sharing started. tap to open the screen page, then stop sharing and try again."
+            "value": "la app de solstone no puede confirmar que la transmisión de pantalla haya comenzado. toca para abrir la página de pantalla, detén la transmisión y vuelve a intentarlo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app can't confirm that screen sharing started. tap to open the screen page, then stop sharing and try again."
+            "value": "l’app solstone ne peut pas confirmer que le partage d’écran a démarré. touche pour ouvrir la page écran, arrête le partage et réessaie."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app can't confirm that screen sharing started. tap to open the screen page, then stop sharing and try again."
+            "value": "solstone ऐप पुष्टि नहीं कर पा रहा है कि स्क्रीन साझा करना शुरू हुआ या नहीं। स्क्रीन पेज खोलने के लिए टैप करें, फिर साझा करना रोकें और दोबारा कोशिश करें।"
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app can't confirm that screen sharing started. tap to open the screen page, then stop sharing and try again."
+            "value": "aplikasi solstone tidak dapat memastikan apakah berbagi layar sudah dimulai. ketuk untuk membuka halaman layar, lalu hentikan berbagi dan coba lagi."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app can't confirm that screen sharing started. tap to open the screen page, then stop sharing and try again."
+            "value": "l'app di solstone non riesce a confermare che la condivisione schermo sia iniziata. tocca per aprire la pagina schermo, interrompi la condivisione e riprova."
           }
         },
         "ja": {
@@ -39634,31 +39634,31 @@
         "mr": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app can't confirm that screen sharing started. tap to open the screen page, then stop sharing and try again."
+            "value": "स्क्रीन शेअरिंग सुरू झाल्याची solstone ॲप पुष्टी करू शकत नाही. स्क्रीन पेज उघडण्यासाठी टॅप करा, मग शेअरिंग थांबवा आणि पुन्हा प्रयत्न करा."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app can't confirm that screen sharing started. tap to open the screen page, then stop sharing and try again."
+            "value": "မျက်နှာပြင် မျှဝေမှု စတင်ပြီလား ဆိုသည်ကို solstone အက်ပ်က အတည်မပြုနိုင်ပါ။ မျက်နှာပြင် စာမျက်နှာကို ဖွင့်ရန် နှိပ်ပါ၊ ထို့နောက် မျှဝေမှုကို ရပ်ပြီး ထပ်စမ်းပါ။"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app can't confirm that screen sharing started. tap to open the screen page, then stop sharing and try again."
+            "value": "o app solstone não consegue confirmar que o compartilhamento da tela começou. toque para abrir a página de tela, pare o compartilhamento e tente novamente."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app can't confirm that screen sharing started. tap to open the screen page, then stop sharing and try again."
+            "value": "స్క్రీన్ పంచుకోవడం మొదలైందని solstone యాప్ నిర్ధారించలేకపోతోంది. స్క్రీన్ పేజీని తెరవడానికి ట్యాప్ చేయండి, తర్వాత పంచుకోవడం ఆపి మళ్ళీ ప్రయత్నించండి."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app can't confirm that screen sharing started. tap to open the screen page, then stop sharing and try again."
+            "value": "แอป solstone ยืนยันไม่ได้ว่าการแชร์หน้าจอเริ่มแล้ว แตะเพื่อเปิดหน้าหน้าจอ แล้วหยุดการแชร์และลองอีกครั้ง"
           }
         },
         "vi": {
@@ -39670,7 +39670,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app can't confirm that screen sharing started. tap to open the screen page, then stop sharing and try again."
+            "value": "solstone 应用无法确认屏幕分享是否已开始。轻点以打开屏幕页面，然后停止分享并重试。"
           }
         }
       }
@@ -39680,7 +39680,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "screen sharing unconfirmed"
+            "value": "Bildschirmfreigabe unbestätigt"
           }
         },
         "en-US": {
@@ -39692,31 +39692,31 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "screen sharing unconfirmed"
+            "value": "transmisión de pantalla sin confirmar"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "screen sharing unconfirmed"
+            "value": "partage d’écran non confirmé"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "screen sharing unconfirmed"
+            "value": "स्क्रीन साझा: पुष्टि नहीं"
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "screen sharing unconfirmed"
+            "value": "berbagi layar belum terkonfirmasi"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "screen sharing unconfirmed"
+            "value": "condivisione schermo non confermata"
           }
         },
         "ja": {
@@ -39734,31 +39734,31 @@
         "mr": {
           "stringUnit": {
             "state": "translated",
-            "value": "screen sharing unconfirmed"
+            "value": "स्क्रीन शेअरिंगची पुष्टी नाही"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "screen sharing unconfirmed"
+            "value": "မျက်နှာပြင် မျှဝေမှု အတည်မပြုရသေး"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "screen sharing unconfirmed"
+            "value": "compartilhamento da tela não confirmado"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "screen sharing unconfirmed"
+            "value": "స్క్రీన్ పంచుకోవడం నిర్ధారణ కాలేదు"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "screen sharing unconfirmed"
+            "value": "ยืนยันการแชร์หน้าจอไม่ได้"
           }
         },
         "vi": {
@@ -39770,7 +39770,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "screen sharing unconfirmed"
+            "value": "屏幕分享未确认"
           }
         }
       }
