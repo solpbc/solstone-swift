@@ -285005,6 +285005,106 @@
         }
       }
     },
+    "m696f732e7761746368686f6d65766965772e6d6963726f70686f6e6568656c70": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on your watch, open Settings, then Privacy & Security, then Microphone. turn on solstone and try again."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on your watch, open Settings, then Privacy & Security, then Microphone. turn on solstone and try again."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on your watch, open Settings, then Privacy & Security, then Microphone. turn on solstone and try again."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on your watch, open Settings, then Privacy & Security, then Microphone. turn on solstone and try again."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on your watch, open Settings, then Privacy & Security, then Microphone. turn on solstone and try again."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on your watch, open Settings, then Privacy & Security, then Microphone. turn on solstone and try again."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on your watch, open Settings, then Privacy & Security, then Microphone. turn on solstone and try again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on your watch, open Settings, then Privacy & Security, then Microphone. turn on solstone and try again."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on your watch, open Settings, then Privacy & Security, then Microphone. turn on solstone and try again."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on your watch, open Settings, then Privacy & Security, then Microphone. turn on solstone and try again."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on your watch, open Settings, then Privacy & Security, then Microphone. turn on solstone and try again."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on your watch, open Settings, then Privacy & Security, then Microphone. turn on solstone and try again."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on your watch, open Settings, then Privacy & Security, then Microphone. turn on solstone and try again."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on your watch, open Settings, then Privacy & Security, then Microphone. turn on solstone and try again."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on your watch, open Settings, then Privacy & Security, then Microphone. turn on solstone and try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on your watch, open Settings, then Privacy & Security, then Microphone. turn on solstone and try again."
+          }
+        }
+      }
+    },
     "m696f732e7761746368686f6d65766965772e7475726e73746865736f6c73746f6e656170706f6e": {
       "localizations": {
         "de": {

@@ -149,6 +149,11 @@ private extension WatchHomeView {
     func panel(hero: WatchHomeHero, face: WatchFaceModel) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             self.panelHeader(hero: hero, face: face)
+            let presentation = self.captureModel.presentation
+            if presentation.status == .needsAttention(.permissionDenied), presentation.settingsRoute == .microphone {
+                self.smallLine(AppStrings.ios_watchhomeview_microphonehelp())
+                    .padding(.top, 4)
+            }
 
             self.rule
 

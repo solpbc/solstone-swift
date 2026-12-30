@@ -356,7 +356,12 @@ struct JournalSettingsPane: View {
                 self.management
             } else {
                 JournalSetupRoute(createIdentifier: "shelf.journal.createJournal") {
-                    Button(AppStrings.ios_onboarding_havejournal()) { self.showingPairFlow = true }
+                    Button {
+                        self.showingPairFlow = true
+                    } label: {
+                        JournalSetupPairLabel()
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 .listRowBackground(Color.clear)
             }

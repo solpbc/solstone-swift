@@ -175,20 +175,10 @@ struct SafariSourceDetailView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(self.canOpenSettings ? SafariVocabulary.stepTurnOnBodyWithLink : SafariVocabulary.stepTurnOnBody)
                 .font(.subheadline)
-            HStack {
+            if !self.canOpenSettings {
                 Text(SafariVocabulary.switchName)
-                    .font(.subheadline)
-                Spacer()
-                Toggle("", isOn: .constant(true))
-                    .labelsHidden()
-                    .disabled(true)
-                    .tint(.green)
+                    .font(.subheadline.weight(.semibold))
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(SafariVocabulary.switchName)
             if self.canOpenSettings {
                 Button {
                     Task {

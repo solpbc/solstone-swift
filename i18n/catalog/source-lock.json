@@ -244246,6 +244246,13 @@
       ]
     },
     {
+      "id": "ios.watchhomeview.microphonehelp",
+      "source": "af1bfdc8468bdcf687ec64bcb9e872412ff105eb29cc081c1ae96bc052b64d69",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "ios.watchhomeview.turnsthesolstoneappon",
       "source": "2440b1b8e65ae5bafa252b2d9cd895f9479bb684c842e9bf8500b3864bac14b6",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",

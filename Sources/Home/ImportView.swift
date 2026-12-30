@@ -1116,6 +1116,7 @@ struct ImportView: View {
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())
             }
+            .tint(Color.cardLink)
             .accessibilityIdentifier("import.screenshots")
         }
     }

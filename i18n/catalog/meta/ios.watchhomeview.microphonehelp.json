@@ -1,0 +1,16 @@
+{
+  "description": "Recovery step after microphone permission is denied on Apple Watch. Use the watchOS names of Settings, Privacy & Security and Microphone. Keep solstone lowercase.",
+  "context": "the solstone app on Apple Watch, speaking to the owner.",
+  "surfaces": [
+    "watchhomeviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 160,
+  "source_revision": "af1bfdc8468bdcf687ec64bcb9e872412ff105eb29cc081c1ae96bc052b64d69",
+  "risk": "routine",
+  "auto_merge": true
+}

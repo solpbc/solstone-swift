@@ -2822,6 +2822,7 @@ ios.watchelapsedduration.m = { $value0 }m
 
 ios.watchelapsedduration.s = { $value0 }s
 
+ios.watchhomeview.microphonehelp = on your watch, open Settings, then Privacy & Security, then Microphone. turn on solstone and try again.
 ios.watchhomeview.turnsthesolstoneappon = starts audio
 
 ios.plural.calendarvocabulary.n62 = { $count ->

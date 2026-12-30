@@ -48450,6 +48450,18 @@
       "selector": null
     },
     {
+      "id": "ios.watchhomeview.microphonehelp",
+      "resource": "m696f732e7761746368686f6d65766965772e6d6963726f70686f6e6568656c70",
+      "namespace": "ios.watchhomeview",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.watchhomeview.turnsthesolstoneappon",
       "resource": "m696f732e7761746368686f6d65766965772e7475726e73746865736f6c73746f6e656170706f6e",
       "namespace": "ios.watchhomeview",

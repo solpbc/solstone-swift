@@ -4550,6 +4550,8 @@ nonisolated enum AppStrings {
     static func ios_watchconnectivity_watchconnectivityunavailable_resource() -> LocalizedStringResource { resource("m696f732e7761746368636f6e6e65637469766974792e7761746368636f6e6e6563746976697479756e617661696c61626c65") }
     static func ios_watchelapsedduration_m(_ value0: String) -> String { render("m696f732e7761746368656c61707365646475726174696f6e2e6d", [value0]) }
     static func ios_watchelapsedduration_s(_ value0: String) -> String { render("m696f732e7761746368656c61707365646475726174696f6e2e73", [value0]) }
+    static func ios_watchhomeview_microphonehelp() -> String { render("m696f732e7761746368686f6d65766965772e6d6963726f70686f6e6568656c70", []) }
+    static func ios_watchhomeview_microphonehelp_resource() -> LocalizedStringResource { resource("m696f732e7761746368686f6d65766965772e6d6963726f70686f6e6568656c70") }
     static func ios_watchhomeview_turnsthesolstoneappon() -> String { render("m696f732e7761746368686f6d65766965772e7475726e73746865736f6c73746f6e656170706f6e", []) }
     static func ios_watchhomeview_turnsthesolstoneappon_resource() -> LocalizedStringResource { resource("m696f732e7761746368686f6d65766965772e7475726e73746865736f6c73746f6e656170706f6e") }
     static func ios_webtile_bar_back() -> String { render("m696f732e77656274696c652e6261722e6261636b", []) }

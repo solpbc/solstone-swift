@@ -407,7 +407,7 @@ private extension AudioEnrollmentContent {
     var valueBlock: some View {
         Text(self.presentation.preEnrollmentValue)
             .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.inkSoft)
             .padding(ShellMetrics.surfacePadding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color.deckSurface, in: ShellMetrics.cardShape)
