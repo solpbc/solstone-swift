@@ -6,16 +6,6 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
-### Added
-
-- the solstone app on iphone, ipad and apple watch, and the solstone extension in Safari, now come in Vietnamese.
-- the solstone app on iphone, ipad and apple watch, and the solstone extension in Safari, now come in Marathi.
-
-### Changed
-
-- on apple watch, the solstone app icon now uses the plain cream background instead of black, matching the icon on iphone and ipad in light mode.
-- on iphone and ipad, if the system starts screen sharing but the solstone app can't confirm it, the screen tile now shows it needs attention sooner, and tiles on home that need attention stand out with a red tint, border and label. if you've left the app and notifications are on, the solstone app sends a notification after about ten seconds that opens the screen page.
-
 ### Fixed
 
 - on iphone and ipad, location updates could resume after a pause or use a different detail level if part of your settings went missing. updates now wait for you to choose again.
@@ -34,6 +24,21 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 - on iphone and ipad, if you paused or turned off location right after turning it on, it could come back on. now it stays off until you turn it on again.
 - on iphone and ipad, if the microphone stopped working while audio was on, the app could say audio had ended but keep taking in audio. now it stops, and the audio from before that still goes into your journal.
 - on iphone and ipad, if you turned audio on just as location was turning off, audio could get stuck while starting. now it starts.
+
+## [2.0.52 (208)] - 2026-12-30
+
+### Added
+
+- the solstone app on iphone, ipad and apple watch, and the solstone extension in Safari, now come in Vietnamese.
+- the solstone app on iphone, ipad and apple watch, and the solstone extension in Safari, now come in Marathi.
+
+### Changed
+
+- on apple watch, the solstone app icon now uses the plain cream background instead of black, matching the icon on iphone and ipad in light mode.
+- on iphone and ipad, if the system starts screen sharing but the solstone app can't confirm it, the screen tile now shows it needs attention sooner, and tiles on home that need attention stand out with a red tint, border and label. if you've left the app and notifications are on, the solstone app sends a notification after about ten seconds that opens the screen page.
+
+### Fixed
+
 - on apple watch, the solstone complication's one-line message could get cut off at the end. now it leaves out the name "solstone" when it needs the room, so more of the message fits.
 - on iphone and ipad, checking a large Obsidian vault after moving or renaming many notes could be slow. those checks are now faster.
 - on iphone and ipad, the solstone app did more work in the background than needed while audio was on. when you leave the app, it now lets go of a journal page it loaded ahead of time if you haven't opened it and cuts down on repeated connection checks.
