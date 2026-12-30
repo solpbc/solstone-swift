@@ -1,6 +1,6 @@
 Rust dependencies
 
-Cargo.lock SHA-256 0aff74aef4a2d02787d8b70ddc85fa14858c9802d8945d6884962d52777099e7
+Cargo.lock SHA-256 4359d10412b8bfbd6461afedba2bd849f3c49dea3bf6962a1c2750a8e9804ffc
 
 adler2-2.0.1
 

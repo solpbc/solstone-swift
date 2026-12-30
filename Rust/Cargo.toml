@@ -30,8 +30,8 @@ solstone-import-transfer = { version = "0.1.0", path = "../vendor/solstone-impor
 solstone-core-garmin-glow = { version = "0.1.0", path = "../vendor/solstone-core-garmin-glow" }
 solstone-core-structured-exports = { version = "0.1.0", path = "../vendor/solstone-core-structured-exports" }
 solstone-notice-presentation = { version = "0.1.0", path = "../vendor/solstone-notice-presentation" }
-spl-client = { version = "0.1.0", git = "https://github.com/solpbc/spl-rust", rev = "91c4949688358a8564a33a46ae23bb6196aa5789" }
-spl-core = { version = "0.1.0", git = "https://github.com/solpbc/spl-rust", rev = "91c4949688358a8564a33a46ae23bb6196aa5789" }
+spl-client = { version = "0.1.0", git = "https://github.com/solpbc/spl-rust", rev = "b90c9aad3e4b7a82aba953733fb1c4e7d5297c2b" }
+spl-core = { version = "0.1.0", git = "https://github.com/solpbc/spl-rust", rev = "b90c9aad3e4b7a82aba953733fb1c4e7d5297c2b" }
 serde_json = "1"
 zeroize = { version = "1", default-features = false, features = ["alloc"] }
 
