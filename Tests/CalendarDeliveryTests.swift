@@ -137,6 +137,84 @@ nonisolated final class CalendarDeliveryTests: XCTestCase {
         XCTAssertEqual(CalendarIngestURLProtocol.calendarRequests.count, 1)
     }
 
+    /// The queue holds a file it could send, and the switch-off can't look into it. It reads again just before the
+    /// journal is back, or with the journal in reach the whole time, and the source hasn't looked since.
+    @MainActor
+    func testAFileASwitchOffCouldNotReadDoesNotGoWhenTheJournalIsBack() async throws {
+        for (relaunches, inReach) in [(false, false), (true, false), (false, true)] {
+            let label = "relaunches=\(relaunches) inReach=\(inReach)"
+            CalendarIngestURLProtocol.reset()
+            let rig = try await CalendarDeliveryRig(capabilities: ["calendar_notes"])
+            let primed = await rig.prime()
+            XCTAssertTrue(primed, label)
+            rig.resolver.set(.unavailable("waiting"))
+            rig.addMeetings(count: 2)
+            rig.harness.provider.addCalendar("cal-home", title: "Home")
+            // In the same file as the first meeting.
+            rig.harness.provider.events.append(CalendarSourceEngineTests.meeting(
+                "HOME-1", calendar: "cal-home", title: "dinner", CalendarFixtures.at(2026, 10, 22, 19, 0), lastModified: "2026-10-10T10:00:00-06:00"
+            ))
+            await rig.harness.setUpAndConfirm()
+            func waiting() async -> [Int] {
+                await rig.engine.itemSnapshots(sourceKey: "calendar").map { CalendarTransfer.noteCount($0.manifest) }.sorted()
+            }
+            var counts = await waiting()
+            XCTAssertEqual(counts, [1, 2], label)
+            let queued = await rig.engine.itemSnapshots(sourceKey: "calendar")
+            let shared = try XCTUnwrap(queued.first { CalendarTransfer.noteCount($0.manifest) == 2 })
+            let part = try XCTUnwrap(shared.manifest.payloadParts.first)
+            let payload = rig.root.appendingPathComponent("Transfers/queued/\(shared.itemID.uuidString)/\(part.relativePath)")
+
+            try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: payload.path)
+            if inReach { rig.resolver.set(.available(CalendarDeliveryRig.endpoint(credential: "journal-a"))) }
+            await rig.harness.engine.setCalendar("cal-work", followed: false)
+            await rig.harness.engine.waitUntilIdle()
+            if relaunches {
+                // A new process holds nothing.
+                rig.holder.sendingHeld(.off)
+                await rig.gate.hold(false)
+                rig.harness.rebuild()
+                await rig.harness.engine.launch()
+                XCTAssertTrue(rig.holder.heldForSwitchOff, "from the launch on, \(label)")
+                await rig.harness.engine.waitUntilIdle()
+            }
+            XCTAssertTrue(rig.holder.heldForSwitchOff, label)
+            counts = await waiting()
+            XCTAssertEqual(counts, [2], "what can be read is cancelled, \(label)")
+            XCTAssertEqual(rig.releases.whileOwed, 0, "not let go for a moment either, \(label)")
+            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: payload.path)
+
+            rig.resolver.set(.available(CalendarDeliveryRig.endpoint(credential: "journal-a")))
+            await rig.engine.endpointAvailabilityChanged()
+            try await Task.sleep(for: .milliseconds(500))
+            XCTAssertEqual(CalendarIngestURLProtocol.calendarRequests.count, 0, label)
+            let left = await rig.engine.itemSnapshots(sourceKey: "calendar")
+            XCTAssertEqual(left.map(\.itemID), [shared.itemID], label)
+            XCTAssertFalse(left.contains { $0.state == .attention }, "not tried either, \(label)")
+            XCTAssertEqual(sendableUploadTotals(mobileSegment: rig.mobile, watch: rig.watch, share: rig.share, calendar: rig.holder).pending, 0, "a sync does not wait on it, \(label)")
+
+            await rig.harness.check()
+            try await rig.waitFor("the other calendar's note arrives, \(label)") { rig.holder.deliveredCount == 1 && rig.holder.pendingCount == 0 }
+            XCTAssertEqual(CalendarIngestURLProtocol.calendarRequests.count, 1, label)
+            XCTAssertNotEqual(CalendarIngestURLProtocol.calendarRequests.first?.fileName, part.filename, "not the file with both, \(label)")
+        }
+    }
+
+    /// A sync that looks at that moment would end with files still waiting.
+    @MainActor
+    func testTheMomentOfLookingIsNotTakenForNothingToSend() async throws {
+        let rig = try await CalendarDeliveryRig(capabilities: ["calendar_notes"])
+        rig.resolver.set(.unavailable("waiting"))
+        rig.addMeetings(count: 1)
+        await rig.harness.setUpAndConfirm()
+        try await rig.waitFor("queued") { rig.holder.pendingCount == 1 }
+        let expected: [(CalendarSendingHold, Int)] = [(.whileLooking, 1), (.on, 0), (.whileLooking, 0), (.off, 1)]
+        for (hold, sendable) in expected {
+            rig.holder.sendingHeld(hold)
+            XCTAssertEqual(sendableUploadTotals(mobileSegment: rig.mobile, watch: rig.watch, share: rig.share, calendar: rig.holder).pending, sendable, "\(hold)")
+        }
+    }
+
     /// The phone's zone goes by another name, with the same clock. The same events make the same files, and the queue
     /// has them already.
     @MainActor
@@ -235,11 +313,13 @@ nonisolated final class CalendarDeliveryTests: XCTestCase {
         let none = await locked.delivery.waitingFiles()
         XCTAssertTrue(none.files.isEmpty)
         XCTAssertFalse(none.complete)
+        XCTAssertFalse(none.unread, "nothing of it can go in this launch")
 
         let unlocked = try await launched()
         let all = await unlocked.delivery.waitingFiles()
         XCTAssertEqual(all.files.count, 2)
         XCTAssertTrue(all.complete)
+        XCTAssertFalse(all.unread)
 
         let snapshot = await unlocked.engine.itemSnapshots(sourceKey: "calendar")[0]
         let part = try XCTUnwrap(snapshot.manifest.payloadParts.first)
@@ -248,6 +328,7 @@ nonisolated final class CalendarDeliveryTests: XCTestCase {
         let some = await unlocked.delivery.waitingFiles()
         XCTAssertEqual(some.files.count, 1)
         XCTAssertFalse(some.complete)
+        XCTAssertTrue(some.unread)
         try setReadable(true, [payload])
     }
 
@@ -733,6 +814,13 @@ nonisolated final class CalendarDeliveryTests: XCTestCase {
 
 // MARK: rig
 
+/// How often the queue was let go with a switch-off still owed. Right once a look has read every file the queue could
+/// send, and never while there is one it couldn't.
+@MainActor
+final class CalendarHoldReleases {
+    var whileOwed = 0
+}
+
 /// The calendar engine over a fake calendar, delivering through a real transfer engine and spool
 /// to a stub journal.
 @MainActor
@@ -749,6 +837,7 @@ final class CalendarDeliveryRig {
     let watch: WatchUploaderHolder
     let share: ShareTransferHolder
     let uploader: MobileSegmentUploader
+    let releases = CalendarHoldReleases()
     private var nextMeeting = 0
 
     nonisolated static func endpoint(credential: String) -> TransferResolvedEndpoint {
@@ -803,6 +892,7 @@ final class CalendarDeliveryRig {
         )
         let holder = CalendarTransferHolder(transferEngine: self.engine, mirror: self.mirror)
         self.holder = holder
+        let releases = self.releases
         let engine = self.engine
         let gate = self.gate
         await self.gate.connect(
@@ -830,9 +920,10 @@ final class CalendarDeliveryRig {
                     timeZone: { [weak harness] in harness?.provider.deviceTimeZone ?? .current },
                     delivery: { (holder.notesWaiting, holder.notesNeedingAttention, holder.waitingForJournalUpdate) },
                     deliveryChanged: { Task { await holder.refreshNoteCounts() } },
-                    holdSending: {
-                        holder.heldForSwitchOff = $0
-                        await gate.hold($0)
+                    holdSending: { [weak harness] in
+                        if $0 == .off, harness?.engine.document.switchOffOwed == true { releases.whileOwed += 1 }
+                        holder.sendingHeld($0)
+                        await gate.hold($0 != .off)
                     }
                 )
             }

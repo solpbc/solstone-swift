@@ -1960,8 +1960,20 @@ nonisolated final class CalendarSourceEngineTests: XCTestCase {
         XCTAssertEqual(Self.queuedEvents(harness), [1, 3, 5])
     }
 
+    @MainActor
+    func testTheQueueIsHeldBeforeASwitchOffLooksIntoIt() async throws {
+        let (harness, _) = try await Self.waitingImport(twoCalendars: true, sharedFiles: true)
+        var holds: [CalendarSendingHold] = []
+        harness.delivery.whileLooking = { [unowned harness] in holds.append(harness.hold) }
+        await harness.engine.setCalendar("cal-club", followed: false)
+        await harness.engine.waitUntilIdle()
+        XCTAssertFalse(holds.isEmpty)
+        XCTAssertTrue(holds.allSatisfy { $0 == .whileLooking })
+        XCTAssertFalse(harness.sendingHeld)
+    }
+
     private enum SwitchOffFault: CaseIterable {
-        case queueNotLoaded, cancelRefused, importUnreadable
+        case queueNotLoaded, queueUnread, cancelRefused, importUnreadable
     }
 
     /// The switch is saved. The notes are cancelled once that is possible, and until then the queue is held.
@@ -1973,6 +1985,7 @@ nonisolated final class CalendarSourceEngineTests: XCTestCase {
                 let (harness, url) = try await Self.waitingImport(twoCalendars: true, sharedFiles: true)
                 switch fault {
                 case .queueNotLoaded: harness.delivery.queueNotLoaded = true
+                case .queueUnread: harness.delivery.queueUnread = true
                 case .cancelRefused: harness.delivery.cancelFails = true
                 case .importUnreadable: try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: url.path)
                 }
@@ -1991,9 +2004,15 @@ nonisolated final class CalendarSourceEngineTests: XCTestCase {
                     // At most what the other calendar had in the same files.
                     let since = harness.delivery.offered.dropFirst(offered).flatMap(\.file.identityKeys).compactMap { Int($0.dropFirst(4).prefix(while: \.isNumber)) }
                     XCTAssertTrue(Set(since).isSubset(of: [1, 3, 5]), "\(since) \(label)")
-                    if relaunches { await harness.relaunch() }
+                    if relaunches {
+                        harness.rebuild()
+                        await harness.engine.launch()
+                        XCTAssertEqual(harness.hold, fault == .queueNotLoaded ? .off : .on, "from the launch on, \(label)")
+                        await harness.engine.waitUntilIdle()
+                    }
                 }
                 harness.delivery.queueNotLoaded = false
+                harness.delivery.queueUnread = false
                 harness.delivery.cancelFails = false
                 if FileManager.default.fileExists(atPath: url.path) {
                     try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)

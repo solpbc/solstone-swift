@@ -370,6 +370,8 @@ final class FakeCalendarDelivery: CalendarNoteDelivering {
     private(set) var cancelled = 0
     /// As after a launch that could read nothing of the queue.
     var queueNotLoaded = false
+    /// The queue is loaded, and none of its files can be read just now.
+    var queueUnread = false
     var cancelFails = false
     /// When true, each file is in the journal as soon as it is queued.
     var settlesAtOnce = true
@@ -404,11 +406,15 @@ final class FakeCalendarDelivery: CalendarNoteDelivering {
         self.queue.removeFirst(min(count, self.queue.count))
     }
 
-    func waitingFiles() async -> (files: [CalendarWaitingFile], complete: Bool) {
-        guard !self.queueNotLoaded else { return ([], false) }
+    /// Runs as the source looks into the queue.
+    var whileLooking: (() -> Void)?
+
+    func waitingFiles() async -> (files: [CalendarWaitingFile], complete: Bool, unread: Bool) {
+        self.whileLooking?()
+        guard !self.queueNotLoaded, !self.queueUnread else { return ([], false, self.queueUnread) }
         return (self.queue.map {
             CalendarWaitingFile(itemID: $0.file.itemID, window: $0.file.window, timeZoneIdentifier: $0.timeZoneIdentifier, bytes: $0.file.bytes)
-        }, true)
+        }, true, false)
     }
 
     /// `files` keeps what went or still will.
@@ -457,7 +463,8 @@ final class CalendarHarness {
     private(set) var store: CalendarSourceStore
     private(set) var engine: CalendarSourceEngine
     /// What the source last told the queue's gate.
-    private(set) var sendingHeld = false
+    private(set) var hold = CalendarSendingHold.off
+    var sendingHeld: Bool { self.hold != .off }
     var intake: SourceIntakeStore? = nil
     private let engineDelivery: any CalendarNoteDelivering
     private let dependencies: ((CalendarHarness) -> CalendarSourceEngine.Dependencies)?
@@ -506,7 +513,7 @@ final class CalendarHarness {
             dependencies: self.dependencies?(self) ?? CalendarSourceEngine.Dependencies(
                 now: { [weak self] in self?.now ?? Date() },
                 timeZone: { provider.deviceTimeZone },
-                holdSending: { [weak self] in self?.sendingHeld = $0 }
+                holdSending: { [weak self] in self?.hold = $0 }
             ),
             intake: self.intake
         )
@@ -519,8 +526,9 @@ final class CalendarHarness {
         await self.engine.waitUntilIdle()
     }
 
-    /// A new process whose launch has not run yet.
+    /// A new process whose launch has not run yet. It holds nothing.
     func rebuild() {
+        self.hold = .off
         self.store = CalendarSourceStore(rootURL: self.rootURL)
         self.engine = self.makeEngine()
     }

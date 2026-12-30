@@ -97,8 +97,8 @@ final class CalendarSourceEngine {
         var delivery: @MainActor () -> (waiting: Int, attention: Int, waitingForJournalUpdate: Bool) = { (0, 0, false) }
         /// Called after files are queued.
         var deliveryChanged: @MainActor () -> Void = {}
-        /// While true, nothing of the calendar in the transfer queue may go.
-        var holdSending: @MainActor (Bool) async -> Void = { _ in }
+        /// Unless `off`, nothing of the calendar in the transfer queue may go.
+        var holdSending: @MainActor (CalendarSendingHold) async -> Void = { _ in }
     }
 
     private(set) var access: CalendarAccess
@@ -584,12 +584,12 @@ final class CalendarSourceEngine {
     /// Finishes a step a kill interrupted, then a calendar switched off, then a new pairing not saved yet. `false`
     /// while one of them still cannot be finished, or while the store cannot be read, and then nothing else runs.
     private func finishPendingStep() async -> Bool {
-        guard await self.finishInterruptedStep(), await self.finishSwitchOff() else {
+        guard await self.finishInterruptedStep(), let unread = await self.finishSwitchOff() else {
             // Only a switch-off cancels what is waiting. Nothing else has a reason to stop the queue.
-            await self.dependencies.holdSending(!self.ensureStore() || self.switchOffOwed)
+            await self.dependencies.holdSending(!self.ensureStore() || self.switchOffOwed ? .on : .off)
             return false
         }
-        await self.dependencies.holdSending(false)
+        await self.dependencies.holdSending(unread ? .on : .off)
         guard self.restartOwed else { return true }
         return await self.saveRestart()
     }
@@ -614,22 +614,26 @@ final class CalendarSourceEngine {
 
     /// Switching a calendar off cancels its notes that have not gone out: in confirmed imports and in the transfer
     /// queue. The switch is saved first, so a kill leaves this to the next launch, before anything is sent. It is
-    /// owed until a look finds nothing more to cancel in a queue that is all there.
-    private func finishSwitchOff() async -> Bool {
-        guard self.switchOffOwed else { return true }
+    /// owed until a look finds nothing more to cancel in a queue that is all there. `nil` while it can't finish.
+    /// Otherwise whether the queue has a file it could send and this could not read, which must not go before a look
+    /// that can.
+    private func finishSwitchOff() async -> Bool? {
+        guard self.switchOffOwed else { return false }
+        // Before the look: cancelling a file wakes the queue.
+        await self.dependencies.holdSending(.whileLooking)
         do {
             let waiting = await self.delivery.waitingFiles()
             let result = try await self.worker.switchOff(document: self.document, record: self.store.record, waiting: waiting.files)
             var document = result.document
             document.switchOffOwed = !waiting.complete || !result.cancelled.isEmpty
-            guard document != self.document || !result.cancelled.isEmpty else { return true }
+            guard document != self.document || !result.cancelled.isEmpty else { return waiting.unread }
             try await self.commit(files: result.files, upserts: result.upserts, document: document, cancelled: result.cancelled)
             calendarEngineLog.notice("calendar switched off, files cancelled=\(result.cancelled.count, privacy: .public)")
-            return true
+            return waiting.unread
         } catch {
             calendarEngineLog.error("calendar switch-off not finished: \(String(describing: type(of: error)), privacy: .public)")
             await self.removeSetsNoStepNames()
-            return false
+            return nil
         }
     }
 

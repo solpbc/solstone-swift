@@ -598,8 +598,8 @@ struct SolstoneSwiftApp: App {
                     Task { await calendarTransferHolder.refreshNoteCounts() }
                 },
                 holdSending: {
-                    calendarTransferHolder.heldForSwitchOff = $0
-                    await calendarGate.hold($0)
+                    calendarTransferHolder.sendingHeld($0)
+                    await calendarGate.hold($0 != .off)
                 }
             ),
             intake: sourceIntakeStore

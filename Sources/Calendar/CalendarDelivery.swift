@@ -71,6 +71,15 @@ nonisolated struct CalendarWaitingFile: Sendable {
     let bytes: Data
 }
 
+/// Whether the calendar's files in the transfer queue may go, for a calendar switched off.
+nonisolated enum CalendarSendingHold: Sendable {
+    case off
+    /// Not while the source looks into them. It takes a moment, so what a sync counts stays as the last look left it.
+    case whileLooking
+    /// Not before a later look.
+    case on
+}
+
 nonisolated enum CalendarDeliveryError: Error {
     case notCancelled
 }
@@ -82,9 +91,10 @@ protocol CalendarNoteDelivering: AnyObject {
     func deliver(_ file: CalendarPendingFile) async throws
     /// Calendar files queued and not yet in the journal.
     func queuedFileCount() async -> Int
-    /// Those files themselves, and the ones the journal turned away. Not `complete` while one can't be read, or
-    /// while the queue holds something this launch could not load.
-    func waitingFiles() async -> (files: [CalendarWaitingFile], complete: Bool)
+    /// Those files themselves, and the ones the journal turned away. Not `complete` while one is `unread`, or while
+    /// the queue holds something this launch could not load. That can't go before the next launch. An `unread` one
+    /// still can.
+    func waitingFiles() async -> (files: [CalendarWaitingFile], complete: Bool, unread: Bool)
     /// Takes a waiting file back. An upload already under way may still arrive.
     func cancel(_ itemID: UUID) async throws
     /// Removes what a kill left half-staged. Called at launch, before a step is replayed.
@@ -131,15 +141,16 @@ final class CalendarTransferDelivery: CalendarNoteDelivering {
             .count
     }
 
-    func waitingFiles() async -> (files: [CalendarWaitingFile], complete: Bool) {
+    func waitingFiles() async -> (files: [CalendarWaitingFile], complete: Bool, unread: Bool) {
         var files: [CalendarWaitingFile] = []
-        var complete = await !self.engine.hasItemsNotLoaded()
+        let loaded = await !self.engine.hasItemsNotLoaded()
+        var unread = false
         for snapshot in await self.engine.itemSnapshots(sourceKey: CalendarTransfer.sourceKey) {
             let payload: Data?
             do {
                 payload = try await self.engine.waitingPayload(itemID: snapshot.itemID, partID: CalendarTransfer.partID)
             } catch {
-                complete = false
+                unread = true
                 continue
             }
             guard let ingest = snapshot.manifest.observerIngest, let bytes = payload else { continue }
@@ -155,7 +166,7 @@ final class CalendarTransferDelivery: CalendarNoteDelivering {
                 bytes: bytes
             ))
         }
-        return (files, complete)
+        return (files, loaded && !unread, unread)
     }
 
     func cancel(_ itemID: UUID) async throws {
@@ -369,8 +380,13 @@ final class CalendarTransferHolder {
         self.capability == .notListed ? max(0, self.pendingCount - self.inFlightCount) : 0
     }
 
-    /// The gate holds the queue for a switch-off that is not finished.
-    var heldForSwitchOff = false
+    /// The last look ended with the gate holding the queue, for a switch-off that is not finished.
+    private(set) var heldForSwitchOff = false
+
+    func sendingHeld(_ hold: CalendarSendingHold) {
+        guard hold != .whileLooking else { return }
+        self.heldForSwitchOff = hold == .on
+    }
 
     /// Waiting files no drain can send: those held for the journal or a switch-off, or, otherwise, import files
     /// held in the source's own store while it is paused or cannot read the calendar. They stay
