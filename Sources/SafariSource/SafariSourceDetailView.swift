@@ -175,10 +175,6 @@ struct SafariSourceDetailView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(self.canOpenSettings ? SafariVocabulary.stepTurnOnBodyWithLink : SafariVocabulary.stepTurnOnBody)
                 .font(.subheadline)
-            if !self.canOpenSettings {
-                Text(SafariVocabulary.switchName)
-                    .font(.subheadline.weight(.semibold))
-            }
             if self.canOpenSettings {
                 Button {
                     Task {
@@ -197,6 +193,8 @@ struct SafariSourceDetailView: View {
                         .accessibilityIdentifier("safari.page.notOnYet")
                 }
             } else {
+                Text(SafariVocabulary.switchName)
+                    .font(.subheadline.weight(.semibold))
                 Text(self.isPad ? SafariVocabulary.settingsByHandPad : SafariVocabulary.settingsByHand)
                     .font(.subheadline)
                     .accessibilityIdentifier("safari.page.settingsByHand")
