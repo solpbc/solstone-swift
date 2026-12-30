@@ -2592,8 +2592,9 @@ nonisolated final class TransferTests: XCTestCase {
         try await engine.start()
         let queuedID = try await engine.enqueue(manifest: self.makeManifest(itemID: Self.uuid(321), source: "alpha"), payloads: self.audioPayloads())
 
+        // Its request has to have arrived, or the next test counts it as one of its own.
         try await self.waitFor("in-flight snapshot") {
-            (await engine.snapshot()).counters.inFlightCount == 1
+            (await engine.snapshot()).counters.inFlightCount == 1 && !TransferURLProtocol.requests.isEmpty
         }
 
         let attentionSnapshot = await engine.itemSnapshot(itemID: attentionID)

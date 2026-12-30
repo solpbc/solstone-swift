@@ -139,8 +139,7 @@ func makeDropCommit(
         return {
             Task { @MainActor in
                 let snapshot = await transferEngine.itemSnapshot(itemID: itemID)
-                await transferEngine.drop(itemID: itemID)
-                guard source == .watch,
+                guard await transferEngine.drop(itemID: itemID), source == .watch,
                       let segmentID = snapshot?.manifest.observerIngest?.sessionID
                 else {
                     return

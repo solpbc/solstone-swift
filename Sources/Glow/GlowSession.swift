@@ -104,7 +104,7 @@ final class GlowSession {
         for itemID in stuck.intersection(confirmed) {
             await self.engine.drop(itemID: itemID)
         }
-        if stuck.isSubset(of: confirmed) { self.issue = nil }
+        if await self.attentionIDs().isEmpty { self.issue = nil }
     }
 
     func recover() {

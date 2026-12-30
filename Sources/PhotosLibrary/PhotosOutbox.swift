@@ -2,7 +2,10 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
+import os
 import SolstonePhotosCore
+
+nonisolated private let photosOutboxLog = Logger(subsystem: "app.solstone.swift", category: "photos")
 
 nonisolated extension SourceCapabilityGate.Capability {
     var photosIngestCapability: PhotosIngestCapability {
@@ -161,7 +164,14 @@ nonisolated final class PhotosTransferOutbox: PhotosOutbox {
     }
 
     func clearQueued() async {
-        _ = await self.awaitSpoolLoaded()
+        if !(await self.awaitSpoolLoaded()) {
+            // Clearing a queue that isn't loaded clears nothing. This only reads it; sending waits for launch to finish.
+            do {
+                try await self.engine.initialize()
+            } catch {
+                photosOutboxLog.error("queued photos not cleared, the queue can't be read: \(String(describing: error), privacy: .public)")
+            }
+        }
         await self.engine.dropAll(sourceKey: PhotosLibraryWire.sourceKey)
     }
 }

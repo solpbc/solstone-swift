@@ -204,11 +204,30 @@ extension ShareImportStore {
                 continue
             }
 
+            // The queue has it, or the owner removed it, and the app ended before this copy went too.
+            let isRemoved = await engine.isRemovedByOwner(uuid)
+            let isHandedOver = await engine.isHandedOver(itemID: uuid, offering: self.rawURL(itemID: itemID, status: status))
+            if isRemoved || isHandedOver {
+                do {
+                    try self.fileManager.removeItem(at: directory)
+                } catch {
+                    unresolved += 1
+                    shareImportTransferLog.error("share import finished item waits source=\(directory.path, privacy: .public): \(String(describing: error), privacy: .public)")
+                }
+                continue
+            }
+
             let prepared: PreparedShareTransferItem
             let tempURL: URL
             do {
                 prepared = try self.prepareTransferItem(itemID: itemID, uuid: uuid, status: status)
                 tempURL = try self.copyPayloadToTemp(itemID: itemID, status: status, partID: prepared.partID)
+            } catch where !Self.isMalformed(error) {
+                // Nothing says the item is bad: storage was full or a file couldn't be read just now.
+                unresolved += 1
+                Self.emit(diagnosticLog, detail: AppStrings.ios_share_adopt2("\(directory.path)"))
+                shareImportTransferLog.error("share import adoption waits source=\(directory.path, privacy: .public): \(String(describing: error), privacy: .public)")
+                continue
             } catch {
                 let quarantined = Self.quarantine(
                     directory,
@@ -245,6 +264,14 @@ extension ShareImportStore {
             }
         }
         return unresolved
+    }
+
+    /// Whether the item itself is damaged or incomplete, so trying again can't help.
+    private static func isMalformed(_ error: any Error) -> Bool {
+        if error is DecodingError || error is ShareImportStoreError { return true }
+        let code = (error as? CocoaError)?.code
+        // JSONSerialization reports damaged content as `.propertyListReadCorrupt`.
+        return code == .propertyListReadCorrupt || code == .fileReadCorruptFile
     }
 
     private func prepareTransferItem(itemID: String, uuid: UUID, status: ItemStatus) throws -> PreparedShareTransferItem {
@@ -299,9 +326,11 @@ extension ShareImportStore {
 
         let adoption: PreparedShareTransferItem.Adoption
         if status == .failed {
-            guard let failure = self.loadFailureRecordIfPresent(itemID: itemID, status: status) else {
+            let url = self.failureRecordURL(itemID: itemID, status: status)
+            guard self.fileManager.fileExists(atPath: url.path) else {
                 throw ShareImportStoreError.noteDecodeFailed(itemID: itemID)
             }
+            let failure = try self.decoder.decode(ImportFailureRecord.self, from: self.payloadIO.readWholeFile(at: url))
             switch failure.classification {
             case .transient:
                 adoption = .queued

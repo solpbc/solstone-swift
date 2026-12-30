@@ -273,8 +273,17 @@ final class ShareImportStore {
 
     func dropItem(itemID: UUID) {
         let itemIDString = Self.itemIDString(itemID)
-        try? self.fileManager.removeItem(at: self.pendingItemDirectoryURL(itemID: itemIDString))
-        try? self.fileManager.removeItem(at: self.failedItemDirectoryURL(itemID: itemIDString))
+        for directory in [self.pendingItemDirectoryURL(itemID: itemIDString), self.failedItemDirectoryURL(itemID: itemIDString)]
+        where self.fileManager.fileExists(atPath: directory.path) {
+            do {
+                try self.fileManager.removeItem(at: directory)
+            } catch {
+                // It stays in the list, so the owner can see it is still here.
+                shareImportLog.error("share import item not removed \(itemIDString, privacy: .public) \(String(describing: error), privacy: .public)")
+                self.refreshCounts()
+                return
+            }
+        }
         if var ledger = try? self.loadLedger(), ledger.removeValue(forKey: itemIDString) != nil {
             try? self.saveLedger(ledger)
             self.lastDeliveredAt = ledger.values.map(\.deliveredAt).max()

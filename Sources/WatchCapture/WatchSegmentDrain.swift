@@ -96,6 +96,12 @@ private extension WatchSegmentDrain {
             if await self.hasQueuedTransferItem(segmentID: id) {
                 return
             }
+            // The owner removed the queued copy, and the app ended before this one went with it.
+            if await self.transferEngine.isRemovedByOwner(id) {
+                self.ledger.recordDropped(id: id)
+                self.removeStaged(id)
+                return
+            }
 
             let audioURL = directory.appendingPathComponent(WatchSegmentBundleCodec.audioFilename, isDirectory: false)
             let locationURL = directory.appendingPathComponent(WatchSegmentBundleCodec.locationFilename, isDirectory: false)

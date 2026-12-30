@@ -18,6 +18,8 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- on iphone and ipad, something you removed from "on this device" could come back and go to your journal after the app restarted. now it stays removed. if the app can't remove it, it stays in the list so you can try again.
+- on iphone and ipad, if your device was low on storage, a file or note you shared or imported might never reach your journal. now it waits, and the app tries again.
 - on iphone and ipad, if you turned audio off just as one recording ended and the next began, the microphone could come back on. now it stays off.
 - on iphone and ipad, if you paused or turned off location right after turning it on, it could come back on. now it stays off until you turn it on again.
 - on iphone and ipad, if the microphone stopped working while audio was on, the app could say audio had ended but keep taking in audio. now it stops, and the audio from before that still goes into your journal.

@@ -441,9 +441,8 @@ final class ShareTransferHolder {
     }
 
     func dropShare(itemID: UUID) async {
-        if await self.transferEngine.itemSnapshot(itemID: itemID) != nil {
-            await self.transferEngine.drop(itemID: itemID)
-        } else {
+        // The store can still hold the original, when the app ended partway through handing it over.
+        if await self.transferEngine.removeForOwner(itemID: itemID) {
             self.store.dropItem(itemID: itemID)
         }
         await self.refreshActiveItems()

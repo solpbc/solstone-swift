@@ -238,7 +238,7 @@ nonisolated struct GlowDraft {
         let adopted = spool.map { spool in
             [spool.stagingDirectoryURL, spool.queuedDirectoryURL, spool.attentionDirectoryURL].contains {
                 manager.fileExists(atPath: $0.appendingPathComponent(self.header.id.uuidString).path)
-            }
+            } || spool.isRemovedByOwner(self.header.id)
         } ?? false
         let window = Int(MobileSegmentDuration.rotationCeiling * 1000)
         let rotate = duration > window && !adopted

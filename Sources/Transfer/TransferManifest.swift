@@ -107,6 +107,21 @@ nonisolated struct TransferManifest: Codable, Equatable, Sendable {
         self.priority.sourceKey.isEmpty ? self.source : self.priority.sourceKey
     }
 
+    /// The id the source keeps its own copy under, where that isn't the item's id.
+    var producerID: UUID? {
+        switch self.sourceKey {
+        case ObserverAudioTransferSource.watch: self.observerIngest?.sessionID
+        case ObserverAudioTransferSource.mobileSegment: self.observerIngest?.segmentID
+        default: nil
+        }
+    }
+
+    /// A Garmin clip's id says which clip it is, so a fuller copy of the same clip comes under the same id. Every
+    /// other id means one thing only.
+    var idNamesItsContent: Bool {
+        self.observerIngest?.platform != "garmin"
+    }
+
     func replacingDiskState(_ state: TransferDiskState) -> TransferManifest {
         var copy = self
         copy.diskState = state

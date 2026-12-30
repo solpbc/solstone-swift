@@ -596,7 +596,7 @@ final class OnThisPhoneDropControllerTests: XCTestCase {
         XCTAssertNil(droppedEntry.droppedAt)
     }
 
-    private static func item(id: String, sourceKind: OnThisPhoneSourceKind) -> OnThisPhoneItem {
+    static func item(id: String, sourceKind: OnThisPhoneSourceKind) -> OnThisPhoneItem {
         OnThisPhoneItem(
             id: id,
             sourceKind: sourceKind,
@@ -715,7 +715,7 @@ final class OnThisPhoneDropControllerTests: XCTestCase {
         return try decoder.decode(WatchSegmentLedgerStore.self, from: data)
     }
 
-    private static func loadWatchManifest(in directory: URL) throws -> WatchSegmentManifest {
+    static func loadWatchManifest(in directory: URL) throws -> WatchSegmentManifest {
         let data = try Data(contentsOf: directory.appendingPathComponent(WatchSegmentBundleCodec.manifestFilename))
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
@@ -723,7 +723,7 @@ final class OnThisPhoneDropControllerTests: XCTestCase {
     }
 
     @MainActor
-    private static func writeStagedWatchSegment(stagingRoot: URL, id: UUID) throws -> URL {
+    static func writeStagedWatchSegment(stagingRoot: URL, id: UUID) throws -> URL {
         let directory = stagingRoot.appendingPathComponent(id.uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let manifest = WatchSegmentManifest(

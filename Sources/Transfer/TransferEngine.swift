@@ -740,7 +740,8 @@ actor TransferEngine {
     /// part omitted.
     @discardableResult
     func enqueue(manifest: TransferManifest, payloadFileURLs: [String: URL]) throws -> UUID {
-        try self.commitStagedResult(self.spool.stage(manifest: manifest, payloadFileURLs: payloadFileURLs))
+        try self.spool.requireNew(manifest.itemID)
+        return try self.commitStagedResult(self.spool.stage(manifest: manifest, payloadFileURLs: payloadFileURLs))
             .manifest.itemID
     }
 
@@ -752,6 +753,18 @@ actor TransferEngine {
         equivalentObserverSegmentID: UUID? = nil,
         payloadFileURLs: [String: URL]
     ) async throws -> TransferEnqueueIfAbsentOutcome {
+        switch self.spool.ownerRemoval(of: manifest, payloadFileURLs: payloadFileURLs) {
+        case .notRemoved:
+            break
+        case .removed:
+            // The source is handing over its own copy of something the owner removed. It may let go of that copy.
+            await self.flushStatusUpdate()
+            return .alreadyPresent
+        case .otherContentRemoved:
+            throw TransferEnqueueIfAbsentError.unverifiedOwnership(.conflict(.payloadMismatch))
+        case .unreadable:
+            throw TransferEnqueueIfAbsentError.unverifiedOwnership(.conflict(.payloadUnreadable))
+        }
         let ownership = try self.verifyEquivalentOwnership(
             expectedManifest: manifest,
             equivalentObserverSegmentID: equivalentObserverSegmentID,
@@ -827,6 +840,7 @@ actor TransferEngine {
         reason: String,
         detail: String
     ) throws -> UUID {
+        try self.spool.requireNew(manifest.itemID)
         let committed = try self.commitStagedResult(self.spool.stage(manifest: manifest, payloadFileURLs: payloadFileURLs))
         do {
             let moved = try self.spool.moveQueuedItemToAttention(
@@ -1436,10 +1450,42 @@ actor TransferEngine {
         }
     }
 
-    func drop(itemID: UUID) {
-        self.dropSingle(itemID: itemID)
+    /// Removes an item the owner asked to remove. `false` means it could not be, and it is still here as it was.
+    @discardableResult
+    func drop(itemID: UUID) -> Bool {
+        guard self.dropSingle(itemID: itemID) else { return false }
         self.scheduleStatusUpdate(summary: "dropped")
         self.scheduleWork()
+        return true
+    }
+
+    /// The owner removed an item its source also holds. Covers copies here that have no row: a hand-over cut short, a
+    /// queue not loaded yet, or two under one id, which are never sent. `false`, with everything as it was, when the
+    /// removal could not be recorded.
+    func removeForOwner(itemID: UUID) -> Bool {
+        if self.queuedItems[itemID] != nil || self.attentionItems[itemID] != nil {
+            return self.drop(itemID: itemID)
+        }
+        do {
+            try self.spool.removeForOwner(itemID: itemID)
+            return true
+        } catch {
+            transferLog.error(
+                "transfer removal not recorded \(itemID.uuidString, privacy: .public) \(String(describing: error), privacy: .public)"
+            )
+            return false
+        }
+    }
+
+    /// Whether the queue has loaded just what a source holds under this id. Only then can the source's own copy go.
+    func isHandedOver(itemID: UUID, offering sourceURL: URL) -> Bool {
+        guard let item = self.queuedItems[itemID] ?? self.attentionItems[itemID] else { return false }
+        return self.spool.holds(sourceURL, asTheOnlyPartOf: item)
+    }
+
+    /// Whether the owner removed this item, by its own id or by the id its source knows it by.
+    func isRemovedByOwner(_ id: UUID) -> Bool {
+        self.spool.isRemovedByOwner(id)
     }
 
     func dropAll(sourceKey: String) {
@@ -1458,9 +1504,20 @@ actor TransferEngine {
         self.scheduleWork()
     }
 
-    private func dropSingle(itemID: UUID) {
-        guard !self.conflictedItemIDs.contains(itemID) else { return }
+    @discardableResult
+    private func dropSingle(itemID: UUID) -> Bool {
+        guard !self.conflictedItemIDs.contains(itemID) else { return false }
         let existingItem = self.queuedItems[itemID] ?? self.attentionItems[itemID]
+        if let existingItem {
+            do {
+                try self.spool.removeForOwner(existingItem)
+            } catch {
+                transferLog.error(
+                    "transfer item not removed \(itemID.uuidString, privacy: .public) \(String(describing: error), privacy: .public)"
+                )
+                return false
+            }
+        }
         let resumableToAbort = existingItem?.manifest.saveThenStart?.resumable
         let endpointToAbort = existingItem?.manifest.endpoint
         self.resumableUploadTasks.removeValue(forKey: itemID)?.task.cancel()
@@ -1477,7 +1534,6 @@ actor TransferEngine {
                 state.counters.queuedCount -= 1
                 state.counters.droppedCount += 1
             }
-            try? self.spool.removeCommittedItem(item)
             self.emit(
                 item: item,
                 previousState: .queued,
@@ -1495,7 +1551,6 @@ actor TransferEngine {
                 state.counters.attentionCount -= 1
                 state.counters.droppedCount += 1
             }
-            try? self.spool.removeCommittedItem(item)
             self.emit(
                 item: item,
                 previousState: .attention,
@@ -1518,6 +1573,7 @@ actor TransferEngine {
                 endpointDescriptor: endpointToAbort
             )
         }
+        return true
     }
 
     func snapshot() -> TransferStatusSnapshot {

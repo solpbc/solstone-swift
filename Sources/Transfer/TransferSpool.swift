@@ -3,6 +3,7 @@
 
 import Crypto
 import Foundation
+import SolstonePhotosCore
 import os
 
 nonisolated private let transferSpoolLog = Logger(subsystem: "app.solstone.swift", category: "transfer-spool")
@@ -156,6 +157,7 @@ nonisolated struct TransferRecoveryMove: Equatable, Sendable {
 
 nonisolated enum TransferSpoolError: Error, Equatable, Sendable {
     case destinationAlreadyExists(String)
+    case removedByOwner(UUID)
     case partialFileMove(itemID: UUID, consumedPartIDs: [String], failedPartID: String, detail: String)
 }
 
@@ -195,6 +197,15 @@ nonisolated enum TransferOwnershipVerdict: Equatable, Sendable {
     case notFound
 }
 
+nonisolated enum TransferOwnerRemoval: Equatable, Sendable {
+    case notRemoved
+    case removed
+    /// The owner removed an item with this id, and what is offered now isn't what they removed.
+    case otherContentRemoved
+    /// The owner removed an item with this id, and whether this is the same can't be read now.
+    case unreadable
+}
+
 nonisolated struct TransferSpool: Sendable {
     static let rootDirectoryName = "Transfers"
     static let stagingDirectoryName = "staging"
@@ -202,6 +213,7 @@ nonisolated struct TransferSpool: Sendable {
     static let attentionDirectoryName = "attention"
     static let deleteSinkDirectoryName = "delete-sink"
     static let salvageDirectoryName = "salvage"
+    static let removedDirectoryName = "removed"
     static let manifestFilename = "manifest.json"
     static let bodyUploadFilename = "body.upload"
     static let followedPairingFilename = "followed-pairing"
@@ -248,26 +260,28 @@ nonisolated struct TransferSpool: Sendable {
     }
 
     func initialize(now: Date = Date()) throws -> TransferSpoolSnapshot {
-        let conflictedItemIDs = self.conflictedItemIDs()
         try self.ensureRootDirectories()
         try? self.fileSystem.removeItem(at: self.deleteSinkDirectoryURL)
         try self.fileSystem.createDirectory(at: self.deleteSinkDirectoryURL, withIntermediateDirectories: true)
+        let removedItemIDs = try self.finishRemovals()
+        let conflictedItemIDs = self.conflictedItemIDs().subtracting(removedItemIDs)
+        let excludedItemIDs = conflictedItemIDs.union(removedItemIDs)
 
         var recoveryDiagnostics = try self.normalizePersistedObserverIngestItems(
             state: .attention,
-            excluding: conflictedItemIDs,
+            excluding: excludedItemIDs,
             now: now
         )
         recoveryDiagnostics.append(contentsOf: try self.normalizePersistedObserverIngestItems(
             state: .queued,
-            excluding: conflictedItemIDs,
+            excluding: excludedItemIDs,
             now: now
         ))
 
-        var attention = try self.scan(state: .attention, excluding: conflictedItemIDs)
+        var attention = try self.scan(state: .attention, excluding: excludedItemIDs)
         var queued: [TransferStoredItem] = []
         var recoveryMoves: [TransferRecoveryMove] = []
-        for item in try self.scan(state: .queued, excluding: conflictedItemIDs) {
+        for item in try self.scan(state: .queued, excluding: excludedItemIDs) {
             if let missing = self.firstMissingRequiredPayload(in: item) {
                 let moved = try self.moveQueuedItemToAttention(
                     item,
@@ -289,7 +303,7 @@ nonisolated struct TransferSpool: Sendable {
         let committedItemIDs = Set((queued + attention).map(\.manifest.itemID))
         let stagedRecovery = try self.recoverStagedItems(
             knownCommittedItemIDs: committedItemIDs,
-            excluding: conflictedItemIDs,
+            excluding: excludedItemIDs,
             now: now
         )
         queued.append(contentsOf: stagedRecovery.promoted)
@@ -510,6 +524,7 @@ nonisolated struct TransferSpool: Sendable {
         expectedManifest: TransferManifest,
         expectedPayloadSourceURLs: [String: URL]
     ) throws -> TransferOwnershipVerdict {
+        try self.clearLeftover(expectedManifest.itemID)
         let name = expectedManifest.itemID.uuidString
         let queued = self.queuedDirectoryURL.appendingPathComponent(name, isDirectory: true)
         let attention = self.attentionDirectoryURL.appendingPathComponent(name, isDirectory: true)
@@ -867,18 +882,184 @@ nonisolated struct TransferSpool: Sendable {
         self.rootURL.appendingPathComponent(Self.segmentRepairTallyFilename, isDirectory: false)
     }
 
+    /// Takes an item out of the queue for good. If its directory can't be moved now, a mark makes the next launch
+    /// finish the removal instead of loading the item again. Throws, with the item untouched, only if neither works.
     func removeCommittedItem(_ item: TransferStoredItem) throws {
-        let sink = self.deleteSinkDirectoryURL
-            .appendingPathComponent(UUID().uuidString, isDirectory: true)
-            .appendingPathComponent(item.manifest.itemID.uuidString, isDirectory: true)
-        try self.fileSystem.createDirectory(at: sink.deletingLastPathComponent(), withIntermediateDirectories: true)
-        if self.fileSystem.fileExists(atPath: sink.path) {
-            try self.fileSystem.removeItem(at: sink)
+        do {
+            try self.moveToDeleteSink(item.directoryURL)
+        } catch {
+            transferSpoolLog.error(
+                "transfer item not moved out \(item.manifest.itemID.uuidString, privacy: .public) \(String(describing: error), privacy: .public)"
+            )
+            try self.mark(item.manifest.itemID, .leftover)
         }
-        if self.fileSystem.fileExists(atPath: item.directoryURL.path) {
-            try self.fileSystem.moveItem(at: item.directoryURL, to: sink)
-            try? self.fileSystem.removeItem(at: sink)
+    }
+
+    /// Takes out an item the owner removed. Most sources keep their own copy until the hand-over is finished, so the
+    /// removal is recorded first and `isRemovedByOwner` keeps that copy from being handed over again.
+    func removeForOwner(_ item: TransferStoredItem) throws {
+        guard !Self.sourcesTheOwnerMayAddAgain.contains(item.manifest.sourceKey) else {
+            try self.removeCommittedItem(item)
+            return
         }
+        let itemID = item.manifest.itemID
+        let producerID = item.manifest.producerID.flatMap { $0 == itemID || self.isRemovedByOwner($0) ? nil : $0 }
+        let content = item.manifest.idNamesItsContent ? Data() : try self.contentDigest(of: item.manifest) { part in
+            try self.payloadURL(for: part, in: item.directoryURL)
+        }
+        do {
+            if let producerID {
+                try self.mark(producerID, .owner)
+            }
+            try self.mark(itemID, .owner, content: content)
+        } catch {
+            // The item stays, so what its source holds of it does too.
+            if let producerID {
+                try? self.fileSystem.removeItem(at: self.markURL(producerID, .owner))
+            }
+            throw error
+        }
+        self.moveCopiesOutNowOrAtNextLaunch(itemID)
+    }
+
+    /// Records that the owner removed an item only its source still shows, and takes out any copy of it here that
+    /// never became a row: a hand-over cut short, or a queue not loaded yet.
+    func removeForOwner(itemID: UUID) throws {
+        try self.mark(itemID, .owner)
+        self.moveCopiesOutNowOrAtNextLaunch(itemID)
+    }
+
+    private func moveCopiesOutNowOrAtNextLaunch(_ itemID: UUID) {
+        do {
+            try self.moveCopiesToDeleteSink(itemID)
+        } catch {
+            transferSpoolLog.error(
+                "transfer removed item waits for the next launch \(itemID.uuidString, privacy: .public) \(String(describing: error), privacy: .public)"
+            )
+        }
+    }
+
+    /// Whether the owner removed this item, by its own id or by the id its source knows it by.
+    func isRemovedByOwner(_ id: UUID) -> Bool {
+        self.fileSystem.fileExists(atPath: self.markURL(id, .owner).path)
+    }
+
+    /// What the owner's removal says about an item its source is handing over.
+    func ownerRemoval(of manifest: TransferManifest, payloadFileURLs: [String: URL]) -> TransferOwnerRemoval {
+        guard self.isRemovedByOwner(manifest.itemID) else { return .notRemoved }
+        guard !manifest.idNamesItsContent else { return .removed }
+        do {
+            let removed = try self.fileSystem.data(contentsOf: self.markURL(manifest.itemID, .owner))
+            let offered = try self.contentDigest(of: manifest) { payloadFileURLs[$0.partID] }
+            return removed == offered ? .removed : .otherContentRemoved
+        } catch {
+            transferSpoolLog.error(
+                "transfer item can't be compared with the one removed \(manifest.itemID.uuidString, privacy: .public) \(String(describing: error), privacy: .public)"
+            )
+            return .unreadable
+        }
+    }
+
+    /// Refuses an item the owner removed or one already here, loaded or not, before anything of it is staged.
+    func requireNew(_ itemID: UUID) throws {
+        guard !self.isRemovedByOwner(itemID) else { throw TransferSpoolError.removedByOwner(itemID) }
+        try self.clearLeftover(itemID)
+        for root in [self.queuedDirectoryURL, self.attentionDirectoryURL] {
+            let url = root.appendingPathComponent(itemID.uuidString, isDirectory: true)
+            guard !self.fileSystem.fileExists(atPath: url.path) else { throw TransferSpoolError.destinationAlreadyExists(url.path) }
+        }
+    }
+
+    func holds(_ sourceURL: URL, asTheOnlyPartOf item: TransferStoredItem) -> Bool {
+        guard item.manifest.payloadParts.count == 1,
+              let held = try? self.payloadURL(for: item.manifest.payloadParts[0], in: item.directoryURL),
+              let heldDigest = try? self.digest(at: held),
+              let sourceDigest = try? self.digest(at: sourceURL)
+        else { return false }
+        return heldDigest == sourceDigest
+    }
+
+    /// Empty when a part is gone, so an item can still be removed. A source offers only what it has just written, so an
+    /// offer is never empty. Throws when a part is there and can't be read.
+    private func contentDigest(
+        of manifest: TransferManifest,
+        url: (TransferPayloadPartDescriptor) throws -> URL?
+    ) throws -> Data {
+        var lines: [String] = []
+        for part in manifest.payloadParts.sorted(by: { $0.partID < $1.partID }) {
+            guard let url = try url(part), self.fileSystem.fileExists(atPath: url.path) else { return Data() }
+            let digest = try self.digest(at: url)
+            lines.append("\(part.partID) \(digest.map { String(format: "%02x", $0) }.joined())")
+        }
+        return Data(lines.joined(separator: "\n").utf8)
+    }
+
+    /// The originals are in the photo library, and choosing one again makes the same id.
+    private static let sourcesTheOwnerMayAddAgain: Set<String> = [PhotosLibraryWire.sourceKey, ScreenshotsWire.sourceKey]
+
+    private enum RemovalMark: String {
+        /// The owner removed it. Kept, because a source may still hold its own copy.
+        case owner
+        /// The queue is done with it and its directory is still here. Gone once the directory is.
+        case leftover
+    }
+
+    private var removedDirectoryURL: URL {
+        self.rootURL.appendingPathComponent(Self.removedDirectoryName, isDirectory: true)
+    }
+
+    private func markURL(_ id: UUID, _ mark: RemovalMark) -> URL {
+        self.removedDirectoryURL.appendingPathComponent("\(id.uuidString).\(mark.rawValue)", isDirectory: false)
+    }
+
+    private func mark(_ id: UUID, _ mark: RemovalMark, content: Data = Data()) throws {
+        try self.fileSystem.createDirectory(at: self.removedDirectoryURL, withIntermediateDirectories: true)
+        try self.fileSystem.write(content, to: self.markURL(id, mark), options: .atomic)
+    }
+
+    private func moveToDeleteSink(_ directoryURL: URL) throws {
+        guard self.fileSystem.fileExists(atPath: directoryURL.path) else { return }
+        try self.fileSystem.createDirectory(at: self.deleteSinkDirectoryURL, withIntermediateDirectories: true)
+        let sink = self.deleteSinkDirectoryURL.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try self.fileSystem.moveItem(at: directoryURL, to: sink)
+        try? self.fileSystem.removeItem(at: sink)
+    }
+
+    private func moveCopiesToDeleteSink(_ itemID: UUID) throws {
+        for directory in [self.queuedDirectoryURL, self.attentionDirectoryURL, self.stagingDirectoryURL] {
+            try self.moveToDeleteSink(directory.appendingPathComponent(itemID.uuidString, isDirectory: true))
+        }
+    }
+
+    /// Finishes the removals an earlier launch could not. Returns the ones whose directory still can't be moved.
+    /// Throws when the marks can't be listed: loading the queue then would bring removed items back.
+    private func finishRemovals() throws -> Set<UUID> {
+        var waiting: Set<UUID> = []
+        for url in try self.fileSystem.contentsOfDirectory(at: self.removedDirectoryURL) {
+            guard let itemID = UUID(uuidString: url.deletingPathExtension().lastPathComponent),
+                  let mark = RemovalMark(rawValue: url.pathExtension)
+            else { continue }
+            do {
+                try self.moveCopiesToDeleteSink(itemID)
+                if mark == .leftover {
+                    try self.fileSystem.removeItem(at: url)
+                }
+            } catch {
+                waiting.insert(itemID)
+                transferSpoolLog.error(
+                    "transfer removal still waiting \(itemID.uuidString, privacy: .public) \(String(describing: error), privacy: .public)"
+                )
+            }
+        }
+        return waiting
+    }
+
+    /// Makes room for an item handed over again under the id of one the queue is done with.
+    private func clearLeftover(_ itemID: UUID) throws {
+        let url = self.markURL(itemID, .leftover)
+        guard self.fileSystem.fileExists(atPath: url.path) else { return }
+        try self.moveCopiesToDeleteSink(itemID)
+        try self.fileSystem.removeItem(at: url)
     }
 
     func validatePayloads(for item: TransferStoredItem) -> String? {
@@ -912,6 +1093,7 @@ nonisolated struct TransferSpool: Sendable {
             self.attentionDirectoryURL,
             self.deleteSinkDirectoryURL,
             self.salvageDirectoryURL,
+            self.removedDirectoryURL,
         ] {
             try self.fileSystem.createDirectory(at: url, withIntermediateDirectories: true)
         }

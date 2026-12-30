@@ -395,6 +395,36 @@ nonisolated final class GlowTests: XCTestCase {
         }
     }
 
+    /// An earlier version queued a long glow whole, under its own id. Removed, it doesn't come back in pieces.
+    @MainActor
+    func testALongGlowRemovedWholeIsNotSentAgainInWindows() async throws {
+        for removed in [true, false] {
+            let root = try self.scratch()
+            let id = UUID()
+            var draft = try GlowDraft(id: id, opened: Date(timeIntervalSince1970: 0), root: root, zone: TimeZone(secondsFromGMT: 0)!)
+            try draft.frame(Data([1]), lens: .front, at: 1000)
+            try draft.frame(Data([2]), lens: .front, at: 301000)
+            try draft.close(at: 325000)
+            let engine = TransferEngine(
+                spool: TransferSpool(rootURL: root.appendingPathComponent("Transfers", isDirectory: true)),
+                transport: TransferTransport(sessionConfiguration: makeTransferTestURLSessionConfiguration()),
+                endpointResolver: TransferEndpointResolverStub(.unavailable("held"))
+            )
+            try await engine.initialize()
+            if removed {
+                let recorded = await engine.removeForOwner(itemID: id)
+                XCTAssertTrue(recorded)
+            }
+            let spool = await engine.spool
+            let sends = try GlowDraft(recovering: root.appendingPathComponent(id.uuidString)).freeze(spool: spool)
+            for (manifest, files) in sends {
+                _ = try await engine.enqueueIfAbsent(manifest: manifest, payloadFileURLs: files)
+            }
+            let queued = await engine.itemSnapshots(sourceKey: "glow").count
+            XCTAssertEqual(queued, removed ? 0 : 2)
+        }
+    }
+
     func testOnlyLastWritingWindowKeepsOriginalID() throws {
         let id = UUID()
         var draft = try GlowDraft(id: id, opened: Date(), root: self.scratch())
