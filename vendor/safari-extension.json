@@ -1,7 +1,7 @@
 {
   "source": "solstone-browser",
-  "revision": "bd2d5e946eb6bb4de2ba243f7e0f64e7ef13dfd8",
-  "version": "0.5.15",
-  "tree_sha256": "cee3c033563b3478cdc9477c538e226d1642d5ce3e92677763edf48d087ca88a",
+  "revision": "3dbf16b2a1996866dce223f0dd61526eb741f5e1",
+  "version": "0.5.16",
+  "tree_sha256": "3db95dbda611e892caa1679d81e23d43b4cc41229ece4e0dcc43290fdaa7f0c8",
   "contract_sha256": "4047821775f5ed8f30355817f8dbbbf14b305eea369f5c6df98860fa7584dad4"
 }
