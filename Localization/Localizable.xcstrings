@@ -39580,7 +39580,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "die solstone-App kann nicht bestätigen, dass die Bildschirmfreigabe gestartet ist. tippe, um die Bildschirmseite zu öffnen, stoppe die Freigabe und versuche es erneut."
+            "value": "die solstone-App kann nicht bestätigen, dass die Bildschirmfreigabe gestartet ist. tippe, um die Bildschirmseite zu öffnen, stoppe die Freigabe und versuch es noch einmal."
           }
         },
         "en-US": {
@@ -39598,7 +39598,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "l’app solstone ne peut pas confirmer que le partage d’écran a démarré. touche pour ouvrir la page écran, arrête le partage et réessaie."
+            "value": "l’app solstone ne peut pas confirmer que le partage d’écran a démarré. appuie pour ouvrir la page écran, arrête le partage et réessaie."
           }
         },
         "hi": {
@@ -39658,7 +39658,7 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "แอป solstone ยืนยันไม่ได้ว่าการแชร์หน้าจอเริ่มแล้ว แตะเพื่อเปิดหน้าหน้าจอ แล้วหยุดการแชร์และลองอีกครั้ง"
+            "value": "แอป solstone ยืนยันไม่ได้ว่าการแชร์หน้าจอเริ่มแล้ว แตะเพื่อเปิดหน้า \"หน้าจอ\" แล้วหยุดการแชร์และลองอีกครั้ง"
           }
         },
         "vi": {

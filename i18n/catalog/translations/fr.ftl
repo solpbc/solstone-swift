@@ -4844,6 +4844,6 @@ ios.folders.software.staysnote = ce qui est déjà dans ton journal y reste.
 
 ios.folders.software.toggle = importer les paquets logiciels
 
-ios.app.screenunconfirmedalertbody = l’app solstone ne peut pas confirmer que le partage d’écran a démarré. touche pour ouvrir la page écran, arrête le partage et réessaie.
+ios.app.screenunconfirmedalertbody = l’app solstone ne peut pas confirmer que le partage d’écran a démarré. appuie pour ouvrir la page écran, arrête le partage et réessaie.
 
 ios.app.screenunconfirmedalerttitle = partage d’écran non confirmé
