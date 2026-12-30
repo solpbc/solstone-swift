@@ -243,7 +243,7 @@ private extension WatchHomeView {
                     Text(watchElapsedDisplay(seconds: elapsed))
                         .font(.largeTitle.monospacedDigit())
                         .foregroundStyle(Color(watchHex: hero.elapsedHex))
-                        .minimumScaleFactor(0.6)
+                        .minimumScaleFactor(0.45)
                         .lineLimit(1)
                 }
                 Text(SourceVocabulary.watchPanelRunning)
