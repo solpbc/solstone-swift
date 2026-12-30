@@ -39628,7 +39628,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app can't confirm that screen sharing started. tap to open the screen page, then stop sharing and try again."
+            "value": "solstone 앱은 화면 공유가 시작되었는지 확인할 수 없습니다. 탭하여 화면 페이지를 연 다음, 공유를 중지하고 다시 시도하세요."
           }
         },
         "mr": {
@@ -39728,7 +39728,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "screen sharing unconfirmed"
+            "value": "화면 공유가 확인되지 않음"
           }
         },
         "mr": {

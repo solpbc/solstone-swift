@@ -2592,6 +2592,10 @@ ios.app.greetinglateafternoon = 안녕하세요
 
 ios.folders.software.confirmaction = 가져오기
 
+ios.app.screenunconfirmedalerttitle = 화면 공유가 확인되지 않음
+
+ios.app.screenunconfirmedalertbody = solstone 앱은 화면 공유가 시작되었는지 확인할 수 없습니다. 탭하여 화면 페이지를 연 다음, 공유를 중지하고 다시 시도하세요.
+
 ios.folders.software.confirmbody = 패키지 안에서 선택한 종류와 범위에 맞는 것은 모두 내 저널로 들어갑니다. 파일이 수천 개에 이를 수 있으며, 나중에 이 옵션을 꺼도 그 파일들은 내 저널에 그대로 남습니다.
 
 ios.folders.software.confirmtitle = 소프트웨어 패키지를 가져오시겠습니까?
