@@ -4,7 +4,7 @@ ios.addmore.fallback.mark.body = xác nhận dấu nhận biết của nhật k�
 
 ios.addmore.fallback.offline.body = hiện không kết nối được tới nhật ký của bạn. các nguồn phía trên vẫn hoạt động, và bạn có thể mở nhật ký của bạn khi kết nối lại.
 
-ios.addmore.fallback.openimports = mở mục nhập trong nhật ký của bạn
+ios.addmore.fallback.openimports = mở bản nhập trong nhật ký của bạn
 
 ios.addmore.fallback.opensources = mở nguồn trong nhật ký của bạn
 
@@ -122,13 +122,13 @@ ios.app.body5.native = đã kết nối qua mạng cục bộ
 
 ios.app.bootstraptransfer = app-group không có sẵn
 
-ios.app.bootstraptransfer2 = di chuyển dữ liệu thất bại
+ios.app.bootstraptransfer2 = không di chuyển được dữ liệu
 
-ios.app.bootstraptransfer3 = đối chiếu thất bại
+ios.app.bootstraptransfer3 = không đối chiếu được
 
 ios.app.bootstraptransfer4 = source=transfer reason={ $reason }
 
-ios.app.bootstraptransfer5 = khởi động thất bại
+ios.app.bootstraptransfer5 = không khởi động được
 
 ios.app.buttonlabel = thử lại
 
@@ -204,7 +204,7 @@ ios.app.finishsyncingpausedheadline = đã tạm dừng đồng bộ trong nền
 
 ios.app.finishsyncingsystembytesubtitle = { $sent } trên { $total }
 
-ios.app.finishsyncingsystemchecking = đang kiểm tra dữ liệu chuyển
+ios.app.finishsyncingsystemchecking = đang kiểm tra dữ liệu đã chuyển
 
 ios.app.finishsyncingsystemdonesubtitle = đã vào nhật ký của bạn
 
@@ -226,7 +226,7 @@ ios.app.finishsyncingunavailablenotpermitted = hệ thống hiện không cho ph
 
 ios.app.finishsyncingunavailabletoomanypending = hiện không bắt đầu đồng bộ trong nền được
 
-ios.app.finishsyncingunavailableunavailable = đồng bộ trong nền hiện không có sẵn
+ios.app.finishsyncingunavailableunavailable = đồng bộ trong nền hiện không dùng được
 
 ios.app.formattedduration.native = { $value0 } phút{ $slot0 }{ $value1 } giây
 
@@ -244,7 +244,7 @@ ios.app.greetinglateafternoon = chào buổi chiều
 
 ios.app.greetingmorning = chào buổi sáng
 
-ios.app.hidingthisneverturnsitoff = bỏ ô khỏi trang chính không tắt nguồn. việc này chỉ giữ trang chính gọn với những gì bạn thường xem.
+ios.app.hidingthisneverturnsitoff = bỏ ô khỏi trang chính không tắt nguồn dữ liệu đó. việc này chỉ giữ trang chính gọn với những gì bạn thường xem.
 
 ios.app.importallhistory = toàn bộ lịch sử nhập trong nhật ký của bạn
 
@@ -264,7 +264,7 @@ ios.app.importexpired = đã hết hạn
 
 ios.app.importfaultexpired = bản nhập chưa xong này đã hết hạn vì chờ quá lâu. thử lại để bắt đầu từ đầu.
 
-ios.app.importfaultintegrity = tệp không đến nơi còn nguyên vẹn. thử gửi lại.
+ios.app.importfaultintegrity = tệp không đến nơi nguyên vẹn. thử gửi lại.
 
 ios.app.importfaultspace = nơi đặt nhật ký của bạn không đủ dung lượng cho tệp { $total } này. giải phóng dung lượng ở đó hoặc chờ các bản nhập khác xong, rồi thử lại.
 
@@ -298,11 +298,11 @@ ios.app.importrecentdetail = đã vào nhật ký của bạn · { $relative }
 
 ios.app.importrecentempty = chưa có gì.
 
-ios.app.importrecentfailed = nhập thất bại · { $relative }
+ios.app.importrecentfailed = không nhập được · { $relative }
 
-ios.app.importrecentfailedlabel = { $name }, nhập thất bại, { $relative }.
+ios.app.importrecentfailedlabel = { $name }, không nhập được, { $relative }.
 
-ios.app.importrecentfailedopen = { $name }, nhập thất bại, { $relative }. mở trong nhật ký của bạn.
+ios.app.importrecentfailedopen = { $name }, không nhập được, { $relative }. mở trong nhật ký của bạn.
 
 ios.app.importrecentrowlabel = { $name }, đã vào nhật ký của bạn, { $relative }.
 
@@ -316,7 +316,7 @@ ios.app.importremovebodylocal = thao tác này gỡ bản sao trên thiết bị
 
 ios.app.importremovebodymissing = bản sao đã không còn, nên thao tác này chỉ gỡ mục này khỏi đây.
 
-ios.app.importremovebodyreview = thao tác này gỡ bản sao trên thiết bị này. bản đang chờ trong nhật ký của bạn vẫn ở đó cho đến khi bạn bỏ hoặc hết hạn.
+ios.app.importremovebodyreview = thao tác này gỡ bản sao trên thiết bị này. bản đang chờ trong nhật ký của bạn vẫn ở đó cho đến khi bạn bỏ bản đó hoặc bản đó hết hạn.
 
 ios.app.importremovecancel = hủy
 
@@ -558,7 +558,7 @@ ios.app.onthisphonescope = mọi thứ bạn đã chia sẻ, giữ trên thiết
 
 ios.app.onthisphonescopeconnected = mọi thứ bạn đã chia sẻ, đang đi vào nhật ký của bạn.
 
-ios.app.onthisphonescopeofflinepaired = mọi thứ bạn đã chia sẻ, sẵn sàng gửi vào nhật ký khi kết nối lại.
+ios.app.onthisphonescopeofflinepaired = mọi thứ bạn đã chia sẻ, sẵn sàng đi vào nhật ký khi kết nối lại.
 
 ios.app.onthisphonesharesummary = từ { $origin }
 
@@ -602,7 +602,7 @@ ios.app.pendingseam = hiện không có gì đang chờ.
 
 ios.app.positionrow = hiện tại
 
-ios.app.probechecked.native = đã kiểm tra{ $slot0 }{ $value0 }{ $slot1 }:{ $slot2 }{ $value1 }{ $slot3 }·{ $slot4 }{ $value2 }{ $slot5 }ms
+ios.app.probechecked.native = đã kiểm tra{ $slot0 }{ $value0 }{ $slot1 }·{ $slot2 }{ $value1 }{ $slot3 }·{ $slot4 }{ $value2 }{ $slot5 }ms
 
 ios.app.problemreportkindappexit = tóm tắt lần thoát ứng dụng
 
@@ -698,7 +698,7 @@ ios.app.screencastattentionnotrunning = màn hình chưa chạy.
 
 ios.app.screencastattentionnotsaved = không lưu được video màn hình.
 
-ios.app.screencastattentionnovideo = chưa lưu video màn hình nào.
+ios.app.screencastattentionnovideo = không có video màn hình nào được lưu.
 
 ios.app.screencastattentionstoragelow = thiết bị này sắp hết dung lượng lưu trữ.
 
@@ -862,7 +862,7 @@ ios.app.watchdiagnosticsphoneledgerlabel = sổ chuyển dữ liệu điện tho
 
 ios.app.watchdiagnosticsphoneledgerreceivedlabel = sổ chuyển dữ liệu điện thoại đã nhận
 
-ios.app.watchdiagnosticsphoneledgerretainedentrieslabel = sổ chuyển dữ liệu điện thoại mục đang giữ
+ios.app.watchdiagnosticsphoneledgerretainedentrieslabel = mục đang giữ trong sổ chuyển dữ liệu điện thoại
 
 ios.app.watchdiagnosticsrelayassessmentlabel = đánh giá đường truyền trung gian
 
@@ -876,9 +876,9 @@ ios.app.watchdiagnosticsstageretentionapplequeue = thời gian giữ trên đồ
 
 ios.app.watchdiagnosticsstagewatchsnapshot = bản chụp đồng hồ mới nhất
 
-ios.app.watchdiagnosticsvisibleactiveclassificationlabel = phân loại mục đang chờ hiển thị
+ios.app.watchdiagnosticsvisibleactiveclassificationlabel = phân loại mục thấy được đang chờ
 
-ios.app.watchdiagnosticsvisibleactivelabel = mục đang chờ hiển thị
+ios.app.watchdiagnosticsvisibleactivelabel = mục thấy được đang chờ
 
 ios.app.watchdiagnosticswatchuserinfoqueuelabel = Watch → iPhone
 
@@ -890,7 +890,7 @@ ios.app.watchheadlineenrolling = đang thiết lập
 
 ios.app.watchheadlinestopping = đang dừng
 
-ios.app.watchidlenowsubtext = mở ứng dụng solstone trên đồng hồ khi bạn muốn mang theo bên cạnh.
+ios.app.watchidlenowsubtext = mở ứng dụng solstone trên đồng hồ khi bạn muốn mang theo bên người.
 
 ios.app.watchinstalledlabel = đã cài ứng dụng
 
@@ -1202,7 +1202,7 @@ ios.diagnostics.lines5 = { $whitespace1 }{ $noTwelveHourMatch } × chưa sửa �
 
 ios.diagnostics.lines6 = { $whitespace1 }{ $repaired } × đã sửa
 
-ios.diagnostics.lines7 = { $whitespace1 }{ $sanityCheckFailed } × chưa sửa được, kiểm tra hợp lệ thất bại
+ios.diagnostics.lines7 = { $whitespace1 }{ $sanityCheckFailed } × chưa sửa được, kiểm tra hợp lệ không đạt
 
 ios.diagnostics.lines8 = { $whitespace1 }sửa tên đoạn:
 
@@ -1392,7 +1392,7 @@ ios.folders.facetjournalupdate = cập nhật nhật ký của bạn để chọ
 
 ios.folders.facetnone = không có
 
-ios.folders.facetoffline = khía cạnh không có sẵn khi nhật ký của bạn đang ngoại tuyến.
+ios.folders.facetoffline = không dùng được khía cạnh khi nhật ký của bạn đang ngoại tuyến.
 
 ios.folders.facetunpaired = kết nối nhật ký để chọn khía cạnh.
 
@@ -1798,7 +1798,7 @@ ios.liveactivity.body6 = bật và tắt âm thanh.
 
 ios.liveactivity.body7 = các nguồn của bạn
 
-ios.liveactivity.stalelabel = đã kết thúc âm thanh
+ios.liveactivity.stalelabel = âm thanh đã kết thúc
 
 ios.liveactivity.stopbuttontitle = dừng âm thanh
 
@@ -1831,14 +1831,14 @@ ios.location.delivery.attention = { $count ->
 }
 
 ios.location.delivery.sending = { $count ->
-   *[other] { $count } cập nhật vị trí đang gửi vào nhật ký của bạn.
+   *[other] { $count } cập nhật vị trí đang trên đường vào nhật ký của bạn.
 }
 
 ios.location.deliveryneedsattentiontemplate.native = { $slot0 }N{ $slot1 } cập nhật vị trí ({ $slot2 }update{ $slot3 }{ $slot4 }{ $slot5 }needs{ $slot6 }) cần bạn xem.
 
 ios.location.deliveryquietline = hiện không có gì đang chờ.
 
-ios.location.deliverysendingtemplate.native = { $slot0 }N{ $slot1 } cập nhật vị trí ({ $slot2 }update{ $slot3 }) đang gửi vào nhật ký của bạn.
+ios.location.deliverysendingtemplate.native = { $slot0 }N{ $slot1 } cập nhật vị trí ({ $slot2 }update{ $slot3 }) đang trên đường vào nhật ký của bạn.
 
 ios.location.downgrade.complete = bạn đã chọn { $tier }, nhưng ios chưa cấp quyền đó. nhật ký của bạn sẽ hiện những khoảng trống.
 
@@ -1886,21 +1886,21 @@ ios.location.preenrollmentvalueunpaired = nơi ngày của bạn diễn ra. ở 
 
 ios.location.restrictedbody = vị trí đang bị tắt với ứng dụng solstone do một giới hạn trên thiết bị này. ứng dụng solstone không thể nhận vị trí cho đến khi giới hạn đó được gỡ bỏ.
 
-ios.location.sharingstatus = đang chia sẻ vị trí: luôn luôn · chính xác
+ios.location.sharingstatus = chia sẻ vị trí: luôn luôn · chính xác
 
-ios.location.sharingstatus2 = đang chia sẻ vị trí: luôn luôn · độ chính xác giảm
+ios.location.sharingstatus2 = chia sẻ vị trí: luôn luôn · độ chính xác giảm
 
-ios.location.sharingstatus3 = đang chia sẻ vị trí: chưa quyết định
+ios.location.sharingstatus3 = chia sẻ vị trí: chưa quyết định
 
-ios.location.sharingstatus4 = đang chia sẻ vị trí: tắt
+ios.location.sharingstatus4 = chia sẻ vị trí: tắt
 
-ios.location.sharingstatus5 = đang chia sẻ vị trí: tắt · đã tắt dịch vụ định vị
+ios.location.sharingstatus5 = chia sẻ vị trí: tắt · đã tắt dịch vụ định vị
 
-ios.location.sharingstatus6 = đang chia sẻ vị trí: bị hạn chế
+ios.location.sharingstatus6 = chia sẻ vị trí: bị hạn chế
 
-ios.location.sharingstatus7 = đang chia sẻ vị trí: khi mở ứng dụng solstone · chính xác
+ios.location.sharingstatus7 = chia sẻ vị trí: khi mở ứng dụng solstone · chính xác
 
-ios.location.sharingstatus8 = đang chia sẻ vị trí: khi mở ứng dụng solstone · độ chính xác giảm
+ios.location.sharingstatus8 = chia sẻ vị trí: khi mở ứng dụng solstone · độ chính xác giảm
 
 ios.location.sourcedisplayname = vị trí
 
@@ -1916,7 +1916,7 @@ ios.location.tierchangeframing = thay đổi áp dụng từ giờ trở đi, kh
 
 ios.location.tierdialheader = mức chi tiết muốn giữ lại cho một ngày
 
-ios.location.tierdialsubhead = ngày của bạn, quyền của bạn. thay đổi lúc nào cũng được.
+ios.location.tierdialsubhead = ngày của bạn, bạn quyết định. thay đổi lúc nào cũng được.
 
 ios.location.tieroption = chọn chỉ địa điểm cho vị trí.
 
@@ -2044,7 +2044,7 @@ ios.pairing.markunavailablesecond = không có sẵn
 
 ios.pairing.message.native.bytes = thiết bị này và nhật ký của bạn đang ở khác mạng.{ $slot0 }thiết bị này:{ $slot1 }{ $value0 }{ $slot2 }nhật ký của bạn:{ $slot3 }{ $value1 }{ $slot4 }kết nối cả hai vào cùng Wi-Fi, rồi thử lại.{ $slot5 }bật mạng riêng trên nhật ký giúp các thiết bị của bạn kết nối tới nhật ký từ bất cứ đâu.
 
-ios.pairing.message10 = đã hết thời gian ghép nối. mở mã ghép nối mới trên nhật ký của bạn, rồi thử lại.
+ios.pairing.message10 = đã hết thời gian ghép nối. hiện mã ghép nối mới trên nhật ký của bạn, rồi thử lại.
 
 ios.pairing.message11 = máy chủ chuyển tiếp đã kết nối nhầm nhật ký.
 
@@ -2058,19 +2058,19 @@ ios.pairing.message15 = liên kết ghép nối này dùng định dạng địa
 
 ios.pairing.message16 = liên kết ghép nối này dùng định dạng xác minh không được hỗ trợ.
 
-ios.pairing.message17 = hiện không kết nối được tới nhật ký của bạn. bạn đang dùng mạng di động, trong khi ghép nối cần kết nối trực tiếp tới nhật ký. chuyển sang cùng Wi-Fi với nhật ký, hoặc thử lại khi về nhà. mọi thứ ứng dụng solstone đã nhận vẫn ở trên thiết bị này và sẽ đồng bộ khi kết nối lại.
+ios.pairing.message17 = hiện không kết nối được tới nhật ký của bạn từ nơi này. bạn đang dùng mạng di động, trong khi ghép nối cần kết nối trực tiếp tới nhật ký. chuyển sang cùng Wi-Fi với nhật ký, hoặc thử lại khi về nhà. mọi thứ ứng dụng solstone đã nhận vẫn ở trên thiết bị này và sẽ đồng bộ khi kết nối lại.
 
-ios.pairing.message2 = không kết nối được tới nhật ký của bạn tại { $targetAddress }. đảm bảo nhật ký đang chạy và dùng cùng Wi-Fi, rồi thử lại. một số mạng chặn thiết bị kết nối trực tiếp. bật mạng riêng trên nhật ký giúp thiết bị kết nối từ bất cứ đâu.
+ios.pairing.message2 = không kết nối được tới nhật ký của bạn tại { $targetAddress }. đảm bảo nhật ký đang chạy và dùng cùng Wi-Fi, rồi thử lại. một số mạng chặn thiết bị kết nối trực tiếp. bật mạng riêng trên nhật ký giúp thiết bị của bạn kết nối tới nhật ký từ bất cứ đâu.
 
 ios.pairing.message3 = không kết nối được tới nhật ký của bạn tại { $targetAddress }. đảm bảo nhật ký đang chạy, rồi thử lại.
 
-ios.pairing.message4 = không kết nối được tới nhật ký của bạn. đảm bảo nhật ký đang chạy và dùng cùng Wi-Fi, rồi thử lại. bật mạng riêng trên nhật ký giúp thiết bị kết nối từ bất cứ đâu.
+ios.pairing.message4 = không kết nối được tới nhật ký của bạn. đảm bảo nhật ký đang chạy và dùng cùng Wi-Fi, rồi thử lại. bật mạng riêng trên nhật ký giúp thiết bị của bạn kết nối tới nhật ký từ bất cứ đâu.
 
 ios.pairing.message5 = không kết nối được tới nhật ký của bạn. đảm bảo nhật ký đang chạy, rồi thử lại.
 
 ios.pairing.message6 = đã mất kết nối tới nhật ký trước khi nhật ký phản hồi. thử lại.
 
-ios.pairing.message7 = chưa ghép nối được. mở mã ghép nối mới trên nhật ký của bạn rồi thử lại.
+ios.pairing.message7 = không ghép nối được. hiện mã ghép nối mới trên nhật ký của bạn rồi thử lại.
 
 ios.pairing.message8 = địa chỉ đó trỏ ngược lại thiết bị này. dán liên kết ghép nối hiện trên nhật ký của bạn.
 
@@ -2154,9 +2154,9 @@ ios.photos.page.scanning.progresscount = { $count ->
 
 ios.photos.page.scanning.starting = đang quét thư viện của bạn… chỉ xem chi tiết, chưa đưa ảnh nào vào. giữ ứng dụng solstone mở cho đến khi quét xong.
 
-ios.photos.page.steady.all = đã cập nhật đầy đủ. xem số lượng bị bỏ qua, tạm dừng hoặc tắt trong nhật ký của bạn.
+ios.photos.page.steady.all = đã đồng bộ đầy đủ. xem số lượng bị bỏ qua, tạm dừng hoặc tắt trong nhật ký của bạn.
 
-ios.photos.page.steady.widen = đã cập nhật đầy đủ. mở rộng khoảng thời gian, xem số lượng bị bỏ qua, tạm dừng hoặc tắt trong nhật ký của bạn.
+ios.photos.page.steady.widen = đã đồng bộ đầy đủ. mở rộng khoảng thời gian, xem số lượng bị bỏ qua, tạm dừng hoặc tắt trong nhật ký của bạn.
 
 ios.photos.page.whatittakesin = khi mục này đang bật, ứng dụng solstone đọc chi tiết các mục đang hiển thị trong thư viện của bạn để nhật ký chọn ra những ảnh thuộc về từng ngày của bạn. sau đó ứng dụng solstone nhận bản nhỏ của chỉ những ảnh đó và thêm vào nhật ký của bạn. bản gốc vẫn ở trong thư viện của bạn, ảnh ẩn không bao giờ được đọc, và không có gì trong thư viện của bạn bị thay đổi.
 
@@ -2198,7 +2198,7 @@ ios.photos.tile.scanning = đang quét thư viện của bạn…
 
 ios.photos.tile.steady = thêm ảnh đã chọn từ thư viện vào nhật ký của bạn khi mục này đang bật.
 
-ios.photos.turnoff.body = thao tác này dừng ảnh cho nhật ký của bạn và gỡ các chi tiết thư viện đã quét. ảnh đã có trong nhật ký của bạn vẫn giữ nguyên, và không có gì trong thư viện ảnh bị thay đổi.
+ios.photos.turnoff.body = thao tác này dừng mục ảnh cho nhật ký của bạn và gỡ các chi tiết thư viện đã quét. ảnh đã có trong nhật ký của bạn vẫn giữ nguyên, và không có gì trong thư viện ảnh bị thay đổi.
 
 ios.photos.turnoff.title = tắt ảnh?
 
@@ -2310,7 +2310,7 @@ ios.source.garmin.lastcontact = lần báo về gần nhất
 
 ios.source.garmin.linkstalled = kết nối Bluetooth tới đồng hồ bị đứng. thử lại để kết nối lại cho âm thanh tiếp tục chuyển. âm thanh đã lưu vẫn ở trên đồng hồ cho đến lúc đó.
 
-ios.source.garmin.norecent = gần đây chưa có lần báo về nào. giữ đồng hồ gần iphone này và mở ứng dụng solstone trên đồng hồ. nếu bạn đã đóng ứng dụng solstone trên iphone này từ trình chuyển ứng dụng, hãy mở lại để đồng hồ có thể báo về. âm thanh đã lưu vẫn ở trên đồng hồ và iphone.
+ios.source.garmin.norecent = gần đây chưa có lần báo về nào. giữ đồng hồ gần iphone này và mở ứng dụng solstone trên đồng hồ. nếu bạn đã đóng ứng dụng solstone trên iphone này từ trình chuyển ứng dụng, hãy để ứng dụng mở ở đây thì đồng hồ mới báo về được. âm thanh đã lưu vẫn ở trên đồng hồ và iphone.
 
 ios.source.garmin.notpaired = chọn đồng hồ Garmin của bạn trong Garmin Connect để âm thanh có thể chuyển sang iphone này.
 
@@ -2338,7 +2338,7 @@ ios.source.garmin.tile.ready = sẵn sàng trên đồng hồ của bạn
 
 ios.source.garmin.tile.setup = chọn đồng hồ trong Garmin Connect
 
-ios.source.garmin.twowatches.body = ứng dụng solstone dùng một đồng hồ cho mỗi iphone. iphone này đã ghép nối một apple watch rồi nên chưa thiết lập được đồng hồ Garmin ở đây.
+ios.source.garmin.twowatches.body = ứng dụng solstone dùng một đồng hồ cho mỗi iphone. iphone này đã ghép nối một apple watch rồi nên không thiết lập được đồng hồ Garmin ở đây.
 
 ios.source.garmin.twowatches.title = đã ghép nối apple watch
 
@@ -2398,7 +2398,7 @@ ios.statuspane.na = —
 
 ios.tunnel.adoptjournaladdresses = đã cập nhật địa chỉ nhật ký
 
-ios.tunnel.attempt.candidate = đề xuất { $ordinal }: { $route }{ $address } { $phase }
+ios.tunnel.attempt.candidate = tuyến thử { $ordinal }: { $route }{ $address } { $phase }
 
 ios.tunnel.attempt.dialcount = số lần gọi kết nối: { $count } (hiện lần cuối)
 
@@ -2406,7 +2406,7 @@ ios.tunnel.attempt.dialstarted = bắt đầu gọi kết nối lúc { $time }
 
 ios.tunnel.attempt.ended = kết thúc lúc { $time }
 
-ios.tunnel.attempt.lastfailedheader = lần thử kết nối thất bại gần nhất:
+ios.tunnel.attempt.lastfailedheader = lần gần nhất không kết nối được:
 
 ios.tunnel.attempt.lastheader = lần thử kết nối gần nhất:
 
@@ -2427,16 +2427,16 @@ ios.tunnel.attempt.sincelaunch = lần thử kết nối từ khi mở ứng d�
 ios.tunnel.attempt.started = bắt đầu lúc { $time }
 
 ios.tunnel.candidate.count = { $count ->
-   *[other] { $count } đề xuất
+   *[other] { $count } tuyến thử
 }
 
-ios.tunnel.candidatecountdetail.native = { $value0 }{ $slot0 }đề xuất{ $value1 }
+ios.tunnel.candidatecountdetail.native = { $value0 }{ $slot0 }tuyến thử{ $value1 }
 
-ios.tunnel.candidateline2 = đề xuất { $ordinal }: không có sẵn
+ios.tunnel.candidateline2 = tuyến thử { $ordinal }: không có sẵn
 
-ios.tunnel.candidateline3 = đề xuất { $ordinal }: { $route } { $phase } { $milliseconds } ms{ $address }
+ios.tunnel.candidateline3 = tuyến thử { $ordinal }: { $route } { $phase } { $milliseconds } ms{ $address }
 
-ios.tunnel.candidatetelemetry = dữ liệu đo đề xuất: { $rawValue }
+ios.tunnel.candidatetelemetry = dữ liệu đo tuyến thử: { $rawValue }
 
 ios.tunnel.completestage = giai đoạn: { $rawValue } xong{ $durationSegment }{ $detail_map_0 }
 
@@ -2448,7 +2448,7 @@ ios.tunnel.connectedthroughtherelayon = đã kết nối qua máy chủ chuyển
 
 ios.tunnel.connecting = đang kết nối
 
-ios.tunnel.connectionfailed = kết nối thất bại
+ios.tunnel.connectionfailed = không kết nối được
 
 ios.tunnel.connectionidentitydetail.native = port={ $value0 }{ $slot0 }epoch={ $value1 }
 
@@ -2468,7 +2468,7 @@ ios.tunnel.diagnosticlabel2 = không rõ
 
 ios.tunnel.diagnosticsnapshotlines = chờ trình trung gian: không hoạt động
 
-ios.tunnel.diagnosticsnapshotlines2 = kết quả đề xuất đã lược bỏ: { $omitted }
+ios.tunnel.diagnosticsnapshotlines2 = kết quả tuyến thử đã lược bỏ: { $omitted }
 
 ios.tunnel.diagnosticsnapshotlines3 = đã kết nối qua: { $connectedAddress }
 
@@ -2486,11 +2486,11 @@ ios.tunnel.disconnected = đã ngắt kết nối
 
 ios.tunnel.disconnecteddetail = { $identity } by={ $reason }
 
-ios.tunnel.exportlabel = kết nối thất bại
+ios.tunnel.exportlabel = không kết nối được
 
 ios.tunnel.exportlabel2 = khác
 
-ios.tunnel.exportlabel3 = khôi phục đường dẫn
+ios.tunnel.exportlabel3 = khôi phục đường mạng
 
 ios.tunnel.exportlabel4 = hết thời gian chờ trình canh tiến trình
 
@@ -2512,7 +2512,7 @@ ios.tunnel.label4 = mạng đã thay đổi
 
 ios.tunnel.lines.native = mã nhận diện nhật ký:{ $slot0 }{ $value0 }
 
-ios.tunnel.next = chờ trình trung gian: đang chạy { $age } giây, thử đua lại { $reraceCount }, lần sau trong { $next }
+ios.tunnel.next = chờ trình trung gian: đang chạy { $age } giây, đã đua lại { $reraceCount } lần, lần sau trong { $next }
 
 ios.tunnel.ownerlines = và { $omittedCount } mục nữa
 
@@ -2522,11 +2522,11 @@ ios.tunnel.ownertext2 = không kết nối được
 
 ios.tunnel.ownertext3 = không có phản hồi
 
-ios.tunnel.pathchanged = đường dẫn đã thay đổi
+ios.tunnel.pathchanged = đường mạng đã thay đổi
 
 ios.tunnel.pathstatusdetail = { $interface } · { $satisfied } · expensive={ $isExpensive } · constrained={ $isConstrained }
 
-ios.tunnel.pathstatusdetail2.native = đáp ứng
+ios.tunnel.pathstatusdetail2.native = dùng được
 
 ios.tunnel.phase = đã hủy
 
@@ -2536,7 +2536,7 @@ ios.tunnel.phase3 = đã chọn
 
 ios.tunnel.phase4 = đã bắt đầu
 
-ios.tunnel.phase5 = giao vận đã sẵn sàng
+ios.tunnel.phase5 = kênh truyền đã sẵn sàng
 
 ios.tunnel.phase6 = chưa xong ({ $rawValue })
 
@@ -2546,7 +2546,7 @@ ios.tunnel.probeconnection = độ trễ: { $elapsed }; { $detail }; { $hole3 }
 
 ios.tunnel.probeconnection2.native = kiểm tra thử khả dụng
 
-ios.tunnel.probefailed = kiểm tra thử thất bại
+ios.tunnel.probefailed = kiểm tra thử không đạt
 
 ios.tunnel.probenotreachable = không kết nối được khi kiểm tra thử
 
@@ -2568,17 +2568,17 @@ ios.tunnel.schedulereconnect2 = đang lên lịch kết nối lại
 
 ios.tunnel.shouldschedulereconnect = consecutiveNotEntitled={ $consecutiveNotEntitled } limit={ $notEntitledAutoReconnectLimit }
 
-ios.tunnel.shouldschedulereconnect2 = chưa được cấp quyền dùng máy chủ chuyển tiếp nhiều lần
+ios.tunnel.shouldschedulereconnect2 = liên tục chưa được cấp quyền dùng máy chủ chuyển tiếp
 
 ios.tunnel.startlivenessprobe = activeUploads={ $activeLocalTransfers } { $hole2 }
 
 ios.tunnel.startlivenessprobe2 = không kết nối được khi kiểm tra thử trong lúc đang tải lên
 
-ios.tunnel.transportclosed = đã đóng giao vận
+ios.tunnel.transportclosed = đã đóng kênh truyền
 
 ios.tunnel.usermessage = hiện không kết nối được tới nhật ký này.
 
-ios.tunnel.usermessage2 = kết nối thất bại: { $detail }
+ios.tunnel.usermessage2 = không kết nối được: { $detail }
 
 ios.tunnel.usermessage3 = đã mất kết nối.
 
@@ -2600,11 +2600,11 @@ ios.webtile.bar.reload = tải lại
 
 ios.webtile.busy = quá nhiều ô đang mở trên nhật ký của bạn. đóng một ô không dùng, hoặc thử lại sau.
 
-ios.webtile.cantopen = ô này hiện chưa mở được. thử lại sau ít phút.
+ios.webtile.cantopen = ô này hiện chưa mở được. thử lại sau một lát.
 
 ios.webtile.closed = ô này đã đóng. mở lại từ trang chính nếu vẫn còn ở đó.
 
-ios.webtile.menu.manage = quản lý trong ô
+ios.webtile.menu.manage = quản lý trong mục ô
 
 ios.webtile.menu.reload = tải lại ô
 
