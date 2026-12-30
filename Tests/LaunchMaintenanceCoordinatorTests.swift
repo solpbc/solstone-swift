@@ -8,7 +8,6 @@ import XCTest
 @MainActor
 final class LaunchMaintenanceCoordinatorTests: XCTestCase {
     private let mobileKey = "didMigrateLegacyMobileSegmentsV1"
-    private let audioKey = "didMigrateLegacyAudioSegmentKeysV1"
 
     func testForegroundPassRunsAllRemainingOpsInOrder() async throws {
         let harness = try self.makeHarness()
@@ -17,7 +16,6 @@ final class LaunchMaintenanceCoordinatorTests: XCTestCase {
 
         XCTAssertEqual(harness.log.entries, Self.migrationExpectedOrder)
         XCTAssertTrue(harness.defaults.bool(forKey: self.mobileKey))
-        XCTAssertTrue(harness.defaults.bool(forKey: self.audioKey))
 
         await harness.coordinator.runForegroundMaintenance()
         XCTAssertEqual(harness.log.entries, Self.migrationExpectedOrder)
@@ -98,7 +96,6 @@ final class LaunchMaintenanceCoordinatorTests: XCTestCase {
             "resumeImport",
         ] + Self.migrationExpectedOrder)
         XCTAssertTrue(harness.defaults.bool(forKey: self.mobileKey))
-        XCTAssertTrue(harness.defaults.bool(forKey: self.audioKey))
     }
 
     func testBestEffortOneFailingOpDoesNotBlockLaterOps() async throws {
@@ -108,11 +105,9 @@ final class LaunchMaintenanceCoordinatorTests: XCTestCase {
 
         XCTAssertTrue(harness.log.entries.contains("resumeImport"))
         XCTAssertTrue(harness.log.entries.contains("migrateMobile"))
-        XCTAssertTrue(harness.log.entries.contains("migrateAudio"))
         XCTAssertTrue(harness.log.entries.contains("drainWatch"))
         XCTAssertTrue(harness.log.entries.contains("stale"))
         XCTAssertTrue(harness.defaults.bool(forKey: self.mobileKey))
-        XCTAssertTrue(harness.defaults.bool(forKey: self.audioKey))
     }
 
     func testResumeImportQueueOperationAdoptsStagedShareImportWithoutExtensionEngineCall() async throws {
@@ -153,7 +148,6 @@ final class LaunchMaintenanceCoordinatorTests: XCTestCase {
                 },
                 migrateLegacyMobileItems: { log.append("migrateMobile") },
                 resumeMobileSegments: { log.append("resumeMobile") },
-                migrateLegacyAudioKeys: { log.append("migrateAudio") },
                 replayWatchACKs: { log.append("replayWatchACKs") },
                 drainWatch: { log.append("drainWatch") },
                 endStaleObserverActivitiesIfIdle: { log.append("stale") }
@@ -185,18 +179,6 @@ final class LaunchMaintenanceCoordinatorTests: XCTestCase {
         XCTAssertFalse(harness.defaults.bool(forKey: self.mobileKey))
     }
 
-    func testAudioFlagNotSetWhenMigrationThrows() async throws {
-        let harness = try self.makeHarness(failures: ["migrateAudio"])
-
-        await harness.coordinator.runForegroundMaintenance()
-        XCTAssertFalse(harness.defaults.bool(forKey: self.audioKey))
-        XCTAssertEqual(harness.log.count(of: "migrateAudio"), 1)
-
-        await harness.coordinator.runForegroundMaintenance()
-        XCTAssertEqual(harness.log.count(of: "migrateAudio"), 2)
-        XCTAssertFalse(harness.defaults.bool(forKey: self.audioKey))
-    }
-
     func testMobileFlagNotSetWhenCancelledMidMigration() async throws {
         let cancelBox = LaunchMaintenanceCancelOnceBox()
         let harness = try self.makeHarness(cancelLabels: ["migrateMobile"], cancelBox: cancelBox)
@@ -211,24 +193,9 @@ final class LaunchMaintenanceCoordinatorTests: XCTestCase {
         XCTAssertTrue(harness.defaults.bool(forKey: self.mobileKey))
     }
 
-    func testAudioFlagNotSetWhenCancelledMidMigration() async throws {
-        let cancelBox = LaunchMaintenanceCancelOnceBox()
-        let harness = try self.makeHarness(cancelLabels: ["migrateAudio"], cancelBox: cancelBox)
-        cancelBox.cancel = { harness.coordinator.cancel() }
-
-        await harness.coordinator.runForegroundMaintenance()
-        XCTAssertFalse(harness.defaults.bool(forKey: self.audioKey))
-        XCTAssertEqual(harness.log.count(of: "migrateAudio"), 1)
-
-        await harness.coordinator.runForegroundMaintenance()
-        XCTAssertEqual(harness.log.count(of: "migrateAudio"), 2)
-        XCTAssertTrue(harness.defaults.bool(forKey: self.audioKey))
-    }
-
     func testAlreadyMigratedTakesResumePathNotMigration() async throws {
         let defaults = try self.makeDefaults()
         defaults.set(true, forKey: self.mobileKey)
-        defaults.set(true, forKey: self.audioKey)
         let harness = try self.makeHarness(defaults: defaults)
 
         await harness.coordinator.runForegroundMaintenance()
@@ -236,7 +203,6 @@ final class LaunchMaintenanceCoordinatorTests: XCTestCase {
         XCTAssertTrue(harness.log.entries.contains("resumeMobile"))
         XCTAssertTrue(harness.log.entries.contains("reconcile:mobileSegmentResume"))
         XCTAssertFalse(harness.log.entries.contains("migrateMobile"))
-        XCTAssertFalse(harness.log.entries.contains("migrateAudio"))
     }
 }
 
@@ -247,7 +213,6 @@ private extension LaunchMaintenanceCoordinatorTests {
         "resumeImport",
         "migrateMobile",
         "reconcile:mobileSegmentResume",
-        "migrateAudio",
         "replayWatchACKs",
         "drainWatch",
         "stale",
@@ -298,16 +263,6 @@ private extension LaunchMaintenanceCoordinatorTests {
             resumeMobileSegments: {
                 try await self.perform(
                     "resumeMobile",
-                    log: log,
-                    failures: failures,
-                    blockers: blockers,
-                    cancelLabels: cancelLabels,
-                    cancelBox: cancelBox
-                )
-            },
-            migrateLegacyAudioKeys: {
-                try await self.perform(
-                    "migrateAudio",
                     log: log,
                     failures: failures,
                     blockers: blockers,

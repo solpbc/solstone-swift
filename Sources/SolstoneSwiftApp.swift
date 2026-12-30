@@ -1289,9 +1289,6 @@ struct SolstoneSwiftApp: App {
                 resumeMobileSegments: {
                     await mobileSegmentEngine.resumeFromDisk()
                 },
-                migrateLegacyAudioKeys: {
-                    return
-                },
                 replayWatchACKs: {
                     watchRelayReceiver?.replayACKsForCommittedSegments()
                 },

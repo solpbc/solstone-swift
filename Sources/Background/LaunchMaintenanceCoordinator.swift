@@ -14,14 +14,12 @@ final class LaunchMaintenanceCoordinator {
         var resumeImportQueue: @MainActor () async throws -> Void
         var migrateLegacyMobileItems: @MainActor () async throws -> Void
         var resumeMobileSegments: @MainActor () async throws -> Void
-        var migrateLegacyAudioKeys: @MainActor () async throws -> Void
         var replayWatchACKs: @MainActor () async throws -> Void
         var drainWatch: @MainActor () async throws -> Void
         var endStaleObserverActivitiesIfIdle: @MainActor () async throws -> Void
     }
 
     private static let mobileMigrationKey = "didMigrateLegacyMobileSegmentsV1"
-    private static let audioMigrationKey = "didMigrateLegacyAudioSegmentKeysV1"
 
     private let operations: Operations
     private let defaults: UserDefaults
@@ -93,17 +91,6 @@ final class LaunchMaintenanceCoordinator {
         guard !Task.isCancelled else { return }
 
         await self.operations.reconcileScreencast(.mobileSegmentResume)
-        guard !Task.isCancelled else { return }
-
-        if !self.defaults.bool(forKey: Self.audioMigrationKey) {
-            let migrated = await self.run("migrateLegacyAudioKeys", passSucceeded: true) {
-                try await self.operations.migrateLegacyAudioKeys()
-            }
-            passSucceeded = passSucceeded && migrated
-            if migrated && !Task.isCancelled {
-                self.defaults.set(true, forKey: Self.audioMigrationKey)
-            }
-        }
         guard !Task.isCancelled else { return }
 
         passSucceeded = await self.run("replayWatchACKs", passSucceeded: passSucceeded) {

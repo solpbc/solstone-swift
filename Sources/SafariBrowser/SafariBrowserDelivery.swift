@@ -119,16 +119,6 @@ final class SafariPassGate {
         return self.evaluate(files: files, confirmed: confirmed, queued: queued)
     }
 
-    /// When it answers yes, this pass becomes the one the next call compares against.
-    func shouldRun(confirmed: Bool, queued: Int) -> Bool {
-        guard let root = try? self.rootURL(),
-              let files = Self.probeFiles(in: root) else {
-            self.last = nil
-            return true
-        }
-        return self.evaluate(files: files, confirmed: confirmed, queued: queued)
-    }
-
     private func evaluate(files: [FileState?]?, confirmed: Bool, queued: Int) -> Bool {
         guard let files else {
             self.last = nil
