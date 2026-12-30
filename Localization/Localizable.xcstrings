@@ -39664,7 +39664,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "the solstone app can't confirm that screen sharing started. tap to open the screen page, then stop sharing and try again."
+            "value": "ứng dụng solstone không xác nhận được việc chia sẻ màn hình đã bắt đầu. nhấn để mở trang màn hình, rồi dừng chia sẻ và thử lại."
           }
         },
         "zh-Hans": {
@@ -39764,7 +39764,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "screen sharing unconfirmed"
+            "value": "chưa xác nhận chia sẻ màn hình"
           }
         },
         "zh-Hans": {

@@ -722,6 +722,10 @@ ios.app.screenretry = ứng dụng solstone không xác nhận được việc c
 
 ios.app.screenunconfirmed = chưa xác nhận chia sẻ màn hình
 
+ios.app.screenunconfirmedalertbody = ứng dụng solstone không xác nhận được việc chia sẻ màn hình đã bắt đầu. nhấn để mở trang màn hình, rồi dừng chia sẻ và thử lại.
+
+ios.app.screenunconfirmedalerttitle = chưa xác nhận chia sẻ màn hình
+
 ios.app.sending = đang gửi
 
 ios.app.sendstatecompactontheway = đang gửi đi
