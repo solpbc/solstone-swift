@@ -145,7 +145,7 @@ nonisolated final class CalendarDeliveryTests: XCTestCase {
             let label = "relaunches=\(relaunches) inReach=\(inReach)"
             CalendarIngestURLProtocol.reset()
             let rig = try await CalendarDeliveryRig(capabilities: ["calendar_notes"])
-            let primed = await rig.prime()
+            let primed = try await rig.prime()
             XCTAssertTrue(primed, label)
             rig.resolver.set(.unavailable("waiting"))
             rig.addMeetings(count: 2)
@@ -362,7 +362,7 @@ nonisolated final class CalendarDeliveryTests: XCTestCase {
     @MainActor
     func testNotesQueuedForAJournalThatListsTheCapabilityNeverGoToARePairedJournalThatDoesNot() async throws {
         let rig = try await CalendarDeliveryRig(capabilities: ["calendar_notes"])
-        let primed = await rig.prime()
+        let primed = try await rig.prime()
         XCTAssertTrue(primed)
         await rig.engine.pause()
         rig.addMeetings(count: 2)
@@ -406,66 +406,178 @@ nonisolated final class CalendarDeliveryTests: XCTestCase {
     }
 
     @MainActor
-    func testTheGateIsAskedAtTheMomentOfSendingForTheEndpointItIsSentTo() async {
-        let gate = CalendarCapabilityGate(
-            read: { endpoint in
-                endpoint.dispatchOwner?.credentialCID == "journal-a"
-                    ? .read(version: "2.2.0", capabilities: ["calendar_notes"])
-                    : .read(version: "2.0.9", capabilities: [])
-            },
-            retryDelay: .milliseconds(20)
-        )
+    func testTheGateIsAskedAtTheMomentOfSendingForTheEndpointItIsSentTo() async throws {
+        let rig = try await CalendarDeliveryRig(capabilities: ["calendar_notes"])
+        let manifest = CalendarDeliveryRig.manifest(sourceKey: "calendar")
         let listed = CalendarDeliveryRig.endpoint(credential: "journal-a")
         let other = CalendarDeliveryRig.endpoint(credential: "journal-b")
-        let otherSource = await gate.admits(manifest: CalendarDeliveryRig.manifest(sourceKey: "watch-audio"), endpoint: other)
-        XCTAssertTrue(otherSource, "other sources are never held")
-        let beforeRead = await gate.admits(manifest: CalendarDeliveryRig.manifest(sourceKey: "calendar"), endpoint: listed)
-        XCTAssertFalse(beforeRead, "before the first read")
-        for _ in 0..<50 {
-            if await gate.currentCapability == .listed { break }
-            try? await Task.sleep(for: .milliseconds(10))
-        }
-        let afterRead = await gate.admits(manifest: CalendarDeliveryRig.manifest(sourceKey: "calendar"), endpoint: listed)
+        let beforeRead = await rig.gate.admits(manifest: manifest, endpoint: listed)
+        XCTAssertFalse(beforeRead)
+        try await rig.waitFor("listed") { rig.holder.capability == .listed }
+        let afterRead = await rig.gate.admits(manifest: manifest, endpoint: listed)
         XCTAssertTrue(afterRead)
-        let repaired = await gate.admits(manifest: CalendarDeliveryRig.manifest(sourceKey: "calendar"), endpoint: other)
+
+        rig.report.set(.read(version: "2.0.9", capabilities: []))
+        rig.resolver.set(.available(other))
+        let repaired = await rig.gate.admits(manifest: manifest, endpoint: other)
         XCTAssertFalse(repaired, "a different pairing starts again from not known")
-        for _ in 0..<50 {
-            if await gate.currentCapability == .notListed { break }
-            try? await Task.sleep(for: .milliseconds(10))
-        }
-        let repairedAfterRead = await gate.admits(manifest: CalendarDeliveryRig.manifest(sourceKey: "calendar"), endpoint: other)
+        try await rig.waitFor("older journal") { rig.holder.capability == .notListed }
+        let repairedAfterRead = await rig.gate.admits(manifest: manifest, endpoint: other)
         XCTAssertFalse(repairedAfterRead)
-        let capability = await gate.currentCapability
-        XCTAssertEqual(capability, .notListed)
-        let backAgain = await gate.admits(manifest: CalendarDeliveryRig.manifest(sourceKey: "calendar"), endpoint: listed)
+        XCTAssertEqual(rig.report.reads, 2)
+
+        var reconnected = other
+        reconnected.port = 7072
+        reconnected.baseURL = URL(string: "http://127.0.0.1:7072")!
+        rig.resolver.set(.available(reconnected))
+        rig.report.set(.read(version: "2.2.0", capabilities: ["calendar_notes"]))
+        let reconnect = await rig.gate.admits(manifest: manifest, endpoint: reconnected)
+        XCTAssertFalse(reconnect)
+        try await rig.waitFor("same journal on a new port") { rig.holder.capability == .listed }
+        XCTAssertEqual(rig.report.reads, 3)
+        rig.resolver.set(.available(listed))
+        let backAgain = await rig.gate.admits(manifest: manifest, endpoint: listed)
         XCTAssertFalse(backAgain, "what an earlier connection said is not trusted")
+        try await rig.waitFor("original endpoint read again") { rig.report.reads == 4 }
     }
 
-    @MainActor
-    func testAFailedReadIsTriedAgainLaterAndNeverCountsAsNotListed() async throws {
-        let report = CalendarReportBox(.failed)
-        let gate = CalendarCapabilityGate(read: { _ in report.value }, retryDelay: .milliseconds(300))
-        let endpoint = CalendarDeliveryRig.endpoint(credential: "journal-a")
-        for _ in 0..<5 {
-            _ = await gate.admits(manifest: CalendarDeliveryRig.manifest(sourceKey: "calendar"), endpoint: endpoint)
-            try await Task.sleep(for: .milliseconds(20))
+    func testAFailedReadIsTriedAgainLaterAndNeverCountsAsNotListed() async {
+        let delay = Duration.milliseconds(300)
+        for failed in [true, false] {
+            let report = CalendarReportBox(failed ? .failed : .read(version: "2", capabilities: []))
+            let gate = CalendarTransfer.makeGate(
+                read: { _ in report.read() },
+                isCurrent: { _ in failed || report.reads > 1 },
+                retryDelay: delay
+            )
+            let retry = expectation(description: "retry wakes the queue")
+            let listed = expectation(description: "listed wakes the queue")
+            let start = ContinuousClock.now
+            await gate.connect(wake: {
+                if report.reads == 1 {
+                    XCTAssertGreaterThanOrEqual(start.duration(to: .now), delay)
+                    retry.fulfill()
+                } else {
+                    listed.fulfill()
+                }
+            }, publish: { capability in XCTAssertEqual(capability, .listed) })
+            let manifest = CalendarDeliveryRig.manifest(sourceKey: "calendar")
+            let endpoint = CalendarDeliveryRig.endpoint(credential: "journal-a")
+            for _ in 0..<5 {
+                let early = await gate.admits(manifest: manifest, endpoint: endpoint)
+                XCTAssertFalse(early)
+            }
+            await fulfillment(of: [retry], timeout: 3)
+            XCTAssertEqual(report.reads, 1)
+            report.set(.read(version: "2.2.0", capabilities: ["calendar_notes"]))
+            let retrying = await gate.admits(manifest: manifest, endpoint: endpoint)
+            XCTAssertFalse(retrying)
+            await fulfillment(of: [listed], timeout: 3)
+            let admitted = await gate.admits(manifest: manifest, endpoint: endpoint)
+            XCTAssertTrue(admitted)
+            XCTAssertEqual(report.reads, 2)
         }
-        let readsBeforeRetry = await gate.readCount
-        XCTAssertEqual(readsBeforeRetry, 1, "a failed read waits for its retry")
-        let capability = await gate.currentCapability
-        XCTAssertEqual(capability, .unknown)
+    }
 
-        report.set(.read(version: "2.2.0", capabilities: ["calendar_notes"]))
-        try await Task.sleep(for: .milliseconds(400))
-        _ = await gate.admits(manifest: CalendarDeliveryRig.manifest(sourceKey: "calendar"), endpoint: endpoint)
-        for _ in 0..<50 {
-            if await gate.currentCapability == .listed { break }
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        let reads = await gate.readCount
-        XCTAssertEqual(reads, 2)
-        let admitted = await gate.admits(manifest: CalendarDeliveryRig.manifest(sourceKey: "calendar"), endpoint: endpoint)
+    func testSwitchOffHoldsOnlyCalendarThroughAReadReconnectAndJournalChange() async {
+        let started = expectation(description: "one pending read")
+        let (blocked, release) = AsyncStream<Void>.makeStream()
+        let report = CalendarReportBox(.read(version: "2", capabilities: ["calendar_notes"]))
+        let gate = CalendarTransfer.makeGate(read: { _ in
+            let response = report.read()
+            if report.reads == 1 {
+                started.fulfill()
+                for await _ in blocked {}
+            }
+            return response
+        })
+        let first = expectation(description: "the pending listing wakes")
+        let second = expectation(description: "the new listing wakes")
+        let wakes = OSAllocatedUnfairLock(initialState: 0)
+        let publications = OSAllocatedUnfairLock<[SourceCapabilityGate.Capability]>(initialState: [])
+        await gate.connect(wake: {
+            let count = wakes.withLock { $0 += 1; return $0 }
+            if count == 1 { first.fulfill() }
+            if count == 4 { second.fulfill() }
+        }, publish: { result in publications.withLock { $0.append(result) } })
+        let calendar = CalendarDeliveryRig.manifest(sourceKey: "calendar")
+        let original = CalendarDeliveryRig.endpoint(credential: "journal-a")
+        let next = CalendarDeliveryRig.endpoint(credential: "journal-b")
+        _ = await gate.admits(manifest: calendar, endpoint: original)
+        await fulfillment(of: [started], timeout: 3)
+        _ = await gate.admits(manifest: calendar, endpoint: original)
+        await gate.hold(true)
+        release.finish()
+        await fulfillment(of: [first], timeout: 3)
+        let held = await gate.admits(manifest: calendar, endpoint: original)
+        XCTAssertFalse(held)
+        let other = await gate.admits(manifest: CalendarDeliveryRig.manifest(sourceKey: "watch-audio"), endpoint: next)
+        XCTAssertTrue(other)
+        let reconnect = await gate.admits(manifest: calendar, endpoint: next)
+        XCTAssertFalse(reconnect)
+        XCTAssertEqual(publications.withLock { $0 }, [.listed], "a hold precedes endpoint reset")
+        await gate.journalChanged(identity: "journal-b", version: "2")
+        await gate.journalChanged(identity: "journal-b", version: "2")
+        let changed = await gate.admits(manifest: calendar, endpoint: next)
+        XCTAssertFalse(changed)
+        XCTAssertEqual(report.reads, 1)
+        XCTAssertEqual(wakes.withLock { $0 }, 2)
+        await gate.hold(false)
+        await gate.hold(false)
+        XCTAssertEqual(wakes.withLock { $0 }, 3)
+        let waiting = await gate.admits(manifest: calendar, endpoint: next)
+        XCTAssertFalse(waiting)
+        await fulfillment(of: [second], timeout: 3)
+        let admitted = await gate.admits(manifest: calendar, endpoint: next)
         XCTAssertTrue(admitted)
+        XCTAssertEqual(publications.withLock { $0 }, [.listed, .unknown, .listed])
+        XCTAssertEqual(report.reads, 2)
+    }
+
+    func testLateListingCannotOverrideOmissionAtTheSameEndpoint() async {
+        for duringRead in [true, false] {
+            let started = expectation(description: "old reply suspended")
+            let returned = expectation(description: "old reply released")
+            let omitted = expectation(description: "fresh omission")
+            let stale = expectation(description: "stale publication or wake")
+            stale.isInverted = true
+            let (blocked, release) = AsyncStream<Void>.makeStream()
+            let pause: @Sendable () async -> Void = {
+                started.fulfill()
+                for await _ in blocked {}
+                returned.fulfill()
+            }
+            let report = CalendarReportBox(.read(version: "2", capabilities: ["calendar_notes"]))
+            let checks = OSAllocatedUnfairLock(initialState: 0)
+            let gate = CalendarTransfer.makeGate(read: { _ in
+                let response = report.read()
+                if duringRead && report.reads == 1 { await pause() }
+                return response
+            }, isCurrent: { _ in
+                checks.withLock { $0 += 1 }
+                if !duringRead && report.reads == 1 { await pause() }
+                return true
+            })
+            let endpoint = CalendarDeliveryRig.endpoint(credential: "journal-a")
+            let calendar = CalendarDeliveryRig.manifest(sourceKey: "calendar")
+            await gate.journalChanged(identity: "a", version: "2")
+            _ = await gate.admits(manifest: calendar, endpoint: endpoint)
+            await fulfillment(of: [started], timeout: 3)
+            report.set(.read(version: "2", capabilities: nil))
+            await gate.journalChanged(identity: duringRead ? "b" : "a", version: duringRead ? "2" : "3")
+            await gate.connect(wake: { stale.fulfill() }, publish: { result in
+                if result == .notListed { omitted.fulfill() } else { stale.fulfill() }
+            })
+            _ = await gate.admits(manifest: calendar, endpoint: endpoint)
+            await fulfillment(of: [omitted], timeout: 3)
+            release.finish()
+            await fulfillment(of: [returned], timeout: 3)
+            await fulfillment(of: [stale], timeout: 0.2)
+            XCTAssertEqual(checks.withLock { $0 }, duringRead ? 1 : 2)
+            let admitted = await gate.admits(manifest: calendar, endpoint: endpoint)
+            XCTAssertFalse(admitted)
+            XCTAssertEqual(report.reads, 2)
+        }
     }
 
     @MainActor
@@ -496,7 +608,7 @@ nonisolated final class CalendarDeliveryTests: XCTestCase {
             rig.addMeetings(count: 1)
             await rig.harness.setUpAndConfirm()
             try await rig.waitFor("queued") { rig.holder.pendingCount == 1 }
-            try await rig.waitFor("read") { await rig.gate.readCount >= 1 }
+            try await rig.waitFor("read") { rig.report.reads >= 1 }
             try await Task.sleep(for: .milliseconds(300))
             XCTAssertEqual(CalendarIngestURLProtocol.calendarRequests.count, 0)
             CalendarIngestURLProtocol.reset()
@@ -515,7 +627,7 @@ nonisolated final class CalendarDeliveryTests: XCTestCase {
 
         rig.resolver.set(.available(CalendarDeliveryRig.endpoint(credential: "journal-a")))
         await rig.engine.kick()
-        try await rig.waitFor("failed read") { await rig.gate.readCount >= 1 }
+        try await rig.waitFor("failed read") { rig.report.reads >= 1 }
         try await Task.sleep(for: .milliseconds(200))
         XCTAssertEqual(rig.holder.capability, .unknown)
         XCTAssertFalse(rig.harness.engine.state.waitingForJournalUpdate, "a failed read is not a journal without calendar notes")
@@ -830,7 +942,7 @@ final class CalendarDeliveryRig {
     let engine: TransferEngine
     let mirror: TransferStatusMirror
     let holder: CalendarTransferHolder
-    let gate: CalendarCapabilityGate
+    let gate: SourceCapabilityGate
     let resolver: CalendarStubResolver
     let report: CalendarReportBox
     let mobile: MobileSegmentTransferHolder
@@ -873,8 +985,8 @@ final class CalendarDeliveryRig {
         let report = CalendarReportBox(initial)
         self.resolver = resolver
         self.report = report
-        self.gate = CalendarCapabilityGate(
-            read: { _ in report.value },
+        self.gate = CalendarTransfer.makeGate(
+            read: { _ in report.read() },
             isCurrent: { await resolver.isCurrent($0) },
             retryDelay: .milliseconds(100)
         )
@@ -888,7 +1000,7 @@ final class CalendarDeliveryRig {
             pacer: TransferPacer(defaults: TransferPacerDefaults(ladderSeconds: [1], maxDelay: 300)),
             statusMirror: self.mirror,
             bodyBuilder: bodyBuilder ?? DefaultTransferBodyBuilder.build,
-            sourceGate: self.gate
+            sourceGate: SafariBrowserSourceGate(calendar: self.gate)
         )
         let holder = CalendarTransferHolder(transferEngine: self.engine, mirror: self.mirror)
         self.holder = holder
@@ -963,14 +1075,11 @@ final class CalendarDeliveryRig {
     }
 
     /// Reads the capability for the current endpoint once, as a waiting calendar file would.
-    func prime() async -> Bool {
+    func prime() async throws -> Bool {
         let endpoint = Self.endpoint(credential: "journal-a")
         _ = await self.gate.admits(manifest: Self.manifest(sourceKey: "calendar"), endpoint: endpoint)
-        for _ in 0..<100 {
-            if await self.gate.currentCapability != .unknown { break }
-            try? await Task.sleep(for: .milliseconds(10))
-        }
-        return await self.gate.currentCapability == .listed
+        try await self.waitFor("calendar status") { self.holder.capability != .unknown }
+        return self.holder.capability == .listed
     }
 
     func waitFor(
@@ -1020,18 +1129,23 @@ nonisolated final class CalendarRigBox: @unchecked Sendable {
 }
 
 nonisolated final class CalendarReportBox: Sendable {
-    private let state: OSAllocatedUnfairLock<JournalStatusReport>
+    private let state: OSAllocatedUnfairLock<(report: JournalStatusReport, reads: Int)>
 
     init(_ report: JournalStatusReport) {
-        self.state = OSAllocatedUnfairLock(initialState: report)
+        self.state = OSAllocatedUnfairLock(initialState: (report, 0))
     }
 
-    var value: JournalStatusReport {
-        self.state.withLock { $0 }
+    var reads: Int { self.state.withLock { $0.reads } }
+
+    func read() -> JournalStatusReport {
+        self.state.withLock {
+            $0.reads += 1
+            return $0.report
+        }
     }
 
     func set(_ report: JournalStatusReport) {
-        self.state.withLock { $0 = report }
+        self.state.withLock { $0.report = report }
     }
 }
 

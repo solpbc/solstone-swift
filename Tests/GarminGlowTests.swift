@@ -653,7 +653,7 @@ nonisolated final class GarminGlowTests: XCTestCase {
             let mirror = TransferStatusMirror()
             let opus = SourceCapabilityGate(sourceKey: "glow", capability: "glow_opus", read: read, retryDelay: .milliseconds(100))
             let watch = SourceCapabilityGate(sourceKey: "glow", capability: "glow_watch", read: read)
-            let calendar = CalendarCapabilityGate(read: { _ in .read(version: "2.1.0", capabilities: ["glow"]) })
+            let calendar = CalendarTransfer.makeGate(read: { _ in .read(version: "2.1.0", capabilities: ["glow"]) })
             let phone = GarminGlowPhone(
                 self.root, mirror: mirror,
                 gate: SafariBrowserSourceGate(calendar: calendar, watchGlow: watch, opusGlow: opus),

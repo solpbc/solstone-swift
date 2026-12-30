@@ -8,7 +8,7 @@ import os
 import SolstonePhotosCore
 
 actor SafariBrowserSourceGate: TransferSourceGate {
-    let calendar: CalendarCapabilityGate
+    let calendar: SourceCapabilityGate
     let obsidian: (any TransferSourceGate)?
     let screenshots: (any TransferSourceGate)?
     let photos: (any TransferSourceGate)?
@@ -16,7 +16,7 @@ actor SafariBrowserSourceGate: TransferSourceGate {
     let opusGlow: (any TransferSourceGate)?
 
     init(
-        calendar: CalendarCapabilityGate,
+        calendar: SourceCapabilityGate,
         obsidian: (any TransferSourceGate)? = nil,
         screenshots: (any TransferSourceGate)? = nil,
         photos: (any TransferSourceGate)? = nil,

@@ -20,6 +20,8 @@ actor SourceCapabilityGate: TransferSourceGate {
     private let read: @Sendable (TransferResolvedEndpoint) async -> JournalStatusReport
     private let isCurrent: @Sendable (TransferResolvedEndpoint) async -> Bool
     private let retryDelay: Duration
+    private let logRead: @Sendable (Capability) -> Void
+    private var held = false
     private var wake: (@Sendable () async -> Void)?
     private var publish: (@Sendable (Capability) -> Void)?
     private var onJournalChange: (@Sendable () -> Void)?
@@ -35,13 +37,19 @@ actor SourceCapabilityGate: TransferSourceGate {
         capability: String,
         read: @escaping @Sendable (TransferResolvedEndpoint) async -> JournalStatusReport,
         isCurrent: @escaping @Sendable (TransferResolvedEndpoint) async -> Bool = { _ in true },
-        retryDelay: Duration = .seconds(30)
+        retryDelay: Duration = .seconds(30),
+        logRead: (@Sendable (Capability) -> Void)? = nil
     ) {
         self.sourceKey = sourceKey
         self.capabilityName = capability
         self.read = read
         self.isCurrent = isCurrent
         self.retryDelay = retryDelay
+        self.logRead = logRead ?? { result in
+            if result == .unknown {
+                sourceCapabilityGateLog.notice("\(sourceKey, privacy: .public) capability read failed")
+            }
+        }
     }
 
     /// `journalChanged` runs when the paired journal's identity or version changes, and not when
@@ -58,7 +66,15 @@ actor SourceCapabilityGate: TransferSourceGate {
 
     func admits(manifest: TransferManifest, endpoint: TransferResolvedEndpoint) async -> Bool {
         guard manifest.sourceKey == self.sourceKey else { return true }
+        guard !self.held else { return false }
         return self.capability(at: endpoint) == .listed
+    }
+
+    /// A source can suspend dispatch while it checks which queued files to cancel.
+    func hold(_ held: Bool) async {
+        guard held != self.held else { return }
+        self.held = held
+        if !held { await self.wake?() }
     }
 
     /// What the journal at `endpoint` said, as `admits` reads it: a new endpoint starts over,
@@ -117,12 +133,13 @@ actor SourceCapabilityGate: TransferSourceGate {
         }
         switch report {
         case .failed:
-            sourceCapabilityGateLog.notice("\(self.sourceKey, privacy: .public) capability read failed")
+            self.logRead(.unknown)
             self.scheduleRetry()
         case .read:
-            let listed = report.lists(self.capabilityName)
-            self.set(listed ? .listed : .notListed)
-            if listed { await self.wake?() }
+            let result: Capability = report.lists(self.capabilityName) ? .listed : .notListed
+            self.logRead(result)
+            self.set(result)
+            if result == .listed { await self.wake?() }
         }
     }
 

@@ -141,7 +141,7 @@ struct SolstoneSwiftApp: App {
         _ metadata: JournalVersionMetadata,
         watchLink: WatchLink,
         transferEngine: TransferEngine,
-        calendarGate: CalendarCapabilityGate? = nil,
+        calendarGate: SourceCapabilityGate? = nil,
         obsidianGate: ObsidianCapabilityGate? = nil,
         screenshotsGate: SourceCapabilityGate? = nil,
         photosGate: SourceCapabilityGate? = nil,
@@ -437,7 +437,7 @@ struct SolstoneSwiftApp: App {
         )
         appConfig.sharedSources.admitted = { [weak appConfig] in appConfig?.journalSendConfirmed == true }
         let homeClient = appConfig.sharedSources.client
-        let calendarGate = CalendarCapabilityGate(
+        let calendarGate = CalendarTransfer.makeGate(
             read: { endpoint in
                 guard let port = endpoint.port else { return .failed }
                 return await homeClient.fetchStatusReport(localPort: port)

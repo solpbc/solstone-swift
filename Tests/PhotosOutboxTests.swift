@@ -313,7 +313,7 @@ nonisolated final class PhotosOutboxTests: XCTestCase {
         )
         let photos = PhotosOutboxTests.gate(capabilities: [ScreenshotsWire.capability])
         let composite = SafariBrowserSourceGate(
-            calendar: CalendarCapabilityGate(read: { _ in .read(version: "2", capabilities: []) }),
+            calendar: CalendarTransfer.makeGate(read: { _ in .read(version: "2", capabilities: []) }),
             screenshots: screenshots.gate,
             photos: photos.gate
         )
@@ -337,7 +337,7 @@ nonisolated final class PhotosOutboxTests: XCTestCase {
         )
         let photosOn = PhotosOutboxTests.gate(capabilities: [PhotosOutboxWire.capability])
         let reversed = SafariBrowserSourceGate(
-            calendar: CalendarCapabilityGate(read: { _ in .read(version: "2", capabilities: []) }),
+            calendar: CalendarTransfer.makeGate(read: { _ in .read(version: "2", capabilities: []) }),
             screenshots: screenshotsOff.gate,
             photos: photosOn.gate
         )
@@ -1681,7 +1681,7 @@ final class PhotosOutboxRig {
             capability: PhotosOutboxWire.capability,
             read: { _ in
                 if gateDelay > .zero { try? await Task.sleep(for: gateDelay) }
-                return report.value
+                return report.read()
             },
             retryDelay: .milliseconds(100)
         )
@@ -1696,7 +1696,7 @@ final class PhotosOutboxRig {
             clock: FakeTransferClock(wall: Date()),
             statusMirror: self.mirror,
             sourceGate: SafariBrowserSourceGate(
-                calendar: CalendarCapabilityGate(read: { _ in report.value }),
+                calendar: CalendarTransfer.makeGate(read: { _ in report.read() }),
                 photos: self.gate
             )
         )

@@ -465,7 +465,7 @@ nonisolated final class WatchGlowSegmentComposerAndGateTests: XCTestCase {
             port: 7071,
             dispatchOwner: TransferDispatchOwner(pairingGeneration: 1, ownerID: UUID(), credentialCID: "test")
         )
-        let calendarGate = CalendarCapabilityGate(read: { _ in .read(version: "2.0.0", capabilities: ["glow"]) })
+        let calendarGate = CalendarTransfer.makeGate(read: { _ in .read(version: "2.0.0", capabilities: ["glow"]) })
         let watchGlowGate = SourceCapabilityGate(
             sourceKey: "glow",
             capability: "glow_watch",

@@ -15,6 +15,27 @@ nonisolated enum CalendarTransfer {
     /// What a journal lists in its status response when it takes calendar notes.
     static let capability = "calendar_notes"
 
+    static func makeGate(
+        read: @escaping @Sendable (TransferResolvedEndpoint) async -> JournalStatusReport,
+        isCurrent: @escaping @Sendable (TransferResolvedEndpoint) async -> Bool = { _ in true },
+        retryDelay: Duration = .seconds(30)
+    ) -> SourceCapabilityGate {
+        SourceCapabilityGate(
+            sourceKey: Self.sourceKey,
+            capability: Self.capability,
+            read: read,
+            isCurrent: isCurrent,
+            retryDelay: retryDelay,
+            logRead: { result in
+                if result == .unknown {
+                    calendarDeliveryLog.notice("calendar capability read failed; notes wait")
+                } else {
+                    calendarDeliveryLog.notice("calendar capability read listed=\(result == .listed, privacy: .public)")
+                }
+            }
+        )
+    }
+
     /// The transfer item for one calendar note file. Everything in it comes from the file, so
     /// queuing the same file again finds the item already there.
     static func manifest(for pending: CalendarPendingFile) -> TransferManifest {
@@ -174,167 +195,6 @@ final class CalendarTransferDelivery: CalendarNoteDelivering {
     }
 }
 
-/// Holds calendar files on the device until the journal the phone is paired with now has said
-/// it takes them. It holds only calendar items, and never holds the transfer engine as a whole,
-/// so every other source keeps moving.
-///
-/// What the journal said counts only for the endpoint it was read from: a new connection, a
-/// new pairing or a relaunch starts again from "not known", and so does a change of the
-/// journal's version. A read that fails is tried again later and never counts as "not listed".
-actor CalendarCapabilityGate: TransferSourceGate {
-    nonisolated enum Capability: Equatable, Sendable {
-        /// Not read from the current journal yet, or the last read failed.
-        case unknown
-        case listed
-        /// A successful read from the current journal did not list calendar notes.
-        case notListed
-    }
-
-    private let read: @Sendable (TransferResolvedEndpoint) async -> JournalStatusReport
-    private let isCurrent: @Sendable (TransferResolvedEndpoint) async -> Bool
-    private let retryDelay: Duration
-    private var wake: (@Sendable () async -> Void)?
-    private var publish: (@Sendable (Capability) -> Void)?
-    private var endpoint: TransferResolvedEndpoint?
-    private var capability: Capability = .unknown
-    private var generation: UInt64 = 0
-    private var reading = false
-    private var retryScheduled = false
-    private var journal: (identity: String?, version: String?) = (nil, nil)
-    private var held = false
-    /// Status reads made. For tests.
-    private(set) var readCount = 0
-
-    init(
-        read: @escaping @Sendable (TransferResolvedEndpoint) async -> JournalStatusReport,
-        isCurrent: @escaping @Sendable (TransferResolvedEndpoint) async -> Bool = { _ in true },
-        retryDelay: Duration = .seconds(30)
-    ) {
-        self.read = read
-        self.isCurrent = isCurrent
-        self.retryDelay = retryDelay
-    }
-
-    /// `wake` asks the transfer engine to look at its queue again; `publish` reports what is
-    /// known about the current journal.
-    func connect(
-        wake: @escaping @Sendable () async -> Void,
-        publish: @escaping @Sendable (Capability) -> Void
-    ) {
-        self.wake = wake
-        self.publish = publish
-    }
-
-    var currentCapability: Capability {
-        self.capability
-    }
-
-    func admits(manifest: TransferManifest, endpoint: TransferResolvedEndpoint) async -> Bool {
-        await self.admits(sourceKey: manifest.sourceKey, endpoint: endpoint)
-    }
-
-    func admits(sourceKey: String, endpoint: TransferResolvedEndpoint) async -> Bool {
-        guard sourceKey == CalendarTransfer.sourceKey else { return true }
-        guard !self.held else { return false }
-        if self.endpoint != endpoint {
-            self.endpoint = endpoint
-            self.reset()
-        }
-        switch self.capability {
-        case .listed:
-            return true
-        case .notListed:
-            return false
-        case .unknown:
-            self.startRead()
-            return false
-        }
-    }
-
-    /// Nothing of the calendar goes while a switch-off that may cancel what is waiting is unfinished.
-    func hold(_ held: Bool) async {
-        guard held != self.held else { return }
-        self.held = held
-        if !held {
-            await self.wake?()
-        }
-    }
-
-    /// The paired journal or its version changed: read the capability again.
-    func journalChanged(identity: String?, version: String?) async {
-        guard identity != self.journal.identity || version != self.journal.version else { return }
-        self.journal = (identity, version)
-        self.reset()
-        await self.wake?()
-    }
-
-    private func reset() {
-        self.generation &+= 1
-        self.reading = false
-        self.retryScheduled = false
-        self.set(.unknown)
-    }
-
-    private func set(_ capability: Capability) {
-        guard self.capability != capability else { return }
-        self.capability = capability
-        self.publish?(capability)
-    }
-
-    /// One read at a time, and none while a failed read waits for its retry.
-    private func startRead() {
-        guard !self.reading, !self.retryScheduled, let endpoint = self.endpoint else { return }
-        self.reading = true
-        self.readCount += 1
-        let generation = self.generation
-        let read = self.read
-        Task {
-            let report = await read(endpoint)
-            await self.finishRead(report, endpoint: endpoint, generation: generation)
-        }
-    }
-
-    private func finishRead(_ report: JournalStatusReport, endpoint: TransferResolvedEndpoint, generation: UInt64) async {
-        guard generation == self.generation, endpoint == self.endpoint else { return }
-        let current = await self.isCurrent(endpoint)
-        guard generation == self.generation, endpoint == self.endpoint else { return }
-        self.reading = false
-        guard current else {
-            self.scheduleRetry()
-            return
-        }
-        switch report {
-        case .failed:
-            calendarDeliveryLog.notice("calendar capability read failed; notes wait")
-            self.scheduleRetry()
-        case .read:
-            let listed = report.lists(CalendarTransfer.capability)
-            calendarDeliveryLog.notice("calendar capability read listed=\(listed, privacy: .public)")
-            self.set(listed ? .listed : .notListed)
-            if listed {
-                await self.wake?()
-            }
-        }
-    }
-
-    private func scheduleRetry() {
-        guard !self.retryScheduled else { return }
-        self.retryScheduled = true
-        let delay = self.retryDelay
-        let generation = self.generation
-        Task {
-            try? await Task.sleep(for: delay)
-            await self.retryFired(generation: generation)
-        }
-    }
-
-    private func retryFired(generation: UInt64) async {
-        guard generation == self.generation else { return }
-        self.retryScheduled = false
-        await self.wake?()
-    }
-}
-
 /// The calendar source's place in the phone's counts of what is waiting.
 @MainActor
 @Observable
@@ -342,7 +202,7 @@ final class CalendarTransferHolder {
     let transferEngine: TransferEngine
     private let mirror: TransferStatusMirror
     /// What the paired journal said about calendar notes, as last published by the gate.
-    var capability: CalendarCapabilityGate.Capability = .unknown
+    var capability: SourceCapabilityGate.Capability = .unknown
     /// Calendar notes in files not yet in the journal, and in files the journal turned away.
     private(set) var notesWaiting = 0
     private(set) var notesNeedingAttention = 0
