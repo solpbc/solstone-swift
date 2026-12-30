@@ -159,12 +159,12 @@ brand-sync:
 	@set -e; for pair in $(BRAND_SVGS); do \
 	  cp "$(BRAND_DIR)/$${pair#*:}.svg" "$${pair%%:*}"; \
 	done
-	# iPhone and iPad use the layered Sources/AppIcon.icon: two flat vector layers over a
-	# light and a dark ground set in its icon.json. The system masks it and derives the clear
-	# and tinted looks, and Xcode renders the flat fallbacks. solstone-macos carries the same
-	# file in assets/. The watch has its own opaque black master, with no alpha channel.
+	# iPhone, iPad, and Apple Watch share the layered Sources/AppIcon.icon: two flat vector
+	# layers over the cream light ground (plus dark ground on iOS/iPadOS) set in icon.json.
+	# The system masks it and derives clear/tinted looks on iOS/iPadOS, and Xcode compiles
+	# the watchOS circular stack and flat opaque fallbacks. solstone-macos carries the same
+	# layers in assets/.
 	cp "$(BRAND_DIR)/app-icon/icon-composer/beams.svg" "$(BRAND_DIR)/app-icon/icon-composer/ring.svg" Sources/AppIcon.icon/Assets/
-	cp "$(BRAND_DIR)/app-icon/png-watch/app-icon-watch-1024.png" Watch/Assets.xcassets/AppIcon.appiconset/sol-app-icon-1024.png
 	@echo "brand: synced from $(BRAND_DIR)"
 
 # --- Keychain (required for device builds over SSH) ---

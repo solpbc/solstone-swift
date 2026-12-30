@@ -10,6 +10,10 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 - the solstone app on iphone, ipad and apple watch, and the solstone extension in Safari, now come in Marathi.
 
+### Changed
+
+- on apple watch, the solstone app icon now uses the warm cream background instead of black, matching iphone and ipad light mode.
+
 ### Fixed
 
 - on apple watch, solstone's one-line message on a watch face could get cut off at the end. now it leaves out the name "solstone" when it needs the room, so more of the message fits.

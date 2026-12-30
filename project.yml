@@ -442,6 +442,7 @@ targets:
       - Watch/Shared
       - Watch/PrivacyInfo.xcprivacy
       - Watch/Assets.xcassets
+      - Sources/AppIcon.icon
       - Sources/AppVersion.swift
       - path: Sources/SunArc
       - path: Sources/WatchCapture
