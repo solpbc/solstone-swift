@@ -6,6 +6,8 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+## [2.0.52 (208)] - 2026-12-30
+
 ### Added
 
 - the solstone app on iphone, ipad and apple watch, and the solstone extension in Safari, now come in Vietnamese.
