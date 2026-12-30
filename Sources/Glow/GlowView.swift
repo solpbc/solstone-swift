@@ -79,6 +79,7 @@ nonisolated enum GlowAttentionCopy {
 
 struct GlowSettings: View {
     @Environment(AppConfig.self) private var config
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(TunnelManager.self) private var tunnel
     @State private var settings = GlowPreferences.load()
     @State private var guide = false
@@ -138,7 +139,9 @@ struct GlowSettings: View {
                 }
             }
             Section(paneTitle: AppStrings.ios_glow_settings_scene_heading()) {
-                HStack {
+                // At the largest sizes half the width breaks a name inside a word.
+                let row = self.dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout())
+                row {
                     self.choice(.stars, AppStrings.ios_glow_settings_scene_stars())
                     self.choice(.garden, AppStrings.ios_glow_settings_scene_garden())
                 }
@@ -249,6 +252,8 @@ struct GlowSettings: View {
                 .padding(.bottom, 8)
             }
             .frame(maxWidth: .infinity, minHeight: 44)
+            // Stacked, the two would share one height, and the selected one needs more for its check.
+            .fixedSize(horizontal: false, vertical: self.dynamicTypeSize.isAccessibilitySize)
             .clipShape(shape)
             .overlay(shape.strokeBorder(selected ? Color.solOrangeAdaptive : .clear, lineWidth: 2))
             .contentShape(shape)
