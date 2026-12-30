@@ -1532,6 +1532,58 @@ final class GarminWatchTests: XCTestCase {
         XCTAssertEqual(after512.digests.count, 512)
     }
 
+    /// A phone with no saved state meets a watch in the middle of a clip. It can't tell slabs another phone
+    /// confirmed from slabs that are only late, so it keeps what comes, confirms nothing, and waits.
+    func testAPhoneWithNoStateKeepsWhatItGetsAndWaitsForTheEarlierSlabs() async throws {
+        let epoch: Int64 = 1_797_200_000
+        func slab(_ seq: Int, _ flags: UInt8 = 0, segId: Int = 1, size: Int = 9216) -> Data {
+            GarminSlv3Protocol.encodeSlv3(
+                flags: flags, segId: segId, seq: Int64(seq), segEpochSec: epoch + Int64(segId * 200),
+                tzOffsetMin: -420, relMs: Int64(seq * 1000),
+                payload: Data((0..<size).map { UInt8(($0 * 13 + seq * 7) & 0xFF) })
+            )
+        }
+        func payload(_ slabs: [Data]) -> Data { slabs.reduce(into: Data()) { $0.append(GarminSlv3Protocol.parseSlv3($1)!.payload) } }
+        actor Store {
+            var segments: [GarminCommittedSegment] = []
+            func record(_ segment: GarminCommittedSegment) -> GarminCommitOutcome {
+                self.segments.append(segment)
+                return .committed
+            }
+        }
+        let (start, end, ack) = (GarminSlv3Protocol.flagSegStart, GarminSlv3Protocol.flagSegEnd, GarminSlv3Protocol.flagAckReq)
+        let early = (0..<8).map { slab($0, $0 == 0 ? start : 0) }
+        // The rest of that clip, its last slab over 8,192 bytes, and a whole clip after it.
+        let late = [slab(8), slab(9, end, size: 8193), slab(10, start | end | ack, segId: 2)]
+        let root = self.tempRoot.appendingPathComponent("no-state", isDirectory: true)
+        let store = Store()
+
+        func held() throws -> [Data] {
+            let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
+            return try files.filter { $0.lastPathComponent.hasPrefix("slab_") }.map { try Data(contentsOf: $0) }
+                .sorted { GarminSlv3Protocol.parseSlv3($0)!.seq < GarminSlv3Protocol.parseSlv3($1)!.seq }
+        }
+        for _ in 0..<3 {
+            // Each time the phone app starts again and the watch sends the same slabs.
+            let spool = GarminSlabSpool(rootURL: root) { await store.record($0) }
+            for item in late {
+                let answer = await spool.onSlab(deviceKey: "dev", rawSlab: item)
+                XCTAssertEqual(answer.ackSeq, -1, "nothing is confirmed, so the watch keeps its copies")
+                XCTAssertEqual(answer.segmentsCommitted, 0)
+            }
+            XCTAssertEqual(try held(), late)
+        }
+
+        let spool = GarminSlabSpool(rootURL: root) { await store.record($0) }
+        var last: Int64 = -1
+        for item in early { last = await spool.onSlab(deviceKey: "dev", rawSlab: item).ackSeq }
+        XCTAssertEqual(last, 10)
+        let segments = await store.segments
+        XCTAssertEqual(segments.map(\.segId), [1, 2])
+        XCTAssertEqual(segments.map(\.isPartial), [false, false])
+        XCTAssertEqual(segments.map(\.audioData), [payload(early + late.prefix(2)), payload([late[2]])])
+    }
+
     func testReplayMultiSegmentOutOfOrderResetsAndFailureModes() async throws {
         func makeSlab(seq: Int, flags: UInt8, segId: Int = 1, epoch: Int64 = 1_797_200_000, seed: Int? = nil, size: Int = 64) -> Data {
             let s = seed ?? seq
