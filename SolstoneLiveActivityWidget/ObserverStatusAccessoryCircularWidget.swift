@@ -45,6 +45,7 @@ private struct ObserverStatusAccessoryCircularView: View {
                 Text(self.entry.date, style: .relative)
                     .font(.caption2)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             } else {
                 Text(self.presentation.label)
                     .font(.caption2)
