@@ -20,6 +20,8 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 - on iphone and ipad, in tile names and page titles, some letters in Vietnamese names and words, like the "Đ" in "Đặng", could show in a different typeface from the rest of the word. now the whole word matches.
 - on iphone and ipad, checking folders you've added now writes much less to device storage when nothing has changed, and checking text files for transcripts does less work.
 - on iphone and ipad, if checking your Obsidian vault failed, the app could retry every second while open. it now waits for the normal check interval before trying again.
+- on iphone and ipad, in the round lock screen widget, the time under the number of items waiting could get cut off at the end. now it gets a little smaller when it needs the room, so more of it fits.
+- on smaller iphones, the largest text sizes could cut off the time under a folder's name and the names of glow's scenes. now they take another line when they need it.
 
 ## [2.0.51 (207)] - 2026-12-29
 
