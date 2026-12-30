@@ -13,13 +13,13 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Changed
 
-- on apple watch, the solstone app icon now uses the warm cream background instead of black, matching iphone and ipad light mode.
+- on apple watch, the solstone app icon now uses the plain cream background instead of black, matching the icon on iphone and ipad in light mode.
 - on iphone and ipad, if the system starts screen sharing but the solstone app can't confirm it, the screen tile now shows it needs attention sooner, and tiles on home that need attention stand out with a red tint, border and label. if you've left the app and notifications are on, the solstone app sends a notification after about ten seconds that opens the screen page.
 
 ### Fixed
 
-- on apple watch, solstone's one-line message on a watch face could get cut off at the end. now it leaves out the name "solstone" when it needs the room, so more of the message fits.
-- on iphone and ipad, checking a large Obsidian vault after moving or renaming many notes could take several seconds. those checks are now much faster.
+- on apple watch, the solstone complication's one-line message could get cut off at the end. now it leaves out the name "solstone" when it needs the room, so more of the message fits.
+- on iphone and ipad, checking a large Obsidian vault after moving or renaming many notes could be slow. those checks are now faster.
 - on iphone and ipad, the solstone app did more work in the background than needed while audio was on. when you leave the app, it now lets go of a journal page it loaded ahead of time if you haven't opened it and cuts down on repeated connection checks.
 - on iphone and ipad, home in the solstone app did extra work while idle or behind your journal. it now pauses while hidden and only updates when something on screen changes.
 - on iphone, ipad and apple watch, in Burmese, numbers, dates, times, file sizes and running timers could show Myanmar digits instead of the 0-9 digits used in the surrounding text. they now use 0-9 digits.
