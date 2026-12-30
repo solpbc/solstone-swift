@@ -792,7 +792,7 @@ ios.app.voiceovertext4.native = đang bật.{ $slot0 }{ $value0 }
 
 ios.app.waitingforthesystemsheet = đang chờ bảng của hệ thống
 
-ios.app.waitinggoestonextjournal = sẽ không còn gì từ thiết bị này đi vào nhật ký của bạn nữa, và thao tác này đưa bạn quay lại bước thiết lập ban đầu. những gì đã vào nhật ký vẫn ở đó, và mọi thứ còn đang chờ sẽ đi vào nhật ký bạn ghép nối tiếp theo.
+ios.app.waitinggoestonextjournal = sẽ không còn gì từ thiết bị này đi vào nhật ký của bạn nữa, và thao tác này đưa bạn về bước thiết lập ban đầu. những gì đã vào nhật ký vẫn ở đó, và mọi thứ còn đang chờ sẽ đi vào nhật ký bạn ghép nối tiếp theo.
 
 ios.app.watchactivationactivated = đã bật
 
