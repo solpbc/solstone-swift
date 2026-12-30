@@ -84,6 +84,8 @@ private struct JournalComputerPicker: View {
                             HStack(spacing: 12) {
                                 ComputerPlatformIcon(computer: computer, selected: isSelected)
                                 Text(computer.label)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.6)
                                 Spacer(minLength: 8)
                                 if isSelected {
                                     Image(systemName: "checkmark")
@@ -250,6 +252,11 @@ private struct JournalSetupDoor<Actions: View>: View {
     }
 }
 
+/// A capsule up to two lines tall. Past that a true capsule's round ends would cut across the words.
+private enum JournalSetupButtonShape {
+    static let shape = RoundedRectangle(cornerRadius: 32, style: .continuous)
+}
+
 /// The brand button: ink on sol orange, 7.08:1 in either appearance.
 /// Disabled, it drops the orange so it can't be mistaken for the next step.
 struct JournalSetupPrimaryButtonStyle: ButtonStyle {
@@ -262,10 +269,10 @@ struct JournalSetupPrimaryButtonStyle: ButtonStyle {
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity, minHeight: 48)
             .padding(.horizontal, 12)
-            .background(Capsule().fill(self.isEnabled
+            .background(JournalSetupButtonShape.shape.fill(self.isEnabled
                 ? Color.solOrange.opacity(configuration.isPressed ? 0.8 : 1)
                 : Color.secondary.opacity(0.15)))
-            .contentShape(Capsule())
+            .contentShape(JournalSetupButtonShape.shape)
     }
 }
 
@@ -278,9 +285,9 @@ struct JournalSetupSecondaryButtonStyle: ButtonStyle {
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity, minHeight: 48)
             .padding(.horizontal, 12)
-            .background(Capsule().fill(Color.deckSurfaceRaised.opacity(configuration.isPressed ? 0.6 : 1)))
-            .overlay(Capsule().stroke(Color.primary.opacity(0.22), lineWidth: 1))
-            .contentShape(Capsule())
+            .background(JournalSetupButtonShape.shape.fill(Color.deckSurfaceRaised.opacity(configuration.isPressed ? 0.6 : 1)))
+            .overlay(JournalSetupButtonShape.shape.stroke(Color.primary.opacity(0.22), lineWidth: 1))
+            .contentShape(JournalSetupButtonShape.shape)
     }
 }
 
