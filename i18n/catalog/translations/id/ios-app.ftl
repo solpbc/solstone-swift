@@ -2615,3 +2615,7 @@ ios.folders.software.showall = tampilkan semua ({ $count })
 ios.folders.software.staysnote = yang sudah ada di jurnal Anda tetap ada.
 
 ios.folders.software.toggle = masukkan paket perangkat lunak
+
+ios.app.screenunconfirmedalertbody = aplikasi solstone tidak dapat memastikan apakah berbagi layar sudah dimulai. ketuk untuk membuka halaman layar, lalu hentikan berbagi dan coba lagi.
+
+ios.app.screenunconfirmedalerttitle = berbagi layar belum terkonfirmasi

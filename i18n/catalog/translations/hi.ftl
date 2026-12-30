@@ -4737,6 +4737,10 @@ ios.folders.software.onnote = टूलकिट, कोड लाइब्र�
 
 ios.folders.software.showall = सभी { $count } दिखाएँ
 
-ios.folders.software.staysnote = आपके जर्नल में पहले से मौजूद डेटा वहीं रहता है।
+ios.folders.software.staysnote = आपके जर्नल में पहले से मौजूद डेटा वहीं रहेगा।
 
 ios.folders.software.toggle = सॉफ़्टवेयर पैकेज जोड़ें
+
+ios.app.screenunconfirmedalertbody = solstone ऐप पुष्टि नहीं कर पा रहा है कि स्क्रीन साझा करना शुरू हुआ या नहीं। स्क्रीन पेज खोलने के लिए टैप करें, फिर साझा करना रोकें और दोबारा कोशिश करें।
+
+ios.app.screenunconfirmedalerttitle = स्क्रीन साझा: पुष्टि नहीं

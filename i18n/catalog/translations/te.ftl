@@ -4749,3 +4749,7 @@ ios.folders.software.showall = అన్నీ చూపండి ({ $count })
 ios.folders.software.staysnote = ఇప్పటికే మీ జర్నల్‌లో ఉన్నది అక్కడే ఉంటుంది.
 
 ios.folders.software.toggle = సాఫ్ట్‌వేర్ ప్యాకేజీలను తీసుకురండి
+
+ios.app.screenunconfirmedalertbody = స్క్రీన్ పంచుకోవడం మొదలైందని solstone యాప్ నిర్ధారించలేకపోతోంది. స్క్రీన్ పేజీని తెరవడానికి ట్యాప్ చేయండి, తర్వాత పంచుకోవడం ఆపి మళ్ళీ ప్రయత్నించండి.
+
+ios.app.screenunconfirmedalerttitle = స్క్రీన్ పంచుకోవడం నిర్ధారణ కాలేదు

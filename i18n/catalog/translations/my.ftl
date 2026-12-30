@@ -4695,3 +4695,7 @@ ios.folders.software.showall = အားလုံး { $count } ခု ပြ
 ios.folders.software.staysnote = သင့်ဂျာနယ်ထဲ ရောက်ပြီးသမျှ ထိုနေရာတွင် ဆက်ရှိမည်။
 
 ios.folders.software.toggle = ဆော့ဖ်ဝဲ ပက်ကေ့ချ်များ ထည့်သွင်း
+
+ios.app.screenunconfirmedalertbody = မျက်နှာပြင် မျှဝေမှု စတင်ပြီလား ဆိုသည်ကို solstone အက်ပ်က အတည်မပြုနိုင်ပါ။ မျက်နှာပြင် စာမျက်နှာကို ဖွင့်ရန် နှိပ်ပါ၊ ထို့နောက် မျှဝေမှုကို ရပ်ပြီး ထပ်စမ်းပါ။
+
+ios.app.screenunconfirmedalerttitle = မျက်နှာပြင် မျှဝေမှု အတည်မပြုရသေး

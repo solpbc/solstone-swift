@@ -2713,3 +2713,7 @@ ios.folders.software.showall = mostrar todos os { $count }
 ios.folders.software.staysnote = o que já está no seu diário fica.
 
 ios.folders.software.toggle = importar pacotes de software
+
+ios.app.screenunconfirmedalertbody = o app solstone não consegue confirmar que o compartilhamento da tela começou. toque para abrir a página de tela, pare o compartilhamento e tente novamente.
+
+ios.app.screenunconfirmedalerttitle = compartilhamento da tela não confirmado

@@ -4631,3 +4631,7 @@ ios.folders.software.showall = แสดงทั้งหมด { $count } ร�
 ios.folders.software.staysnote = สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่
 
 ios.folders.software.toggle = นำเข้าแพ็กเกจซอฟต์แวร์
+
+ios.app.screenunconfirmedalertbody = แอป solstone ยืนยันไม่ได้ว่าการแชร์หน้าจอเริ่มแล้ว แตะเพื่อเปิดหน้าหน้าจอ แล้วหยุดการแชร์และลองอีกครั้ง
+
+ios.app.screenunconfirmedalerttitle = ยืนยันการแชร์หน้าจอไม่ได้

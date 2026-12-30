@@ -4744,3 +4744,7 @@ ios.folders.software.showall = alle { $count } anzeigen
 ios.folders.software.staysnote = was schon in deinem Journal ist, bleibt dort.
 
 ios.folders.software.toggle = Softwarepakete übernehmen
+
+ios.app.screenunconfirmedalertbody = die solstone-App kann nicht bestätigen, dass die Bildschirmfreigabe gestartet ist. tippe, um die Bildschirmseite zu öffnen, stoppe die Freigabe und versuche es erneut.
+
+ios.app.screenunconfirmedalerttitle = Bildschirmfreigabe unbestätigt

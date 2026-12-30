@@ -4644,3 +4644,7 @@ ios.folders.software.showall = 显示全部 { $count } 个
 ios.folders.software.staysnote = 已经在你的 journal 里的内容会留着。
 
 ios.folders.software.toggle = 导入软件包
+
+ios.app.screenunconfirmedalertbody = solstone 应用无法确认屏幕分享是否已开始。轻点以打开屏幕页面，然后停止分享并重试。
+
+ios.app.screenunconfirmedalerttitle = 屏幕分享未确认
