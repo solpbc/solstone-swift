@@ -21,6 +21,10 @@ tracking_domains_json="$(extract_value NSPrivacyTrackingDomains json)"
 collected_data_json="$(extract_value NSPrivacyCollectedDataTypes json)"
 accessed_api_json="$(extract_value NSPrivacyAccessedAPITypes json)"
 
+# NSPrivacyAccessedAPITypes is intentionally non-empty: file metadata reads in the
+# app group container (GlowIsolation.swift, MobileSegmentScreencastSession.swift,
+# JournalEventStore.swift) and the app group defaults in AgeSignalGate.swift.
+# A change to this list needs review, not a silent edit to make the assertion pass.
 if ! TRACKING_JSON="$tracking_json" \
     TRACKING_DOMAINS_JSON="$tracking_domains_json" \
     COLLECTED_DATA_JSON="$collected_data_json" \
@@ -34,7 +38,20 @@ checks = [
     ("NSPrivacyTracking", json.loads(os.environ["TRACKING_JSON"]), False),
     ("NSPrivacyTrackingDomains", json.loads(os.environ["TRACKING_DOMAINS_JSON"]), []),
     ("NSPrivacyCollectedDataTypes", json.loads(os.environ["COLLECTED_DATA_JSON"]), []),
-    ("NSPrivacyAccessedAPITypes", json.loads(os.environ["ACCESSED_API_JSON"]), []),
+    (
+        "NSPrivacyAccessedAPITypes",
+        json.loads(os.environ["ACCESSED_API_JSON"]),
+        [
+            {
+                "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+                "NSPrivacyAccessedAPITypeReasons": ["C617.1"],
+            },
+            {
+                "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+                "NSPrivacyAccessedAPITypeReasons": ["1C8F.1"],
+            },
+        ],
+    ),
 ]
 
 for key, actual, expected in checks:
