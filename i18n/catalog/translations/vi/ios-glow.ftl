@@ -14,7 +14,7 @@ ios.about.relative.second = { $count ->
    *[other] { $count } giây trước
 }
 
-ios.calendar.accessrevoked = quyền truy cập lịch đang tắt trong Cài đặt ios nên không có gì mới vào nhật ký. những gì đã có trong nhật ký của bạn vẫn còn.
+ios.calendar.accessrevoked = quyền truy cập lịch đang tắt trong Cài đặt trên ios nên không có gì mới vào nhật ký. những gì đã có trong nhật ký của bạn vẫn còn.
 
 ios.calendar.activesubtextpaired = thêm những gì có trên lịch vào nhật ký của bạn khi mục này đang bật.
 
@@ -28,7 +28,7 @@ ios.calendar.calendarsheader = lịch nào
 
 ios.calendar.calendarswitchhint = đưa các sự kiện của lịch này vào nhật ký của bạn.
 
-ios.calendar.cannotread = ứng dụng solstone không đọc được lịch của bạn. cho phép "Truy cập đầy đủ" trong Cài đặt ios để bật mục này.
+ios.calendar.cannotread = ứng dụng solstone không đọc được lịch của bạn. cho phép "Truy cập đầy đủ" trong Cài đặt trên ios để bật mục này.
 
 ios.calendar.confirmhint = bắt đầu thêm sự kiện trên lịch vào nhật ký của bạn.
 
@@ -48,7 +48,7 @@ ios.calendar.recent.added = đã thêm
 
 ios.calendar.recent.changed = đã thay đổi
 
-ios.calendar.recent.moved = đã chuyển
+ios.calendar.recent.moved = đã dời
 
 ios.calendar.recent.removed = đã gỡ
 
@@ -76,11 +76,11 @@ ios.calendar.valuelineunpaired = các sự kiện trên lịch của bạn. các
 
 ios.calendar.waitingforjournalupdate = nhật ký của bạn cần cập nhật trước khi sự kiện trên lịch đi vào nhật ký. các sự kiện này chờ trên thiết bị này cho đến lúc đó.
 
-ios.calendar.writeonly = quyền truy cập lịch chỉ cho phép thêm sự kiện nên ứng dụng solstone không đọc được lịch. cho phép "Truy cập đầy đủ" trong Cài đặt ios để cập nhật nhật ký của bạn.
+ios.calendar.writeonly = quyền truy cập lịch chỉ cho phép thêm sự kiện nên ứng dụng solstone không đọc được lịch. cho phép "Truy cập đầy đủ" trong Cài đặt trên ios để cập nhật nhật ký của bạn.
 
 ios.calendarvocabulary.allofit = tất cả
 
-ios.calendarvocabulary.nothingfrombeforetoday = chưa có gì từ trước hôm nay
+ios.calendarvocabulary.nothingfrombeforetoday = không lấy gì từ trước hôm nay
 
 ios.calendarvocabulary.thelast6months = 6 tháng qua
 
@@ -156,13 +156,13 @@ ios.glow.guide.mic.muted.a11y = đã tắt tiếng micrô
 
 ios.glow.guide.mic.on.a11y = micrô đang bật
 
-ios.glow.guide.mobile.body.both = micrô đang bật ở chế độ giọng nói, và cả hai camera đều bật khi mở glow. những gì bạn chia sẻ sẽ đi thẳng vào nhật ký của bạn. glow cũng dạy nhật ký nhận biết giọng nói và khuôn mặt của bạn.
+ios.glow.guide.mobile.body.both = micrô đang bật ở chế độ giọng nói, và cả hai camera đều bật khi mở glow. những gì bạn chia sẻ sẽ đi trực tiếp vào nhật ký của bạn. glow cũng dạy nhật ký nhận biết giọng nói và khuôn mặt của bạn.
 
-ios.glow.guide.mobile.body.camerasoff = micrô đang bật ở chế độ giọng nói, và các camera đang tắt. những gì bạn chia sẻ sẽ đi thẳng vào nhật ký của bạn. glow cũng dạy nhật ký nhận biết giọng nói của bạn, và khuôn mặt nếu bạn bật camera trước.
+ios.glow.guide.mobile.body.camerasoff = micrô đang bật ở chế độ giọng nói, và các camera đang tắt. những gì bạn chia sẻ sẽ đi trực tiếp vào nhật ký của bạn. glow cũng dạy nhật ký nhận biết giọng nói của bạn, và khuôn mặt nếu bạn bật camera trước.
 
-ios.glow.guide.mobile.body.front = micrô đang bật ở chế độ giọng nói, và camera trước đang bật khi mở glow. những gì bạn chia sẻ sẽ đi thẳng vào nhật ký của bạn. glow cũng dạy nhật ký nhận biết giọng nói và khuôn mặt của bạn.
+ios.glow.guide.mobile.body.front = micrô đang bật ở chế độ giọng nói, và camera trước đang bật khi mở glow. những gì bạn chia sẻ sẽ đi trực tiếp vào nhật ký của bạn. glow cũng dạy nhật ký nhận biết giọng nói và khuôn mặt của bạn.
 
-ios.glow.guide.mobile.body.rear = micrô đang bật ở chế độ giọng nói, và camera sau đang bật khi mở glow. những gì bạn chia sẻ sẽ đi thẳng vào nhật ký của bạn. glow cũng dạy nhật ký nhận biết giọng nói của bạn, và khuôn mặt khi bật camera trước.
+ios.glow.guide.mobile.body.rear = micrô đang bật ở chế độ giọng nói, và camera sau đang bật khi mở glow. những gì bạn chia sẻ sẽ đi trực tiếp vào nhật ký của bạn. glow cũng dạy nhật ký nhận biết giọng nói của bạn, và khuôn mặt khi bật camera trước.
 
 ios.glow.guide.mobile.cta = đã hiểu
 
@@ -184,7 +184,7 @@ ios.glow.guide.tile.cameraresize.caption = chụm để đổi cỡ hoặc tắt
 
 ios.glow.guide.tile.cameraresize.title = đổi cỡ hoặc tắt
 
-ios.glow.guide.tile.cameraswitch.caption.dual = nhấn một lần để chia đôi · nhấn từng nửa để chọn
+ios.glow.guide.tile.cameraswitch.caption.dual = nhấn một khung để chia đôi · nhấn một nửa để chọn
 
 ios.glow.guide.tile.cameraswitch.caption.single = nhấn để đổi camera trước hoặc sau
 
@@ -212,7 +212,7 @@ ios.glow.guide.watch.finish = hạ cổ tay xuống hoặc vuốt từ cạnh d�
 
 ios.glow.guide.watch.open.apple = để mở glow, kéo xuống hoặc xoay Digital Crown lên trong ứng dụng solstone.
 
-ios.glow.guide.watch.tap = nhấn vào giữa để tắt micrô và chọn ghi chú thay thế.
+ios.glow.guide.watch.tap = nhấn vào giữa để tắt micrô và chuyển sang chọn ghi chú.
 
 ios.glow.home.action.a11y = mở glow
 
@@ -223,7 +223,7 @@ ios.glow.mode.type.a11y = chuyển sang gõ
 ios.glow.mode.voice.a11y = chuyển sang giọng nói
 
 ios.glow.remove.body = { $count ->
-   *[other] thao tác này xóa khỏi thiết bị này nên sẽ không vào nhật ký của bạn. bạn không thể hoàn tác.
+   *[other] thao tác này xóa glow khỏi thiết bị này nên glow sẽ không vào nhật ký của bạn. bạn không thể hoàn tác.
 }
 
 ios.glow.remove.title = xóa glow này?
@@ -258,7 +258,7 @@ ios.glow.settings.mic.label = micrô
 
 ios.glow.settings.openossettings = mở cài đặt
 
-ios.glow.settings.savefailed = không lưu được cài đặt glow. thử lại sau ít phút.
+ios.glow.settings.savefailed = không lưu được cài đặt glow. thử lại sau một lát.
 
 ios.glow.settings.scene.garden = khu vườn
 
@@ -286,23 +286,23 @@ ios.glow.state.micdenied.desktop = micrô đang tắt · chỉ gõ
 
 ios.glow.state.micdenied.mobile = micrô đang tắt · chế độ gõ
 
-ios.glow.state.miclost = đã ngắt kết nối micrô · đã chuyển sang gõ
+ios.glow.state.miclost = micrô đã ngắt kết nối · đã chuyển sang gõ
 
 ios.glow.state.micselectedmissing = micrô đã chọn chưa kết nối · chỉ gõ
 
 ios.glow.state.micselectedmissing.mobile = micrô đã chọn chưa kết nối · chế độ gõ
 
-ios.glow.state.micunavailable = micrô không có sẵn · chỉ gõ
+ios.glow.state.micunavailable = micrô không dùng được · chỉ gõ
 
-ios.glow.state.micunavailable.mobile = micrô không có sẵn · chế độ gõ
+ios.glow.state.micunavailable.mobile = micrô không dùng được · chế độ gõ
 
-ios.glow.state.notready = glow chưa sẵn sàng trên thiết bị này. cần thiết lập xong từ nhật ký của bạn.
+ios.glow.state.notready = glow chưa sẵn sàng trên thiết bị này. glow vẫn cần hoàn tất thiết lập từ nhật ký của bạn.
 
 ios.glow.state.notready.retry = thử lại
 
-ios.glow.state.openfailed = hiện không mở được glow. thử lại sau ít phút.
+ios.glow.state.openfailed = hiện không mở được glow. thử lại sau một lát.
 
-ios.glow.state.savefailed.generic = không lưu được glow trên thiết bị này. thử lại sau ít phút.
+ios.glow.state.savefailed.generic = không lưu được glow trên thiết bị này. thử lại sau một lát.
 
 ios.glow.state.savefailed.storagefull = không lưu được glow vì dung lượng lưu trữ đã đầy. giải phóng dung lượng trên thiết bị này rồi thử lại.
 
@@ -364,17 +364,17 @@ ios.glow.watch.note.body.islept.alot.label = nhiều
 
 ios.glow.watch.note.body.islept.alot.note = tôi ngủ rất nhiều
 
-ios.glow.watch.note.body.islept.baddreams.label = mơ xấu
+ios.glow.watch.note.body.islept.baddreams.label = gặp ác mộng
 
-ios.glow.watch.note.body.islept.baddreams.note = tôi mơ xấu
+ios.glow.watch.note.body.islept.baddreams.note = tôi gặp ác mộng
 
 ios.glow.watch.note.body.islept.badly.label = không ngon
 
 ios.glow.watch.note.body.islept.badly.note = tôi ngủ không ngon
 
-ios.glow.watch.note.body.islept.hadanap.label = ngủ trưa một giấc
+ios.glow.watch.note.body.islept.hadanap.label = chợp mắt một lúc
 
-ios.glow.watch.note.body.islept.hadanap.note = tôi vừa ngủ trưa một giấc
+ios.glow.watch.note.body.islept.hadanap.note = tôi vừa chợp mắt một lúc
 
 ios.glow.watch.note.body.islept.label = tôi ngủ …
 
@@ -544,9 +544,9 @@ ios.glow.watch.note.feel.idontknowwhatifeel.label = tôi không biết mình c�
 
 ios.glow.watch.note.feel.idontknowwhatifeel.note = tôi không biết mình cảm thấy gì
 
-ios.glow.watch.note.feel.ineedamoment.label = tôi cần nghỉ một chút
+ios.glow.watch.note.feel.ineedamoment.label = tôi cần một chút thời gian
 
-ios.glow.watch.note.feel.ineedamoment.note = tôi cần nghỉ một chút
+ios.glow.watch.note.feel.ineedamoment.note = tôi cần một chút thời gian
 
 ios.glow.watch.note.feel.letdown.label = thất vọng
 
@@ -640,7 +640,7 @@ ios.glow.watch.note.mind.comebackto.thistalk.note = quay lại cuộc trò chuy�
 
 ios.glow.watch.note.mind.idecided.home.label = nhà
 
-ios.glow.watch.note.mind.idecided.home.note = tôi đã quyết định một chuyện ở nhà
+ios.glow.watch.note.mind.idecided.home.note = tôi đã quyết định về chuyện nhà
 
 ios.glow.watch.note.mind.idecided.label = tôi quyết định …
 
@@ -758,9 +758,9 @@ ios.glow.watch.note.mind.mymindis.busy.label = nhiều suy nghĩ
 
 ios.glow.watch.note.mind.mymindis.busy.note = tâm trí tôi đang bận rộn
 
-ios.glow.watch.note.mind.mymindis.clear.label = rõ ràng
+ios.glow.watch.note.mind.mymindis.clear.label = tỉnh táo
 
-ios.glow.watch.note.mind.mymindis.clear.note = tâm trí tôi rõ ràng
+ios.glow.watch.note.mind.mymindis.clear.note = tâm trí tôi tỉnh táo
 
 ios.glow.watch.note.mind.mymindis.label = tâm trí tôi …
 
@@ -818,7 +818,7 @@ ios.glow.watch.note.moment.imat.thedoctor.label = chỗ bác sĩ
 
 ios.glow.watch.note.moment.imat.thedoctor.note = tôi đang ở chỗ bác sĩ
 
-ios.glow.watch.note.moment.imat.work.label = công việc
+ios.glow.watch.note.moment.imat.work.label = chỗ làm
 
 ios.glow.watch.note.moment.imat.work.note = tôi đang ở chỗ làm
 
@@ -916,9 +916,9 @@ ios.glow.watch.note.moment.somethinggood.someonehelpedme.note = ai đó vừa gi
 
 ios.glow.watch.note.moment.somethinggood.tile = chuyện vui …
 
-ios.glow.watch.note.moment.somethinghard.ahardtalk.label = một cuộc nói chuyện khó
+ios.glow.watch.note.moment.somethinghard.ahardtalk.label = một cuộc trò chuyện khó
 
-ios.glow.watch.note.moment.somethinghard.ahardtalk.note = tôi vừa có một cuộc nói chuyện khó
+ios.glow.watch.note.moment.somethinghard.ahardtalk.note = tôi vừa có một cuộc trò chuyện khó
 
 ios.glow.watch.note.moment.somethinghard.aletdown.label = một nỗi thất vọng
 
@@ -990,7 +990,7 @@ ios.glow.watch.state.micdenied.help = cho phép quyền truy cập micrô trong 
 
 ios.glow.watch.state.miclost = micrô đã dừng · đã chuyển sang nhấn chọn
 
-ios.glow.watch.state.micunavailable = micrô không có sẵn · chỉ nhấn chọn
+ios.glow.watch.state.micunavailable = micrô không dùng được · chỉ nhấn chọn
 
 ios.glow.watch.tap.back.a11y = quay lại
 
@@ -1032,7 +1032,7 @@ ios.home.body49 = thông báo từ nhật ký của bạn
 
 ios.home.body5 = bản dựng
 
-ios.home.body50 = tắt cho đến khi bạn bật. nhật ký của bạn mã hóa từng thông báo theo khóa riêng của thiết bị này.
+ios.home.body50 = tắt cho đến khi bạn bật. nhật ký của bạn mã hóa từng thông báo bằng khóa của chính thiết bị này.
 
 ios.home.body51 = đang bật · { $hole1 }
 
@@ -1070,7 +1070,7 @@ ios.home.body9 = thiết bị
 
 ios.home.done = xong
 
-ios.home.haptics = bật hoặc tắt phản hồi rung của giao diện
+ios.home.haptics = Bật hoặc tắt phản hồi rung của giao diện
 
 ios.home.headingfocused = quên nhật ký này?
 
@@ -1088,7 +1088,7 @@ ios.home.historypair = ghép nối nhật ký
 
 ios.home.historyunpaired = ghép nối nhật ký trước để đọc lịch sử thông báo.
 
-ios.home.historyzero = đã xử lý xong tất cả. vẫn hoạt động khi tắt cảnh báo.
+ios.home.historyzero = không còn thông báo nào chưa đọc. vẫn hoạt động khi tắt cảnh báo.
 
 ios.home.localdenied = cảnh báo đang tắt trong cài đặt hệ thống. mở Cài đặt > Thông báo > solstone để bật lại.
 
@@ -1106,11 +1106,11 @@ ios.home.localtest = gửi thông báo thử
 
 ios.home.localtoggle = cảnh báo từ nhật ký của bạn
 
-ios.home.message = không gửi được thông báo thử. thử lại sau ít phút.
+ios.home.message = không gửi được thông báo thử. thử lại sau một lát.
 
 ios.home.message2 = đang gửi…
 
-ios.home.message3 = đã gửi. thông báo sẽ hiện trên thiết bị này sau ít phút.
+ios.home.message3 = đã gửi. thông báo sẽ hiện trên thiết bị này trong giây lát.
 
 ios.home.noticedenied = nhật ký này không cho phép lịch sử thông báo.
 
@@ -1145,7 +1145,7 @@ ios.home.panecontent8 = thời gian đã chạy
 ios.home.panecontent9 = địa chỉ của nhật ký
 
 ios.home.pillwaitingcount = { $count ->
-   *[other] { $label } · { $count } đang chờ
+   *[other] { $label } · { $count } mục đang chờ
 }
 
 ios.home.quietfold.collapsed = đã thu gọn
@@ -1180,14 +1180,14 @@ ios.home.shelftitle4 = thiết bị này
 
 ios.home.showingunpairconfirm = hủy ghép nối thiết bị này khỏi nhật ký của bạn
 
-ios.home.statustext = không bật được. thử lại sau ít phút.
+ios.home.statustext = không bật được. thử lại sau một lát.
 
 ios.home.statustext2 = đang bật…
 
 ios.home.statustext3 = đang chờ nhật ký của bạn
 
 ios.home.syncingcount = { $count ->
-   *[other] { $count } đang đồng bộ
+   *[other] { $count } mục đang đồng bộ
 }
 
 ios.home.taprecoveryback = quay lại
@@ -1239,17 +1239,17 @@ ios.home.tile.subline.screen = những gì trên màn hình của bạn
 ios.home.unpairthisdevice = hủy ghép nối thiết bị này
 
 ios.home.unreadcount = { $count ->
-   *[other] { $count } chưa đọc trong nhật ký của bạn. vẫn hoạt động khi tắt cảnh báo.
+   *[other] { $count } thông báo chưa đọc trong nhật ký của bạn. vẫn hoạt động khi tắt cảnh báo.
 }
 
 ios.home.waitingtosynccount = { $count ->
-   *[other] { $count } đang chờ đồng bộ
+   *[other] { $count } mục đang chờ đồng bộ
 }
 
 ios.home.watchdiagnosticsblocktitle = thông tin chẩn đoán
 
 ios.import.remote.uploading.body = { $count ->
-   *[other] { $count } tệp tải lên nhật ký của bạn đang được thực hiện.
+   *[other] đang tải { $count } tệp lên nhật ký của bạn.
 }
 
 ios.import.remote.uploading.title = đang tải lên nhật ký của bạn
@@ -1284,7 +1284,7 @@ ios.intents.startorstopaudio = bắt đầu hoặc dừng âm thanh
 
 ios.intents.text = cho phép truy cập micrô
 
-ios.intents.text2 = cho phép micrô trong Cài đặt ios
+ios.intents.text2 = cho phép micrô trong Cài đặt trên ios
 
 ios.intents.text3 = mở ứng dụng solstone
 
@@ -1292,11 +1292,11 @@ ios.intents.turnonaudio = bật nguồn âm thanh
 
 ios.intents.typeaglow = gõ glow
 
-ios.journalevents.importline = nhập: đã hoàn tất, đã nhập { $imported }, bỏ qua { $skipped }
+ios.journalevents.importline = Nhập: đã hoàn tất, đã nhập { $imported }, bỏ qua { $skipped }
 
-ios.journalevents.importline2 = nhập: thất bại, { $reason }
+ios.journalevents.importline2 = Nhập: thất bại, { $reason }
 
-ios.journalevents.importline3 = nhập: chưa chạy
+ios.journalevents.importline3 = Nhập: chưa chạy
 
 ios.journalevents.unreadableline = không đọc được sự kiện nhật ký
 
@@ -1306,7 +1306,7 @@ ios.lookup.about.licenses = giấy phép
 
 ios.lookup.migration.choice.body.arguments = cùng thiết bị sẽ tiếp nối "{ $previous_device_label }" với tên và lịch sử của thiết bị đó, và gỡ quyền truy cập của thiết bị cũ vào nhật ký của bạn. thiết bị mới sẽ giữ cả hai.
 
-ios.lookup.migration.choice.body.fallback = cùng thiết bị sẽ tiếp nối thiết bị cũ với tên và lịch sử của thiết bị đó, và gỡ quyền truy cập vào nhật ký của bạn. thiết bị mới sẽ giữ cả hai.
+ios.lookup.migration.choice.body.fallback = cùng thiết bị sẽ tiếp nối thiết bị cũ với tên và lịch sử của thiết bị đó, và gỡ quyền truy cập của thiết bị cũ vào nhật ký của bạn. thiết bị mới sẽ giữ cả hai.
 
 ios.lookup.migration.choice.defer = để sau
 
@@ -1384,7 +1384,7 @@ ios.lookup.migration.replace.offer.title = thiết bị này có thay thế mộ
 
 ios.lookup.migration.storage.unavailable.action = chi tiết kỹ thuật
 
-ios.lookup.migration.storage.unavailable.body = thiết bị này không đọc được kết nối đã lưu. những gì đang chờ gửi vẫn chưa bị gỡ.
+ios.lookup.migration.storage.unavailable.body = thiết bị này không đọc được kết nối đã lưu. những gì đang chờ gửi không bị gỡ.
 
 ios.lookup.migration.storage.unavailable.title = không dùng được kết nối đã lưu
 
@@ -1400,7 +1400,7 @@ ios.lookup.migration.unsupported.body = nhật ký của bạn chưa hỗ trợ 
 
 ios.lookup.migration.unsupported.title = cần cập nhật nhật ký
 
-ios.lookup.pair.flow.not.changed.body = kết nối ghép nối vẫn giữ nguyên như cũ. không có gì đang chờ trên thiết bị này đi tới nhật ký đó qua liên kết này.
+ios.lookup.pair.flow.not.changed.body = việc ghép nối của bạn vẫn giữ nguyên như cũ. không có gì đang chờ trên thiết bị này đi tới nhật ký đó qua liên kết này.
 
 ios.lookup.pair.flow.not.changed.title = không thay đổi
 
@@ -1420,9 +1420,9 @@ ios.lookup.unknown.journal.label.what.answered = nơi đã phản hồi
 
 ios.lookup.unknown.journal.label.your.journal = nhật ký của bạn
 
-ios.lookup.unknown.journal.row.direct.arguments = gặp nhật ký không rõ tại { $address }
+ios.lookup.unknown.journal.row.direct.arguments = thấy nhật ký không rõ tại { $address }
 
-ios.lookup.unknown.journal.row.relay = gặp nhật ký không rõ qua máy chủ chuyển tiếp
+ios.lookup.unknown.journal.row.relay = thấy nhật ký không rõ qua máy chủ chuyển tiếp
 
 ios.lookup.unknown.journal.slot.notpresented = chưa · hiển thị
 
@@ -1458,9 +1458,9 @@ ios.metadata.solstoneswift.nsphotolibraryusagedescription = ứng dụng solston
 
 ios.metadata.solstonewatch.cfbundledisplayname = solstone
 
-ios.metadata.solstonewatch.nslocationwheninuseusagedescription = ứng dụng solstone nhận nơi bạn đang ở như một phần những gì bạn chia sẻ với ứng dụng trong khoảnh khắc bạn bắt đầu trên đồng hồ. những gì bạn chia sẻ ở lại trên đồng hồ cho đến khi gửi sang iphone của bạn, rồi từ đó đi vào nhật ký của bạn.
+ios.metadata.solstonewatch.nslocationwheninuseusagedescription = ứng dụng solstone nhận nơi bạn đang ở như một phần những gì bạn chia sẻ với ứng dụng trong khoảnh khắc bạn bắt đầu trên đồng hồ. những gì bạn chia sẻ ở lại trên đồng hồ cho đến khi gửi được sang iphone của bạn, rồi từ đó đi vào nhật ký của bạn.
 
-ios.metadata.solstonewatch.nsmicrophoneusagedescription = ứng dụng solstone nhận âm thanh từ khoảnh khắc bạn bắt đầu trên đồng hồ và trong lúc mở glow ở chế độ giọng nói. những gì bạn chia sẻ ở lại trên đồng hồ cho đến khi gửi sang iphone của bạn, rồi từ đó đi vào nhật ký của bạn.
+ios.metadata.solstonewatch.nsmicrophoneusagedescription = ứng dụng solstone nhận âm thanh từ khoảnh khắc bạn bắt đầu trên đồng hồ và trong lúc mở glow ở chế độ giọng nói. những gì bạn chia sẻ ở lại trên đồng hồ cho đến khi gửi được sang iphone của bạn, rồi từ đó đi vào nhật ký của bạn.
 
 ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 
@@ -1488,7 +1488,7 @@ ios.observer.message3 = dung lượng lưu trữ đã đầy
 
 ios.observer.message4 = đã đồng bộ tới nhật ký của bạn
 
-ios.observer.message5 = tải lên thất bại
+ios.observer.message5 = không tải lên được
 
 ios.observer.migratedirectory = tệp đi kèm không có sẵn
 
@@ -1498,7 +1498,7 @@ ios.observer.resolve = điểm cuối không hợp lệ
 
 ios.observer.resolve2 = điểm cuối không được hỗ trợ
 
-ios.observer.rotate = âm thanh không chuyển đổi tệp được. thử bắt đầu lại.
+ios.observer.rotate = âm thanh không chuyển sang tệp mới được. thử bắt đầu lại.
 
 ios.observer.share = chia sẻ
 
@@ -1625,7 +1625,7 @@ ios.plural.sourcevocabulary.n737 = { $count ->
 }
 
 ios.plural.sourcevocabulary.n769 = { $count ->
-   *[other] tải lên thất bại sau { $value0 } lần thử
+   *[other] không tải lên được sau { $value0 } lần thử
 }
 
 ios.plural.sourcevocabulary.n774 = { $count ->
@@ -1670,7 +1670,7 @@ ios.presentation.diagnosticlog.n20 = không rõ
 
 ios.presentation.diagnosticsview.n26 = { $value0 }: { $value1 }, { $value2 }
 
-ios.presentation.mobilesegmenttransferspoolmigrator.n24 = kiểm tra thử thất bại
+ios.presentation.mobilesegmenttransferspoolmigrator.n24 = kiểm tra thử không đạt
 
 ios.presentation.mobilesegmenttransferspoolmigrator.n29 = cần bạn xem
 
@@ -1704,7 +1704,7 @@ ios.presentation.tunnelmanager.n71 = không có sẵn
 
 ios.presentation.tunnelmanager.n82 = { $value0 }
 
-ios.presentation.tunnelmanager.n94 = đề xuất máy chủ chuyển tiếp đang chờ phía nhật ký
+ios.presentation.tunnelmanager.n94 = tuyến thử qua máy chủ chuyển tiếp đang chờ phía nhật ký
 
 ios.presentation.tunnelmanager.n96 = không kết nối được tới nhật ký của bạn
 
@@ -1718,7 +1718,7 @@ ios.presentation.watchpipelinereducer.n153 = { $value0 } giây
 
 ios.presentation.watchpipelinereducer.n157 = đã khớp
 
-ios.presentation.watchpipelinereducer.n158 = đang hoạt động trong ứng dụng nhưng chưa có trong hàng chờ của Apple
+ios.presentation.watchpipelinereducer.n158 = đang hoạt động trong ứng dụng nhưng không có trong hàng chờ của Apple
 
 ios.presentation.watchpipelinereducer.n159 = bản trùng
 
@@ -1755,7 +1755,7 @@ ios.problemreports.supportstate.native = chưa có báo cáo sự cố gần đ�
 ios.safari.delete.action = xóa
 
 ios.safari.delete.body.count = { $count ->
-   *[other] thao tác này xóa khỏi thiết bị này nên sẽ không vào nhật ký của bạn. bạn không thể hoàn tác.
+   *[other] thao tác này xóa trang khỏi thiết bị này nên trang sẽ không vào nhật ký của bạn. bạn không thể hoàn tác.
 }
 
 ios.safari.remove.title = xóa lô trang này?
@@ -1792,7 +1792,7 @@ ios.safarisource.deliveryattention = một số trang Safari không vào đượ
 
 ios.safarisource.extensions = Phần mở rộng
 
-ios.safarisource.flipallowextensioninsettings = bật "Cho phép phần mở rộng" trong Cài đặt. để đưa mọi trang web vào nhật ký của bạn, hãy đặt "Tất cả trang web" (hoặc "Các trang web khác") thành "Cho phép" ở phía dưới cùng trang. rồi quay lại đây.
+ios.safarisource.flipallowextensioninsettings = bật "Cho phép phần mở rộng" trong Cài đặt. để đưa mọi trang web vào nhật ký của bạn, hãy đặt thêm "Tất cả trang web" (hoặc "Các trang web khác") thành "Cho phép" ở phần dưới của chính trang đó. rồi quay lại đây.
 
 ios.safarisource.full = thiết bị này đã hết dung lượng lưu trữ cho trang Safari. giải phóng bớt dung lượng để các trang mới lại vào nhật ký của bạn.
 
@@ -1812,7 +1812,7 @@ ios.safarisource.nopagesfromsafariyet = chưa có trang nào từ Safari. trên 
 
 ios.safarisource.nopageyet = chưa có trang nào từ Safari. trên trang web bạn muốn đưa vào nhật ký, mở solstone từ menu trang của Safari để thêm.
 
-ios.safarisource.nothingwaiting = chưa có trang Safari nào đang chờ trên thiết bị này.
+ios.safarisource.nothingwaiting = không có trang Safari nào đang chờ trên thiết bị này.
 
 ios.safarisource.notonyetifsettings = chưa bật. nếu Cài đặt mở ở nơi khác, vào Ứng dụng, Safari, Phần mở rộng, solstone. công tắc là "Cho phép phần mở rộng".
 
@@ -1844,9 +1844,9 @@ ios.safarisource.toturnitonor = để bật hoặc tắt, trong Safari mở menu
 
 ios.safarisource.toturnitonor2 = để bật hoặc tắt, trong Safari nhấn nút phần mở rộng trên thanh địa chỉ rồi chọn "Quản lý phần mở rộng".
 
-ios.safarisource.turnitonoroff = bật hoặc tắt trong Cài đặt. để đưa mọi trang web vào nhật ký, đặt "Tất cả trang web" (hoặc "Các trang web khác") thành "Cho phép" tại đó. để đổi một trang web, mở trang đó rồi mở solstone từ menu trang của Safari.
+ios.safarisource.turnitonoroff = bật hoặc tắt trong Cài đặt. để đưa mọi trang web vào nhật ký, đặt "Tất cả trang web" (hoặc "Các trang web khác") thành "Cho phép" tại đó. để thay đổi cho riêng một trang web, mở trang đó rồi mở solstone từ menu trang của Safari.
 
-ios.safarisource.turnitonoroff2 = bật hoặc tắt trong Cài đặt. để đưa mọi trang web vào nhật ký, đặt "Tất cả trang web" (hoặc "Các trang web khác") thành "Cho phép" tại đó. để đổi một trang web, mở trang đó rồi mở solstone từ nút phần mở rộng trên thanh địa chỉ của Safari.
+ios.safarisource.turnitonoroff2 = bật hoặc tắt trong Cài đặt. để đưa mọi trang web vào nhật ký, đặt "Tất cả trang web" (hoặc "Các trang web khác") thành "Cho phép" tại đó. để thay đổi cho riêng một trang web, mở trang đó rồi mở solstone từ nút phần mở rộng trên thanh địa chỉ của Safari.
 
 ios.safarisource.turnontheextension = bật tiện ích mở rộng
 
@@ -1880,9 +1880,9 @@ ios.screenshots.choosehowfarbackto = chọn lùi lại bao xa để bắt đầu
 
 ios.screenshots.couldntcountyourscreenshots = không đếm được ảnh chụp màn hình của bạn.
 
-ios.screenshots.iosissharingonlythe = ios chỉ chia sẻ những ảnh bạn chọn nên ảnh chụp màn hình mới chưa vào được. cho phép "Truy cập đầy đủ" trong Cài đặt ios để bật mục này.
+ios.screenshots.iosissharingonlythe = ios chỉ chia sẻ những ảnh bạn chọn nên ảnh chụp màn hình mới chưa vào được. cho phép "Truy cập đầy đủ" trong Cài đặt trên ios để bật mục này.
 
-ios.screenshots.iosissharingonlythe2 = ios chỉ chia sẻ những ảnh bạn chọn nên ảnh chụp màn hình mới chưa vào được. cho phép "Truy cập đầy đủ" trong Cài đặt ios.
+ios.screenshots.iosissharingonlythe2 = ios chỉ chia sẻ những ảnh bạn chọn nên ảnh chụp màn hình mới chưa vào được. cho phép "Truy cập đầy đủ" trong Cài đặt trên ios.
 
 ios.screenshots.iosletsthesolstoneapp = ios chỉ cho phép ứng dụng solstone tìm ảnh chụp màn hình mới khi ứng dụng đang chạy, nên một ảnh có thể mất một lúc mới vào nhật ký của bạn.
 
@@ -1896,7 +1896,7 @@ ios.screenshots.photoaccessislimitedto = quyền truy cập ảnh đang giới h
 
 ios.screenshots.photoaccessisoff = quyền truy cập ảnh đang tắt.
 
-ios.screenshots.photoaccessisoffin = quyền truy cập ảnh đang tắt trong Cài đặt ios nên không có gì mới vào nhật ký. những gì đã có trong nhật ký của bạn vẫn còn.
+ios.screenshots.photoaccessisoffin = quyền truy cập ảnh đang tắt trong Cài đặt trên ios nên không có gì mới vào nhật ký. những gì đã có trong nhật ký của bạn vẫn còn.
 
 ios.screenshots.photosareturnedofffor = ảnh đang tắt cho ứng dụng solstone do một giới hạn trên thiết bị này.
 
@@ -1908,7 +1908,7 @@ ios.screenshots.setupscreenshots = thiết lập ảnh chụp màn hình
 
 ios.screenshots.thescreenshotsyoutakewait = ảnh chụp màn hình bạn chụp chờ trên thiết bị này cho đến khi bạn kết nối nhật ký.
 
-ios.screenshots.thesolstoneappcantread = ứng dụng solstone không đọc được ảnh của bạn. cho phép "Truy cập đầy đủ" trong Cài đặt ios để bật mục này.
+ios.screenshots.thesolstoneappcantread = ứng dụng solstone không đọc được ảnh của bạn. cho phép "Truy cập đầy đủ" trong Cài đặt trên ios để bật mục này.
 
 ios.screenshots.thesolstoneapptakesin = ứng dụng solstone đọc thông tin chi tiết của các nguồn ảnh bạn bật, và chỉ nhận ảnh chụp màn hình hoặc bản sao nhỏ của những ảnh nhật ký chọn, rồi thêm vào nhật ký của bạn. không có gì trong thư viện ảnh bị thay đổi, và không bao giờ đọc ảnh đã ẩn.
 
@@ -1944,7 +1944,7 @@ ios.services.iosappline = ứng dụng ios
 
 ios.services.journalline = journal
 
-ios.services.journalpagestartedfresh = trang nhật ký đã khởi động mới
+ios.services.journalpagestartedfresh = trang nhật ký đã khởi động lại từ đầu
 
 ios.services.lastknown = { $version } (lần cuối biết được)
 
@@ -1962,19 +1962,19 @@ ios.share.adopt = id mục không hợp lệ
 
 ios.share.adopt2 = source={ $path } reason=adoption failed
 
-ios.share.batchstatus.native = không lưu được{ $slot0 }{ $value0 }{ $slot1 }mục. chưa thêm mục nào.
+ios.share.batchstatus.native = không lưu được{ $slot0 }{ $value0 }{ $slot1 }mục. không có mục nào được thêm.
 
 ios.share.batchstatus2.native = đã lưu{ $slot0 }{ $value0 }{ $slot1 }trên{ $slot2 }{ $value1 }
 
 ios.share.couldntcount = { $count ->
-   *[other] { $count } không lưu được
+   *[other] { $count } mục không lưu được
 }
 
 ios.share.detail = source={ $path } unresolved={ $unresolved }
 
 ios.share.detail2 = source={ $self_ledgerURL_path } reason=ledger unreadable error={ $String_describing_error }
 
-ios.share.failuremessage = không lưu được mục này: { $plainReason }. chưa thêm gì.
+ios.share.failuremessage = không lưu được mục này: { $plainReason }. không có gì được thêm.
 
 ios.share.folder = chọn từng tệp để chia sẻ một lần. để cập nhật liên tục, mở mục thư mục trong ứng dụng solstone và chọn thư mục ban đầu.
 
@@ -1993,7 +1993,7 @@ ios.share.plainreason5 = loại tệp không được hỗ trợ
 ios.share.plainreasontoolarge = mục này quá lớn để nhập từ thiết bị này
 
 ios.share.savedcount = { $count ->
-   *[other] { $count } đã lưu
+   *[other] { $count } mục đã lưu
 }
 
 ios.share.updatejournal = ghi chú của bạn đã lưu trên thiết bị này. cập nhật nhật ký của bạn rồi thử lại.
@@ -2002,11 +2002,11 @@ ios.shareimportcoordinator.saved = đã lưu
 
 ios.social.join.discard = bỏ lời mời
 
-ios.social.join.needsupdate.body = lời mời này cần phiên bản nhật ký mới hơn có hỗ trợ chia sẻ. lời mời vẫn lưu trên thiết bị này nên bạn không cần người gửi gửi lại. cập nhật nhật ký của bạn xong thì thử lại.
+ios.social.join.needsupdate.body = lời mời này cần phiên bản nhật ký mới hơn có hỗ trợ chia sẻ. lời mời vẫn lưu trên thiết bị này nên bạn không cần nhờ gửi lại. cập nhật nhật ký của bạn xong thì thử lại.
 
 ios.social.join.needsupdate.title = nhật ký của bạn chưa mở được lời mời này
 
-ios.social.join.notready.body = nhật ký của bạn vẫn đang thiết lập hoặc khôi phục. lời mời vẫn lưu trên thiết bị này nên bạn không cần người gửi gửi lại. hoàn tất trong nhật ký của bạn rồi thử lại.
+ios.social.join.notready.body = nhật ký của bạn vẫn đang thiết lập hoặc khôi phục. lời mời vẫn lưu trên thiết bị này nên bạn không cần nhờ gửi lại. hoàn tất trong nhật ký của bạn rồi thử lại.
 
 ios.social.join.notready.title = nhật ký của bạn chưa sẵn sàng
 
@@ -2020,7 +2020,7 @@ ios.social.join.status.stillneedsupdate = vừa kiểm tra. nhật ký của b�
 
 ios.social.join.status.stillnotready = vừa kiểm tra. nhật ký của bạn vẫn đang thiết lập hoặc khôi phục.
 
-ios.social.join.status.unreachable = hiện không kiểm tra được nhật ký của bạn. lời mời vẫn lưu trên thiết bị này. thử lại sau ít phút.
+ios.social.join.status.unreachable = hiện không kiểm tra được nhật ký của bạn. lời mời vẫn lưu trên thiết bị này. thử lại sau một lát.
 
 ios.sourcevocabularyconnectionprobe.checked = đã kiểm tra{ $slot0 }{ $value0 }{ $slot1 }·{ $slot2 }{ $value1 }
 
@@ -2042,13 +2042,13 @@ ios.sourcevocabularyswift.openthesetuppage = mở trang thiết lập
 
 ios.sourcevocabularyswift.scanitspairingcode = dán liên kết ghép nối hoặc quét mã
 
-ios.sourcevocabularyswift.sendyourselfthelink = tự gửi liên kết cho bạn
+ios.sourcevocabularyswift.sendyourselfthelink = gửi liên kết cho chính bạn
 
 ios.sourcevocabularyswift.setupajournal = thiết lập nhật ký
 
 ios.sourcevocabularyswift.thisdevicescertificate = chứng chỉ của thiết bị này
 
-ios.sourcevocabularyswift.todayitlivesona = hôm nay, nhật ký nằm trên máy tính của chính bạn.
+ios.sourcevocabularyswift.todayitlivesona = hiện nay, nhật ký nằm trên máy tính của chính bạn.
 
 ios.sourcevocabularyswift.whatyousharestayson = những gì bạn chia sẻ ở lại trên thiết bị này và chưa được xử lý cho đến khi bạn kết nối nhật ký.
 
@@ -2096,19 +2096,19 @@ ios.transfer.detail = trạng thái nạp vào { $status } không có reason_cod
 
 ios.transfer.detail2 = trạng thái nhiệt { $hole1 }
 
-ios.transfer.detail3 = chuẩn hóa v3 thất bại: { $String_describing_error }
+ios.transfer.detail3 = không chuẩn hóa được v3: { $String_describing_error }
 
 ios.transfer.diagnostic = ignored undeclared screencast artifact segment={ $uuidString } source=screencast
 
-ios.transfer.diagnostic10 = tiếp tục đoạn di động thất bại stage=resume
+ios.transfer.diagnostic10 = không tiếp tục được đoạn di động stage=resume
 
-ios.transfer.diagnostic11 = xung đột khi chuyển thư mục gốc đoạn di động { $label }
+ios.transfer.diagnostic11 = trùng nhau khi chuyển thư mục gốc đoạn di động { $label }
 
-ios.transfer.diagnostic12 = chuyển thư mục gốc đoạn di động thất bại stage=ensure-root
+ios.transfer.diagnostic12 = không chuyển được thư mục gốc đoạn di động stage=ensure-root
 
-ios.transfer.diagnostic13 = chuyển thư mục gốc đoạn di động thất bại { $label }
+ios.transfer.diagnostic13 = không chuyển được thư mục gốc đoạn di động { $label }
 
-ios.transfer.diagnostic14 = xác minh chuyển thư mục gốc đoạn di động thất bại { $label }
+ios.transfer.diagnostic14 = không xác minh được việc chuyển thư mục gốc đoạn di động { $label }
 
 ios.transfer.diagnostic15 = mobile segment screencast redaction failed segment={ $uuidString } source=screencast
 
@@ -2120,7 +2120,7 @@ ios.transfer.diagnostic4 = mobile segment finalize-failure deferred segment={ $u
 
 ios.transfer.diagnostic5 = mobile segment finalize-failure deferred segment={ $uuidString } stage=schedule
 
-ios.transfer.diagnostic6 = quét lỗi hoàn tất đoạn di động thất bại stage=finalize-failure
+ios.transfer.diagnostic6 = không quét được lỗi hoàn tất đoạn di động stage=finalize-failure
 
 ios.transfer.diagnostic7 = mobile segment owner removal failed segment={ $uuidString }
 
@@ -2136,11 +2136,11 @@ ios.transfer.finalizeactivesegment = thiếu tệp đánh dấu kết quả cho 
 
 ios.transfer.finalizeactivesegment2 = không hoàn tất được tệp nguồn
 
-ios.transfer.hookfailed = hook thất bại
+ios.transfer.hookfailed = không chạy được hook
 
-ios.transfer.importlegacyjournalevents = nhập thất bại
+ios.transfer.importlegacyjournalevents = không nhập được
 
-ios.transfer.importlegacyjournalevents2 = nhập sự kiện nhật ký cũ thất bại
+ios.transfer.importlegacyjournalevents2 = không nhập được sự kiện nhật ký cũ
 
 ios.transfer.init = số thực không hữu hạn
 
@@ -2150,7 +2150,7 @@ ios.transfer.manifestunreadable = không đọc được tệp kê khai
 
 ios.transfer.markendpointavailable = đã tiếp tục: điểm cuối có sẵn
 
-ios.transfer.markendpointheld = đang giữ: điểm cuối không có sẵn
+ios.transfer.markendpointheld = đang giữ để gửi sau: điểm cuối không có sẵn
 
 ios.transfer.migrate = source={ $path } reason=remove-root failed
 
@@ -2204,11 +2204,11 @@ ios.transfer.receiptshortdetail9 = xác nhận của nhật ký nêu cùng một
 
 ios.transfer.reclassifyfailedsegments = source={ $path } reason=reclassify failed
 
-ios.transfer.recordaudiofinalized = nguồn âm thanh chưa hoàn tất
+ios.transfer.recordaudiofinalized = nguồn âm thanh không hoàn tất
 
 ios.transfer.removedinjournaldetail = đã gỡ trong nhật ký
 
-ios.transfer.retrydetail = lưu lần thử lại thất bại
+ios.transfer.retrydetail = không lưu được lần thử lại
 
 ios.transfer.retrydetail2 = đang thử lại: đã hủy
 
@@ -2216,7 +2216,7 @@ ios.transfer.retrydetail3 = đang thử lại: http { $statusCode }
 
 ios.transfer.retrydetail4 = đang thử lại: hết thời gian chờ
 
-ios.transfer.saverequiresonepayload = lưu cần một dữ liệu gửi kèm
+ios.transfer.saverequiresonepayload = lưu cần một phần dữ liệu gửi kèm
 
 ios.transfer.screencastfilesystemfailedtext = không lưu trữ được video màn hình
 
@@ -2224,11 +2224,11 @@ ios.transfer.screencastfinalizefailedtext = không lưu được video màn hìn
 
 ios.transfer.screencastfinalizetimeouttext = video màn hình hết thời gian chờ khi lưu
 
-ios.transfer.screencastnovideotext = chưa lưu video màn hình nào
+ios.transfer.screencastnovideotext = không có video màn hình nào được lưu
 
-ios.transfer.screencaststoragelowtext = đã dừng màn hình. thiết bị này sắp hết dung lượng lưu trữ.
+ios.transfer.screencaststoragelowtext = nguồn màn hình đã dừng. thiết bị này sắp hết dung lượng lưu trữ.
 
-ios.transfer.screencastunavailabletext = màn hình không có sẵn
+ios.transfer.screencastunavailabletext = nguồn màn hình không dùng được
 
 ios.transfer.sourcequarantinereason.native = source={ $value0 }{ $slot0 }quarantine={ $value1 }{ $slot1 }reason={ $value2 }
 
@@ -2242,9 +2242,9 @@ ios.transfer.unsupportedsavepayload = dữ liệu gửi kèm không được h�
 
 ios.watch.backgroundwaketext = { $hole1 }; reason { $reason }; held { $heldTaskCount }; completed { $completedTaskCount }; deadlines { $deadlineCount }
 
-ios.watch.classificationtext = liên hệ apple { $hole1 }
+ios.watch.classificationtext = quan hệ apple { $hole1 }
 
-ios.watch.classificationtext2 = bộ sưu tập { $hole1 }
+ios.watch.classificationtext2 = lượt lấy dữ liệu { $hole1 }
 
 ios.watch.classificationtext3 = sổ chuyển dữ liệu { $hole1 }
 
@@ -2263,39 +2263,39 @@ ios.watch.controlhint.native = dừng âm thanh
 ios.watch.controlhint.starting = hủy bắt đầu âm thanh
 
 ios.watch.count.handedtoday = { $count ->
-   *[other] hôm nay · đã chuyển { $count } tới nhật ký của bạn
+   *[other] hôm nay · đã chuyển { $count } mục tới nhật ký của bạn
 }
 
 ios.watch.count.syncingtojournal = { $count ->
-   *[other] { $count } đang đồng bộ tới nhật ký của bạn…
+   *[other] { $count } mục đang đồng bộ tới nhật ký của bạn…
 }
 
 ios.watch.count.waitingfromwatch = { $count ->
-   *[other] { $count } đang chờ đồng bộ từ đồng hồ của bạn
+   *[other] { $count } mục đang chờ đồng bộ từ đồng hồ của bạn
 }
 
 ios.watch.count.waitingtocomeover = { $count ->
-   *[other] { $count } trên đồng hồ của bạn, đang chờ chuyển sang. giữ đồng hồ ở gần.
+   *[other] { $count } mục trên đồng hồ của bạn, đang chờ chuyển sang. giữ đồng hồ ở gần.
 }
 
 ios.watch.count.watchabandonedcount = { $count ->
-   *[other] { $count } chưa từng tới iphone của bạn
+   *[other] { $count } mục chưa từng tới iphone của bạn
 }
 
 ios.watch.count.watchconfirmingcount = { $count ->
-   *[other] { $count } đang xác nhận với iphone của bạn
+   *[other] { $count } mục đang xác nhận với iphone của bạn
 }
 
 ios.watch.count.watchhandedtophonecount = { $count ->
-   *[other] { $count } đã chuyển tới iphone của bạn
+   *[other] { $count } mục đã chuyển tới iphone của bạn
 }
 
 ios.watch.count.watchsavedonwatchcount = { $count ->
-   *[other] { $count } đã lưu trên đồng hồ của bạn
+   *[other] { $count } mục đã lưu trên đồng hồ của bạn
 }
 
 ios.watch.count.watchsendingcount = { $count ->
-   *[other] { $count } đang gửi
+   *[other] { $count } mục đang gửi
 }
 
 ios.watch.diagnosticevidencetext = có sẵn · { $hole1 }
@@ -2364,7 +2364,7 @@ ios.watch.manifestcountstext.native = initial{ $slot0 }{ $value0 }, persisted{ $
 
 ios.watch.membershipunavailableentryfactsincomplete = thông tin mục chưa đầy đủ
 
-ios.watch.membershipunavailablemembershipundetermined = chưa xác định được tư cách thuộc về
+ios.watch.membershipunavailablemembershipundetermined = chưa xác định được có thuộc về hay không
 
 ios.watch.membershipunavailablescancancelled = đã hủy quét
 
@@ -2426,11 +2426,11 @@ ios.watch.progresstext = tỷ lệ tiến độ { $fraction }, đơn vị { $com
 
 ios.watch.progresstext2 = tiến độ { $hole1 }
 
-ios.watch.pruneandpersist = lưu bền sổ chuyển dữ liệu đồng hồ thất bại: { $String_describing_error }
+ios.watch.pruneandpersist = không lưu bền được sổ chuyển dữ liệu đồng hồ: { $String_describing_error }
 
 ios.watch.queuereconciliationtext = { $hole1 }; { $hole2 }; in Apple's queue { $observedFileTransferCount }; active { $activeManifestCount }
 
-ios.watch.reconciliationtext = đã khớp { $matched }, đang hoạt động trong ứng dụng nhưng chưa có trong hàng chờ của Apple { $appActiveNotObserved }, bản trùng { $duplicate }, không thuộc mục nào { $orphaned }, không phân tích cú pháp được { $unparseable }
+ios.watch.reconciliationtext = đã khớp { $matched }, đang hoạt động trong ứng dụng nhưng không có trong hàng chờ của Apple { $appActiveNotObserved }, bản trùng { $duplicate }, không thuộc mục nào { $orphaned }, không phân tích cú pháp được { $unparseable }
 
 ios.watch.recordrelaybackgroundwake = đánh thức nền
 
@@ -2440,7 +2440,7 @@ ios.watch.recordrelayqueuereconciliation = đối chiếu hàng chờ
 
 ios.watch.recordrelaytransfercompletion = hoàn tất chuyển
 
-ios.watch.relayassessmenttext = Apple đang giữ các lần chuyển còn lại tương ứng với tiến độ xác định
+ios.watch.relayassessmenttext = Apple đang giữ các lần chuyển tương ứng chưa xong, có tiến độ xác định
 
 ios.watch.relayassessmenttext10 = các mục trùng trong hàng chờ Apple
 
@@ -2448,7 +2448,7 @@ ios.watch.relayassessmenttext11 = mới xếp hàng trong ứng dụng nhưng ch
 
 ios.watch.relayassessmenttext12 = không có mục hoạt động còn chờ
 
-ios.watch.relayassessmenttext13 = các mục không thuộc mục nào trong hàng chờ Apple
+ios.watch.relayassessmenttext13 = các mục trong hàng chờ Apple không thuộc mục nào
 
 ios.watch.relayassessmenttext14 = hàng chờ ứng dụng và Apple không khớp tại thời điểm này
 
@@ -2456,9 +2456,9 @@ ios.watch.relayassessmenttext15 = lỗi chuyển có cấu trúc gần đây: { 
 
 ios.watch.relayassessmenttext16 = các mục không phân tích cú pháp được trong hàng chờ Apple
 
-ios.watch.relayassessmenttext2 = Apple đang giữ các lần chuyển còn lại tương ứng với tiến độ chưa xác định
+ios.watch.relayassessmenttext2 = Apple đang giữ các lần chuyển tương ứng chưa xong, tiến độ không xác định
 
-ios.watch.relayassessmenttext3 = Apple đang giữ các lần chuyển còn lại tương ứng nhưng không có giá trị tiến độ
+ios.watch.relayassessmenttext3 = Apple đang giữ các lần chuyển tương ứng chưa xong nhưng không có giá trị tiến độ
 
 ios.watch.relayassessmenttext4 = bản tóm tắt mục còn chờ không nhất quán: { $reason }
 
@@ -2524,7 +2524,7 @@ ios.watch.sessionhistoryrows8 = kết quả
 
 ios.watch.sessionhistoryrows9 = lưu ý về lưu bền
 
-ios.watch.sessionhistorystarttiming = thời gian bắt đầu
+ios.watch.sessionhistorystarttiming = thời gian các bước bắt đầu
 
 ios.watch.setupstepaccessibilitylabel.native = bước{ $slot0 }{ $value0 }{ $slot1 }trên{ $slot2 }{ $value1 },{ $slot3 }{ $value2 },{ $slot4 }{ $value3 }
 
@@ -2532,7 +2532,7 @@ ios.watch.staleprogresstext = không hiện tiến độ, bản chụp đã cũ 
 
 ios.watch.start = âm thanh không có sẵn
 
-ios.watch.store = tải sổ chuyển dữ liệu đồng hồ thất bại: { $String_describing_error }
+ios.watch.store = không tải được sổ chuyển dữ liệu đồng hồ: { $String_describing_error }
 
 ios.watch.structuredfailuretext = { $hole1 }; domain { $domain }; code { $code }; { $hole4 }
 
@@ -2546,7 +2546,7 @@ ios.watch.watchcomplicationinlinetext2 = solstone · { $watchComplicationUnknown
 
 ios.watch.watchdiagnosticsexportrow = phiên
 
-ios.watch.watchretentionrows = lần chuyển tệp đang chờ của Apple
+ios.watch.watchretentionrows = lần chuyển tệp chưa xong của Apple
 
 ios.watch.watchretentionrows10 = tệp âm thanh gốc
 
@@ -2558,7 +2558,7 @@ ios.watch.watchretentionrows13 = số byte nguồn đã giữ
 
 ios.watch.watchretentionrows2 = hàng chờ Apple
 
-ios.watch.watchretentionrows3 = thời gian chờ xác nhận phản hồi
+ios.watch.watchretentionrows3 = thời gian đã chờ xác nhận phản hồi
 
 ios.watch.watchretentionrows4 = chi tiết chẩn đoán
 
