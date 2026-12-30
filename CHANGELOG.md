@@ -8,7 +8,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
-- on apple watch, if you say no to microphone access, tap the warning to see where to turn it back on.
+- on apple watch, if you say no to microphone access, tap the warning to see where to check your settings.
 - on iphone and ipad, Safari setup showed a switch that looked on even when the extension was off. now you see the steps without that switch.
 - on iphone and ipad, the button to connect your journal in settings fits at larger text sizes. the screenshots link and the audio setup instructions are easier to read in light mode.
 - on iphone and ipad, location updates could resume after a pause or use a different detail level if part of your settings went missing. updates now wait for you to choose again.
