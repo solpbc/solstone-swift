@@ -88,6 +88,12 @@
             "value": "solstone"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -177,6 +183,12 @@
           }
         },
         "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone"
+          }
+        },
+        "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "solstone"
@@ -276,6 +288,12 @@
             "value": "แอป solstone รับเสียงเมื่อคุณเปิดเสียงและระหว่าง glow ในโหมดเสียง สิ่งที่คุณแชร์จะไปอยู่ใน journal ของคุณ หรืออยู่บนอุปกรณ์นี้จนกว่าคุณจะเชื่อมต่อกับ journal"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ứng dụng solstone nhận âm thanh khi bạn bật nguồn âm thanh và trong lúc mở glow ở chế độ giọng nói. những gì bạn chia sẻ sẽ đi vào nhật ký của bạn, hoặc ở lại trên thiết bị này cho đến khi bạn kết nối nhật ký."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -368,6 +386,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "เชื่อมต่อ iphone หรือ ipad เครื่องนี้กับ journal ของคุณโดยตรงเมื่ออยู่บนเครือข่ายเดียวกัน"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kết nối trực tiếp iphone hoặc ipad này với nhật ký của bạn khi cả hai ở cùng mạng."
           }
         },
         "zh-Hans": {
@@ -464,6 +488,12 @@
             "value": "แอป solstone รับข้อมูลตำแหน่งของคุณเป็นส่วนหนึ่งของสิ่งที่คุณแชร์กับแอป สิ่งที่คุณแชร์จะอยู่บนอุปกรณ์นี้จนกว่าจะเชื่อมต่อกับ journal เพื่อส่งข้อมูลเข้าไป คุณเลือกได้ว่าจะแชร์มากแค่ไหนและเปลี่ยนได้ทุกเมื่อ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ứng dụng solstone nhận nơi bạn đang ở như một phần những gì bạn chia sẻ với ứng dụng. những gì bạn chia sẻ ở lại trên thiết bị này cho đến khi bạn kết nối nhật ký để đưa vào. bạn chọn mức độ chia sẻ, và có thể thay đổi bất cứ lúc nào."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -556,6 +586,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "แอป solstone รับข้อมูลตำแหน่งของคุณเป็นส่วนหนึ่งของสิ่งที่คุณแชร์กับแอป รวมถึงขณะทำงานในเบื้องหลัง สิ่งที่คุณแชร์จะอยู่บนอุปกรณ์นี้จนกว่าจะเชื่อมต่อกับ journal เพื่อส่งข้อมูลเข้าไป คุณเลือกได้ว่าจะแชร์มากแค่ไหนและเปลี่ยนได้ทุกเมื่อ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ứng dụng solstone nhận nơi bạn đang ở như một phần những gì bạn chia sẻ với ứng dụng, kể cả khi chạy trong nền. những gì bạn chia sẻ ở lại trên thiết bị này cho đến khi bạn kết nối nhật ký để đưa vào. bạn chọn mức độ chia sẻ, và có thể thay đổi bất cứ lúc nào."
           }
         },
         "zh-Hans": {
@@ -652,6 +688,12 @@
             "value": "แอป solstone ใช้กล้องเพื่อสแกนรหัสจับคู่ของ journal และขณะที่คุณเปิด glow ไว้ สิ่งที่คุณแชร์จะไปอยู่ใน journal ของคุณ หรืออยู่ในอุปกรณ์นี้จนกว่าคุณจะเชื่อมต่อ journal"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ứng dụng solstone dùng camera của bạn để quét mã ghép nối của nhật ký và trong lúc bạn mở glow. những gì bạn chia sẻ sẽ đi vào nhật ký của bạn, hoặc ở lại trên thiết bị này cho đến khi bạn kết nối nhật ký."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -744,6 +786,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "แอป solstone อ่านรายละเอียดของแหล่งข้อมูลรูปภาพที่คุณเปิด และรับเฉพาะภาพหน้าจอหรือสำเนาขนาดเล็กของรูปภาพที่ journal ของคุณเลือกเพื่อเพิ่มเข้า journal คลังรูปภาพของคุณจะไม่ถูกเปลี่ยนแปลง และแอปจะไม่อ่านรูปภาพที่ซ่อนอยู่"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ứng dụng solstone đọc thông tin chi tiết của các nguồn ảnh bạn bật, và chỉ nhận ảnh chụp màn hình hoặc bản sao nhỏ của những ảnh nhật ký chọn, rồi thêm vào nhật ký của bạn. không có gì trong thư viện ảnh bị thay đổi, và không bao giờ đọc ảnh đã ẩn."
           }
         },
         "zh-Hans": {
@@ -840,6 +888,12 @@
             "value": "แอป solstone เพิ่มกิจกรรมในปฏิทินของคุณเข้า journal ของคุณ ข้อมูลจะไม่ไปที่อื่น"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ứng dụng solstone thêm các sự kiện trên lịch của bạn vào nhật ký. không có gì đi nơi nào khác."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -934,6 +988,12 @@
             "value": "ปลดล็อกแดชบอร์ด journal ของคุณบนอุปกรณ์นี้"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mở khóa trang tổng quan của nhật ký trên thiết bị này."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -1026,6 +1086,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "แอป solstone ใช้ Bluetooth รับเสียงพูดจากนาฬิกา Garmin ที่คุณเชื่อมต่อ รวมถึงในเบื้องหลัง และทั้งหมดจะเข้า journal ของคุณ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ứng dụng solstone dùng Bluetooth để nhận âm thanh giọng nói từ đồng hồ Garmin bạn liên kết, kể cả khi chạy trong nền, và tất cả đi vào nhật ký của bạn."
           }
         },
         "zh-Hans": {

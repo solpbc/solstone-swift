@@ -389,6 +389,28 @@
             }
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@quantity@"
+          },
+          "substitutions": {
+            "quantity": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "⁨%2$@⁩ mục đã sẵn sàng."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -499,6 +521,12 @@
             "value": "มีข้อความทดสอบใหม่พร้อมแล้ว"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tin nhắn kiểm tra mới đã sẵn sàng."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -591,6 +619,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "พร้อมทดสอบแล้ว"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sẵn sàng kiểm tra."
           }
         },
         "zh-Hans": {
@@ -687,6 +721,12 @@
             "value": "กำลังรอการทดสอบ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "đang chờ kiểm tra."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -781,6 +821,12 @@
             "value": "การแจ้งเตือนทดสอบจาก journal ของคุณ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "thông báo thử từ nhật ký của bạn."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -870,6 +916,12 @@
           }
         },
         "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone"
+          }
+        },
+        "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "solstone"

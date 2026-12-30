@@ -88,6 +88,12 @@
             "value": "SolstoneNotificationService"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SolstoneNotificationService"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",

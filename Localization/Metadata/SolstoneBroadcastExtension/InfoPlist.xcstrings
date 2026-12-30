@@ -88,6 +88,12 @@
             "value": "หน้าจอ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "màn hình"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",

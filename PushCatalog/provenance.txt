@@ -1,6 +1,6 @@
 repository: solpbc/solstone-journal
-commit: 9f8265355e40c4274a892ecd162b21477c354ae9
-path: contracts/push-i18n/r8
-manifest_sha256: 10412390486a8e25aea82a9696836f3c92f0223fd2d1b24ea39e459bfc5b0657
+commit: 9e934cdb185c2b017824ecffd03d8c66c96750e3
+path: contracts/push-i18n/r9
+manifest_sha256: 14733b8a0a15db0fd7ca489e4aa598fe26fdfc1c5593c002df6b64206f3d4527
 registry_path: tools/i18n/locales.json
-registry_sha256: b33d5ffbdeb3cd99dca8ebebc0d7a17bded4f29c1c89086a06a20dec7e5ec8e7
+registry_sha256: acf425ada6eaacc43feba007a07e3e5421d006eecc58c4d13de57ed4b1019f53

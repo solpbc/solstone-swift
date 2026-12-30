@@ -88,6 +88,12 @@
             "value": "solstone"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solstone"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -182,6 +188,12 @@
             "value": "แอป solstone รับเสียงจากช่วงเวลาที่คุณเริ่มบนนาฬิกาและระหว่าง glow ในโหมดเสียง สิ่งที่คุณแชร์จะอยู่บนนาฬิกาจนกว่าจะส่งไปยัง iphone ของคุณได้ แล้วจึงส่งเข้า journal ของคุณ"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ứng dụng solstone nhận âm thanh từ khoảnh khắc bạn bắt đầu trên đồng hồ và trong lúc mở glow ở chế độ giọng nói. những gì bạn chia sẻ ở lại trên đồng hồ cho đến khi gửi được sang iphone của bạn, rồi từ đó đi vào nhật ký của bạn."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -274,6 +286,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "แอป solstone รับข้อมูลตำแหน่งของคุณเป็นส่วนหนึ่งของสิ่งที่คุณแชร์กับแอปในช่วงเวลาที่คุณเริ่มบนนาฬิกา สิ่งที่คุณแชร์จะอยู่บนนาฬิกาจนกว่าจะส่งไปยัง iphone ของคุณได้ แล้วจึงส่งเข้า journal ของคุณ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ứng dụng solstone nhận nơi bạn đang ở như một phần những gì bạn chia sẻ với ứng dụng trong khoảnh khắc bạn bắt đầu trên đồng hồ. những gì bạn chia sẻ ở lại trên đồng hồ cho đến khi gửi được sang iphone của bạn, rồi từ đó đi vào nhật ký của bạn."
           }
         },
         "zh-Hans": {

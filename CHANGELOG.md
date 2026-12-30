@@ -8,6 +8,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Added
 
+- the solstone app on iphone, ipad and apple watch, and the solstone extension in Safari, now come in Vietnamese.
 - the solstone app on iphone, ipad and apple watch, and the solstone extension in Safari, now come in Marathi.
 
 ### Changed

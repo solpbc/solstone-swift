@@ -88,6 +88,12 @@
             "value": "เริ่มหรือหยุดรับเสียงใน ${applicationName}"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bắt đầu hoặc dừng âm thanh trong ${applicationName}"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -180,6 +186,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "สลับการรับเสียงใน ${applicationName}"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bật/tắt âm thanh trong ${applicationName}"
           }
         },
         "zh-Hans": {
@@ -276,6 +288,12 @@
             "value": "เริ่มรับเสียงใน ${applicationName}"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bắt đầu âm thanh trong ${applicationName}"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -368,6 +386,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "เปิดการรับเสียงใน ${applicationName}"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bật âm thanh trong ${applicationName}"
           }
         },
         "zh-Hans": {
@@ -464,6 +488,12 @@
             "value": "เปิดการรับเสียงของ ${applicationName} แล้ว"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "âm thanh ${applicationName} đang bật"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -556,6 +586,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "หยุดรับเสียงใน ${applicationName}"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dừng âm thanh trong ${applicationName}"
           }
         },
         "zh-Hans": {
@@ -652,6 +688,12 @@
             "value": "ปิดการรับเสียงใน ${applicationName}"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tắt âm thanh trong ${applicationName}"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -744,6 +786,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ปิดการรับเสียงของ ${applicationName} แล้ว"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "âm thanh ${applicationName} đang tắt"
           }
         },
         "zh-Hans": {
@@ -840,6 +888,12 @@
             "value": "เปิด journal ของคุณใน ${applicationName}"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mở nhật ký của bạn trong ${applicationName}"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -932,6 +986,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "เปิด journal ${applicationName}"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mở nhật ký ${applicationName}"
           }
         },
         "zh-Hans": {
@@ -1028,6 +1088,12 @@
             "value": "เปิด glow ใน ${applicationName}"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mở glow trong ${applicationName}"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -1120,6 +1186,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "เริ่ม glow ใน ${applicationName}"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bắt đầu glow trong ${applicationName}"
           }
         },
         "zh-Hans": {
@@ -1216,6 +1288,12 @@
             "value": "พิมพ์ glow ใน ${applicationName}"
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gõ glow trong ${applicationName}"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
@@ -1308,6 +1386,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "เปิด glow ด้วยแป้นพิมพ์ใน ${applicationName}"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mở glow bằng bàn phím trong ${applicationName}"
           }
         },
         "zh-Hans": {
