@@ -99,6 +99,125 @@ final class MobileSegmentFinalizeResolverTests: XCTestCase {
         }
     }
 
+    /// A recovered segment whose app ended at each point between settling its audio and leaving
+    /// the failed pile.
+    func testRecoveredAudioLeftInTheFailedPileIsDeliveredByResumeAndByRetry() async throws {
+        let fixture = try Data(contentsOf: self.audioRecoveryFixtureURL(named: "clean12.m4a"))
+        for (endedAfterPendingWrite, hasReason) in [(false, true), (true, true), (false, false)] {
+            for byRetry in [false, true] {
+                let label = "endedAfterPendingWrite=\(endedAfterPendingWrite) hasReason=\(hasReason) byRetry=\(byRetry)"
+                let harness = try await self.makeHarness(connected: false)
+                let segmentID = UUID()
+                let failed = try self.writeSettledFailure(harness, segmentID: segmentID, stage: "source-finalize", audio: fixture)
+                if endedAfterPendingWrite {
+                    var manifest = try harness.store.readManifest(in: failed)
+                    manifest.upload = .pending
+                    try harness.store.writeManifest(manifest, in: failed)
+                }
+                if !hasReason { try harness.store.removeFailure(in: failed) }
+                if byRetry {
+                    await harness.uploader.resolveFinalizeFailurePile()
+                } else {
+                    await harness.uploader.resumeFromDisk()
+                }
+                XCTAssertFalse(harness.uploader.isFinalizeFailureHeld(segmentID: segmentID), label)
+                let item = await harness.engine.itemSnapshot(itemID: segmentID)
+                XCTAssertEqual(item?.manifest.payloadParts.map(\.partID), ["audio"], label)
+                let queued = await harness.engine.payloadFileURL(itemID: segmentID, partID: "audio")
+                XCTAssertEqual(try Data(contentsOf: XCTUnwrap(queued)), fixture, label)
+                // A second pass finds nothing left and sends nothing twice.
+                await harness.uploader.resumeFromDisk()
+                let all = await harness.engine.itemSnapshots(sourceKey: ObserverAudioTransferSource.mobileSegment)
+                XCTAssertEqual(all.filter { $0.manifest.observerIngest?.segmentID == segmentID }.count, 1, label)
+            }
+        }
+    }
+
+    /// A sound that ended badly at a segment change goes to the failed pile at once, and is too fresh to check there.
+    /// It is marked as waiting until it was checked. Then it goes, or stays and counts as failed.
+    func testAFreshRecordingInTheFailedPileIsMarkedAsWaitingUntilItIsChecked() async throws {
+        let harness = try await self.makeHarness(connected: false)
+        let fixture = try Data(contentsOf: self.audioRecoveryFixtureURL(named: "clean12.m4a"))
+        for goes in [true, false] {
+            let segmentID = UUID()
+            let failed = try self.writeBundle(segmentID: segmentID, store: harness.store, lifecycle: .failed, sources: [.audio]) { directory, manifest, startedAt, endedAt in
+                let audioURL = harness.store.audioURL(in: directory)
+                try fixture.write(to: audioURL, options: .atomic)
+                try MobileSegmentTestFixtures.setAudioModificationDate(at: audioURL, offset: -10, clock: self.clock)
+                try self.writeFailedOutcome(
+                    source: .audio, store: harness.store, directory: directory, manifest: &manifest, startedAt: startedAt, endedAt: endedAt
+                )
+            }
+            try harness.store.removeFailure(in: failed)
+            if !goes { try Data("not a receipt".utf8).write(to: harness.store.audioWriterReceiptURL(in: failed)) }
+            let due = self.clock.now().addingTimeInterval(291)
+            await harness.uploader.resumeFromDisk()
+            XCTAssertEqual(harness.uploader.uncheckedRecordings, [segmentID])
+            XCTAssertTrue(harness.uploader.isFinalizeFailureHeld(segmentID: segmentID))
+            try await self.waitFor("a pass set") { self.clock.hasSleeper(at: due) }
+            self.clock.advance(by: 291)
+            try await self.waitFor("it was checked, goes \(goes)") { harness.uploader.uncheckedRecordings.isEmpty }
+            try await self.waitFor("the count follows, goes \(goes)") { harness.uploader.finalizeFailedCount == (goes ? 0 : 1) }
+            let item = await harness.engine.itemSnapshot(itemID: segmentID)
+            XCTAssertEqual(item?.manifest.payloadParts.map(\.partID), goes ? ["audio"] : nil)
+            XCTAssertEqual(harness.uploader.isFinalizeFailureHeld(segmentID: segmentID), !goes)
+        }
+    }
+
+    func testASettledSegmentHeldForAnotherReasonStaysInTheFailedPile() async throws {
+        let fixture = try Data(contentsOf: self.audioRecoveryFixtureURL(named: "clean12.m4a"))
+        let harness = try await self.makeHarness(connected: false)
+        let refused = UUID()
+        _ = try self.writeSettledFailure(harness, segmentID: refused, stage: "upload", audio: fixture)
+        let unknown = UUID()
+        let unknownDirectory = try self.writeSettledFailure(harness, segmentID: unknown, stage: "source-finalize", audio: fixture)
+        try Data("not json".utf8).write(to: unknownDirectory.appendingPathComponent("failure.json"))
+        let untouched = UUID()
+        _ = try self.writeSettledFailure(harness, segmentID: untouched, stage: "source-finalize", audio: fixture, recovered: false)
+        await harness.uploader.resumeFromDisk()
+        await harness.uploader.resolveFinalizeFailurePile()
+        for segmentID in [refused, unknown, untouched] {
+            XCTAssertTrue(harness.uploader.isFinalizeFailureHeld(segmentID: segmentID))
+            let item = await harness.engine.itemSnapshot(itemID: segmentID)
+            XCTAssertNil(item)
+        }
+    }
+
+    /// Recovery leaves the record of the failure beside the one that settled it.
+    private func writeSettledFailure(
+        _ harness: Harness, segmentID: UUID, stage: String, audio: Data, recovered: Bool = true
+    ) throws -> URL {
+        let directory = try self.writeBundle(
+            segmentID: segmentID,
+            store: harness.store,
+            lifecycle: .failed,
+            sources: [.audio],
+            startedAt: self.clock.now().addingTimeInterval(-1200)
+        ) { directory, manifest, startedAt, endedAt in
+            let audioURL = harness.store.audioURL(in: directory)
+            try audio.write(to: audioURL, options: .atomic)
+            if recovered {
+                try self.writeFailedOutcome(
+                    source: .audio, store: harness.store, directory: directory, manifest: &manifest, startedAt: startedAt, endedAt: endedAt
+                )
+            }
+            try harness.store.writeOutcome(
+                MobileSegmentSourceResolution(
+                    state: .finalizedArtifact, artifactFilename: audioURL.lastPathComponent, bytes: Int64(audio.count),
+                    startedAt: startedAt, endedAt: endedAt, durationS: 12, mode: .meeting
+                ),
+                source: .audio, manifest: &manifest, in: directory, now: endedAt
+            )
+        }
+        try harness.store.writeFailure(
+            MobileSegmentFailureSidecar(
+                reason: "test failure", httpStatus: nil, transportError: nil, attemptCount: 0, stage: stage, lastAttemptAt: self.clock.now()
+            ),
+            in: directory
+        )
+        return directory
+    }
+
     func testRecoveredPrefixKeepsInterruptionAndCorrectTransferDuration() async throws {
         let harness = try await self.makeHarness()
         let killedFixtureURL = try self.audioRecoveryFixtureURL(named: "killed12.m4a")
@@ -551,7 +670,8 @@ final class MobileSegmentFinalizeResolverTests: XCTestCase {
             XCTAssertEqual(recoveredManifest.tz, "Asia/Tokyo")
             XCTAssertEqual(recoveredManifest.utcOffsetSeconds, utcOffset)
 
-            self.stubDelivered()
+            // It is looked at while it waits. One on its way would outlive this test.
+            await harness.engine.pause()
             await harness.uploader.resumeFromDisk()
 
             let snapshots = await harness.engine.itemSnapshots(sourceKey: ObserverAudioTransferSource.mobileSegment)

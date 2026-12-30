@@ -43,6 +43,11 @@ final class MobileSegmentTransferHolder {
         self.status.queuedCount + self.uploader.pendingCount
     }
 
+    /// False while a recording waits to be checked, which may add to `pendingCount`.
+    var waitingIsKnown: Bool {
+        self.uploader.uncheckedRecordings.isEmpty
+    }
+
     /// No-double-count invariant: a segment is in exactly one of three states:
     /// store `pending/` before enqueue, store `failed/` for finalize failures,
     /// or an engine item. The pending dir is removed only after enqueue returns;

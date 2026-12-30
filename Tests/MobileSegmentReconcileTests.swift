@@ -1393,6 +1393,100 @@ final class MobileSegmentReconcileTests: XCTestCase {
         }
     }
 
+    /// The app ended while recording and was opened again at once. It stays open and nothing else calls for a pass.
+    func testRecordingsTooFreshAtLaunchGoOnceTheyAreOldEnough() async throws {
+        let harness = try await self.makeHarness()
+        let sooner = UUID(), later = UUID(), live = UUID()
+        func leave(_ id: UUID, age: TimeInterval) throws {
+            try self.writeActiveAudio(segmentID: id, store: harness.store, state: .unresolved, includeFile: true, readable: true)
+            let url = harness.store.audioURL(in: harness.store.segmentDirectoryURL(.active, segmentID: id))
+            try MobileSegmentTestFixtures.setAudioModificationDate(at: url, offset: -age, clock: self.clock)
+        }
+        PhoneAudioWriterLease.acquire(live)
+        defer { PhoneAudioWriterLease.release(live) }
+        let liveURL = harness.store.audioURL(in: harness.store.segmentDirectoryURL(.active, segmentID: live))
+        harness.uploader.audioInspector = PhoneAudioInspector { url in
+            if url == liveURL { XCTFail("a recording being written is never looked at") }
+            return .duration(12.0)
+        }
+        MobileSegmentReconcileURLProtocol.handler = { request in
+            (
+                HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                Data(#"{"status":"ok"}"#.utf8)
+            )
+        }
+        func isActive(_ id: UUID) -> Bool {
+            FileManager.default.fileExists(atPath: harness.store.segmentDirectoryURL(.active, segmentID: id).path)
+        }
+
+        let opened = self.clock.now()
+        try leave(later, age: 10)
+        await harness.uploader.resumeFromDisk()
+        try await self.waitFor("a pass set") { self.clock.hasSleeper(at: opened.addingTimeInterval(291)) }
+        try leave(sooner, age: 100)
+        try leave(live, age: 100)
+        await harness.uploader.resumeFromDisk()
+        try await self.waitFor("a pass set for sooner") { self.clock.hasSleeper(at: opened.addingTimeInterval(201)) }
+        await harness.uploader.resumeFromDisk()
+        for _ in 0..<20 { await Task.yield() }
+        // This clock keeps the replaced one asleep. It does nothing when it wakes.
+        XCTAssertEqual(self.clock.pendingSleeperCount, 2, "another pass meanwhile sets no further one")
+        XCTAssertEqual(harness.uploader.uncheckedRecordings, [sooner, later], "a live recording is not one that waits")
+        self.clock.advance(by: 199)
+        for _ in 0..<20 { await Task.yield() }
+        XCTAssertTrue(isActive(sooner))
+
+        self.clock.advance(by: 2)
+        try await self.waitFor("the first one goes", timeout: .seconds(5)) { !isActive(sooner) }
+        XCTAssertTrue(isActive(later))
+        try await self.waitFor("a pass set for the other one") { self.clock.pendingSleeperCount == 2 }
+        self.clock.advance(by: 90)
+        try await self.waitFor("the second one goes", timeout: .seconds(5)) { !isActive(later) }
+        try await self.waitFor("both arrive", timeout: .seconds(5)) { MobileSegmentReconcileURLProtocol.callCount == 2 }
+        try await self.waitFor("none left to check") { harness.uploader.uncheckedRecordings.isEmpty }
+
+        self.clock.advance(by: 1_000)
+        for _ in 0..<20 { await Task.yield() }
+        XCTAssertEqual(self.clock.pendingSleeperCount, 0, "a live recording sets no pass")
+        XCTAssertTrue(isActive(live))
+        await harness.engine?.pause()
+    }
+
+    /// Checked once it is old enough, and it has to stay. It counts as failed and is no longer marked as waiting.
+    func testAFreshRecordingThatCannotBeSettledIsNoLongerMarkedAsWaiting() async throws {
+        let harness = try await self.makeHarness()
+        let segmentID = UUID()
+        try self.writeActiveAudio(segmentID: segmentID, store: harness.store, state: .unresolved, includeFile: true, readable: true)
+        let directory = harness.store.segmentDirectoryURL(.active, segmentID: segmentID)
+        try MobileSegmentTestFixtures.setAudioModificationDate(at: harness.store.audioURL(in: directory), offset: -10, clock: self.clock)
+        try Data("not a receipt".utf8).write(to: harness.store.audioWriterReceiptURL(in: directory))
+        let due = self.clock.now().addingTimeInterval(291)
+        await harness.uploader.resumeFromDisk()
+        XCTAssertEqual(harness.uploader.uncheckedRecordings, [segmentID])
+        try await self.waitFor("a pass set") { self.clock.hasSleeper(at: due) }
+        self.clock.advance(by: 291)
+        try await self.waitFor("it counts as failed") { harness.uploader.finalizeFailedCount == 1 }
+        XCTAssertEqual(harness.uploader.uncheckedRecordings, [])
+        await harness.engine?.pause()
+    }
+
+    /// A pass over the active recordings alone, as a broadcast starts one. Nothing else clears the mark.
+    func testAPassOverActiveRecordingsAloneTakesTheMarkOffACheckedOne() async throws {
+        let harness = try await self.makeHarness()
+        let segmentID = UUID()
+        try self.writeActiveAudio(segmentID: segmentID, store: harness.store, state: .unresolved, includeFile: true, readable: true)
+        let directory = harness.store.segmentDirectoryURL(.active, segmentID: segmentID)
+        let audioURL = harness.store.audioURL(in: directory)
+        try MobileSegmentTestFixtures.setAudioModificationDate(at: audioURL, offset: -10, clock: self.clock)
+        try Data("not a receipt".utf8).write(to: harness.store.audioWriterReceiptURL(in: directory))
+        try await harness.uploader.reconcileActiveSegments()
+        XCTAssertEqual(harness.uploader.uncheckedRecordings, [segmentID])
+        try MobileSegmentTestFixtures.setAudioModificationDate(at: audioURL, offset: -400, clock: self.clock)
+        try await harness.uploader.reconcileActiveSegments()
+        XCTAssertEqual(harness.uploader.uncheckedRecordings, [])
+        await harness.engine?.pause()
+    }
+
     func testActiveAgedSegmentWithMalformedReceiptParksToFailedAndRecoversCleanly() async throws {
         let harness = try await self.makeHarness()
         let cleanFixtureURL = try self.audioRecoveryFixtureURL(named: "clean12.m4a")

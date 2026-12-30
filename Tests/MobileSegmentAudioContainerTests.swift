@@ -71,6 +71,59 @@ final class MobileSegmentAudioContainerTests: XCTestCase {
         )
     }
 
+    func testAProbeTellsPlayableFromDamagedFromNotReadableNow() async throws {
+        // A part is probed under its own name, as the broadcast leaves it.
+        let playable = self.temporaryDirectory.appendingPathComponent("screen-audio.m4a.part")
+        try MobileSegmentTestFixtures.writeReadableAudio(at: playable, seconds: 3)
+        guard case .playable(let seconds) = await MobileSegmentDuration.probeContainer(at: playable) else {
+            return XCTFail("a finished part plays")
+        }
+        XCTAssertEqual(seconds, 3, accuracy: 0.2)
+
+        let empty = self.temporaryDirectory.appendingPathComponent("empty.m4a.part")
+        try Data().write(to: empty)
+        let headerOnly = self.temporaryDirectory.appendingPathComponent("header.m4a.part")
+        try MobileSegmentTestFixtures.writeFtypOnlyAudio(at: headerOnly)
+        let noise = self.temporaryDirectory.appendingPathComponent("noise.mp4.part")
+        try Data(repeating: 0x33, count: 4_096).write(to: noise)
+        for url in [empty, headerOnly, noise] {
+            let probe = await MobileSegmentDuration.probeContainer(at: url)
+            XCTAssertEqual(probe, .unplayable, url.lastPathComponent)
+        }
+
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: playable.path)
+        let denied = await MobileSegmentDuration.probeContainer(at: playable)
+        XCTAssertEqual(denied, .unreadable)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: playable.path)
+        let absent = await MobileSegmentDuration.probeContainer(at: self.temporaryDirectory.appendingPathComponent("gone.m4a.part"))
+        XCTAssertEqual(absent, .unreadable)
+        let again = await MobileSegmentDuration.probeContainer(at: playable)
+        XCTAssertEqual(again, .playable(seconds))
+    }
+
+    func testOnlyNotARecordingErrorsCountAsUnplayable() {
+        for code in [-11829, -11828] {
+            XCTAssertEqual(
+                MobileSegmentDuration.containerProbe(duration: nil, error: NSError(domain: AVFoundationErrorDomain, code: code)),
+                .unplayable
+            )
+        }
+        let open: [any Error] = [
+            NSError(domain: AVFoundationErrorDomain, code: -11800),
+            NSError(domain: AVFoundationErrorDomain, code: -11819),
+            NSError(domain: NSCocoaErrorDomain, code: 257),
+            CancellationError(),
+        ]
+        for error in open {
+            XCTAssertEqual(MobileSegmentDuration.containerProbe(duration: nil, error: error), .unreadable)
+        }
+        XCTAssertEqual(MobileSegmentDuration.containerProbe(duration: 0, error: nil), .unplayable)
+        for unknown in [TimeInterval.nan, .infinity] {
+            XCTAssertEqual(MobileSegmentDuration.containerProbe(duration: unknown, error: nil), .unreadable)
+        }
+        XCTAssertEqual(MobileSegmentDuration.containerProbe(duration: 12.5, error: nil), .playable(12.5))
+    }
+
     private func audioRecoveryFixtureURL(named filename: String) throws -> URL {
         let resourceURL = try XCTUnwrap(Bundle(for: Self.self).resourceURL, "test bundle resources are unavailable")
         let candidates = [

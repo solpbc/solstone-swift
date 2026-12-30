@@ -18,6 +18,10 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- on iphone and ipad, if the app closed while audio was on and you paired a journal soon after, the screen where you confirm it didn't say that audio was still waiting on your device. now it tells you your waiting memories will go to that journal.
+- on iphone and ipad, if the app closed while audio was on and you opened it again right away, the last stretch of audio could wait on your device until you left the app and came back. now it goes to your journal by itself, about five minutes later, if the app is still open.
+- on iphone and ipad, if the app couldn't read a screen recording or its sound for a moment, it could remove it before it reached your journal. now the recording stays on your device, along with the audio and location from the same few minutes, and the app tries again.
+- on iphone and ipad, a recording with nothing wrong with it could stay on your device and never reach your journal. now it goes.
 - on iphone and ipad, something you removed from "on this device" could come back and go to your journal after the app restarted. now it stays removed. if the app can't remove it, it stays in the list so you can try again.
 - on iphone and ipad, if your device was low on storage, a file or note you shared or imported might never reach your journal. now it waits, and the app tries again.
 - on iphone and ipad, if you turned audio off just as one recording ended and the next began, the microphone could come back on. now it stays off.

@@ -99,6 +99,9 @@ nonisolated struct MobileSegmentStoreCounts: Sendable, Equatable {
     var facetPending: [MobileSegmentSource: Int] = [:]
     var facetFailed: [MobileSegmentSource: Int] = [:]
     var primaryPending: [MobileSegmentSource: Int] = [:]
+    /// Active and failed. Not a count. Listed before the rest, so a recording that moves meanwhile is here, counted,
+    /// or both.
+    var open: Set<UUID> = []
 
     static let empty = MobileSegmentStoreCounts()
 }
@@ -112,6 +115,9 @@ final class MobileSegmentUploader {
     private(set) var facetPendingCounts: [MobileSegmentSource: Int] = [:]
     private(set) var facetFailedCounts: [MobileSegmentSource: Int] = [:]
     private(set) var primaryPendingCounts: [MobileSegmentSource: Int] = [:]
+    /// Recordings an ended app left that are too fresh to check yet. They may go once they are, and are in no count
+    /// until then. One that was checked leaves this set, also when it has to stay.
+    private(set) var uncheckedRecordings: Set<UUID> = []
     var lastUploadAt: Date?
     /// When each distinct message was last logged. A loop adds at most one event per message per
     /// collapse interval, and a recurrence after it shows with a current time.
@@ -133,10 +139,13 @@ final class MobileSegmentUploader {
     @ObservationIgnored private let diagnosticLog: DiagnosticLog?
     @ObservationIgnored private static var activeTransferEnqueueTempNames: Set<String> = []
     @ObservationIgnored private var enqueuingSegmentIDs: Set<UUID> = []
+    @ObservationIgnored private var resolvingSegmentIDs: Set<UUID> = []
     @ObservationIgnored private var isReconcilingActive = false
     @ObservationIgnored private var needsFollowUpReconcileActive = false
     @ObservationIgnored private var isResumingFromDisk = false
     @ObservationIgnored private var resumeWaiters: [(id: UUID, continuation: CheckedContinuation<Bool, Never>)] = []
+    /// The pass set for when the first recording left alone as too fresh is old enough.
+    @ObservationIgnored private var freshAudioPass: (due: Date, task: Task<Void, Never>)?
     @ObservationIgnored private var countsGeneration: UInt64 = 0
     @ObservationIgnored private var countsRefreshTask: Task<Void, Never>?
     @ObservationIgnored private var deferredCountRefreshDepth = 0
@@ -577,15 +586,25 @@ final class MobileSegmentUploader {
                 } else {
                     let screenURL = self.store.screenURL(in: directory)
                     let screenPartURL = self.store.screenPartURL(in: directory)
-                    let probedDuration: TimeInterval?
+                    let probe: MobileSegmentContainerProbe
                     if self.store.fileExists(screenURL) {
-                        probedDuration = await MobileSegmentDuration.probeContainerDuration(at: screenURL)
+                        probe = await MobileSegmentDuration.probeContainer(at: screenURL)
                     } else if self.store.fileExists(screenPartURL) {
-                        probedDuration = await MobileSegmentDuration.probeContainerDuration(at: screenPartURL)
+                        probe = await MobileSegmentDuration.probeContainer(at: screenPartURL)
                     } else {
-                        probedDuration = nil
+                        probe = .unplayable
                     }
-                    windowEnd = probedDuration != nil ? manifest.startedAt.addingTimeInterval(probedDuration!) : manifest.startedAt
+                    switch probe {
+                    case .playable(let seconds):
+                        windowEnd = manifest.startedAt.addingTimeInterval(seconds)
+                    case .unplayable:
+                        windowEnd = manifest.startedAt
+                    case .unreadable:
+                        // Nothing else says how long this ran, and its length names the segment.
+                        mobileSegmentUploadLog.notice("screen recording not readable now, segment waits segment=\(segmentID.uuidString, privacy: .public)")
+                        self.refreshCounts()
+                        return
+                    }
                 }
                 let ceilingEnd = manifest.startedAt.addingTimeInterval(MobileSegmentDuration.rotationCeiling)
                 let cappedEnd = min(ceilingEnd, min(endedAt, windowEnd))
@@ -648,11 +667,16 @@ final class MobileSegmentUploader {
                         continue
                     }
                     if self.store.fileExists(screenPartURL) {
-                        let duration = await MobileSegmentDuration.probeContainerDuration(at: screenPartURL)
+                        let probe = await MobileSegmentDuration.probeContainer(at: screenPartURL)
                         guard !Task.isCancelled,
                               !self.hasFreshScreencastLiveness(segmentID: segmentID, directory: directory, now: self.clock.now())
                         else { return }
-                        if let duration, duration > 0 {
+                        if probe == .unreadable {
+                            mobileSegmentUploadLog.notice("screen part not readable now, segment waits segment=\(segmentID.uuidString, privacy: .public)")
+                            deferredLiveScreencast = true
+                            continue
+                        }
+                        if case .playable(let duration) = probe {
                             try self.store.promoteScreenPart(in: directory)
                             let resolution = MobileSegmentSourceResolution(
                                 state: .finalizedArtifact,
@@ -909,6 +933,23 @@ final class MobileSegmentUploader {
         await finishDeferredExit()
     }
 
+    /// Sets one more pass for `due`, or keeps the one already set for sooner. An app that ended mid-recording leaves
+    /// a file too fresh to touch when it is opened again, and nothing else starts a pass while it stays open.
+    private func resumeFromDisk(at due: Date) {
+        if let planned = self.freshAudioPass {
+            guard due < planned.due else { return }
+            planned.task.cancel()
+        }
+        let wait = max(0, due.timeIntervalSince(self.clock.now())) + 1
+        let task = Task { [weak self, clock = self.clock] in
+            try? await clock.sleep(for: .seconds(wait))
+            guard !Task.isCancelled, let self else { return }
+            self.freshAudioPass = nil
+            await self.resumeFromDisk()
+        }
+        self.freshAudioPass = (due, task)
+    }
+
     /// Whether this segment is still in the finalize-failure pile.
     func isFinalizeFailureHeld(segmentID: UUID) -> Bool {
         FileManager.default.fileExists(atPath: self.store.segmentDirectoryURL(.failed, segmentID: segmentID).path)
@@ -948,7 +989,7 @@ final class MobileSegmentUploader {
                         manifest = try self.store.readManifest(in: directory)
                     }
                 }
-                guard manifest.hasFinalizeFailure else { continue }
+                guard manifest.hasFinalizeFailure || self.wasRecovered(manifest, in: directory, lifecycle: .failed) else { continue }
                 let result = try await self.resolveFinalizeFailure(segmentID: segmentID, directory: directory, lifecycle: .failed)
                 if result == .repend {
                     await self.enqueuePendingSegmentIntoTransfer(segmentID: segmentID)
@@ -960,6 +1001,20 @@ final class MobileSegmentUploader {
             }
         }
         self.refreshCounts()
+    }
+
+    /// Whether every source is settled now and one had failed before. Recovery started on this segment and
+    /// may not be done with it: it waits for a part it can't read, or the app ended. The record of the
+    /// failure stays beside the one that settled it. One in the failed pile for another reason, or for one
+    /// that can't be read, stays there. A sound that ended badly at a segment change gets there without a reason.
+    private func wasRecovered(_ manifest: MobileSegmentManifest, in directory: URL, lifecycle: MobileSegmentLifecycle) -> Bool {
+        guard manifest.isFullyResolved,
+              manifest.declaredSources.contains(where: {
+                  self.store.fileExists(self.store.outcomeURL(in: directory, source: $0, state: .failedToFinalize))
+              })
+        else { return false }
+        guard lifecycle == .failed, self.store.fileExists(self.store.failureURL(in: directory)) else { return true }
+        return self.store.loadFailure(in: directory).map { Self.finalizeFailureStages.contains($0.stage) } ?? false
     }
 
     private enum AudioDeriveResult {
@@ -980,7 +1035,12 @@ final class MobileSegmentUploader {
             return false
         }
 
-        let newDuration = min(audioDuration, MobileSegmentDuration.rotationCeiling)
+        return self.setLength(audioDuration, manifest: &manifest)
+    }
+
+    /// The segment's length, and its name, which carries the length.
+    private func setLength(_ seconds: TimeInterval, manifest: inout MobileSegmentManifest) -> Bool {
+        let newDuration = min(seconds, MobileSegmentDuration.rotationCeiling)
         let roundedSuffix = SegmentWireTimeFormatter.durationSuffix(seconds: newDuration)
 
         let newSegment: String?
@@ -1340,6 +1400,10 @@ final class MobileSegmentUploader {
             isFresh = true
         }
         if isFresh {
+            self.uncheckedRecordings.insert(manifest.segmentID)
+            if let mtime {
+                self.resumeFromDisk(at: mtime.addingTimeInterval(MobileSegmentDuration.rotationCeiling))
+            }
             return .liveOrDeferred
         }
 
@@ -1514,7 +1578,10 @@ final class MobileSegmentUploader {
     ) async throws -> FinalizeFailureResolution {
         try self.requireStorageAvailable()
         var manifest = try self.store.readManifest(in: directory)
-        guard manifest.hasFinalizeFailure else { return .deferred }
+        guard manifest.hasFinalizeFailure || self.wasRecovered(manifest, in: directory, lifecycle: lifecycle) else { return .deferred }
+        // A second pass over a segment the first is still reading would file it twice.
+        guard self.resolvingSegmentIDs.insert(segmentID).inserted else { return .deferred }
+        defer { self.resolvingSegmentIDs.remove(segmentID) }
 
         var deferredAudio = false
         for source in [MobileSegmentSource.location, .screencast, .audio] {
@@ -1570,6 +1637,31 @@ final class MobileSegmentUploader {
                         now: now
                     )
                 } else {
+                    let existingURL = [screenURL, screenPartURL].first { self.store.fileExists($0) }
+                    var probe = MobileSegmentContainerProbe.unplayable
+                    if let existingURL {
+                        probe = await MobileSegmentDuration.probeContainer(at: existingURL)
+                    }
+                    guard probe != .unreadable,
+                          !self.hasFreshScreencastLiveness(segmentID: segmentID, directory: directory, now: now)
+                    else { return .deferred }
+                    if case .playable(let duration) = probe {
+                        if existingURL == screenPartURL { try self.store.promoteScreenPart(in: directory) }
+                        // Nothing said how long it ran when it failed. Now it does.
+                        if (manifest.durationS ?? 0) <= 0, self.setLength(duration, manifest: &manifest) {
+                            manifest.endedAt = manifest.startedAt.addingTimeInterval(manifest.durationS ?? 0)
+                        }
+                        let resolution = MobileSegmentSourceResolution(
+                            state: .finalizedArtifact,
+                            artifactFilename: screenURL.lastPathComponent,
+                            bytes: self.store.fileSize(at: screenURL),
+                            startedAt: manifest.startedAt,
+                            endedAt: manifest.startedAt.addingTimeInterval(duration),
+                            durationS: duration
+                        )
+                        try self.store.writeOutcome(resolution, source: .screencast, manifest: &manifest, in: directory, now: now)
+                        break
+                    }
                     let removal = try self.prepareScreenRemoval(
                         urls: [screenURL, screenPartURL],
                         source: .screencast,
@@ -1627,6 +1719,7 @@ final class MobileSegmentUploader {
                     deferredAudio = true
                 case .retryableUnresolved:
                     deferredAudio = true
+                    self.uncheckedRecordings.remove(segmentID)
                     let existingFailure = self.store.loadFailure(in: directory)
                     if existingFailure == nil || !Self.finalizeFailureStages.contains(existingFailure!.stage) {
                         let updatedFailure = MobileSegmentFailureSidecar(
@@ -1916,6 +2009,7 @@ final class MobileSegmentUploader {
         }
 
         var counts = MobileSegmentStoreCounts()
+        counts.open = Set([.active, .failed].flatMap(listDirectories(for:)).compactMap { UUID(uuidString: $0.lastPathComponent) })
         for lifecycle in [MobileSegmentLifecycle.pending, .failed] {
             for directory in listDirectories(for: lifecycle) where !isDeliveredResidue(directory) {
                 let manifestURL = directory.appendingPathComponent("manifest.json", isDirectory: false)
@@ -1971,6 +2065,9 @@ final class MobileSegmentUploader {
         self.facetPendingCounts = counts.facetPending
         self.facetFailedCounts = counts.facetFailed
         self.primaryPendingCounts = counts.primaryPending
+        if !self.uncheckedRecordings.isSubset(of: counts.open) {
+            self.uncheckedRecordings.formIntersection(counts.open)
+        }
     }
 
     private func resetDisabledCounts() {
@@ -2543,7 +2640,7 @@ private extension MobileSegmentUploader {
                 return
             }
 
-            if manifest.hasFinalizeFailure {
+            if manifest.hasFinalizeFailure || self.wasRecovered(manifest, in: directory, lifecycle: .pending) {
                 do {
                     let result = try await self.resolveFinalizeFailure(segmentID: segmentID, directory: directory, lifecycle: .pending)
                     switch result {
@@ -2620,8 +2717,8 @@ private extension MobileSegmentUploader {
 
     /// The broadcast's own audio becomes the segment's audio when the phone produced none: phone audio
     /// was not declared, or it resolved with nothing to deliver. A phone file that failed to finalize
-    /// goes to the finalize-failure pile instead. Returns false when the promoted file's size cannot be
-    /// read; the segment then stays for the next pass.
+    /// goes to the finalize-failure pile instead. Returns false when the broadcast's audio, or the
+    /// promoted file's size, cannot be read; the segment then stays for the next pass.
     private func promoteScreenAudioIfAvailable(
         segmentID: UUID,
         directory: URL,
@@ -2640,78 +2737,93 @@ private extension MobileSegmentUploader {
             return true
         }
         guard Self.screenAudioMayStandIn(for: manifest.resolution(for: .audio).state) else {
+            if manifest.audio.state == .finalizedArtifact {
+                // Standing in since a pass that ended before the segment moved on.
+                self.timing(carried, orFrom: manifest.audio.durationS, in: manifest).apply(to: &manifest)
+            }
             return true
         }
         let audioURL = self.store.audioURL(in: directory)
-        let screenAudioURL = self.store.screenAudioURL(in: directory)
         let screenAudioPartURL = self.store.screenAudioPartURL(in: directory)
+        guard let foundURL = [audioURL, self.store.screenAudioURL(in: directory), screenAudioPartURL].first(where: self.store.fileExists)
+        else { return true }
 
-        var candidateURL: URL?
-        if self.store.fileExists(audioURL) {
-            candidateURL = audioURL
-        } else if self.store.fileExists(screenAudioURL) {
-            try self.store.moveOrReplaceItem(at: screenAudioURL, to: audioURL)
-            candidateURL = audioURL
-        } else if self.store.fileExists(screenAudioPartURL) {
-            let probe = await MobileSegmentDuration.probeContainerDuration(at: screenAudioPartURL)
-            if let probe, probe > 0 {
-                try self.store.moveOrReplaceItem(at: screenAudioPartURL, to: audioURL)
-                candidateURL = audioURL
-            } else {
-                let removal = try self.prepareScreenRemoval(
-                    urls: [screenAudioPartURL],
-                    source: .screenAudio,
-                    reason: "screencast_unplayable_part",
-                    segmentID: segmentID,
-                    captureAt: manifest.startedAt,
-                    now: endedAt
-                )
-                if removal == .proceed {
-                    self.store.removeIfExists(screenAudioPartURL)
-                    mobileSegmentUploadLog.info("screencast audio unplayable part discarded segment=\(segmentID.uuidString, privacy: .public)")
-                }
+        let isPart = foundURL == screenAudioPartURL
+        let probe = await MobileSegmentDuration.probeContainer(at: foundURL)
+        // Another pass may have taken it over meanwhile. Moving it now would replace that copy.
+        guard self.store.fileExists(foundURL), foundURL == audioURL || !self.store.fileExists(audioURL) else { return false }
+        switch probe {
+        case .unreadable where isPart || (carried.durationS ?? 0) <= 0:
+            // A part may hold nothing, and when nothing else says how long the broadcast ran, its sound has to.
+            mobileSegmentUploadLog.notice("screencast audio not readable now, segment waits segment=\(segmentID.uuidString, privacy: .public)")
+            return false
+        case .unplayable where isPart:
+            let removal = try self.prepareScreenRemoval(
+                urls: [screenAudioPartURL],
+                source: .screenAudio,
+                reason: "screencast_unplayable_part",
+                segmentID: segmentID,
+                captureAt: manifest.startedAt,
+                now: endedAt
+            )
+            if removal == .proceed {
+                self.store.removeIfExists(screenAudioPartURL)
+                mobileSegmentUploadLog.info("screencast audio unplayable part discarded segment=\(segmentID.uuidString, privacy: .public)")
             }
+            return true
+        case .playable, .unplayable, .unreadable:
+            break
+        }
+        if foundURL != audioURL {
+            try self.store.moveOrReplaceItem(at: foundURL, to: audioURL)
         }
 
-        if let promotedURL = candidateURL, self.store.fileExists(promotedURL) {
-            guard let bytes = self.store.fileSize(at: promotedURL) else {
-                return false
-            }
-            if bytes > 0 {
-                let probed = await MobileSegmentDuration.probeContainerDuration(at: promotedURL)
-                let audioDuration = probed ?? max(0, endedAt.timeIntervalSince(manifest.startedAt))
-
-                manifest = try self.store.readManifest(in: directory)
-                manifest.endedAt = carried.endedAt
-                manifest.durationS = carried.durationS
-                manifest.day = carried.day
-                manifest.segment = carried.segment
-
-                let resolution = manifest.promoteScreenAudio(
-                    bytes: bytes,
-                    startedAt: manifest.startedAt,
-                    endedAt: endedAt,
-                    durationS: audioDuration,
-                    now: endedAt
-                )
-                try self.store.writeOutcome(resolution, source: .audio, manifest: &manifest, in: directory, now: endedAt)
-                manifest = try self.store.readManifest(in: directory)
-                manifest.endedAt = carried.endedAt
-                manifest.durationS = carried.durationS
-                manifest.day = carried.day
-                manifest.segment = carried.segment
-            } else if bytes == 0 {
-                self.recordDiagnostic(
-                    segmentID: segmentID,
-                    source: .audio,
-                    reason: "audio_empty_promoted",
-                    captureAt: manifest.startedAt,
-                    now: endedAt
-                )
-                self.store.removeIfExists(promotedURL)
-            }
+        guard let bytes = self.store.fileSize(at: audioURL) else {
+            return false
+        }
+        if bytes > 0 {
+            let timing = self.timing(carried, orFrom: probe.seconds, in: manifest)
+            manifest = try self.store.readManifest(in: directory)
+            timing.apply(to: &manifest)
+            // Without a length from the window or the sound, none is recorded: a later pass would name the segment by it.
+            let elapsed = (carried.durationS ?? 0) > 0 ? max(0, endedAt.timeIntervalSince(manifest.startedAt)) : nil
+            let resolution = manifest.promoteScreenAudio(
+                bytes: bytes,
+                startedAt: manifest.startedAt,
+                endedAt: endedAt,
+                durationS: probe.seconds ?? elapsed,
+                now: endedAt
+            )
+            try self.store.writeOutcome(resolution, source: .audio, manifest: &manifest, in: directory, now: endedAt)
+            manifest = try self.store.readManifest(in: directory)
+            timing.apply(to: &manifest)
+        } else if bytes == 0 {
+            self.recordDiagnostic(
+                segmentID: segmentID,
+                source: .audio,
+                reason: "audio_empty_promoted",
+                captureAt: manifest.startedAt,
+                now: endedAt
+            )
+            self.store.removeIfExists(audioURL)
         }
         return true
+    }
+
+    /// Nothing said how long the broadcast ran. The sound that stands in does.
+    private func timing(
+        _ carried: MobileSegmentCarriedTiming, orFrom soundSeconds: TimeInterval?, in manifest: MobileSegmentManifest
+    ) -> MobileSegmentCarriedTiming {
+        guard let soundSeconds, (carried.durationS ?? 0) <= 0 else { return carried }
+        var named = manifest
+        named.segment = carried.segment
+        guard self.setLength(soundSeconds, manifest: &named) else { return carried }
+        return MobileSegmentCarriedTiming(
+            endedAt: named.startedAt.addingTimeInterval(named.durationS ?? 0),
+            durationS: named.durationS,
+            day: carried.day,
+            segment: named.segment
+        )
     }
 
     /// The phone's own audio for this window was delivered, so the broadcast's audio of the same
@@ -3159,6 +3271,7 @@ private extension MobileSegmentUploader {
                         hasLiveUnresolvedAudio = true
                         continue
                     case .retryableUnresolved:
+                        self.uncheckedRecordings.remove(segmentID)
                         let failed = MobileSegmentSourceResolution(
                             state: .failedToFinalize,
                             reason: "audio_retryable_unresolved",
@@ -3203,7 +3316,13 @@ private extension MobileSegmentUploader {
                     let freshLiveness = self.hasFreshScreencastLiveness(segmentID: segmentID, directory: directory, now: now)
 
                     if self.store.fileExists(screenURL) {
-                        let duration = await MobileSegmentDuration.probeContainerDuration(at: screenURL)
+                        let probe = await MobileSegmentDuration.probeContainer(at: screenURL)
+                        if probe == .unreadable, sidecar?.endedAt == nil {
+                            // Nothing else says how long this ran.
+                            mobileSegmentUploadLog.notice("screen recording not readable now, segment waits segment=\(segmentID.uuidString, privacy: .public)")
+                            hasLiveUnresolvedScreencast = true
+                            continue
+                        }
                         let finalized = MobileSegmentSourceResolution(
                             state: .finalizedArtifact,
                             artifactFilename: screenURL.lastPathComponent,
@@ -3211,7 +3330,7 @@ private extension MobileSegmentUploader {
                             startedAt: sidecar?.startedAt ?? manifest.startedAt,
                             endedAt: sidecar?.endedAt ?? now,
                             durationS: MobileSegmentDuration.bounded(
-                                container: duration,
+                                container: probe.seconds,
                                 elapsed: (sidecar?.endedAt ?? now).timeIntervalSince(sidecar?.startedAt ?? manifest.startedAt)
                             )
                         )
@@ -3223,13 +3342,15 @@ private extension MobileSegmentUploader {
                         // Liveness refreshes every two seconds and remains fresh for ten, so a stale
                         // observation already spans several missed writes. An immediate second read
                         // would not be independent evidence and would only delay dead-part recovery.
-                        let duration = await MobileSegmentDuration.probeContainerDuration(at: screenPartURL)
+                        let probe = await MobileSegmentDuration.probeContainer(at: screenPartURL)
                         guard !Task.isCancelled else { return }
-                        if self.hasFreshScreencastLiveness(segmentID: segmentID, directory: directory, now: self.clock.now()) {
+                        if probe == .unreadable
+                            || self.hasFreshScreencastLiveness(segmentID: segmentID, directory: directory, now: self.clock.now()) {
+                            mobileSegmentUploadLog.notice("screen part live or not readable now, segment waits segment=\(segmentID.uuidString, privacy: .public)")
                             hasLiveUnresolvedScreencast = true
                             continue
                         }
-                        if let duration, duration > 0 {
+                        if case .playable(let duration) = probe {
                             do {
                                 try self.store.promoteScreenPart(in: directory)
                             } catch {
@@ -3402,4 +3523,11 @@ nonisolated struct MobileSegmentCarriedTiming: Sendable {
     var durationS: TimeInterval?
     var day: String?
     var segment: String?
+
+    func apply(to manifest: inout MobileSegmentManifest) {
+        manifest.endedAt = self.endedAt
+        manifest.durationS = self.durationS
+        manifest.day = self.day
+        manifest.segment = self.segment
+    }
 }

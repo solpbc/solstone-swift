@@ -595,7 +595,7 @@ struct ConfirmationWaiting: View {
     #endif
 
     private var pending: Int? {
-        guard let mobile, let watch, let share, self.safari?.waitingIsKnown != false else { return nil }
+        guard let mobile, mobile.waitingIsKnown, let watch, let share, self.safari?.waitingIsKnown != false else { return nil }
         #if SOLSTONE_PHOTOS_LIBRARY
         let photoCount = self.photos?.source.outboxWaitingCount ?? 0
         #else

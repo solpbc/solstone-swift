@@ -3,6 +3,7 @@
 
 @testable import solstone_swift
 import Foundation
+import SwiftUI
 import XCTest
 
 nonisolated final class MobileSegmentOwnerSurfaceTests: XCTestCase {
@@ -20,6 +21,61 @@ nonisolated final class MobileSegmentOwnerSurfaceTests: XCTestCase {
         try? FileManager.default.removeItem(at: self.tempDirectory)
         self.tempDirectory = nil
         super.tearDown()
+    }
+
+    /// What waits goes to the journal being confirmed, so the notice stands from the relaunch until the
+    /// recording has gone, first as something not checked yet, then as one.
+    @MainActor
+    func testTheNoticeBeforeConfirmingHasARecordingThatIsNotCheckedYet() async throws {
+        let harness = self.makeHarness()
+        let confirmations = JournalSendConfirmationStore.memory(initialRecord: nil, initialMarker: false)
+        let config = AppConfig(confirmationStore: confirmations, store: PairingCredentialStore(
+            confirmationStore: confirmations, loadPairing: { nil }, savePairing: { _ in }, deletePairing: {}
+        ))
+        func noticeHeight() -> CGFloat {
+            let notice = ConfirmationWaiting()
+                .environment(config)
+                .environment(harness.mobileSegmentHolder)
+                .environment(harness.watchHolder)
+                .environment(harness.shareHolder)
+            return UIHostingController(rootView: notice).sizeThatFits(in: CGSize(width: 320, height: 10_000)).height
+        }
+        func leaveRecording(_ id: UUID) throws {
+            let now = harness.clock.now()
+            let directory = try harness.store.createActive(manifest: MobileSegmentManifest(
+                segmentID: id, startedAt: now.addingTimeInterval(-22), openedWithSources: [.audio], activeSourceSetVersion: 1
+            ))
+            let url = harness.store.audioURL(in: directory)
+            try MobileSegmentTestFixtures.writeReadableAudio(at: url, seconds: 12)
+            try MobileSegmentTestFixtures.setAudioModificationDate(at: url, offset: -10, clock: harness.clock)
+        }
+
+        let live = UUID(), interrupted = UUID()
+        PhoneAudioWriterLease.acquire(live)
+        defer { PhoneAudioWriterLease.release(live) }
+        try leaveRecording(live)
+        await harness.mobileSegmentUploader.resumeFromDisk()
+        XCTAssertEqual(noticeHeight(), 0, "a live recording is not one that waits")
+
+        try leaveRecording(interrupted)
+        await harness.mobileSegmentUploader.resumeFromDisk()
+        XCTAssertEqual(harness.mobileSegmentHolder.pendingCount, 0, "nothing is counted before it is checked")
+        XCTAssertFalse(harness.mobileSegmentHolder.waitingIsKnown)
+        let unknown = noticeHeight()
+        XCTAssertGreaterThan(unknown, 0)
+
+        let due = harness.clock.now().addingTimeInterval(291)
+        try await transferTestWaitFor("another look is set") {
+            await MainActor.run { harness.clock.hasSleeper(at: due) }
+        }
+        harness.clock.advance(by: 291)
+        try await transferTestWaitFor("the recording is counted") {
+            await MainActor.run { harness.mobileSegmentHolder.waitingIsKnown }
+        }
+        try await transferTestWaitFor("it is counted once") {
+            await MainActor.run { harness.mobileSegmentHolder.pendingCount == 1 }
+        }
+        XCTAssertGreaterThan(noticeHeight(), unknown, "the notice now has the number too")
     }
 
     @MainActor
