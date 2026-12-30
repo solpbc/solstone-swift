@@ -1,0 +1,16 @@
+{
+  "description": "Local notification title shown when the system starts screen sharing while the app is in the background and the app cannot confirm it.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "screencastmanagerswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 36,
+  "source_revision": "e0bf1615992e37a6f8f6d84aa0ac22859496960e4bb84dd1057acd821b5c2d53",
+  "risk": "routine",
+  "auto_merge": true
+}

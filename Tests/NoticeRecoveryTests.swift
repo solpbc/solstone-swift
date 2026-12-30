@@ -559,6 +559,10 @@ nonisolated final class NoticeRecoveryTests: XCTestCase {
             .local(.observerActivityRearm)
         )
         XCTAssertEqual(
+            NoticeRecovery.interpret(categoryId: NoticeRecovery.screencastUnconfirmedCategoryIdentifier, userInfo: [:], readSeal: { _ in .rejected }),
+            .local(.screencast)
+        )
+        XCTAssertEqual(
             NoticeRecovery.interpret(categoryId: "SOLSTONE_SOL_CHAT_REQUEST", userInfo: ["e": "ignored"], readSeal: { _ in .rejected }),
             .local(.today)
         )

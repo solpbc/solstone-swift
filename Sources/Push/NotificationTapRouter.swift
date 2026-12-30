@@ -34,6 +34,7 @@ nonisolated private final class PresentedFinish: @unchecked Sendable {
 final class NotificationTapRouter: NSObject, UNUserNotificationCenterDelegate, @unchecked Sendable {
     nonisolated static let sourcesCategoryIdentifier = NoticeRecovery.sourcesCategoryIdentifier
     nonisolated static let observerActivityRearmCategoryIdentifier = NoticeRecovery.observerActivityRearmCategoryIdentifier
+    nonisolated static let screencastUnconfirmedCategoryIdentifier = NoticeRecovery.screencastUnconfirmedCategoryIdentifier
 
     nonisolated struct TapPayload {
         let categoryIdentifier: String
@@ -223,6 +224,7 @@ final class NotificationTapRouter: NSObject, UNUserNotificationCenterDelegate, @
         let categoryId = switch kind {
         case "sources": Self.sourcesCategoryIdentifier
         case "observer-activity-rearm": Self.observerActivityRearmCategoryIdentifier
+        case "screencast-unconfirmed": Self.screencastUnconfirmedCategoryIdentifier
         default: kind
         }
         let route = Self.route(categoryId: categoryId, userInfo: [:], isPaired: self.isPaired())

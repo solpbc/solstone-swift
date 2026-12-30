@@ -134,11 +134,13 @@ nonisolated struct NoticeLiveOSItem: Equatable, Sendable {
     var isLocalNotice: Bool = false
 
     /// Whether this Notification Center entry belongs to journal notifications (and not
-    /// sources, observer Live Activity re-arm, or Live Activities) so unpair/opt-out can clear it.
+    /// sources, observer Live Activity re-arm, local screen alerts, or Live Activities) so
+    /// unpair/opt-out can clear it.
     var isRemovableNoticeBanner: Bool {
         guard !self.liveActivity,
               self.category != NoticeLivePresenter.sourcesCategory,
-              self.category != NoticeLivePresenter.observerCategory
+              self.category != NoticeLivePresenter.observerCategory,
+              self.category != NoticeLivePresenter.screencastCategory
         else { return false }
         return self.isLocalNotice
             || self.hasSealedEnvelope

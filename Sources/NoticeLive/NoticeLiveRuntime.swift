@@ -159,6 +159,7 @@ nonisolated final class NoticeLiveCenterPoster: NoticeLivePosting, Sendable {
             let category = request.content.categoryIdentifier
             guard category != NoticeLivePresenter.sourcesCategory,
                   category != NoticeLivePresenter.observerCategory,
+                  category != NoticeLivePresenter.screencastCategory,
                   !NoticeLiveID.isLocalIdentifier(request.identifier)
             else { return false }
             return request.content.userInfo["e"] is String
@@ -173,6 +174,7 @@ nonisolated final class NoticeLiveCenterPoster: NoticeLivePosting, Sendable {
             if let envelope, let keyData, !isLocal,
                category != NoticeLivePresenter.sourcesCategory,
                category != NoticeLivePresenter.observerCategory,
+               category != NoticeLivePresenter.screencastCategory,
                let open = PushEnvelope.unseal(envelope: envelope, key: keyData)?.open
             {
                 verifiedID = NoticeLiveID.noticeID(fromAuthenticatedPath: open)
@@ -560,6 +562,9 @@ nonisolated final class NoticeLiveRuntime: NoticeLiveTunneling, Sendable {
         identifier: String,
         userInfo: [AnyHashable: Any]
     ) async -> UNNotificationPresentationOptions {
+        if category == NoticeLivePresenter.screencastCategory {
+            return NoticeLivePresenter.quietOptions
+        }
         if category == NoticeLivePresenter.sourcesCategory || category == NoticeLivePresenter.observerCategory {
             return NoticeLivePresenter.bannerOptions
         }

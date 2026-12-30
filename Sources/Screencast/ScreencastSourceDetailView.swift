@@ -71,10 +71,11 @@ private extension ScreencastSourceDetailView {
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("source.screencast.tryAgain")
             } else {
+                let isAttention: Bool = if case .needsAttention = self.screencastManager.state { true } else { false }
                 Button(buttonTitle) {
                     self.screencastStartRequest += 1
                 }
-                .buttonStyle(BrandQuietButtonStyle())
+                .buttonStyle(BrandAdaptiveButtonStyle(prominent: isAttention))
                 .frame(minHeight: 44)
                 .screencastStartFlow(request: self.screencastStartRequest)
                 .accessibilityIdentifier("source.screencast.start")

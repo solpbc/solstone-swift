@@ -55,11 +55,18 @@ struct HomeSourceTile: View {
         .accessibilityLabel(self.source.displayName)
         .accessibilityValue(self.tileAccessibilityValue)
         .accessibilityIdentifier("dayHome.tile.\(self.source.id)")
-        .background(Color.deckSurface, in: ShellMetrics.tileShape)
+        .background(self.isNeedsAttention ? Color.attentionSurface : Color.deckSurface, in: ShellMetrics.tileShape)
         .overlay {
-            ShellMetrics.tileShape.stroke(Color.deckHairline, lineWidth: 0.5)
+            ShellMetrics.tileShape.stroke(
+                self.isNeedsAttention ? Color.attentionBorder : Color.deckHairline,
+                lineWidth: self.isNeedsAttention ? 1.25 : 0.5
+            )
         }
         .hoverEffect(.highlight)
+    }
+
+    private var isNeedsAttention: Bool {
+        self.source.state == .needsAttention && self.otherDevices.isEmpty
     }
 
     /// The tile's accessible value: state word plus subtext override for observer or for any source in needs attention with an override, state word alone otherwise.
@@ -132,7 +139,7 @@ struct HomeSourceTile: View {
                 }
                 if self.source.showsSubtext, let subtext = self.subtext {
                     HomeTileText(subtext, role: .line)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(self.isNeedsAttention ? AnyShapeStyle(Color.inkSoft) : AnyShapeStyle(.secondary))
                         .tileLineLimit(self.dynamicTypeSize.isAccessibilitySize ? nil : 3)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -200,7 +207,7 @@ struct HomeSourceTile: View {
         case .active, .enrolling:
             .solOrangeAdaptive
         case .needsAttention:
-            .red
+            .attentionInk
         case .off, .paused, .readyToSetUp, .checking:
             .secondary
         }
@@ -212,7 +219,9 @@ struct HomeSourceTile: View {
             self.colorScheme == .dark ? .primary : .textOrangeAA
         case .active, .enrolling:
             .primary
-        case .off, .checking, .paused, .needsAttention:
+        case .needsAttention:
+            .attentionInk
+        case .off, .checking, .paused:
             .secondary
         }
     }
@@ -535,9 +544,9 @@ struct HomeImportStateMarker: View {
             }
         case .needsAttention:
             ZStack {
-                Circle().strokeBorder(Color.red, lineWidth: 1.5)
+                Circle().strokeBorder(Color.attentionInk, lineWidth: 1.5)
                 Capsule()
-                    .fill(Color.red)
+                    .fill(Color.attentionInk)
                     .frame(width: self.size * 0.7, height: 1.5)
             }
         }
@@ -626,7 +635,8 @@ struct HomeImportTile: View {
     }
 
     private func activeTile(_ resolved: HomeImportTileSignal) -> some View {
-        Button {
+        let isAttention: Bool = if case .needsAttention = resolved { true } else { false }
+        return Button {
             self.handleTap()
         } label: {
             VStack(alignment: .leading, spacing: 10) {
@@ -646,7 +656,7 @@ struct HomeImportTile: View {
                         }
                     }
                     HomeTileText(resolved.detailText, role: .line)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(isAttention ? AnyShapeStyle(Color.inkSoft) : AnyShapeStyle(.secondary))
                         .tileLineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -659,7 +669,7 @@ struct HomeImportTile: View {
             .contentShape(ShellMetrics.tileShape)
         }
         .buttonStyle(.plain)
-        .background(Color.deckSurface, in: ShellMetrics.tileShape)
+        .background(isAttention ? Color.attentionSurface : Color.deckSurface, in: ShellMetrics.tileShape)
         .overlay {
             ShellMetrics.tileShape.stroke(self.borderColor(for: resolved), lineWidth: self.borderWidth(for: resolved))
         }
@@ -673,7 +683,7 @@ struct HomeImportTile: View {
 
     private func glyphTint(for signal: HomeImportTileSignal) -> Color {
         switch signal {
-        case .needsAttention: .red
+        case .needsAttention: .attentionInk
         case .readyToReview, .sending, .checking: Color.solOrangeAdaptive
         case .waiting, .paused, .reviewExpired, .idle: .secondary
         }
@@ -681,7 +691,7 @@ struct HomeImportTile: View {
 
     private func wordColor(for signal: HomeImportTileSignal) -> Color {
         switch signal {
-        case .needsAttention: .red
+        case .needsAttention: .attentionInk
         case .readyToReview, .sending, .checking: Color.solOrangeAdaptive
         case .waiting, .paused, .reviewExpired, .idle: .secondary
         }
@@ -690,14 +700,15 @@ struct HomeImportTile: View {
     private func borderColor(for signal: HomeImportTileSignal) -> Color {
         switch signal {
         case .readyToReview: Color.solOrange.opacity(0.6)
-        case .needsAttention: Color.red.opacity(0.45)
+        case .needsAttention: Color.attentionBorder
         case .idle, .waiting, .paused, .sending, .checking, .reviewExpired: Color.deckHairline
         }
     }
 
     private func borderWidth(for signal: HomeImportTileSignal) -> CGFloat {
         switch signal {
-        case .readyToReview, .needsAttention: 1
+        case .needsAttention: 1.25
+        case .readyToReview: 1
         case .idle, .waiting, .paused, .sending, .checking, .reviewExpired: 0.5
         }
     }

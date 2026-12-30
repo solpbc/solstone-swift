@@ -156,10 +156,11 @@ struct FoldersListView: View {
 
     private func folderRow(_ folder: FolderRecord) -> some View {
         let state = FoldersEngine.stateForFolder(folder)
+        let isAttention = state == .needsAttention
         return HStack(alignment: .top, spacing: 12) {
             Image(systemName: "folder")
                 .font(.system(size: 19, weight: .medium))
-                .foregroundStyle(state == .needsAttention ? Color.red : (state == .active || state == .enrolling ? Color.solOrangeAdaptive : .secondary))
+                .foregroundStyle(isAttention ? Color.attentionInk : (state == .active || state == .enrolling ? Color.solOrangeAdaptive : .secondary))
                 .frame(width: 26, height: 24, alignment: .center)
                 .accessibilityHidden(true)
 
@@ -182,13 +183,13 @@ struct FoldersListView: View {
                     HomeSourceStateDot(state: state)
                     Text(state.label)
                         .font(.subheadline.weight(.medium))
-                        .foregroundStyle(state == .needsAttention ? Color.red : (state == .active || state == .enrolling ? .primary : .secondary))
+                        .foregroundStyle(isAttention ? Color.attentionInk : (state == .active || state == .enrolling ? .primary : .secondary))
                 }
 
                 if let subline = self.rowSubline(for: folder) {
                     Text(subline)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(isAttention ? AnyShapeStyle(Color.inkSoft) : AnyShapeStyle(.secondary))
                         .lineLimit(self.dynamicTypeSize.isAccessibilitySize ? nil : 2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -205,11 +206,11 @@ struct FoldersListView: View {
         .padding(ShellMetrics.surfacePadding)
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .contentShape(ShellMetrics.cardShape)
-        .background(Color.deckSurface, in: ShellMetrics.cardShape)
+        .background(isAttention ? Color.attentionSurface : Color.deckSurface, in: ShellMetrics.cardShape)
         .overlay {
             ShellMetrics.cardShape.stroke(
-                state == .needsAttention ? Color.red.opacity(0.45) : Color.deckHairline,
-                lineWidth: state == .needsAttention ? 1 : 0.5
+                isAttention ? Color.attentionBorder : Color.deckHairline,
+                lineWidth: isAttention ? 1.25 : 0.5
             )
         }
     }

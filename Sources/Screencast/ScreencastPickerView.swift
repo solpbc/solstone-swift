@@ -75,9 +75,16 @@ struct ScreencastPickerView: UIViewRepresentable {
     }
 }
 
-/// Observes `UITraitSceneCaptureState` transitions on its enclosing scene without firing on initial mount.
+enum ScreencastCaptureSignalSource: String, Sendable {
+    case trait
+    case screenNotification
+}
+
+/// Observes `UITraitSceneCaptureState` transitions on its enclosing scene and display-level
+/// `UIScreen.capturedDidChangeNotification` edges (which also fire while backgrounded), without
+/// firing on initial mount.
 struct ScreencastCaptureStateObserver: UIViewRepresentable {
-    let onChange: @MainActor () -> Void
+    let onChange: @MainActor (ScreencastCaptureSignalSource) -> Void
 
     func makeCoordinator() -> Coordinator {
         Coordinator(onChange: self.onChange)
@@ -88,8 +95,8 @@ struct ScreencastCaptureStateObserver: UIViewRepresentable {
         view.backgroundColor = .clear
         view.isUserInteractionEnabled = false
         view.isAccessibilityElement = false
-        view.onChange = { [weak coordinator = context.coordinator] in
-            coordinator?.onChange()
+        view.onChange = { [weak coordinator = context.coordinator] source in
+            coordinator?.onChange(source)
         }
         return view
     }
@@ -100,16 +107,16 @@ struct ScreencastCaptureStateObserver: UIViewRepresentable {
 
     @MainActor
     final class Coordinator {
-        var onChange: @MainActor () -> Void
+        var onChange: @MainActor (ScreencastCaptureSignalSource) -> Void
 
-        init(onChange: @escaping @MainActor () -> Void) {
+        init(onChange: @escaping @MainActor (ScreencastCaptureSignalSource) -> Void) {
             self.onChange = onChange
         }
     }
 
     @MainActor
     final class ObserverView: UIView {
-        var onChange: (@MainActor () -> Void)?
+        var onChange: (@MainActor (ScreencastCaptureSignalSource) -> Void)?
 
         override init(frame: CGRect) {
             super.init(frame: frame)
@@ -118,8 +125,22 @@ struct ScreencastCaptureStateObserver: UIViewRepresentable {
                       view.traitCollection.sceneCaptureState != .unspecified,
                       previous.sceneCaptureState != view.traitCollection.sceneCaptureState
                 else { return }
-                view.onChange?()
+                view.onChange?(.trait)
             }
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(self.handleScreenCapturedChanged),
+                name: UIScreen.capturedDidChangeNotification,
+                object: nil
+            )
+        }
+
+        deinit {
+            NotificationCenter.default.removeObserver(self)
+        }
+
+        @objc private func handleScreenCapturedChanged() {
+            self.onChange?(.screenNotification)
         }
 
         @available(*, unavailable)

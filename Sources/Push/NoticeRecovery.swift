@@ -160,6 +160,7 @@ nonisolated enum NoticeRecoveryDismissPolicy: Equatable, Sendable {
 nonisolated enum NoticeRecovery {
     static let sourcesCategoryIdentifier = "SOLSTONE_SOURCES"
     static let observerActivityRearmCategoryIdentifier = "SOLSTONE_OBSERVER_ACTIVITY_REARM"
+    static let screencastUnconfirmedCategoryIdentifier = "SOLSTONE_SCREENCAST_UNCONFIRMED"
     static let historyPath = "/app/notifications/"
 
     private static let retiredChatCategories: Set<String> = [
@@ -224,6 +225,8 @@ nonisolated enum NoticeRecovery {
             return .local(.sources)
         case self.observerActivityRearmCategoryIdentifier:
             return .local(.observerActivityRearm)
+        case self.screencastUnconfirmedCategoryIdentifier:
+            return .local(.screencast)
         default:
             break
         }

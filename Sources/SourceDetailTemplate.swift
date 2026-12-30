@@ -12,6 +12,7 @@ struct SourceDetailVerdictLine: View {
             Text(self.state.label)
         }
         .font(.headline)
+        .foregroundStyle(self.state == .needsAttention ? AnyShapeStyle(Color.attentionInk) : AnyShapeStyle(.primary))
     }
 }
 

@@ -3,6 +3,7 @@
 
 import Foundation
 import Observation
+import UserNotifications
 import os
 
 private let screencastLog = Logger(subsystem: "app.solstone.swift", category: "screencast")
@@ -467,6 +468,58 @@ extension MobileSegmentEngine: ScreencastEngineDriving {
 
 extension MobileSegmentUploader: ScreencastFacetResolving {}
 
+nonisolated protocol ScreencastUnconfirmedAlertScheduling: Sendable {
+    func isAuthorizedForAlerts() async -> Bool
+    func postAlert() async
+    func clearAlert() async
+}
+
+nonisolated enum ScreencastUnconfirmedAlertNotification {
+    static let identifier = "solstone.screencast.unconfirmed"
+    static let categoryIdentifier = "SOLSTONE_SCREENCAST_UNCONFIRMED"
+}
+
+actor SystemScreencastUnconfirmedAlertScheduler: ScreencastUnconfirmedAlertScheduling {
+    private let log = Logger(subsystem: "app.solstone.swift", category: "screencast")
+
+    func isAuthorizedForAlerts() async -> Bool {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        return switch settings.authorizationStatus {
+        case .authorized, .ephemeral, .provisional:
+            true
+        case .denied, .notDetermined:
+            false
+        @unknown default:
+            false
+        }
+    }
+
+    func postAlert() async {
+        let content = UNMutableNotificationContent()
+        content.title = AppStrings.ios_app_screenunconfirmedalerttitle()
+        content.body = AppStrings.ios_app_screenunconfirmedalertbody()
+        content.sound = .default
+        content.categoryIdentifier = ScreencastUnconfirmedAlertNotification.categoryIdentifier
+        let request = UNNotificationRequest(
+            identifier: ScreencastUnconfirmedAlertNotification.identifier,
+            content: content,
+            trigger: nil
+        )
+        do {
+            try await UNUserNotificationCenter.current().add(request)
+        } catch {
+            self.log.error("screencast unconfirmed alert post failed: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    func clearAlert() async {
+        let center = UNUserNotificationCenter.current()
+        let ids = [ScreencastUnconfirmedAlertNotification.identifier]
+        center.removePendingNotificationRequests(withIdentifiers: ids)
+        center.removeDeliveredNotifications(withIdentifiers: ids)
+    }
+}
+
 @MainActor
 @Observable
 final class ScreencastManager {
@@ -488,6 +541,7 @@ final class ScreencastManager {
         var broadcast: Date?
         var video: Date?
         var outcome = "pending"
+        var alerted: Bool?
 
         var line: String {
             let times = [("on", captureOn), ("off", captureOff), ("init", initialized),
@@ -496,7 +550,8 @@ final class ScreencastManager {
                 date.map { "\(name)=\(Int($0.timeIntervalSince(opened) * 1000))ms" }
             }
             let initial = alreadyCaptured.map { String($0) } ?? "unknown"
-            return (["screen attempt: opened=\(opened.ISO8601Format()) capturedAtOpen=\(initial) outcome=\(outcome)"] + offsets).joined(separator: " ")
+            let alertTag = alerted == true ? ["alerted=true"] : []
+            return (["screen attempt: opened=\(opened.ISO8601Format()) capturedAtOpen=\(initial) outcome=\(outcome)"] + offsets + alertTag).joined(separator: " ")
         }
     }
 
@@ -522,11 +577,19 @@ final class ScreencastManager {
     @ObservationIgnored private let localDefaults: UserDefaults
     @ObservationIgnored private let darwin: any ScreencastDarwinNotifying
     @ObservationIgnored private let systemCapture: @MainActor () -> Bool?
+    @ObservationIgnored private let systemCaptureDetail: @MainActor () -> String?
     @ObservationIgnored private let startAssertion: any BackgroundTaskAsserting
+    @ObservationIgnored private let alertScheduler: any ScreencastUnconfirmedAlertScheduling
     @ObservationIgnored private var holdsStartAssertion = false
     @ObservationIgnored private var reconciling = false
     @ObservationIgnored private var pendingReconcile: (ScreencastReconcileReason, Date?)?
     @ObservationIgnored private var startingTimeoutTask: Task<Void, Never>?
+    @ObservationIgnored private var backgroundCapturePollTask: Task<Void, Never>?
+    @ObservationIgnored private var backgroundAlertTask: Task<Void, Never>?
+    @ObservationIgnored private var backgroundAlertFlightID: UUID?
+    @ObservationIgnored private var backgroundAlertAttemptOpened: Date?
+    @ObservationIgnored private var deliveringAlertFlightID: UUID?
+    @ObservationIgnored private var needsAlertClear = false
     @ObservationIgnored private var watchdogTask: Task<Void, Never>?
     @ObservationIgnored private var scenePhase: ScreencastScenePhase = .inactive
     @ObservationIgnored private let sessionLivenessScanner: (@MainActor @Sendable (URL, UUID, Set<UUID>, Date) -> ScreencastLivenessScanResult)?
@@ -567,7 +630,10 @@ final class ScreencastManager {
     }
 
     nonisolated static let startingTimeoutSeconds: TimeInterval = 20
-    nonisolated static let startingCaptureGraceSeconds: TimeInterval = 8
+    nonisolated static let startingTimeoutJitterSeconds: TimeInterval = 0.5
+    nonisolated static let startingCaptureGraceSeconds: TimeInterval = 5
+    nonisolated static let backgroundCapturePollIntervalSeconds: TimeInterval = 1
+    nonisolated static let backgroundAlertDelaySeconds: TimeInterval = 10
     nonisolated static let systemEndedVisibleWindowSeconds: TimeInterval = 12 * 3600
 
     convenience init(
@@ -601,7 +667,9 @@ final class ScreencastManager {
         localDefaults: UserDefaults = .standard,
         rootURLProvider: @escaping () throws -> URL = { try AppGroupContainer.rootURL() },
         systemCapture: @escaping @MainActor () -> Bool? = { nil },
+        systemCaptureDetail: @escaping @MainActor () -> String? = { nil },
         startAssertion: any BackgroundTaskAsserting = UIBackgroundTaskAsserter(),
+        alertScheduler: any ScreencastUnconfirmedAlertScheduling = SystemScreencastUnconfirmedAlertScheduler(),
         darwin: any ScreencastDarwinNotifying = ScreencastDarwinNotificationCenter(),
         sessionLivenessScanner: (@MainActor @Sendable (URL, UUID, Set<UUID>, Date) -> ScreencastLivenessScanResult)? = nil
     ) {
@@ -612,12 +680,15 @@ final class ScreencastManager {
         self.localDefaults = localDefaults
         self.rootURLProvider = rootURLProvider
         self.systemCapture = systemCapture
+        self.systemCaptureDetail = systemCaptureDetail
         self.startAssertion = startAssertion
+        self.alertScheduler = alertScheduler
         self.darwin = darwin
         self.sessionLivenessScanner = sessionLivenessScanner
         if let bytes = defaults?.data(forKey: Key.attempts),
            let saved = try? JSONDecoder().decode([Attempt].self, from: bytes) {
             self.attempts = saved
+            self.needsAlertClear = saved.contains { $0.alerted == true }
         }
         self.restoreStartingState()
         if self.defaults?.object(forKey: Key.lastSessionID) != nil {
@@ -649,29 +720,335 @@ final class ScreencastManager {
         self.darwin.stop()
     }
 
+    private func acquireStartAssertionIfNeeded() {
+        guard !self.holdsStartAssertion else { return }
+        self.holdsStartAssertion = self.startAssertion.begin { [weak self] in
+            self?.handleStartAssertionExpired()
+        }
+    }
+
     private func endStartAssertion() {
         guard self.holdsStartAssertion else { return }
         self.holdsStartAssertion = false
         self.startAssertion.end()
     }
 
-    func receiveCaptureStateChanged(_ isCaptured: Bool) async {
+    private func clearUnconfirmedAlert() {
+        self.backgroundAlertFlightID = nil
+        self.backgroundAlertAttemptOpened = nil
+        self.backgroundAlertTask?.cancel()
+        self.backgroundAlertTask = nil
+        guard self.needsAlertClear else { return }
+        self.needsAlertClear = false
+        let scheduler = self.alertScheduler
+        Task {
+            await scheduler.clearAlert()
+        }
+    }
+
+    private func syncBackgroundCapturePoll() {
+        let shouldPoll: Bool = {
+            guard self.scenePhase != .active,
+                  case .starting(let opened, let deadline) = self.state,
+                  self.clock.now() < deadline,
+                  let attempt = self.attempts.last,
+                  attempt.opened == opened,
+                  attempt.alreadyCaptured == false,
+                  attempt.captureOn == nil,
+                  attempt.captureOff == nil
+            else { return false }
+            return true
+        }()
+
+        if shouldPoll {
+            guard self.backgroundCapturePollTask == nil else { return }
+            self.backgroundCapturePollTask = Task { @MainActor [weak self] in
+                while !Task.isCancelled {
+                    guard let self else { return }
+                    do {
+                        try await self.clock.sleep(for: .milliseconds(Int(Self.backgroundCapturePollIntervalSeconds * 1_000)))
+                    } catch {
+                        return
+                    }
+                    guard !Task.isCancelled else { return }
+                    guard self.scenePhase != .active,
+                          case .starting(let opened, let deadline) = self.state,
+                          self.clock.now() < deadline,
+                          let attempt = self.attempts.last,
+                          attempt.opened == opened,
+                          attempt.alreadyCaptured == false,
+                          attempt.captureOn == nil,
+                          attempt.captureOff == nil
+                    else {
+                        self.backgroundCapturePollTask = nil
+                        return
+                    }
+                    if self.systemCapture() == true {
+                        self.backgroundCapturePollTask = nil
+                        let detail = self.systemCaptureDetail() ?? "trait=unknown screen=unknown"
+                        screencastLog.info("screencast background capture poll source=poll phase=\(self.scenePhase.rawValue, privacy: .public) captured=true \(detail, privacy: .public)")
+                        await self.observeCapture(true)
+                        await self.reconcileScreencast(reason: .captureStateChanged)
+                        return
+                    }
+                }
+            }
+        } else {
+            self.backgroundCapturePollTask?.cancel()
+            self.backgroundCapturePollTask = nil
+        }
+    }
+
+    private var hasActiveAlertDeliveryInFlight: Bool {
+        guard let flightID = self.backgroundAlertFlightID else { return false }
+        return self.deliveringAlertFlightID == flightID
+    }
+
+    private func scheduleBackgroundAlertIfNeeded(allowPastDeadline: Bool, acquireAssertion: Bool) {
+        guard !self.hasActiveAlertDeliveryInFlight else { return }
+        guard self.scenePhase == .background,
+              self.state == .needsAttention(.unconfirmed),
+              let attempt = self.attempts.last,
+              let captureOn = attempt.captureOn,
+              attempt.captureOff == nil,
+              attempt.alerted != true
+        else {
+            self.backgroundAlertFlightID = nil
+            self.backgroundAlertAttemptOpened = nil
+            self.backgroundAlertTask?.cancel()
+            self.backgroundAlertTask = nil
+            self.endStartAssertion()
+            return
+        }
+        if self.backgroundAlertTask != nil,
+           self.backgroundAlertFlightID != nil,
+           self.backgroundAlertAttemptOpened == attempt.opened {
+            if acquireAssertion {
+                self.acquireStartAssertionIfNeeded()
+            }
+            return
+        }
+        let alertAt = captureOn.addingTimeInterval(Self.backgroundAlertDelaySeconds)
+        let now = self.clock.now()
+        if !allowPastDeadline, now >= alertAt {
+            self.backgroundAlertFlightID = nil
+            self.backgroundAlertAttemptOpened = nil
+            self.backgroundAlertTask?.cancel()
+            self.backgroundAlertTask = nil
+            self.endStartAssertion()
+            return
+        }
+        if acquireAssertion {
+            self.acquireStartAssertionIfNeeded()
+        }
+        self.backgroundAlertTask?.cancel()
+        let flightID = UUID()
+        self.backgroundAlertFlightID = flightID
+        self.backgroundAlertAttemptOpened = attempt.opened
+        let opened = attempt.opened
+        let delay = max(0, alertAt.timeIntervalSince(now))
+        self.backgroundAlertTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            if delay > 0 {
+                do {
+                    try await self.clock.sleep(for: .milliseconds(Int(delay * 1_000)))
+                } catch {
+                    if self.backgroundAlertFlightID == flightID {
+                        self.backgroundAlertFlightID = nil
+                        self.backgroundAlertAttemptOpened = nil
+                        self.backgroundAlertTask = nil
+                    }
+                    return
+                }
+            }
+            guard !Task.isCancelled, self.backgroundAlertFlightID == flightID else { return }
+            await self.deliverBackgroundAlertIfStillValid(forOpened: opened, flightID: flightID, runReconcile: true)
+            if !Task.isCancelled, self.backgroundAlertFlightID == flightID {
+                self.backgroundAlertFlightID = nil
+                self.backgroundAlertAttemptOpened = nil
+                self.backgroundAlertTask = nil
+                self.endStartAssertion()
+            }
+        }
+    }
+
+    private func deliverBackgroundAlertIfStillValid(
+        forOpened opened: Date,
+        flightID: UUID,
+        runReconcile: Bool,
+        preclaimed: Bool = false
+    ) async {
+        defer {
+            if self.deliveringAlertFlightID == flightID {
+                self.deliveringAlertFlightID = nil
+            }
+        }
+        guard self.backgroundAlertFlightID == flightID,
+              preclaimed ? self.deliveringAlertFlightID == flightID : self.deliveringAlertFlightID != flightID
+        else { return }
+        self.deliveringAlertFlightID = flightID
+        if runReconcile {
+            await self.reconcileScreencast(reason: .livenessWatchdog)
+        }
+        guard !Task.isCancelled,
+              self.backgroundAlertFlightID == flightID,
+              self.isEligibleForBackgroundAlert(forOpened: opened)
+        else { return }
+
+        let authorized = await self.alertScheduler.isAuthorizedForAlerts()
+        guard authorized,
+              !Task.isCancelled,
+              self.backgroundAlertFlightID == flightID,
+              self.isEligibleForBackgroundAlert(forOpened: opened)
+        else { return }
+
+        self.updateAttempt { $0.alerted = true }
+        self.needsAlertClear = true
+        await self.alertScheduler.postAlert()
+        if self.state != .needsAttention(.unconfirmed)
+            || self.scenePhase != .background
+            || !self.needsAlertClear
+            || self.attempts.last?.opened != opened {
+            if self.attempts.last?.opened == opened || self.attempts.last?.alerted != true {
+                self.needsAlertClear = false
+            }
+            await self.alertScheduler.clearAlert()
+        }
+    }
+
+    private func isEligibleForBackgroundAlert(forOpened opened: Date) -> Bool {
+        guard self.state == .needsAttention(.unconfirmed),
+              self.scenePhase == .background,
+              let attempt = self.attempts.last,
+              attempt.opened == opened,
+              attempt.captureOn != nil,
+              attempt.captureOff == nil,
+              attempt.alerted != true,
+              self.systemCapture() != false,
+              !self.hasConfirmedVideoOnDisk(forOpened: opened)
+        else { return false }
+        return true
+    }
+
+    private func confirmedLiveVideoOnDisk(forOpened opened: Date) -> (sessionID: UUID, segmentID: UUID, startedAt: Date)? {
+        guard let root = try? self.rootURLProvider(),
+              let runtime = self.readRuntime(root: root),
+              runtime.sessionID.uuidString != self.defaults?.string(forKey: Key.priorTerminal),
+              runtime.state == .writerOpen || runtime.state == .broadcastStarted
+        else { return nil }
+        let heartbeat = self.readHeartbeat(root: root).flatMap { $0.sessionID == runtime.sessionID ? $0 : nil }
+        let launchedAt = runtime.launchedAt ?? heartbeat?.launchedAt ?? runtime.startedAt
+        guard launchedAt >= opened.addingTimeInterval(-Self.attemptSkewSeconds) else { return nil }
+        let published = self.readHandoff(root: root)
+        let diagnostic = self.readDiagnostic(root: root, runtime: runtime, handoff: published)
+        let filesystem = self.filesystemState(root: root, runtime: runtime, handoff: published, diagnostic: diagnostic)
+        guard filesystem.terminalDiagnostic == nil,
+              !filesystem.screenExists,
+              filesystem.hasFreshLiveness
+                || MobileSegmentScreencastLivenessPolicy.isFresh(lastSeenAt: runtime.lastSeenAt, now: self.clock.now())
+        else { return nil }
+        guard let segment = runtime.currentSegmentID ?? (published?.sessionID == runtime.sessionID ? published?.segmentID : nil),
+              self.hasVideo(runtime, segment: segment, root: root)
+        else { return nil }
+        return (runtime.sessionID, segment, runtime.startedAt)
+    }
+
+    private func hasConfirmedVideoOnDisk(forOpened opened: Date) -> Bool {
+        guard let root = try? self.rootURLProvider(),
+              let runtime = self.readRuntime(root: root),
+              runtime.sessionID.uuidString != self.defaults?.string(forKey: Key.priorTerminal),
+              runtime.state != .failed
+        else { return false }
+        let heartbeat = self.readHeartbeat(root: root).flatMap { $0.sessionID == runtime.sessionID ? $0 : nil }
+        let launchedAt = runtime.launchedAt ?? heartbeat?.launchedAt ?? runtime.startedAt
+        guard launchedAt >= opened.addingTimeInterval(-Self.attemptSkewSeconds) else { return false }
+        let published = self.readHandoff(root: root)
+        let segment = runtime.currentSegmentID ?? (published?.sessionID == runtime.sessionID ? published?.segmentID : nil)
+        return self.hasVideo(runtime, segment: segment, root: root)
+    }
+
+    private func handleStartAssertionExpired() {
+        guard self.holdsStartAssertion else { return }
+        // If an alert delivery is already in flight (suspended across disk reconcile or
+        // authorization XPC), cancel it and end the UIBackgroundTask synchronously per UIKit contract.
+        if self.hasActiveAlertDeliveryInFlight {
+            self.backgroundAlertFlightID = nil
+            self.backgroundAlertAttemptOpened = nil
+            self.backgroundAlertTask?.cancel()
+            self.backgroundAlertTask = nil
+            self.endStartAssertion()
+            return
+        }
+        if self.state == .needsAttention(.unconfirmed),
+           self.scenePhase == .background,
+           let attempt = self.attempts.last,
+           attempt.captureOn != nil,
+           attempt.captureOff == nil,
+           attempt.alerted != true {
+            if let confirmed = self.confirmedLiveVideoOnDisk(forOpened: attempt.opened) {
+                self.clearStarting()
+                self.clearSystemEnded()
+                self.confirmVideo(sessionID: confirmed.sessionID, segmentID: confirmed.segmentID, startedAt: confirmed.startedAt)
+                self.syncWatchdog()
+                return
+            }
+            if !self.hasConfirmedVideoOnDisk(forOpened: attempt.opened), self.systemCapture() != false {
+                self.backgroundAlertTask?.cancel()
+                let flightID = UUID()
+                self.backgroundAlertFlightID = flightID
+                self.backgroundAlertAttemptOpened = attempt.opened
+                self.deliveringAlertFlightID = flightID
+                let opened = attempt.opened
+                self.backgroundAlertTask = Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    await self.deliverBackgroundAlertIfStillValid(
+                        forOpened: opened,
+                        flightID: flightID,
+                        runReconcile: false,
+                        preclaimed: true
+                    )
+                    if !Task.isCancelled, self.backgroundAlertFlightID == flightID {
+                        self.backgroundAlertFlightID = nil
+                        self.backgroundAlertAttemptOpened = nil
+                        self.backgroundAlertTask = nil
+                        self.endStartAssertion()
+                    }
+                }
+                return
+            }
+        }
+        self.backgroundAlertFlightID = nil
+        self.backgroundAlertAttemptOpened = nil
+        self.backgroundAlertTask?.cancel()
+        self.backgroundAlertTask = nil
+        self.endStartAssertion()
+    }
+
+    func receiveCaptureStateChanged(_ isCaptured: Bool, source: String = "observer", signalDetail: String? = nil) async {
+        if self.scenePhase != .active {
+            let detail = signalDetail ?? self.systemCaptureDetail() ?? "trait=unknown screen=unknown"
+            screencastLog.info("screencast capture edge source=\(source, privacy: .public) phase=\(self.scenePhase.rawValue, privacy: .public) captured=\(isCaptured, privacy: .public) \(detail, privacy: .public)")
+        }
         await self.observeCapture(isCaptured)
         await self.reconcileScreencast(reason: .captureStateChanged)
     }
 
-    private func observeCapture(_ captured: Bool) async {
+    private func observeCapture(_ captured: Bool, allowTimeoutJitter: Bool = false) async {
         guard let attempt = attempts.last, attempt.captureOff == nil else { return }
         let now = clock.now()
         if !captured {
             // The stop prompt hides the scene from capture just before it
             // becomes inactive. Let the transition settle, even on a watchdog read.
-            guard scenePhase == .active, attempt.captureOn != nil else { return }
+            // Also settle genuine stops while backgrounded (skipping `.inactive`).
+            let initialPhase = self.scenePhase
+            guard initialPhase == .active || initialPhase == .background, attempt.captureOn != nil else { return }
             do { try await clock.sleep(for: .milliseconds(250)) } catch { return }
-            guard scenePhase == .active, systemCapture() == false,
+            guard self.scenePhase == initialPhase, systemCapture() == false,
                   attempts.last?.opened == attempt.opened, attempts.last?.captureOff == nil else { return }
             updateAttempt { $0.captureOff = now }
             if state == .needsAttention(.unconfirmed) {
+                self.clearUnconfirmedAlert()
+                self.endStartAssertion()
                 state = .off
                 syncWatchdog()
             }
@@ -679,10 +1056,14 @@ final class ScreencastManager {
         }
         // Capture can also mean mirroring. Associate only the first new edge
         // inside our picker window, and never treat the edge as proof of video.
+        let maxCaptureOn = attempt.opened.addingTimeInterval(
+            Self.startingTimeoutSeconds + (allowTimeoutJitter ? Self.startingTimeoutJitterSeconds : 0)
+        )
         guard attempt.alreadyCaptured == false, attempt.captureOn == nil,
-              now <= attempt.opened.addingTimeInterval(Self.startingTimeoutSeconds),
+              now <= maxCaptureOn,
               attempt.outcome == "pending" || attempt.outcome == "video" else { return }
         updateAttempt { $0.captureOn = now }
+        self.syncBackgroundCapturePoll()
         guard case .starting(let opened, _) = state, opened == attempt.opened else { return }
         let deadline = now.addingTimeInterval(Self.startingCaptureGraceSeconds)
         state = .starting(startedAt: opened, deadline: deadline)
@@ -693,15 +1074,25 @@ final class ScreencastManager {
     func receiveScenePhase(_ phase: ScreencastScenePhase) {
         self.scenePhase = phase
         if phase == .active {
+            self.clearUnconfirmedAlert()
             self.endStartAssertion()
-        } else if phase == .background, case .starting(_, let deadline) = self.state,
-           deadline > self.clock.now(), !self.holdsStartAssertion {
-            // Only finish the pending handoff. The extension records independently
-            // even if iOS denies this request or suspends us during the countdown.
-            self.holdsStartAssertion = self.startAssertion.begin { [weak self] in
-                self?.endStartAssertion()
+        } else if phase == .background {
+            if case .starting(_, let deadline) = self.state {
+                let alertWindowOpen = self.attempts.last.flatMap { attempt -> Bool? in
+                    guard let captureOn = attempt.captureOn, attempt.captureOff == nil else { return nil }
+                    return self.clock.now() < captureOn.addingTimeInterval(Self.backgroundAlertDelaySeconds)
+                } ?? false
+                if deadline > self.clock.now() || alertWindowOpen {
+                    // Only finish the pending handoff (or hold the 10 s alert window if the
+                    // 5 s grace just ticked while reconciling). The extension records independently
+                    // even if iOS denies this request or suspends us during the countdown.
+                    self.acquireStartAssertionIfNeeded()
+                }
+            } else if self.state == .needsAttention(.unconfirmed) {
+                self.scheduleBackgroundAlertIfNeeded(allowPastDeadline: false, acquireAssertion: true)
             }
         }
+        self.syncBackgroundCapturePoll()
         self.syncWatchdog()
     }
 
@@ -817,9 +1208,11 @@ final class ScreencastManager {
         self.beginStarting()
         guard case .starting(let opened, _) = state else { return }
         attempts = Array(attempts.suffix(4)) + [Attempt(opened: opened, alreadyCaptured: captured)]
+        self.syncBackgroundCapturePoll()
     }
 
     func beginStarting() {
+        self.clearUnconfirmedAlert()
         self.endStartAssertion()
         self.clearSystemEnded()
         let prior: UUID? = (try? self.rootURLProvider()).flatMap { root in
@@ -873,6 +1266,8 @@ final class ScreencastManager {
                 }
             }
         }
+        self.clearUnconfirmedAlert()
+        self.endStartAssertion()
         self.clearAttention()
         self.state = .off
         self.syncWatchdog()
@@ -922,7 +1317,7 @@ final class ScreencastManager {
         // picker again while this pass is suspended.
         let timedOutDeadline: Date? = if reason == .startingTimeout, case .starting(_, let deadline) = self.state { deadline } else { nil }
         if reason != .captureStateChanged, let captured = systemCapture() {
-            await observeCapture(captured)
+            await observeCapture(captured, allowTimeoutJitter: reason == .startingTimeout)
         }
         // A Darwin wake can arrive during the uploader or the engine boundary.
         // Read disk again afterwards instead of racing two adoptions of one window.
@@ -972,6 +1367,7 @@ final class ScreencastManager {
             root = try self.rootURLProvider()
         } catch {
             screencastLog.error("screencast app group unavailable: \(String(describing: error), privacy: .public)")
+            self.clearUnconfirmedAlert()
             self.persistAttention(.appGroupUnavailable)
             self.clearStarting()
             self.state = .unavailable(.appGroupUnavailable)
@@ -1095,6 +1491,7 @@ final class ScreencastManager {
             )
             // On a full disk this record is the write most likely to fail; say so, not "couldn't be saved".
             let attention: ScreencastAttention = MobileSegmentScreencastStoragePolicy.isOutOfSpace(error) ? .storageLow : .finalizeFailed
+            self.clearUnconfirmedAlert()
             self.clearStarting()
             self.persistAttention(attention)
             self.state = .needsAttention(attention)
@@ -1158,18 +1555,26 @@ extension ScreencastManager {
         if let root {
             self.recordScreencastEvent(root: root, segmentID: thisAttempt?.currentSegmentID, reason: reason, message: detail)
         }
-        self.clearStarting()
         let unconfirmed = thisAttempt == nil && attempts.last?.opened == attemptStartedAt
             && attempts.last?.captureOn != nil && attempts.last?.captureOff == nil
+        self.clearStarting(keepStartAssertion: unconfirmed && self.scenePhase == .background)
         if attempts.last?.opened == attemptStartedAt {
             updateAttempt { $0.outcome = unconfirmed ? "unconfirmed" : reason }
         }
         if unconfirmed {
             self.state = .needsAttention(.unconfirmed)
+            if self.scenePhase == .background {
+                let alertWindowOpen = attempts.last?.captureOn.map {
+                    self.clock.now() < $0.addingTimeInterval(Self.backgroundAlertDelaySeconds)
+                } ?? false
+                self.scheduleBackgroundAlertIfNeeded(allowPastDeadline: true, acquireAssertion: alertWindowOpen)
+            }
         } else if reason == "no_video" {
+            self.clearUnconfirmedAlert()
             self.persistAttention(.noVideo)
             self.state = .needsAttention(.noVideo)
         } else {
+            self.clearUnconfirmedAlert()
             self.state = .off
         }
         self.syncWatchdog()
@@ -1211,8 +1616,12 @@ extension ScreencastManager {
         }
     }
 
-    func clearStarting() {
-        self.endStartAssertion()
+    func clearStarting(keepStartAssertion: Bool = false) {
+        if !keepStartAssertion {
+            self.endStartAssertion()
+        }
+        self.backgroundCapturePollTask?.cancel()
+        self.backgroundCapturePollTask = nil
         self.startingTimeoutTask?.cancel()
         self.startingTimeoutTask = nil
         self.defaults?.removeObject(forKey: Key.startingDeadline)
@@ -1339,6 +1748,7 @@ extension ScreencastManager {
             if self.engine.currentScreencastSources.contains(.screencast) {
                 try await self.engine.stopScreencast(at: self.clock.now())
             }
+            self.clearUnconfirmedAlert()
             self.clearStarting()
             if runtime.state == .failed || filesystem.terminalDiagnostic != nil {
                 self.state = .needsAttention(screencastAttention(for: filesystem.terminalDiagnostic?.reason ?? .writerFailure))
@@ -1367,6 +1777,8 @@ extension ScreencastManager {
             if state == .needsAttention(.unconfirmed), let start = runtime.launchedAt, attempts.last?.broadcast == start {
                 // This writer arrived after its grace. Keep watching for its
                 // first frame without giving the same attempt another deadline.
+                self.clearUnconfirmedAlert()
+                self.endStartAssertion()
                 updateAttempt { $0.outcome = "no_video" }
                 persistAttention(.noVideo)
                 state = .needsAttention(.noVideo)
@@ -1396,6 +1808,8 @@ extension ScreencastManager {
     }
 
     private func confirmVideo(sessionID: UUID, segmentID: UUID, startedAt: Date) {
+        self.clearUnconfirmedAlert()
+        self.endStartAssertion()
         self.clearAttention()
         self.persistEnrolled()
         self.state = .active(sessionID: sessionID, segmentID: segmentID, startedAt: startedAt)
@@ -1480,6 +1894,7 @@ extension ScreencastManager {
                         message: nil
                     )
                 }
+                self.clearUnconfirmedAlert()
                 self.persistAttention(attention)
                 self.clearStarting()
                 self.state = .needsAttention(attention)

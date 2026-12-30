@@ -1071,16 +1071,42 @@ nonisolated final class NoticeLiveTests: XCTestCase {
         sourcesContent.categoryIdentifier = NoticeLivePresenter.sourcesCategory
         let observerContent = UNMutableNotificationContent()
         observerContent.categoryIdentifier = NoticeLivePresenter.observerCategory
+        let screencastContent = UNMutableNotificationContent()
+        screencastContent.categoryIdentifier = ScreencastUnconfirmedAlertNotification.categoryIdentifier
+        screencastContent.userInfo = ["e": sealedEnvelope]
+        let keyLoadsForScreencast = OSAllocatedUnfairLock<Int>(initialState: 0)
+        let screencastOnly = NoticeLiveCenterPoster.items(from: [
+            UNNotificationRequest(
+                identifier: ScreencastUnconfirmedAlertNotification.identifier,
+                content: screencastContent,
+                trigger: nil
+            ),
+        ], loadKey: {
+            keyLoadsForScreencast.withLock { $0 += 1 }
+            return key
+        })
+        XCTAssertEqual(keyLoadsForScreencast.withLock { $0 }, 0)
+        XCTAssertEqual(screencastOnly.count, 1)
+        XCTAssertFalse(screencastOnly[0].isRemovableNoticeBanner)
+        XCTAssertNil(screencastOnly[0].verifiedNoticeID)
+
         let mappedItems = NoticeLiveCenterPoster.items(from: [
             UNNotificationRequest(identifier: localID, content: localContent, trigger: nil),
             UNNotificationRequest(identifier: "apns-unrecorded", content: apnsContent, trigger: nil),
             UNNotificationRequest(identifier: "sources-keep", content: sourcesContent, trigger: nil),
             UNNotificationRequest(identifier: "observer-keep", content: observerContent, trigger: nil),
+            UNNotificationRequest(
+                identifier: ScreencastUnconfirmedAlertNotification.identifier,
+                content: screencastContent,
+                trigger: nil
+            ),
         ], loadKey: { nil })
         let apnsItem = try XCTUnwrap(mappedItems.first { $0.identifier == "apns-unrecorded" })
         XCTAssertTrue(apnsItem.hasSealedEnvelope)
         XCTAssertNil(apnsItem.verifiedNoticeID)
         XCTAssertTrue(apnsItem.isRemovableNoticeBanner)
+        let screencastItem = try XCTUnwrap(mappedItems.first { $0.identifier == ScreencastUnconfirmedAlertNotification.identifier })
+        XCTAssertFalse(screencastItem.isRemovableNoticeBanner)
 
         var book = NoticeEngine.NoticeBook(pairingScope: self.scopeA, generation: self.generation, feedRevision: 3)
         book.entries[self.idA] = NoticeEngine.BookEntry(
@@ -1134,6 +1160,7 @@ nonisolated final class NoticeLiveTests: XCTestCase {
         XCTAssertTrue(poster.removedIDs().contains("apns-unrecorded"))
         XCTAssertFalse(poster.removedIDs().contains("sources-keep"))
         XCTAssertFalse(poster.removedIDs().contains("observer-keep"))
+        XCTAssertFalse(poster.removedIDs().contains(ScreencastUnconfirmedAlertNotification.identifier))
         XCTAssertTrue(delivered.withLock { $0 }.isEmpty)
         XCTAssertEqual(store.load(), .readable(.empty()))
         let resetBook = await runtime.loop.currentBook()
@@ -1177,6 +1204,48 @@ nonisolated final class NoticeLiveTests: XCTestCase {
         XCTAssertEqual(postRaceBook, .empty())
         let postRaceOpt = await raceRuntime.presentationOptions(category: "", identifier: "apns-post-race", userInfo: ["e": sealedEnvelope])
         XCTAssertEqual(postRaceOpt, [])
+    }
+
+    func testScreencastUnconfirmedPresentationOptionsStayQuietWhenAuthorized() async {
+        let scope = self.scopeA
+        let runtime = NoticeLiveRuntime(
+            store: NoticeLiveMemoryStore(load: .readable(.empty(pairingScope: scope))),
+            transport: ScriptedTransport(),
+            poster: ScriptedPoster(),
+            clock: ScriptedClock(),
+            key: { nil },
+            pairingProvider: { NoticeLiveRuntime.PairingSnapshot(scope: scope, pairingGeneration: 1, fingerprint: nil) },
+            deliverNotice: { _, _, _ in }
+        )
+        runtime.noteTunnel(
+            port: nil,
+            pairingScope: scope,
+            consent: self.consentOn,
+            foregroundActive: true
+        )
+        await runtime.flushUpdatesForTesting()
+
+        // Controls on the same authorized foreground runtime return bannerOptions.
+        let observerOptions = await runtime.presentationOptions(
+            category: NoticeLivePresenter.observerCategory,
+            identifier: "observer-keep",
+            userInfo: [:]
+        )
+        XCTAssertEqual(observerOptions, NoticeLivePresenter.bannerOptions)
+        let uncategorizedOptions = await runtime.presentationOptions(
+            category: "UNRELATED_CATEGORY",
+            identifier: "unrelated-1",
+            userInfo: [:]
+        )
+        XCTAssertEqual(uncategorizedOptions, NoticeLivePresenter.bannerOptions)
+
+        // Unconfirmed screencast alerts stay quiet in foreground even when ownerEnabled=true and authorized.
+        let screencastOptions = await runtime.presentationOptions(
+            category: ScreencastUnconfirmedAlertNotification.categoryIdentifier,
+            identifier: ScreencastUnconfirmedAlertNotification.identifier,
+            userInfo: [:]
+        )
+        XCTAssertEqual(screencastOptions, NoticeLivePresenter.quietOptions)
     }
 
     func testNoticeLiveTapResolveRejectsForgedPayloadAndStaleScopes() {

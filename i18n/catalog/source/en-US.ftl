@@ -4872,3 +4872,6 @@ ios.folders.software.staysnote = what's already in your journal stays.
 ios.folders.software.confirmtitle = bring in software packages?
 ios.folders.software.confirmbody = anything inside them that matches the kinds and range you chose will go into your journal. that can be thousands of files, and they stay there if you turn this off later.
 ios.folders.software.confirmaction = bring them in
+
+ios.app.screenunconfirmedalerttitle = screen sharing unconfirmed
+ios.app.screenunconfirmedalertbody = the solstone app can't confirm that screen sharing started. tap to open the screen page, then stop sharing and try again.

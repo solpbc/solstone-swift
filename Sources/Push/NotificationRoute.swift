@@ -7,6 +7,7 @@ nonisolated enum NotificationRoute: Sendable, Equatable {
     case today
     case sources
     case observerActivityRearm
+    case screencast
     case journal(path: String)
 
     var logLabel: String {
@@ -17,6 +18,8 @@ nonisolated enum NotificationRoute: Sendable, Equatable {
             "sources"
         case .observerActivityRearm:
             "observerActivityRearm"
+        case .screencast:
+            "screencast"
         case .journal:
             "journal"
         }

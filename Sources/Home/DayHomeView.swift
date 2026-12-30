@@ -1169,7 +1169,7 @@ private extension DayHomeView {
         let glyphColor: Color = switch item.source.state {
         case .active, .enrolling: .solOrangeAdaptive
         case .paused, .checking, .off, .readyToSetUp: .secondary
-        case .needsAttention: .red
+        case .needsAttention: .attentionInk
         }
         let statusSitsBelow = self.dynamicTypeSize.isAccessibilitySize
         let status = Text(statusText)

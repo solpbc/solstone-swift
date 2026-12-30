@@ -33,8 +33,13 @@ struct SourceRowView: View {
         Self.showsNeedsJournalCue(for: self.source, isJournalPaired: self.isJournalPairedOverride)
     }
 
+    private var isAttentionCard: Bool {
+        self.source.state == .needsAttention && self.otherDeviceCount == 0 && !self.showsNeedsJournal
+    }
+
     var body: some View {
         let needsJournal = self.showsNeedsJournal
+        let isAttention = self.isAttentionCard
         Button(action: self.onTap) {
             // Top-aligned, not centred: a row whose sub-line runs to three lines left
             // the glyph floating in the middle of the card, unattached to the name it
@@ -76,7 +81,7 @@ struct SourceRowView: View {
                             if let rowSubtext = self.source.rowSubtext {
                                 Text(rowSubtext)
                                     .font(.subheadline)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(isAttention ? AnyShapeStyle(Color.inkSoft) : AnyShapeStyle(.secondary))
                             }
                         }
                     }
@@ -94,9 +99,12 @@ struct SourceRowView: View {
             .padding(ShellMetrics.surfacePadding)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(ShellMetrics.cardShape)
-            .background(Color.deckSurface, in: ShellMetrics.cardShape)
+            .background(isAttention ? Color.attentionSurface : Color.deckSurface, in: ShellMetrics.cardShape)
             .overlay {
-                ShellMetrics.cardShape.stroke(Color.deckHairline, lineWidth: 0.5)
+                ShellMetrics.cardShape.stroke(
+                    isAttention ? Color.attentionBorder : Color.deckHairline,
+                    lineWidth: isAttention ? 1.25 : 0.5
+                )
             }
         }
         .buttonStyle(.plain)
@@ -116,7 +124,7 @@ private extension SourceRowView {
     var indicatorColor: Color {
         switch self.source.state {
         case .needsAttention:
-            .red
+            .attentionInk
         case .active, .enrolling, .readyToSetUp:
             .solOrange
         case .off, .paused, .checking:
@@ -128,7 +136,9 @@ private extension SourceRowView {
         switch self.source.state {
         case .readyToSetUp:
             self.colorScheme == .dark ? .primary : .textOrangeAA
-        case .off, .enrolling, .checking, .active, .paused, .needsAttention:
+        case .needsAttention:
+            .attentionInk
+        case .off, .enrolling, .checking, .active, .paused:
             .primary
         }
     }

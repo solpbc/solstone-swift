@@ -221,13 +221,40 @@ struct SolstoneSwiftApp: App {
 
     /// Whether the system is capturing this device's screen right now: true under the red
     /// status-bar pill, including when the broadcast extension behind it is no longer running.
+    /// Checks both `UITraitSceneCaptureState` and display-level `scene.screen.isCaptured` so a
+    /// hidden background scene whose per-scene trait reads `.inactive` still reports live capture.
+    @MainActor
+    private static func screenCaptureSignals() -> (captured: Bool?, trait: String, screenCaptured: Bool) {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        guard !scenes.isEmpty else { return (nil, "none", false) }
+        let states = scenes.map { $0.traitCollection.sceneCaptureState }
+        let screenCaptured = scenes.contains(where: { $0.screen.isCaptured })
+        let trait: String
+        if states.contains(.active) {
+            trait = "active"
+        } else if states.contains(.unspecified) {
+            trait = "unspecified"
+        } else {
+            trait = "inactive"
+        }
+        let captured: Bool?
+        if states.contains(.active) || screenCaptured {
+            captured = true
+        } else {
+            captured = states.contains(.unspecified) ? nil : false
+        }
+        return (captured, trait, screenCaptured)
+    }
+
     @MainActor
     private static func screenIsCaptured() -> Bool? {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        guard !scenes.isEmpty else { return nil }
-        let states = scenes.map { $0.traitCollection.sceneCaptureState }
-        if states.contains(.active) { return true }
-        return states.contains(.unspecified) ? nil : false
+        Self.screenCaptureSignals().captured
+    }
+
+    @MainActor
+    private static func screenCaptureSignalDetail() -> String {
+        let signals = Self.screenCaptureSignals()
+        return "trait=\(signals.trait) screen=\(signals.screenCaptured)"
     }
 
     private static func screencastScenePhase(_ phase: ScenePhase) -> ScreencastScenePhase {
@@ -1065,7 +1092,8 @@ struct SolstoneSwiftApp: App {
             engine: mobileSegmentEngine,
             uploader: mobileSegmentUploader,
             clock: observerClock,
-            systemCapture: { Self.screenIsCaptured() }
+            systemCapture: { Self.screenIsCaptured() },
+            systemCaptureDetail: { Self.screenCaptureSignalDetail() }
         )
         let journalEvents = mobileSegmentUploader.journalEvents
         appConfig.attachJournalEvents(journalEvents)
@@ -1672,11 +1700,17 @@ struct SolstoneSwiftApp: App {
     private var rootContent: some View {
         ContentView()
             .background {
-                ScreencastCaptureStateObserver {
+                ScreencastCaptureStateObserver { source in
                     guard self.ageSignal.allowsActivity else { return }
-                    guard let captured = Self.screenIsCaptured() else { return }
+                    let signals = Self.screenCaptureSignals()
+                    guard let captured = signals.captured else { return }
+                    let detail = "trait=\(signals.trait) screen=\(signals.screenCaptured)"
                     Task {
-                        await self.screencastManager.receiveCaptureStateChanged(captured)
+                        await self.screencastManager.receiveCaptureStateChanged(
+                            captured,
+                            source: source.rawValue,
+                            signalDetail: detail
+                        )
                     }
                 }
                 .allowsHitTesting(false)

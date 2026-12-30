@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 @testable import solstone_swift
+import UserNotifications
 import XCTest
 
 nonisolated final class NotificationTapRouterTests: XCTestCase {
@@ -39,6 +40,53 @@ nonisolated final class NotificationTapRouterTests: XCTestCase {
 
         XCTAssertEqual(route, .observerActivityRearm)
         XCTAssertEqual(route.logLabel, "observerActivityRearm")
+    }
+
+    @MainActor
+    func testScreencastUnconfirmedCategoryRoutesToScreencastAndClearsPendingJournalNotice() async {
+        let route = NotificationTapRouter.route(
+            categoryId: NotificationTapRouter.screencastUnconfirmedCategoryIdentifier,
+            userInfo: [:]
+        )
+        XCTAssertEqual(route, .screencast)
+        XCTAssertEqual(route.logLabel, "screencast")
+
+        // End-to-end intake with NoticeLiveRuntime.retainColdTap wired must not swallow or drop
+        // the fixed screencast identifier, and acceptLocalRoute(.screencast) must clear pending notices.
+        let pending = PendingNotificationRouteState()
+        pending.accept(
+            NoticeIntake(
+                fingerprint: "existing-journal-tap",
+                open: .notice(id: "0123456789abcdef0123456789abcdef"),
+                heldEnvelope: nil
+            ),
+            pairingGeneration: 1,
+            paired: true,
+            pairingFingerprint: "fp-1"
+        )
+        XCTAssertNotNil(pending.notice)
+
+        let routed = expectation(description: "screencast local route delivered")
+        let router = NotificationTapRouter(
+            onRoute: { delivered in
+                pending.acceptLocalRoute(delivered)
+                routed.fulfill()
+            },
+            retainColdTap: { identifier, userInfo in
+                NoticeLiveRuntime.shared.retainColdTap(identifier: identifier, userInfo: userInfo)
+            }
+        )
+        router.intake(
+            identifier: ScreencastUnconfirmedAlertNotification.identifier,
+            action: UNNotificationDefaultActionIdentifier,
+            deliveredAt: 1_780_480_800,
+            categoryId: ScreencastUnconfirmedAlertNotification.categoryIdentifier,
+            userInfo: [:],
+            title: "screen sharing unconfirmed"
+        )
+        await fulfillment(of: [routed], timeout: 2)
+        XCTAssertEqual(pending.route, .screencast)
+        XCTAssertNil(pending.notice)
     }
 
     @MainActor
@@ -129,6 +177,13 @@ nonisolated final class NotificationTapRouterTests: XCTestCase {
         }
         rearmRouter.debugSynthesizeTap("observer-activity-rearm")
         XCTAssertEqual(rearmRoute, .observerActivityRearm)
+
+        var screencastRoute: NotificationRoute?
+        let screencastRouter = NotificationTapRouter { route in
+            screencastRoute = route
+        }
+        screencastRouter.debugSynthesizeTap("screencast-unconfirmed")
+        XCTAssertEqual(screencastRoute, .screencast)
 
         var briefingRoute: NotificationRoute?
         let briefingRouter = NotificationTapRouter { route in

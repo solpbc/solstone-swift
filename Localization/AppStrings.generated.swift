@@ -706,6 +706,10 @@ nonisolated enum AppStrings {
     static func ios_app_screenretry_resource() -> LocalizedStringResource { resource("m696f732e6170702e73637265656e7265747279") }
     static func ios_app_screenunconfirmed() -> String { render("m696f732e6170702e73637265656e756e636f6e6669726d6564", []) }
     static func ios_app_screenunconfirmed_resource() -> LocalizedStringResource { resource("m696f732e6170702e73637265656e756e636f6e6669726d6564") }
+    static func ios_app_screenunconfirmedalertbody() -> String { render("m696f732e6170702e73637265656e756e636f6e6669726d6564616c657274626f6479", []) }
+    static func ios_app_screenunconfirmedalertbody_resource() -> LocalizedStringResource { resource("m696f732e6170702e73637265656e756e636f6e6669726d6564616c657274626f6479") }
+    static func ios_app_screenunconfirmedalerttitle() -> String { render("m696f732e6170702e73637265656e756e636f6e6669726d6564616c6572747469746c65", []) }
+    static func ios_app_screenunconfirmedalerttitle_resource() -> LocalizedStringResource { resource("m696f732e6170702e73637265656e756e636f6e6669726d6564616c6572747469746c65") }
     static func ios_app_sending() -> String { render("m696f732e6170702e73656e64696e67", []) }
     static func ios_app_sending_resource() -> LocalizedStringResource { resource("m696f732e6170702e73656e64696e67") }
     static func ios_app_sendstatecompactontheway() -> String { render("m696f732e6170702e73656e647374617465636f6d706163746f6e746865776179", []) }

@@ -7,6 +7,7 @@ import UserNotifications
 nonisolated enum NoticeLivePresenter {
     static let sourcesCategory = "SOLSTONE_SOURCES"
     static let observerCategory = "SOLSTONE_OBSERVER_ACTIVITY_REARM"
+    static let screencastCategory = "SOLSTONE_SCREENCAST_UNCONFIRMED"
     static let noticeCategory = "SOLSTONE_NOTICE"
     static let tokenKey = "solstone.notice.token"
 

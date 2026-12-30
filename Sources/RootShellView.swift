@@ -2100,6 +2100,15 @@ struct RootShellView: View {
             Task { @MainActor in
                 await self.observerManager.rearmLiveActivity()
             }
+        case .screencast:
+            self.pendingJournalHandoff = nil
+            self.showingSources = false
+            self.showingJournalLives = false
+            self.closePhoneJournal(fromUserAction: false, animated: false)
+            self.presentedPane = nil
+            self.noticeLimitation = nil
+            self.pendingRoute.route = nil
+            self.nav.selectFromDeck(.source(.screencast))
         case .journal:
             self.openPendingNotice()
         }

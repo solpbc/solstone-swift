@@ -105,6 +105,22 @@ extension Color {
             ? UIColor(red: 0.910, green: 0.867, blue: 0.816, alpha: 1)   // #E8DDD0
             : UIColor(red: 0.290, green: 0.239, blue: 0.192, alpha: 1)   // #4A3D31
     })
+
+    /// High-contrast red for attention icons, dots, labels, and verdict lines.
+    /// Clears WCAG AA on both `deckSurface` (5.30:1 light / 8.84:1 dark) and
+    /// `attentionSurface` (4.92:1 light / 8.60:1 dark).
+    static let attentionInk = Color("SendState/NeedsAttention/Foreground")
+
+    /// Subtle warm red-tinted card surface for items that need attention.
+    /// Primary ink clears 19.0:1 light / 16.3:1 dark; `inkSoft` clears 6.93:1 / 9.67:1.
+    static let attentionSurface = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.180, green: 0.106, blue: 0.098, alpha: 1)   // #2E1B19
+            : UIColor(red: 0.992, green: 0.945, blue: 0.937, alpha: 1)   // #FDF1EF
+    })
+
+    /// Crisp red border stroke for attention tiles and cards.
+    static let attentionBorder = Color("SendState/NeedsAttention/Dot").opacity(0.55)
 }
 
 /// The app's filled button: ink on sol orange, 7.08:1 in either appearance. The system's
@@ -146,6 +162,43 @@ struct BrandQuietButtonStyle: ButtonStyle {
             .padding(.vertical, large ? 14 : 8)
             .background(Capsule().fill(Color.deckSurfaceRaised.opacity(configuration.isPressed ? 0.6 : 1)))
             .overlay(Capsule().stroke(Color.primary.opacity(self.isEnabled ? 0.22 : 0.12), lineWidth: 1))
+            .contentShape(Capsule())
+    }
+}
+
+/// Switches between prominent and quiet capsule styling without changing button view identity.
+struct BrandAdaptiveButtonStyle: ButtonStyle {
+    let prominent: Bool
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.controlSize) private var controlSize
+
+    func makeBody(configuration: Configuration) -> some View {
+        let large = self.controlSize == .large || self.controlSize == .extraLarge
+        let fill: Color = if self.prominent {
+            self.isEnabled
+                ? Color.solOrange.opacity(configuration.isPressed ? 0.8 : 1)
+                : Color.secondary.opacity(0.15)
+        } else {
+            Color.deckSurfaceRaised.opacity(configuration.isPressed ? 0.6 : 1)
+        }
+        let ink: Color = if !self.isEnabled {
+            Color.secondary
+        } else if self.prominent {
+            Color.inkOnBrand
+        } else {
+            configuration.role == .destructive ? .red : .primary
+        }
+        configuration.label
+            .foregroundStyle(ink)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, large ? 20 : 14)
+            .padding(.vertical, large ? 14 : 8)
+            .background(Capsule().fill(fill))
+            .overlay {
+                if !self.prominent {
+                    Capsule().stroke(Color.primary.opacity(self.isEnabled ? 0.22 : 0.12), lineWidth: 1)
+                }
+            }
             .contentShape(Capsule())
     }
 }

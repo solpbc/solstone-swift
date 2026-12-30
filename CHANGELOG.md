@@ -13,6 +13,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 ### Changed
 
 - on apple watch, the solstone app icon now uses the warm cream background instead of black, matching iphone and ipad light mode.
+- on iphone and ipad, if the system starts screen sharing but the solstone app can't confirm it, the screen tile now shows it needs attention sooner, and tiles on home that need attention stand out with a red tint, border and label. if you've left the app and notifications are on, the solstone app sends a notification after about ten seconds that opens the screen page.
 
 ### Fixed
 

@@ -342,7 +342,7 @@ struct AddMoreView: View {
                     if !sync.description.isEmpty {
                         Text(sync.description)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(sync.status == "attention" ? AnyShapeStyle(Color.inkSoft) : AnyShapeStyle(.secondary))
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -358,11 +358,11 @@ struct AddMoreView: View {
             .padding(ShellMetrics.surfacePadding)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(ShellMetrics.cardShape)
-            .background(Color.deckSurface, in: ShellMetrics.cardShape)
+            .background(sync.status == "attention" ? Color.attentionSurface : Color.deckSurface, in: ShellMetrics.cardShape)
             .overlay {
                 ShellMetrics.cardShape.stroke(
-                    sync.status == "attention" ? Color.red.opacity(0.45) : Color.deckHairline,
-                    lineWidth: sync.status == "attention" ? 1 : 0.5
+                    sync.status == "attention" ? Color.attentionBorder : Color.deckHairline,
+                    lineWidth: sync.status == "attention" ? 1.25 : 0.5
                 )
             }
         }
@@ -386,8 +386,8 @@ struct AddMoreView: View {
                 .accessibilityHidden(true)
         case "attention":
             ZStack {
-                Circle().strokeBorder(Color.red, lineWidth: 1.5)
-                Capsule().fill(Color.red).frame(width: 6, height: 1.5)
+                Circle().strokeBorder(Color.attentionInk, lineWidth: 1.5)
+                Capsule().fill(Color.attentionInk).frame(width: 6, height: 1.5)
             }
             .frame(width: 10, height: 10)
             .accessibilityHidden(true)
@@ -414,14 +414,14 @@ struct AddMoreView: View {
     private func syncGlyphColor(for status: String) -> Color {
         switch status {
         case "connected", "setting_up": .solOrangeAdaptive
-        case "attention": .red
+        case "attention": .attentionInk
         default: .secondary
         }
     }
 
     private func syncStatusTextColor(for status: String) -> Color {
         switch status {
-        case "attention": .red
+        case "attention": .attentionInk
         case "connected": .primary
         case "setting_up": .solOrangeAdaptive
         default: .secondary

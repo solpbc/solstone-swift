@@ -38,7 +38,7 @@ struct HomeSourceStateDot: View {
         case .checking, .paused, .off:
             .secondary
         case .needsAttention:
-            .red
+            .attentionInk
         }
     }
 }
