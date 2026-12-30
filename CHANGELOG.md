@@ -18,6 +18,10 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- on iphone and ipad, if you turned audio off just as one recording ended and the next began, the microphone could come back on. now it stays off.
+- on iphone and ipad, if you paused or turned off location right after turning it on, it could come back on. now it stays off until you turn it on again.
+- on iphone and ipad, if the microphone stopped working while audio was on, the app could say audio had ended but keep taking in audio. now it stops, and the audio from before that still goes into your journal.
+- on iphone and ipad, if you turned audio on just as location was turning off, audio could get stuck while starting. now it starts.
 - on apple watch, the solstone complication's one-line message could get cut off at the end. now it leaves out the name "solstone" when it needs the room, so more of the message fits.
 - on iphone and ipad, checking a large Obsidian vault after moving or renaming many notes could be slow. those checks are now faster.
 - on iphone and ipad, the solstone app did more work in the background than needed while audio was on. when you leave the app, it now lets go of a journal page it loaded ahead of time if you haven't opened it and cuts down on repeated connection checks.

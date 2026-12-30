@@ -22,7 +22,14 @@ final class MobileSegmentEngine {
         )
     }
 
-    var state: EngineState = .idle
+    var state: EngineState = .idle {
+        didSet {
+            if case .finalizing = self.state { return }
+            let waiting = self.finishedSegmentWaiters
+            self.finishedSegmentWaiters = []
+            for waiter in waiting { waiter.resume() }
+        }
+    }
 
     @ObservationIgnored private let segmentUploader: MobileSegmentUploader
     @ObservationIgnored private let clock: any ObserverClock
@@ -34,12 +41,15 @@ final class MobileSegmentEngine {
     @ObservationIgnored private var locationBuffer: LocationBuffer?
     @ObservationIgnored private var pendingBoundaryAt: Date?
     @ObservationIgnored private var pendingLocationStart: LocationStart?
-    @ObservationIgnored private var pendingAudioStartContinuations: [CheckedContinuation<URL, any Error>] = []
+    @ObservationIgnored private var pendingAudioStartContinuations: [CheckedContinuation<Void, any Error>] = []
+    @ObservationIgnored private var finishedSegmentWaiters: [CheckedContinuation<Void, Never>] = []
     @ObservationIgnored private var screencastSessionID: UUID?
     @ObservationIgnored private var screencastScheduleAnchorMs: Int64 = 0
     @ObservationIgnored private var screencastSchedulePeriodSeconds: Int = 300
     @ObservationIgnored var rotateAudio: (@MainActor @Sendable (URL, UUID) async throws -> ObserverRecordedChunk?)?
     @ObservationIgnored var onAudioRotationFailureSettled: (@MainActor () -> Void)?
+    /// A location start that was accepted while another segment finished could not be given one.
+    @ObservationIgnored var onLocationStartFailed: (@MainActor () -> Void)?
     @ObservationIgnored var screencastRolloverHandler: (@MainActor @Sendable (MobileSegmentScreencastHandoffRecord) -> Bool)?
 
     var heldScreencastAdoptionSkipSegmentID: UUID? {
@@ -180,11 +190,9 @@ final class MobileSegmentEngine {
                     return self.segmentUploader.activeAudioURL(segmentID: segmentID)
                 }
                 try await self.boundary(to: sources.union([.audio]), at: now)
-                guard let segmentID = self.currentSegmentID else {
-                    throw MobileSegmentEngineError.noActiveSegment
-                }
+                let url = try self.currentAudioURL()
                 self.audioSegmentStartedAt = now
-                return self.segmentUploader.activeAudioURL(segmentID: segmentID)
+                return url
             case .finalizing(_, let activeSegmentID, let activeSources, _, let pendingSources):
                 let desiredSources = (pendingSources ?? activeSources).union([.audio])
                 self.coalesceFinalizingSources(desiredSources, at: now)
@@ -192,9 +200,11 @@ final class MobileSegmentEngine {
                     self.audioSegmentStartedAt = self.audioSegmentStartedAt ?? now
                     return self.segmentUploader.activeAudioURL(segmentID: activeSegmentID)
                 }
-                return try await withCheckedThrowingContinuation { continuation in
+                try await withCheckedThrowingContinuation { continuation in
                     self.pendingAudioStartContinuations.append(continuation)
                 }
+                // The segment can have changed once more since that answer.
+                return try self.currentAudioURL()
             }
         } catch {
             if !self.currentSources.contains(.audio) {
@@ -215,7 +225,7 @@ final class MobileSegmentEngine {
                 do {
                     try self.segmentUploader.recordAudioFinalized(
                         segmentID: activeSegmentID,
-                        finalized: finalized,
+                        finalized: finalized ?? self.emptyClip(for: activeSegmentID),
                         startedAt: startedAt,
                         endedAt: now,
                         mode: mode,
@@ -236,6 +246,8 @@ final class MobileSegmentEngine {
             self.audioSegmentStartedAt = nil
             self.failPendingAudioStarts(MobileSegmentEngineError.noActiveSegment)
             self.coalesceFinalizingSources((pendingSources ?? activeSources).subtracting([.audio]), at: now)
+            // Its sound is over in the segment being opened, so a start that follows must find that one closed.
+            if activeSources.contains(.audio) { await self.finishSegment() }
             return
         }
 
@@ -253,7 +265,7 @@ final class MobileSegmentEngine {
         do {
             try self.segmentUploader.recordAudioFinalized(
                 segmentID: segmentID,
-                finalized: finalized,
+                finalized: finalized ?? self.emptyClip(for: segmentID),
                 startedAt: startedAt,
                 endedAt: now,
                 mode: mode,
@@ -276,20 +288,9 @@ final class MobileSegmentEngine {
         let remainingSources = self.currentSources.subtracting([.audio])
         if case .open = self.state {
             if remainingSources.isEmpty {
-                self.cancelTimer()
-                self.state = .finalizing(
-                    segmentID: segmentID,
-                    activeSegmentID: nil,
-                    activeSources: [],
-                    activeStartedAt: nil,
-                    pendingNextSourceSet: nil
-                )
+                self.beginFinalizingLastSource(segmentID: segmentID)
                 await self.segmentUploader.finalizeActiveSegment(segmentID: segmentID, endedAt: now)
-                self.state = .idle
-                self.locationBuffer = nil
-                self.pendingLocationStart = nil
-                self.screencastSessionID = nil
-                self.syncLocationLivenessTask()
+                self.settleFinalized(segmentID: segmentID, endedAt: now)
             } else {
                 do {
                     try await self.boundary(to: remainingSources, at: now)
@@ -297,6 +298,13 @@ final class MobileSegmentEngine {
                     self.lastError(error)
                 }
             }
+        }
+    }
+
+    /// Returns once no segment is being closed.
+    func finishSegment() async {
+        while case .finalizing = self.state {
+            await withCheckedContinuation { self.finishedSegmentWaiters.append($0) }
         }
     }
 
@@ -410,17 +418,10 @@ final class MobileSegmentEngine {
 
         let remainingSources = sources.subtracting([.location])
         if remainingSources.isEmpty {
-            self.cancelTimer()
             let buffer = self.locationBuffer
             self.locationBuffer = nil
             self.pendingLocationStart = nil
-            self.state = .finalizing(
-                segmentID: segmentID,
-                activeSegmentID: nil,
-                activeSources: [],
-                activeStartedAt: nil,
-                pendingNextSourceSet: nil
-            )
+            self.beginFinalizingLastSource(segmentID: segmentID)
             self.syncLocationLivenessTask()
             do {
                 try self.finalizeLocationIfNeeded(segmentID: segmentID, endedAt: endedAt, buffer: buffer)
@@ -428,8 +429,7 @@ final class MobileSegmentEngine {
                 mobileSegmentEngineLog.error("location stop resolution failed: \(String(describing: error), privacy: .public)")
             }
             await self.segmentUploader.finalizeActiveSegment(segmentID: segmentID, endedAt: endedAt)
-            self.state = .idle
-            self.screencastSessionID = nil
+            self.settleFinalized(segmentID: segmentID, endedAt: endedAt)
         } else {
             do {
                 try await self.boundary(to: remainingSources, at: endedAt)
@@ -570,7 +570,7 @@ final class MobileSegmentEngine {
         self.state = .open(segmentID: segmentID, sources: sources, startedAt: startedAt)
         if sources.contains(.audio) {
             self.audioSegmentStartedAt = self.audioSegmentStartedAt ?? startedAt
-            self.resolvePendingAudioStarts(with: self.segmentUploader.activeAudioURL(segmentID: segmentID))
+            self.resolvePendingAudioStarts()
         } else if !preservePendingAudio {
             self.failPendingAudioStarts(MobileSegmentEngineError.noActiveSegment)
         }
@@ -834,23 +834,13 @@ final class MobileSegmentEngine {
                     let nextAudioURL = self.segmentUploader.activeAudioURL(segmentID: nextSegmentID)
                     let finalized = try await self.rotateAudio?(nextAudioURL, nextSegmentID)
                     if let mode = oldAudioMode, let startedAt = oldAudioStartedAt {
-                        try self.segmentUploader.recordAudioFinalized(
-                            segmentID: segmentID,
-                            finalized: finalized,
-                            startedAt: startedAt,
-                            endedAt: now,
-                            mode: mode,
-                            minimumDuration: 0.1
+                        self.recordRotatedAudio(
+                            finalized, segmentID: segmentID, startedAt: startedAt, endedAt: now, mode: mode
                         )
                     }
                 } catch {
                     needsAudioRotationFailureSettle = true
-                    let priorChunk: ObserverRecordedChunk?
-                    if let handoffFailure = error as? PhoneAudioRotationHandoffFailure {
-                        priorChunk = handoffFailure.priorChunk
-                    } else {
-                        priorChunk = nil
-                    }
+                    let priorChunk = (error as? PhoneAudioRotationHandoffFailure)?.priorChunk ?? self.emptyClip(for: segmentID)
 
                     if let priorChunk, let mode = oldAudioMode, let startedAt = oldAudioStartedAt {
                         try? self.segmentUploader.recordAudioFinalized(
@@ -880,18 +870,24 @@ final class MobileSegmentEngine {
                     // writer receipt. Failed or ambiguous media stays recoverable.
                     let store = self.segmentUploader.storeForTransferMigration
                     let candidateDir = store.segmentDirectoryURL(.active, segmentID: nextSegmentID)
-                    let names = try? FileManager.default.contentsOfDirectory(atPath: candidateDir.path)
-                    let hasAudioEvidence = PhoneAudioWriterLease.isHeld(nextSegmentID)
-                        || names == nil
-                        || names!.contains(store.audioURL(in: candidateDir).lastPathComponent)
-                        || names!.contains(store.audioWriterReceiptURL(in: candidateDir).lastPathComponent)
-                    if hasAudioEvidence, let mode = oldAudioMode, let nextStartedAt {
-                        try self.segmentUploader.recordAudioFinalizeFailed(
-                            segmentID: nextSegmentID, startedAt: nextStartedAt,
-                            endedAt: now, mode: mode, reason: "audio_finalize_failed"
-                        )
+                    let emptyClip = self.emptyClip(for: nextSegmentID)
+                    let hasAudioEvidence = emptyClip == nil
+                    if let mode = oldAudioMode, let nextStartedAt {
+                        if let emptyClip {
+                            try? self.segmentUploader.recordAudioFinalized(
+                                segmentID: nextSegmentID, finalized: emptyClip,
+                                startedAt: nextStartedAt, endedAt: now, mode: mode, minimumDuration: 0.1
+                            )
+                        } else {
+                            try self.segmentUploader.recordAudioFinalizeFailed(
+                                segmentID: nextSegmentID, startedAt: nextStartedAt,
+                                endedAt: now, mode: mode, reason: "audio_finalize_failed"
+                            )
+                        }
                     }
 
+                    // Whatever was asked for during the rotation still stands, without the sound that ended.
+                    let pendingSources = self.finalizingPendingSources(for: segmentID)?.subtracting([.audio])
                     if activeNextSources.isEmpty {
                         if hasAudioEvidence {
                             if !PhoneAudioWriterLease.isHeld(nextSegmentID) {
@@ -908,7 +904,7 @@ final class MobileSegmentEngine {
                             activeSegmentID: nil,
                             activeSources: [],
                             activeStartedAt: nil,
-                            pendingNextSourceSet: nil
+                            pendingNextSourceSet: pendingSources
                         )
                     } else {
                         self.state = .finalizing(
@@ -916,44 +912,56 @@ final class MobileSegmentEngine {
                             activeSegmentID: nextSegmentID,
                             activeSources: activeNextSources,
                             activeStartedAt: nextStartedAt,
-                            pendingNextSourceSet: nil
+                            pendingNextSourceSet: pendingSources
                         )
                     }
                 }
             }
 
             if oldSources.contains(.location) {
-                try self.finalizeLocationIfNeeded(segmentID: segmentID, endedAt: now, buffer: oldLocationBuffer)
+                do {
+                    try self.finalizeLocationIfNeeded(segmentID: segmentID, endedAt: now, buffer: oldLocationBuffer)
+                } catch {
+                    // Sound may be recording into the next segment already, so there is no way back. What was saved of
+                    // this location is settled as the segment closes, or at a later pass.
+                    self.lastError(error)
+                }
             }
 
             await self.segmentUploader.finalizeActiveSegment(segmentID: segmentID, endedAt: now)
 
-            let pendingNextSources = self.finalizingPendingSources(for: segmentID)
-            let pendingAt = self.pendingBoundaryAt ?? now
-            self.pendingBoundaryAt = nil
-
             if let activeNextSegmentID, let activeNextStartedAt {
+                let pendingNextSources = self.finalizingPendingSources(for: segmentID)
+                let pendingAt = self.pendingBoundaryAt ?? now
+                self.pendingBoundaryAt = nil
                 if let pendingNextSources, pendingNextSources != activeNextSources {
                     self.activateSegment(
                         segmentID: activeNextSegmentID,
                         sources: activeNextSources,
                         startedAt: activeNextStartedAt,
                         startTimer: false,
-                        preservePendingAudio: false,
+                        preservePendingAudio: pendingNextSources.contains(.audio),
                         preservePendingLocation: true
                     )
                     if needsAudioRotationFailureSettle {
                         needsAudioRotationFailureSettle = false
                         self.onAudioRotationFailureSettled?()
                     }
-                    try await self.performBoundary(
-                        segmentID: activeNextSegmentID,
-                        oldSources: activeNextSources,
-                        oldStartedAt: activeNextStartedAt,
-                        nextSources: pendingNextSources,
-                        at: pendingAt,
-                        applyPendingFollowUp: false
-                    )
+                    do {
+                        try await self.performBoundary(
+                            segmentID: activeNextSegmentID,
+                            oldSources: activeNextSources,
+                            oldStartedAt: activeNextStartedAt,
+                            nextSources: pendingNextSources,
+                            at: pendingAt,
+                            applyPendingFollowUp: false
+                        )
+                    } catch {
+                        // It has put the segment opened here back and answered the starts. This boundary succeeded.
+                        if pendingNextSources.contains(.location), !activeNextSources.contains(.location) {
+                            self.onLocationStartFailed?()
+                        }
+                    }
                 } else {
                     self.activateSegment(
                         segmentID: activeNextSegmentID,
@@ -964,19 +972,8 @@ final class MobileSegmentEngine {
                         preservePendingLocation: true
                     )
                 }
-            } else if let pendingNextSources, !pendingNextSources.isEmpty {
-                let openedID = try self.openSegment(sources: pendingNextSources, startedAt: pendingAt)
-                if pendingNextSources.contains(.audio) {
-                    self.resolvePendingAudioStarts(with: self.segmentUploader.activeAudioURL(segmentID: openedID))
-                }
             } else {
-                self.state = .idle
-                self.locationBuffer = nil
-                self.pendingLocationStart = nil
-                self.screencastSessionID = nil
-                self.failPendingAudioStarts(MobileSegmentEngineError.noActiveSegment)
-                self.cancelTimer()
-                self.syncLocationLivenessTask()
+                self.settleFinalized(segmentID: segmentID, endedAt: now)
             }
         } catch {
             self.lastError(error)
@@ -1018,6 +1015,88 @@ final class MobileSegmentEngine {
         }
     }
 
+    func beginFinalizingLastSource(segmentID: UUID) {
+        self.cancelTimer()
+        self.pendingBoundaryAt = nil
+        self.state = .finalizing(
+            segmentID: segmentID,
+            activeSegmentID: nil,
+            activeSources: [],
+            activeStartedAt: nil,
+            pendingNextSourceSet: nil
+        )
+    }
+
+    /// The only way out once a segment has finished and nothing replaced it: open whatever was asked for
+    /// meanwhile, or go idle. Either way every waiting audio start gets its answer.
+    func settleFinalized(segmentID: UUID, endedAt: Date) {
+        // A screen start made meanwhile was refused, and its caller asks again with its own segment.
+        let pendingSources = (self.finalizingPendingSources(for: segmentID) ?? []).subtracting([.screencast])
+        let startedAt = self.pendingBoundaryAt ?? endedAt
+        self.pendingBoundaryAt = nil
+        var failure: any Error = MobileSegmentEngineError.noActiveSegment
+        if !pendingSources.isEmpty {
+            do {
+                _ = try self.openSegment(sources: pendingSources, startedAt: startedAt)
+                self.pendingLocationStart = nil
+                return
+            } catch {
+                self.lastError(error)
+                failure = error
+            }
+        }
+        self.state = .idle
+        self.locationBuffer = nil
+        self.pendingLocationStart = nil
+        self.screencastSessionID = nil
+        self.failPendingAudioStarts(failure)
+        self.cancelTimer()
+        self.syncLocationLivenessTask()
+        if pendingSources.contains(.location) {
+            self.onLocationStartFailed?()
+        }
+    }
+
+    /// Files the segment a good rotation just finished. The next one is already recording, so a failure here is
+    /// kept with the finished segment and never ends the recording.
+    func recordRotatedAudio(
+        _ finalized: ObserverRecordedChunk?, segmentID: UUID, startedAt: Date, endedAt: Date, mode: ObserverMode
+    ) {
+        do {
+            try self.segmentUploader.recordAudioFinalized(
+                segmentID: segmentID,
+                finalized: finalized ?? self.emptyClip(for: segmentID),
+                startedAt: startedAt,
+                endedAt: endedAt,
+                mode: mode,
+                minimumDuration: 0.1
+            )
+        } catch {
+            self.lastError(error)
+            try? self.segmentUploader.recordAudioFinalizeFailed(
+                segmentID: segmentID,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                mode: mode,
+                reason: String(describing: error)
+            )
+        }
+    }
+
+    /// A clip of no length for a segment the recorder never wrote into, so its missing sound isn't taken for a
+    /// failure. Nil when the segment holds some, or when that can't be told.
+    func emptyClip(for segmentID: UUID) -> ObserverRecordedChunk? {
+        let store = self.segmentUploader.storeForTransferMigration
+        let directory = store.segmentDirectoryURL(.active, segmentID: segmentID)
+        let audioURL = store.audioURL(in: directory)
+        guard !PhoneAudioWriterLease.isHeld(segmentID),
+              let names = try? FileManager.default.contentsOfDirectory(atPath: directory.path),
+              !names.contains(audioURL.lastPathComponent),
+              !names.contains(store.audioWriterReceiptURL(in: directory).lastPathComponent)
+        else { return nil }
+        return ObserverRecordedChunk(url: audioURL, duration: 0)
+    }
+
     func coalesceFinalizingSources(_ sources: Set<MobileSegmentSource>, at now: Date) {
         guard case .finalizing(let segmentID, let activeSegmentID, let activeSources, let activeStartedAt, _) = self.state else { return }
         if self.pendingBoundaryAt == nil {
@@ -1039,11 +1118,16 @@ final class MobileSegmentEngine {
         return pendingNextSourceSet
     }
 
-    func resolvePendingAudioStarts(with url: URL) {
+    func currentAudioURL() throws -> URL {
+        guard let segmentID = self.currentSegmentID else { throw MobileSegmentEngineError.noActiveSegment }
+        return self.segmentUploader.activeAudioURL(segmentID: segmentID)
+    }
+
+    func resolvePendingAudioStarts() {
         let continuations = self.pendingAudioStartContinuations
         self.pendingAudioStartContinuations = []
         for continuation in continuations {
-            continuation.resume(returning: url)
+            continuation.resume()
         }
     }
 

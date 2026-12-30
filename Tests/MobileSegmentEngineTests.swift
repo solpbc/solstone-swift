@@ -291,6 +291,470 @@ final class MobileSegmentEngineTests: XCTestCase {
         XCTAssertEqual(try harness.store.list(.active).count, 0)
     }
 
+    /// Every way the last source can stop, with the finished segment held at its hand-over so a new request lands in between.
+    private enum LastStop: CaseIterable {
+        case location, audio, boundary
+    }
+
+    private struct HeldStop {
+        let engine: MobileSegmentEngine
+        let uploader: MobileSegmentUploader
+        let store: MobileSegmentStore
+        let gate: AsyncGate
+        let stopped: Task<Void, Never>
+    }
+
+    /// An engine whose first finished segment waits at its hand-over until the gate opens.
+    private func makeHeldEngine() async throws -> (
+        engine: MobileSegmentEngine, uploader: MobileSegmentUploader, store: MobileSegmentStore, gate: AsyncGate
+    ) {
+        let root = self.tempDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let transfer = TransferEngine(
+            spool: TransferSpool(rootURL: root.appendingPathComponent("spool")),
+            transport: TransferTransport(),
+            endpointResolver: TransferEndpointResolverStub(.unavailable("offline"))
+        )
+        await transfer.pause()
+        try await transfer.initialize()
+        let store = MobileSegmentStore(rootURL: root.appendingPathComponent("MobileSegment"))
+        let uploader = MobileSegmentUploader(transferEngine: transfer, store: store, clock: self.clock)
+        let engine = MobileSegmentEngine(uploader: uploader, clock: self.clock)
+        let gate = AsyncGate()
+        var held = false
+        uploader.onBeforeTransferEnqueue = { _ in
+            guard !held else { return }
+            held = true
+            await gate.wait()
+        }
+        return (engine, uploader, store, gate)
+    }
+
+    private func holdLastStop(_ stop: LastStop) async throws -> HeldStop {
+        let (engine, uploader, store, gate) = try await self.makeHeldEngine()
+        let now: Date
+        var chunk: ObserverRecordedChunk?
+        if stop == .audio {
+            let url = try await engine.startAudio(mode: .meeting)
+            try Data("first".utf8).write(to: url)
+            chunk = ObserverRecordedChunk(url: url, duration: 75)
+        } else {
+            try await engine.startLocation(tier: .balanced, accuracy: .full)
+            engine.recordLocationFix(Self.fix(at: self.clock.now()))
+        }
+        self.clock.advance(by: 75)
+        now = self.clock.now()
+        let stopped = Task { @MainActor in
+            switch stop {
+            case .location: await engine.stopLocation()
+            case .audio: await engine.stopAudio(finalized: chunk)
+            case .boundary: await engine.finishCurrentAndMaybeOpenNext(nextSources: [], at: now)
+            }
+        }
+        await gate.waitUntilParked()
+        guard case .finalizing = engine.state else {
+            XCTFail("\(stop) is not finalizing")
+            throw MobileSegmentEngineError.noActiveSegment
+        }
+        return HeldStop(engine: engine, uploader: uploader, store: store, gate: gate, stopped: stopped)
+    }
+
+    private func waitForPendingSources(_ engine: MobileSegmentEngine, _ sources: Set<MobileSegmentSource>) async throws {
+        try await self.waitFor("pending \(sources)") {
+            if case .finalizing(_, _, _, _, let pending) = engine.state { return pending == sources }
+            return false
+        }
+    }
+
+    /// The answer to a start, or a failed test rather than a hung one if it never comes.
+    private func answer(to start: Task<URL, any Error>) async throws -> Result<URL, any Error> {
+        var result: Result<URL, any Error>?
+        Task { @MainActor in result = await start.result }
+        try await self.waitFor("the start to be answered") { result != nil }
+        return try XCTUnwrap(result)
+    }
+
+    func testSoundStartedWhileTheLastSourceStopsBeginsRecording() async throws {
+        for stop in LastStop.allCases {
+            let held = try await self.holdLastStop(stop)
+            let starts = (0..<2).map { _ in Task { @MainActor in try await held.engine.startAudio(mode: .meeting) } }
+            try await self.waitForPendingSources(held.engine, [.audio])
+            held.gate.release()
+            await held.stopped.value
+            let first = try await self.answer(to: starts[0]).get()
+            let second = try await self.answer(to: starts[1]).get()
+            XCTAssertEqual(first, second, "\(stop)")
+            XCTAssertEqual(held.engine.currentSources, [.audio], "\(stop)")
+            let active = try held.store.list(.active)
+            XCTAssertEqual(active.map(\.lastPathComponent), [first.deletingLastPathComponent().lastPathComponent], "\(stop)")
+
+            try Data("second".utf8).write(to: first)
+            self.clock.advance(by: 30)
+            await held.engine.stopAudio(finalized: ObserverRecordedChunk(url: first, duration: 30))
+            XCTAssertEqual(held.engine.state, .idle)
+            XCTAssertEqual(try held.store.list(.active).count, 0)
+        }
+    }
+
+    func testLocationStartedWhileTheLastSourceStopsKeepsItsFixes() async throws {
+        for stop in LastStop.allCases {
+            let held = try await self.holdLastStop(stop)
+            try await held.engine.startLocation(tier: .full, accuracy: .full)
+            held.engine.recordLocationFix(Self.fix(at: self.clock.now()))
+            held.gate.release()
+            await held.stopped.value
+            XCTAssertEqual(held.engine.currentSources, [.location], "\(stop)")
+            held.engine.recordLocationFix(Self.fix(at: self.clock.now()))
+            var recorded: [Int?] = []
+            held.uploader.onBeforeTransferEnqueue = { directory in
+                let location = directory.appendingPathComponent("location.jsonl")
+                recorded.append((try? String(contentsOf: location, encoding: .utf8))?
+                    .components(separatedBy: "solstone.location.fix").count)
+            }
+            await held.engine.stopLocation()
+            XCTAssertEqual(held.engine.state, .idle)
+            XCTAssertEqual(recorded, [3], "two fixes: the one taken before the new segment opened is kept, \(stop)")
+        }
+    }
+
+    func testSoundStoppedAgainBeforeTheLastSourceFinishedStaysOff() async throws {
+        for stop in LastStop.allCases {
+            let held = try await self.holdLastStop(stop)
+            let start = Task { @MainActor in try await held.engine.startAudio(mode: .meeting) }
+            try await self.waitForPendingSources(held.engine, [.audio])
+            await held.engine.stopAudio(finalized: nil)
+            let refused = try await self.answer(to: start)
+            XCTAssertThrowsError(try refused.get(), "\(stop)")
+            held.gate.release()
+            await held.stopped.value
+            XCTAssertEqual(held.engine.state, .idle, "\(stop)")
+            XCTAssertEqual(try held.store.list(.active).count, 0, "\(stop)")
+        }
+    }
+
+    func testACancelledStartIsStillAnsweredWhenTheLastSourceFinishes() async throws {
+        let held = try await self.holdLastStop(.location)
+        let start = Task { @MainActor in try await held.engine.startAudio(mode: .meeting) }
+        try await self.waitForPendingSources(held.engine, [.audio])
+        start.cancel()
+        held.gate.release()
+        await held.stopped.value
+        _ = try await self.answer(to: start)
+        await held.engine.stopAudio(finalized: nil)
+        XCTAssertEqual(held.engine.state, .idle)
+    }
+
+    func testAStartThatCannotOpenASegmentFailsAndLeavesTheEngineUsable() async throws {
+        for stop in LastStop.allCases {
+            let held = try await self.holdLastStop(stop)
+            let start = Task { @MainActor in try await held.engine.startAudio(mode: .meeting) }
+            try await self.waitForPendingSources(held.engine, [.audio])
+            held.store.testCreateActiveError = NSError(domain: "test", code: 99)
+            held.gate.release()
+            await held.stopped.value
+            let refused = try await self.answer(to: start)
+            XCTAssertThrowsError(try refused.get(), "\(stop)")
+            XCTAssertEqual(held.engine.state, .idle, "\(stop)")
+
+            held.store.testCreateActiveError = nil
+            _ = try await held.engine.startAudio(mode: .meeting)
+            XCTAssertEqual(held.engine.currentSources, [.audio], "\(stop)")
+            await held.engine.stopAudio(finalized: nil)
+        }
+    }
+
+    func testALocationStartThatCannotOpenASegmentIsReported() async throws {
+        for stop in LastStop.allCases {
+            let held = try await self.holdLastStop(stop)
+            var failures = 0
+            held.engine.onLocationStartFailed = { failures += 1 }
+            try await held.engine.startLocation(tier: .full, accuracy: .full)
+            held.store.testCreateActiveError = NSError(domain: "test", code: 99)
+            held.gate.release()
+            await held.stopped.value
+            XCTAssertEqual(held.engine.state, .idle, "\(stop)")
+            XCTAssertEqual(failures, 1, "\(stop)")
+        }
+    }
+
+    func testARefusedScreenStartLeavesNoSegmentBehind() async throws {
+        for stop in LastStop.allCases {
+            let held = try await self.holdLastStop(stop)
+            do {
+                _ = try await held.engine.startScreencast(at: self.clock.now())
+                XCTFail("refused while the last segment finishes, \(stop)")
+            } catch {}
+            held.gate.release()
+            await held.stopped.value
+            XCTAssertEqual(held.engine.state, .idle, "\(stop)")
+            XCTAssertEqual(try held.store.list(.active).count, 0, "\(stop)")
+        }
+    }
+
+    /// The ordinary five-minute roll, with location carrying on in the next segment.
+    func testSoundStartedDuringAnOrdinaryRollRecordsOrIsRefused() async throws {
+        for canOpen in [true, false] {
+            let (engine, _, store, gate) = try await self.makeHeldEngine()
+            var reported = 0
+            engine.onLocationStartFailed = { reported += 1 }
+            engine.rotateAudio = { url, _ in
+                let previous = try XCTUnwrap(try store.list(.active)
+                    .map { store.audioURL(in: $0) }.first { store.fileExists($0) && $0 != url })
+                try Data("next".utf8).write(to: url)
+                return ObserverRecordedChunk(url: previous, duration: 300)
+            }
+            try await engine.startLocation(tier: .balanced, accuracy: .full)
+            engine.recordLocationFix(Self.fix(at: self.clock.now()))
+            self.clock.advance(by: 75)
+            let now = self.clock.now()
+            let rolled = Task { await engine.finishCurrentAndMaybeOpenNext(nextSources: [.location], at: now) }
+            await gate.waitUntilParked()
+            engine.recordLocationFix(Self.fix(at: self.clock.now()))
+            let starts = (0..<2).map { _ in Task { @MainActor in try await engine.startAudio(mode: .meeting) } }
+            try await self.waitForPendingSources(engine, [.audio, .location])
+            if !canOpen { store.testCreateActiveError = NSError(domain: "test", code: 99) }
+            gate.release()
+            await rolled.value
+
+            let answers = [try await self.answer(to: starts[0]), try await self.answer(to: starts[1])]
+            XCTAssertEqual(try store.list(.active).count, 1)
+            XCTAssertEqual(reported, 0, "location kept its segment")
+            if canOpen {
+                let url = try answers[0].get()
+                XCTAssertEqual(try answers[1].get(), url)
+                XCTAssertEqual(engine.currentSources, [.audio, .location])
+                XCTAssertEqual(try store.list(.active).map(\.lastPathComponent), [url.deletingLastPathComponent().lastPathComponent])
+                try Data("sound".utf8).write(to: url)
+                self.clock.advance(by: 75)
+                await engine.finishCurrentAndMaybeOpenNext(nextSources: [.audio, .location], at: self.clock.now())
+                XCTAssertEqual(engine.currentSources, [.audio, .location])
+            } else {
+                for answer in answers { XCTAssertThrowsError(try answer.get()) }
+                XCTAssertEqual(engine.currentSources, [.location])
+                let active = try XCTUnwrap(try store.list(.active).first)
+                XCTAssertEqual(try store.readManifest(in: active).openedWithSources, [.location])
+            }
+            XCTAssertEqual(try store.list(.failed).count, 0)
+            await engine.stopLocation()
+            if canOpen {
+                let last = try XCTUnwrap(try store.list(.active).first)
+                await engine.stopAudio(finalized: ObserverRecordedChunk(url: store.audioURL(in: last), duration: 5))
+            }
+            XCTAssertEqual(engine.state, .idle)
+        }
+    }
+
+    func testARequestMadeDuringARotationThatFailsStillStands() async throws {
+        for startsLocation in [true, false] {
+            let (engine, _, store, handOver) = try await self.makeHeldEngine()
+            handOver.release()
+            let rotating = AsyncGate()
+            var settled = 0
+            engine.onAudioRotationFailureSettled = { settled += 1 }
+            _ = try await engine.startAudio(mode: .meeting)
+            if !startsLocation {
+                try await engine.startLocation(tier: .balanced, accuracy: .full)
+            }
+            // Location starting beside sound is a rotation too, so only the next one is held.
+            engine.rotateAudio = { _, _ in
+                await rotating.wait()
+                throw PhoneAudioRotationHandoffFailure(priorChunk: nil, stage: .engineRestart)
+            }
+            self.clock.advance(by: 75)
+            let sources = engine.currentSources
+            let now = self.clock.now()
+            let rolled = Task { await engine.finishCurrentAndMaybeOpenNext(nextSources: sources, at: now) }
+            await rotating.waitUntilParked()
+            if startsLocation {
+                try await engine.startLocation(tier: .full, accuracy: .full)
+                engine.recordLocationFix(Self.fix(at: self.clock.now()))
+            } else {
+                await engine.stopLocation()
+            }
+            rotating.release()
+            await rolled.value
+            XCTAssertEqual(settled, 1)
+            XCTAssertEqual(engine.currentSources, startsLocation ? [.location] : [])
+            XCTAssertEqual(try store.list(.active).count, startsLocation ? 1 : 0)
+            await engine.stopLocation()
+            XCTAssertEqual(engine.state, .idle)
+        }
+    }
+
+    /// Sound goes off and on again just after a segment change, while the segment before it is still handed over.
+    func testSoundStoppedAndStartedAgainDuringAHandOverGetsItsOwnSegment() async throws {
+        let (engine, uploader, _, gate) = try await self.makeHeldEngine()
+        let hold = try XCTUnwrap(uploader.onBeforeTransferEnqueue)
+        var withSound: [String] = []
+        uploader.onBeforeTransferEnqueue = { directory in
+            if FileManager.default.fileExists(atPath: directory.appendingPathComponent("audio.m4a").path) {
+                withSound.append(String(directory.lastPathComponent.prefix(36)))
+            }
+            await hold(directory)
+        }
+        let suite = "MobileSegmentEngineTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let manager = ObserverManager(
+            recorder: MockObserverRecorder(),
+            mobileSegmentEngine: engine,
+            journalEvents: uploader.journalEvents,
+            liveActivity: MockObserverLiveActivity(),
+            defaults: defaults
+        )
+        _ = await manager.startSession(mode: .meeting)
+        let first = try XCTUnwrap(engine.currentSegmentID)
+        self.clock.advance(by: 75)
+        let now = self.clock.now()
+        let rolled = Task { await engine.finishCurrentAndMaybeOpenNext(nextSources: [.audio], at: now) }
+        await gate.waitUntilParked()
+        let second = try XCTUnwrap(engine.currentSegmentID)
+        self.clock.advance(by: 5)
+        let stopped = Task { await manager.stopSession() }
+        await self.yieldToMainActor()
+        let started = Task { await manager.startSession(mode: .meeting) }
+        await self.yieldToMainActor()
+        gate.release()
+        await rolled.value
+        let stop = await stopped.value
+        let start = await started.value
+
+        XCTAssertEqual(stop, .stopped)
+        XCTAssertEqual(start, .started)
+        XCTAssertEqual(withSound, [first.uuidString, second.uuidString])
+        let third = try XCTUnwrap(engine.currentSegmentID)
+        XCTAssertFalse([first, second].contains(third), "the new recording has a segment of its own")
+        _ = await manager.stopSession()
+        XCTAssertEqual(withSound, [first.uuidString, second.uuidString, third.uuidString])
+        XCTAssertEqual(engine.state, .idle)
+    }
+
+    /// The answer to a waiting start and one more segment change land together.
+    func testAStartAnsweredJustBeforeAnotherChangeGetsTheSegmentOpenByThen() async throws {
+        let (engine, _, _, gate) = try await self.makeHeldEngine()
+        try await engine.startLocation(tier: .balanced, accuracy: .full)
+        engine.recordLocationFix(Self.fix(at: self.clock.now()))
+        self.clock.advance(by: 75)
+        let changing = Task { @MainActor in
+            await engine.stopLocation()
+            try await engine.startLocation(tier: .balanced, accuracy: .full)
+        }
+        await gate.waitUntilParked()
+        let starting = Task { @MainActor in
+            let url = try await engine.startAudio(mode: .meeting)
+            return (url.deletingLastPathComponent().lastPathComponent, engine.currentSegmentID?.uuidString)
+        }
+        await self.yieldToMainActor()
+        gate.release()
+        let (answered, open) = try await starting.value
+        try await changing.value
+        XCTAssertEqual(answered, open)
+        XCTAssertEqual(engine.currentSources, [.audio, .location])
+        XCTAssertEqual(engine.currentSegmentID?.uuidString, open)
+    }
+
+    /// Sound has moved on by the time location is filed, so a failure there must not bring the finished segment back.
+    func testLocationThatCannotBeFiledAtASegmentChangeKeepsBothClips() async throws {
+        let harness = self.makeHarness()
+        let (engine, store) = (harness.engine, harness.store)
+        try await engine.startLocation(tier: .balanced, accuracy: .full)
+        let first = try await engine.startAudio(mode: .meeting)
+        try Data("first".utf8).write(to: first)
+        engine.recordLocationFix(Self.fix(at: self.clock.now()))
+        var second: URL?
+        engine.rotateAudio = { url, _ in
+            try Data("second".utf8).write(to: url)
+            second = url
+            return ObserverRecordedChunk(url: first, duration: 300)
+        }
+        // Something in the way of the one file that says how this location ended.
+        let blocked = store.outcomeURL(in: first.deletingLastPathComponent(), source: .location, state: .finalizedArtifact)
+        try FileManager.default.createDirectory(at: blocked.appendingPathComponent("x"), withIntermediateDirectories: true)
+        self.clock.advance(by: 300)
+        await engine.finishCurrentAndMaybeOpenNext(nextSources: [.audio, .location], at: self.clock.now())
+        let next = try XCTUnwrap(second)
+        XCTAssertEqual(engine.currentSegmentID?.uuidString, next.deletingLastPathComponent().lastPathComponent)
+        XCTAssertEqual(engine.currentSources, [.audio, .location])
+
+        self.clock.advance(by: 75)
+        await engine.stopAudio(finalized: ObserverRecordedChunk(url: next, duration: 75))
+        await engine.stopLocation()
+        try FileManager.default.removeItem(at: blocked)
+        await harness.uploader.resumeFromDisk()
+        XCTAssertEqual(try store.list(.active).count, 0)
+        XCTAssertEqual(try store.list(.failed).count, 0)
+        for (url, bytes) in [(first, "first"), (next, "second")] {
+            let id = try XCTUnwrap(UUID(uuidString: url.deletingLastPathComponent().lastPathComponent))
+            let kept = try XCTUnwrap(store.findDirectory(segmentID: id)).url
+            XCTAssertEqual(try Data(contentsOf: store.audioURL(in: kept)), Data(bytes.utf8))
+        }
+        let id = try XCTUnwrap(UUID(uuidString: first.deletingLastPathComponent().lastPathComponent))
+        let kept = try XCTUnwrap(store.findDirectory(segmentID: id)).url
+        XCTAssertEqual(try store.readManifest(in: kept).location.state, .finalizedArtifact, "its location is kept too")
+    }
+
+    /// Each sign that a recorder was there, alone. Without any of them the missing sound is no failure.
+    func testAnyTraceOfARecorderKeepsAMissingClipAFailure() async throws {
+        let harness = self.makeHarness()
+        let (engine, store) = (harness.engine, harness.store)
+        let url = try await engine.startAudio(mode: .meeting)
+        let id = try XCTUnwrap(engine.currentSegmentID)
+        let directory = url.deletingLastPathComponent()
+        XCTAssertEqual(engine.emptyClip(for: id)?.duration, 0)
+
+        for trace in [url, store.audioWriterReceiptURL(in: directory)] {
+            try Data("x".utf8).write(to: trace)
+            XCTAssertNil(engine.emptyClip(for: id), trace.lastPathComponent)
+            try FileManager.default.removeItem(at: trace)
+        }
+        PhoneAudioWriterLease.acquire(id)
+        XCTAssertNil(engine.emptyClip(for: id), "still being written")
+        PhoneAudioWriterLease.release(id)
+        XCTAssertNil(engine.emptyClip(for: UUID()), "a folder that can't be read")
+        XCTAssertNotNil(engine.emptyClip(for: id))
+        await engine.stopAudio(finalized: nil)
+    }
+
+    func testAStopWithoutItsClipIsAFailureOnlyWhenSomethingWasWritten() async throws {
+        for wrote in [true, false] {
+            let harness = self.makeHarness()
+            let url = try await harness.engine.startAudio(mode: .meeting)
+            if wrote { try Data("sound".utf8).write(to: url) }
+            await harness.engine.stopAudio(finalized: nil)
+            XCTAssertEqual(harness.engine.state, .idle)
+            XCTAssertEqual(try harness.store.list(.active).count, 0)
+            let failed = try harness.store.list(.failed).map(\.lastPathComponent)
+            XCTAssertEqual(failed.contains(url.deletingLastPathComponent().lastPathComponent), wrote)
+        }
+    }
+
+    func testAFailedRecordOfTheFinishedClipKeepsTheNextOneRecording() async throws {
+        let (engine, _, store, handOver) = try await self.makeHeldEngine()
+        handOver.release()
+        var settled = 0
+        engine.onAudioRotationFailureSettled = { settled += 1 }
+        let first = try await engine.startAudio(mode: .meeting)
+        try Data("first".utf8).write(to: first)
+        engine.rotateAudio = { url, _ in
+            try Data("next".utf8).write(to: url)
+            store.testWriteManifestError = NSError(domain: "test", code: 28)
+            return ObserverRecordedChunk(url: first, duration: 300)
+        }
+        self.clock.advance(by: 300)
+        await engine.finishCurrentAndMaybeOpenNext(nextSources: [.audio], at: self.clock.now())
+        XCTAssertNil(store.testWriteManifestError, "the record did fail")
+        XCTAssertEqual(settled, 0, "the rotation itself worked")
+        guard case .open(let next, [.audio], _) = engine.state else { return XCTFail("the next clip is not open") }
+        XCTAssertNotEqual(next.uuidString, first.deletingLastPathComponent().lastPathComponent)
+        XCTAssertEqual(try store.list(.active).map(\.lastPathComponent), [next.uuidString])
+        let kept = try [MobileSegmentLifecycle.pending, .failed].flatMap { try store.list($0) }
+        XCTAssertEqual(kept.count, 1)
+        let directory = try XCTUnwrap(kept.first)
+        XCTAssertTrue(store.fileExists(store.audioURL(in: directory)), "its sound is kept")
+        let sound = try store.readManifest(in: directory).audio
+        XCTAssertEqual(sound.stage, "source-finalize", "what went wrong is kept too")
+        XCTAssertEqual(sound.mode, .meeting)
+    }
+
     func testBoundaryCreateFailureKeepsOldSegmentOpenAndStopFinalizesIt() async throws {
         let harness = self.makeHarness()
         let audioURL = try await harness.engine.startAudio(mode: .meeting)

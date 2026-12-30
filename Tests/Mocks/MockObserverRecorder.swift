@@ -35,6 +35,8 @@ final class MockObserverRecorder: ObserverRecording {
     var nextChunkDuration: TimeInterval = 5
     var onStartCall: ((UUID, UUID) async -> Void)?
     var onStopCall: (() async -> Void)?
+    var onResumeCall: (() async -> Void)?
+    var onRestartCall: (() async -> Void)?
 
     func requestPermission() async -> Bool {
         if let permissionDelay {
@@ -81,11 +83,13 @@ final class MockObserverRecorder: ObserverRecording {
 
     func resume() async throws {
         self.resumeCallCount += 1
+        await self.onResumeCall?()
         if let resumeError { throw resumeError }
     }
 
     func restart() async throws {
         self.restartCallCount += 1
+        await self.onRestartCall?()
         if let restartError { throw restartError }
     }
 

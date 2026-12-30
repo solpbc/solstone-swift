@@ -447,6 +447,85 @@ nonisolated final class ObserverManagerTests: XCTestCase {
         }
     }
 
+    /// The recorder waits for a segment change before it resumes or restarts, and refuses once something newer came.
+    /// The newer interruption is over before that, or only after it.
+    @MainActor
+    func testAnotherInterruptionDuringAResumeOrRestartKeepsTheSession() async {
+        for wake in ["resume", "rebuild", "route change"] {
+            for endsFirst in [false, true] {
+                let label = "\(wake), ends first \(endsFirst)"
+                let restarts = self.recorder.restartCallCount
+                let resumes = self.recorder.resumeCallCount
+                var held: [CheckedContinuation<Void, Never>] = []
+                let wait: () async -> Void = { await withCheckedContinuation { held.append($0) } }
+                self.recorder.onResumeCall = wait
+                self.recorder.onRestartCall = wait
+                func emit(_ event: ObserverInterruptionEvent) async {
+                    self.recorder.emitInterruption(event)
+                    await self.drainManagerTasks()
+                }
+                func changeRoute() async {
+                    self.recorder.emitEngineFault(.configurationChange)
+                    await self.drainManagerTasks()
+                }
+                func answerFirst(_ error: ObserverManagerTestError?) async {
+                    self.recorder.resumeError = error
+                    self.recorder.restartError = error
+                    if !held.isEmpty { held.removeFirst().resume() }
+                    await self.drainManagerTasks()
+                }
+                func assertActive(line: UInt = #line) {
+                    guard case .active = self.manager.state else { return XCTFail("the session ended, \(label)", line: line) }
+                }
+
+                await self.manager.startSession(mode: .meeting)
+                if wake == "route change" {
+                    await changeRoute()
+                } else {
+                    await emit(.began(.default))
+                    if wake == "rebuild" { await changeRoute() }
+                    await emit(.ended)
+                }
+                XCTAssertEqual(held.count, 1, label)
+
+                await emit(.began(.default))
+                if endsFirst { await emit(.ended) }
+                await answerFirst(.resumeFailed)
+                assertActive()
+                if !endsFirst { await emit(.ended) }
+                XCTAssertEqual(held.count, 1, "the end of the newer one is acted on, \(label)")
+                await answerFirst(nil)
+                assertActive()
+                XCTAssertEqual(self.recorder.resumeCallCount - resumes, wake == "resume" ? 2 : 0, label)
+                XCTAssertEqual(self.recorder.restartCallCount - restarts, wake == "resume" ? 0 : 2, "the new route still needs a restart, \(label)")
+
+                // Restarted once, it is done.
+                self.recorder.onResumeCall = nil
+                self.recorder.onRestartCall = nil
+                await emit(.began(.default))
+                await emit(.ended)
+                assertActive()
+                XCTAssertEqual(self.recorder.restartCallCount - restarts, wake == "resume" ? 0 : 2, label)
+                _ = await self.manager.stopSession()
+            }
+        }
+    }
+
+    @MainActor
+    func testAStopDuringARestartIsNotReportedAsAnError() async {
+        await self.manager.startSession(mode: .meeting)
+        let (held, gate) = AsyncStream<Void>.makeStream()
+        self.recorder.onRestartCall = { for await _ in held { break } }
+        self.recorder.restartError = ObserverManagerTestError.resumeFailed
+        self.recorder.emitEngineFault(.configurationChange)
+        await self.drainManagerTasks()
+        XCTAssertEqual(self.recorder.restartCallCount, 1)
+        _ = await self.manager.stopSession()
+        gate.yield()
+        await self.drainManagerTasks()
+        XCTAssertEqual(self.manager.state, .idle)
+    }
+
     @MainActor
     func testResumeFailureAfterInterruptionStopsWithConflictError() async {
         await self.manager.startSession(mode: .meeting)

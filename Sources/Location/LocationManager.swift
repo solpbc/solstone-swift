@@ -68,6 +68,14 @@ final class LocationManager {
     @ObservationIgnored private var alwaysDeclineWait: Task<Void, Never>?
     @ObservationIgnored private var lifecycleGeneration: UInt64 = 0
     @ObservationIgnored private var isRefreshingForStart = false
+    /// The last start or tier restart. They run one at a time, so one that was overtaken has undone itself
+    /// before the next begins.
+    @ObservationIgnored private var observationWork: Task<Void, Never>?
+    @ObservationIgnored private var observationWorkInFlight = 0
+    @ObservationIgnored private var activatingGeneration: UInt64?
+    @ObservationIgnored private var stopWork: Task<Void, Never>?
+    /// The tier the provider was last started with. It can differ from `tier` while a start is in progress.
+    @ObservationIgnored private var observedTier: LocationTier?
     private var lastCapability: LocationCapability
     @ObservationIgnored private let ageGate: AgeSignalGate
 
@@ -111,6 +119,11 @@ final class LocationManager {
                 self?.markGap()
             }
         }
+        self.mobileSegmentEngine.onLocationStartFailed = { [weak self] in
+            Task { @MainActor [weak self] in
+                await self?.endAfterFailedSegment()
+            }
+        }
     }
 
     var isEnabled: Bool { Self.readEnabled(defaults: defaults) }
@@ -147,9 +160,9 @@ final class LocationManager {
 
     func start(tier: LocationTier) async {
         switch self.state {
-        case .idle, .error:
+        case .idle, .error, .stopping:
             break
-        case .starting, .active, .stopping:
+        case .starting, .active:
             locationLog.info("location: start skipped while active")
             return
         }
@@ -158,6 +171,10 @@ final class LocationManager {
         let generation = self.lifecycleGeneration
         self.clearSunArcPresentationCoordinate()
         self.persistTier(tier)
+        if let stopWork {
+            await stopWork.value
+            guard self.lifecycleGeneration == generation else { return }
+        }
         self.paused = false
         self.state = .starting
         self.hasRequestedAlwaysForCurrentStart = false
@@ -179,19 +196,25 @@ final class LocationManager {
         self.clearSunArcPresentationCoordinate()
         switch self.state {
         case .idle:
-            return
+            // A resume stays idle until it succeeds, and may already be observing.
+            guard self.observationWorkInFlight > 0 else { return }
+            self.state = .stopping
         case .starting, .active, .error:
             self.state = .stopping
         case .stopping:
+            await self.stopWork?.value
             return
         }
 
         self.cancelTasks()
-        await self.mobileSegmentEngine.stopLocation()
-        await self.provider.stopObservation()
-        await self.provider.endBackgroundSustain()
-        self.resetRuntime()
-        self.state = .idle
+        let work = Task { @MainActor in
+            await self.endObservation()
+            self.resetRuntime()
+            self.state = .idle
+            self.stopWork = nil
+        }
+        self.stopWork = work
+        await work.value
     }
 
     /// Ends system location monitoring a session left running, whatever this process's state:
@@ -199,7 +222,10 @@ final class LocationManager {
     /// keep waking an app the launch check has stopped or held.
     func haltSystemMonitoring() async {
         await self.stop()
+        // A start made since then owns the provider now.
+        guard !self.isStartingOrActive else { return }
         await self.provider.stopObservation()
+        guard !self.isStartingOrActive else { return }
         await self.provider.endBackgroundSustain()
     }
 
@@ -221,7 +247,7 @@ final class LocationManager {
         case .idle, .error:
             break
         case .starting:
-            guard !self.isRefreshingForStart else { return }
+            guard !self.isRefreshingForStart, !self.isActivating else { return }
             self.lifecycleGeneration &+= 1
             let generation = self.lifecycleGeneration
             self.isRefreshingForStart = true
@@ -235,8 +261,12 @@ final class LocationManager {
             }
             await self.advanceStartFlow(with: capability)
             return
-        case .active, .stopping:
+        case .active:
             return
+        case .stopping:
+            let generation = self.lifecycleGeneration
+            await self.stopWork?.value
+            guard self.lifecycleGeneration == generation else { return }
         }
 
         guard Self.readEnabled(defaults: self.defaults) else {
@@ -253,6 +283,7 @@ final class LocationManager {
             return
         }
 
+        guard !self.isActivating else { return }
         self.lifecycleGeneration &+= 1
         let generation = self.lifecycleGeneration
         self.paused = false
@@ -304,7 +335,10 @@ final class LocationManager {
 
     func matchToAllowed() async {
         guard let suggested = LocationTier.matchToAllowed(for: self.effectiveCapability()) else { return }
-        if await self.changeTier(suggested) {
+        let generation = self.lifecycleGeneration
+        let didActivate = await self.changeTier(suggested)
+        guard self.lifecycleGeneration == generation else { return }
+        if didActivate {
             // activation already ran, and advanceStartFlow would start again
             return
         }
@@ -458,11 +492,76 @@ private extension LocationManager {
         self.state = .error(.capabilityInsufficient)
     }
 
+    var isStartingOrActive: Bool {
+        switch self.state {
+        case .starting, .active: true
+        case .idle, .stopping, .error: self.observationWorkInFlight > 0
+        }
+    }
+
+    var isActivating: Bool {
+        self.activatingGeneration == self.lifecycleGeneration
+    }
+
+    /// The provider goes first, so location is off at once. Background time lasts until the segment is handed over.
+    func endObservation() async {
+        await self.provider.stopObservation()
+        await self.mobileSegmentEngine.stopLocation()
+        await self.provider.endBackgroundSustain()
+    }
+
+    /// The engine accepted location but could not open a segment to keep it in.
+    func endAfterFailedSegment() async {
+        guard case .active = self.state else { return }
+        await self.stop()
+        guard case .idle = self.state, !self.paused, self.observationWorkInFlight == 0 else { return }
+        self.state = .error(.unavailable(reason: LocationVocabulary.locationAttentionNotRunning))
+    }
+
+    /// Runs `work` after any earlier start or restart, unless a newer start, stop, pause or halt arrives first.
+    /// If one arrives while `work` runs, whatever it began is ended and the state is left to the newer intent.
+    func runObservationWork(_ work: @escaping @MainActor (_ isCurrent: () -> Bool) async -> Void) async {
+        let generation = self.lifecycleGeneration
+        let previous = self.observationWork
+        let task = Task { @MainActor in
+            await previous?.value
+            guard self.lifecycleGeneration == generation else { return }
+            await work { self.lifecycleGeneration == generation }
+            if self.lifecycleGeneration != generation {
+                await self.endObservation()
+            }
+        }
+        self.observationWork = task
+        self.observationWorkInFlight += 1
+        await task.value
+        self.observationWorkInFlight -= 1
+        if self.observationWorkInFlight == 0 {
+            self.observationWork = nil
+        }
+    }
+
     func activateSessionIfAllowed(capability: LocationCapability) async {
+        guard !self.isActivating else { return }
+        let generation = self.lifecycleGeneration
+        self.activatingGeneration = generation
+        await self.runObservationWork { isCurrent in
+            await self.activateSession(capability: capability, isCurrent: isCurrent)
+            if self.activatingGeneration == generation {
+                self.activatingGeneration = nil
+            }
+        }
+        // The owner may have picked another tier while this one was starting.
+        if self.lifecycleGeneration == generation, case .active = self.state, self.observedTier != self.tier {
+            await self.changeTier(self.tier)
+        }
+    }
+
+    private func activateSession(capability: LocationCapability, isCurrent: () -> Bool) async {
         // Stopped or held by the launch check: no session, and no system monitoring left to
         // wake the app for one. The owner's choice to have location on is kept for later.
         guard self.ageGate.allowsActivity() else {
             await self.provider.stopObservation()
+            guard isCurrent() else { return }
             self.clearSunArcPresentationCoordinate()
             self.state = .idle
             return
@@ -477,14 +576,18 @@ private extension LocationManager {
         do {
             if tier.requiredAuthorization == .always {
                 await self.provider.beginBackgroundSustain()
+                guard isCurrent() else { return }
             }
             guard self.tier.isSatisfied(by: self.effectiveCapability()) else {
                 self.clearSunArcPresentationCoordinate()
                 self.state = .error(.capabilityInsufficient)
                 return
             }
+            self.observedTier = tier
             try await self.provider.startObservation(modes: tier.modes)
+            guard isCurrent() else { return }
         } catch {
+            guard isCurrent() else { return }
             locationLog.error("location observation failed to start: \(String(describing: error), privacy: .public)")
             self.clearSunArcPresentationCoordinate()
             self.state = .error(.unavailable(reason: LocationVocabulary.locationAttentionNotRunning))
@@ -493,6 +596,7 @@ private extension LocationManager {
 
         guard self.tier.isSatisfied(by: self.effectiveCapability()) else {
             await self.provider.stopObservation()
+            guard isCurrent() else { return }
             self.clearSunArcPresentationCoordinate()
             self.state = .error(.capabilityInsufficient)
             return
@@ -500,8 +604,10 @@ private extension LocationManager {
 
         do {
             try await self.mobileSegmentEngine.startLocation(tier: tier, accuracy: self.currentAccuracy())
+            guard isCurrent() else { return }
             guard self.tier.isSatisfied(by: self.effectiveCapability()) else {
                 await self.provider.stopObservation()
+                guard isCurrent() else { return }
                 self.clearSunArcPresentationCoordinate()
                 self.state = .error(.capabilityInsufficient)
                 return
@@ -520,28 +626,40 @@ private extension LocationManager {
             self.persistEnabled(true)
             self.persistPaused(false)
         } catch {
+            guard isCurrent() else { return }
             locationLog.error("location segment recording failed to start: \(String(describing: error), privacy: .public)")
             await self.provider.stopObservation()
+            guard isCurrent() else { return }
             self.clearSunArcPresentationCoordinate()
             self.state = .error(.unavailable(reason: LocationVocabulary.locationAttentionNotRunning))
         }
     }
 
     func restartObservationForCurrentTier() async {
+        await self.runObservationWork { isCurrent in
+            await self.restartObservation(isCurrent: isCurrent)
+        }
+    }
+
+    private func restartObservation(isCurrent: () -> Bool) async {
         // The provider is about to be torn down and rebuilt for the new tier, so any
         // fix presented under the old tier is stale the instant `stopObservation()`
         // runs — clear before stop/start, not only on the error path below.
         self.clearSunArcPresentationCoordinate()
         await self.provider.stopObservation()
+        guard isCurrent() else { return }
         if self.tier.requiredAuthorization == .always {
             await self.provider.beginBackgroundSustain()
         } else {
             await self.provider.endBackgroundSustain()
         }
+        guard isCurrent() else { return }
         do {
+            self.observedTier = self.tier
             try await self.provider.startObservation(modes: self.tier.modes)
             self.mobileSegmentEngine.updateLocation(tier: self.tier, accuracy: self.currentAccuracy())
         } catch {
+            guard isCurrent() else { return }
             locationLog.error("location observation failed to restart: \(String(describing: error), privacy: .public)")
             self.clearSunArcPresentationCoordinate()
             self.state = .error(.unavailable(reason: LocationVocabulary.locationAttentionNotRunning))

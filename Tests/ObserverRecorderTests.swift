@@ -414,6 +414,636 @@ nonisolated final class ObserverRecorderTests: XCTestCase {
         XCTAssertEqual(empty?.duration ?? -1, 0, accuracy: 0.5)
     }
 
+    /// The input can lose its format between segments, for example when an accessory disconnects.
+    private final class ChangingInput: AVAudioMixerNode {
+        var isUsable = true
+        private var tap: AVAudioNodeTapBlock?
+
+        override func installTap(
+            onBus bus: AVAudioNodeBus, bufferSize: AVAudioFrameCount, format: AVAudioFormat?, block: @escaping AVAudioNodeTapBlock
+        ) {
+            self.tap = block
+        }
+
+        override func removeTap(onBus bus: AVAudioNodeBus) { self.tap = nil }
+
+        /// Hands the recorder this much sound, without the Mac's sound output.
+        func deliver(seconds: Double) throws {
+            let tap = try XCTUnwrap(self.tap)
+            let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1))
+            for _ in 0..<Int((seconds * 10).rounded()) {
+                let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4_800))
+                buffer.frameLength = 4_800
+                let samples = try XCTUnwrap(buffer.floatChannelData?[0])
+                for index in 0..<4_800 { samples[index] = sinf(Float(index) * 0.05) * 0.2 }
+                tap(buffer, AVAudioTime(hostTime: mach_absolute_time()))
+            }
+        }
+
+        override func outputFormat(forBus bus: AVAudioNodeBus) -> AVAudioFormat {
+            self.isUsable ? super.outputFormat(forBus: bus) : AVAudioFormat(standardFormatWithSampleRate: 4_000, channels: 1)!
+        }
+    }
+
+    /// The live recorder, with the permission prompt answered.
+    private final class PermittedRecorder: ObserverRecording {
+        let live: LiveObserverRecorder
+        init(_ live: LiveObserverRecorder) { self.live = live }
+
+        var onMeter: (@Sendable (Float, TimeInterval) -> Void)? {
+            get { self.live.onMeter }
+            set { self.live.onMeter = newValue }
+        }
+        var onInterruption: (@Sendable (ObserverInterruptionEvent) -> Void)? {
+            get { self.live.onInterruption }
+            set { self.live.onInterruption = newValue }
+        }
+        var onEngineFault: (@Sendable (ObserverEngineFault) -> Void)? {
+            get { self.live.onEngineFault }
+            set { self.live.onEngineFault = newValue }
+        }
+        var onPhoneAudioFault: (@Sendable (PhoneAudioWriterFault) -> Void)? {
+            get { self.live.onPhoneAudioFault }
+            set { self.live.onPhoneAudioFault = newValue }
+        }
+        func requestPermission() async -> Bool { true }
+        func start(url: URL, segmentID: UUID, sessionID: UUID, mode: ObserverMode) async throws -> ObserverRecordingStartResult {
+            try await self.live.start(url: url, segmentID: segmentID, sessionID: sessionID, mode: mode)
+        }
+        func rotate(to url: URL, segmentID: UUID, sessionID: UUID) async throws -> ObserverRecordedChunk? {
+            try await self.live.rotate(to: url, segmentID: segmentID, sessionID: sessionID)
+        }
+        func stop() async throws -> ObserverRecordedChunk? { try await self.live.stop() }
+        func pause() async { await self.live.pause() }
+        func resume() async throws { try await self.live.resume() }
+        func restart() async throws { try await self.live.restart() }
+    }
+
+    /// Counts how often the microphone is turned on.
+    private final class CountingEngine: AVAudioEngine {
+        var starts = 0
+        override func start() throws {
+            self.starts += 1
+            try super.start()
+        }
+    }
+
+    /// The live recorder, manager and segment engine together, with a stand-in input.
+    @MainActor
+    private struct LiveSession {
+        let engine = CountingEngine()
+        let input = ChangingInput()
+        let store: MobileSegmentStore
+        let uploader: MobileSegmentUploader
+        let segments: MobileSegmentEngine
+        let recorder: PermittedRecorder
+        let liveActivity = MockObserverLiveActivity()
+        let manager: ObserverManager
+        /// Every state the rest of the app was told about.
+        let states = States()
+
+        final class States {
+            var seen: [ObserverState] = []
+        }
+
+        init(in directory: URL, transfer: TransferEngine? = nil) throws {
+            self.engine.attach(self.input)
+            self.engine.connect(
+                self.input, to: self.engine.mainMixerNode,
+                format: AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)
+            )
+            self.store = MobileSegmentStore(rootURL: directory.appendingPathComponent("MobileSegment", isDirectory: true))
+            self.uploader = MobileSegmentUploader(transferEngine: transfer, store: self.store)
+            self.segments = MobileSegmentEngine(uploader: self.uploader)
+            self.recorder = PermittedRecorder(LiveObserverRecorder(
+                engine: self.engine,
+                captureNode: self.input,
+                session: SpyAudioSession(category: .record),
+                journalEventsDirectory: directory.appendingPathComponent("events", isDirectory: true)
+            ))
+            self.manager = ObserverManager(
+                recorder: self.recorder,
+                mobileSegmentEngine: self.segments,
+                journalEvents: self.uploader.journalEvents,
+                liveActivity: self.liveActivity,
+                defaults: try XCTUnwrap(UserDefaults(suiteName: directory.lastPathComponent)),
+                onSessionStateChanged: { [states] in states.seen.append($0) }
+            )
+        }
+
+        /// What became of the sound of each finished segment, by segment.
+        func finishedSound() throws -> [String: MobileSegmentSourceResolution] {
+            let kept = try [MobileSegmentLifecycle.pending, .failed].flatMap { try self.store.list($0) }
+            return try Dictionary(uniqueKeysWithValues: kept.compactMap {
+                let audio = try self.store.readManifest(in: $0).audio
+                return audio.state == .notDeclared ? nil : ($0.lastPathComponent, audio)
+            })
+        }
+    }
+
+    private func sessionDirectory() -> URL {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ObserverRecorderSession-\(UUID().uuidString)", isDirectory: true)
+        self.addTeardownBlock {
+            try? FileManager.default.removeItem(at: directory)
+            UserDefaults().removePersistentDomain(forName: directory.lastPathComponent)
+        }
+        return directory
+    }
+
+    /// The input disappears at a segment change, alone and with the owner stopping or a route change at the same moment.
+    @MainActor
+    func testLosingTheInputAtASegmentChangeEndsTheSessionOnce() async throws {
+        for meanwhile in ["nothing", "stop", "route change", "start", "start while closing"] {
+            let session = try LiveSession(in: self.sessionDirectory())
+            let (engine, input, store) = (session.engine, session.input, session.store)
+            let (segments, recorder, manager) = (session.segments, session.recorder, session.manager)
+            let liveActivity = session.liveActivity
+            let (held, gate) = AsyncStream<Void>.makeStream()
+            if ["stop", "start while closing"].contains(meanwhile) { liveActivity.onEndCall = { for await _ in held { break } } }
+            let started = await manager.startSession(mode: .meeting)
+            XCTAssertEqual(started, .started, meanwhile)
+            try input.deliver(seconds: 1)
+            let first = try XCTUnwrap(segments.currentSegmentID)
+
+            input.isUsable = false
+            let rolled = Task { await segments.finishCurrentAndMaybeOpenNext(nextSources: [.audio], at: Date()) }
+            await Task.yield()
+            switch meanwhile {
+            case "stop":
+                let stopping = Task { await manager.stopSession() }
+                for _ in 0..<400 where liveActivity.endCalls.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+                liveActivity.onEndCall = nil
+                gate.yield()
+                _ = await stopping.value
+                XCTAssertEqual(segments.state, .idle, "a stop ends once both segments are closed")
+            case "route change": recorder.onEngineFault?(.configurationChange)
+            case "start":
+                let extra = await manager.startSession(mode: .meeting)
+                XCTAssertEqual(extra, .alreadyRunning, "sound is on, and only its segment changes")
+            case "start while closing":
+                // The recorder has stopped, and the engine still holds both segments.
+                for _ in 0..<400 where liveActivity.endCalls.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+                XCTAssertEqual(liveActivity.endCalls.count, 1)
+                let early = await manager.startSession(mode: .meeting)
+                if case .refused(.error) = early {} else { XCTFail("it started, \(early)") }
+                XCTAssertFalse(engine.isRunning)
+                liveActivity.onEndCall = nil
+                gate.yield()
+            default: break
+            }
+            await rolled.value
+            // A route change arrives on its own.
+            try await Task.sleep(for: .milliseconds(50))
+
+            XCTAssertFalse(engine.isRunning, "nothing keeps recording, \(meanwhile)")
+            XCTAssertFalse(PhoneAudioWriterLease.isHeld(first), meanwhile)
+            XCTAssertEqual(segments.state, .idle, meanwhile)
+            XCTAssertEqual(try store.list(.active).count, 0, meanwhile)
+            let kept = try [MobileSegmentLifecycle.pending, .failed].flatMap { try store.list($0) }
+            XCTAssertEqual(kept.map(\.lastPathComponent), [first.uuidString], "one clip, under its own name, \(meanwhile)")
+            if let directory = kept.first {
+                let audio = try store.readManifest(in: directory).audio
+                XCTAssertEqual(audio.state, .finalizedArtifact, meanwhile)
+                XCTAssertEqual(audio.durationS ?? 0, 1, accuracy: 0.01, meanwhile)
+                XCTAssertTrue(store.fileExists(store.audioURL(in: directory)), meanwhile)
+                let outcomes = try FileManager.default.contentsOfDirectory(atPath: store.outcomesDirectory(in: directory).path)
+                XCTAssertEqual(outcomes.count, 1, "its sound is accounted for once, \(meanwhile), \(outcomes)")
+            }
+
+            input.isUsable = true
+            let again = await manager.startSession(mode: .meeting)
+            XCTAssertEqual(again, .started, "the next session starts, \(meanwhile)")
+            _ = await manager.stopSession()
+            XCTAssertFalse(engine.isRunning)
+        }
+    }
+
+    /// The owner stops, and the segment changes before the recorder has closed.
+    @MainActor
+    func testASegmentChangeAfterAStopLeavesTheMicrophoneOffAndTheClipInItsSegment() async throws {
+        for label in ["five minutes", "five minutes with location on", "location stops", "location starts"] {
+            let session = try LiveSession(in: self.sessionDirectory())
+            let started = await session.manager.startSession(mode: .meeting)
+            XCTAssertEqual(started, .started, label)
+            if ["five minutes with location on", "location stops"].contains(label) {
+                try await session.segments.startLocation(tier: .balanced, accuracy: .full)
+            }
+            try session.input.deliver(seconds: 1)
+            let recorded = try XCTUnwrap(session.segments.currentSegmentID)
+            let starts = session.engine.starts
+
+            let stopping = Task { await session.manager.stopSession() }
+            await Task.yield()
+            XCTAssertEqual(session.manager.state, .stopping, label)
+            XCTAssertEqual(session.segments.currentSegmentID, recorded, "the segment is still open, \(label)")
+            switch label {
+            case "location stops": await session.segments.stopLocation()
+            case "location starts": try await session.segments.startLocation(tier: .balanced, accuracy: .full)
+            default: await session.segments.finishCurrentAndMaybeOpenNext(nextSources: session.segments.currentSources, at: Date())
+            }
+            let stopped = await stopping.value
+            XCTAssertEqual(stopped, .stopped, label)
+            XCTAssertEqual(session.manager.state, .idle, label)
+            XCTAssertEqual(session.liveActivity.endCalls.count, 1, label)
+            XCTAssertEqual(session.states.seen.last, .idle, label)
+            XCTAssertEqual(session.states.seen.count, 2, "on, then off, and no error between, \(label)")
+            XCTAssertEqual(session.engine.starts, starts, "nothing turned the microphone on, \(label)")
+            XCTAssertFalse(session.engine.isRunning, label)
+            // Where location is still on, its segment goes on without sound, and closes without a failure.
+            await session.segments.stopLocation()
+            XCTAssertEqual(session.segments.state, .idle, label)
+            XCTAssertEqual(try session.store.list(.active).count, 0, label)
+            XCTAssertEqual(try session.store.list(.failed).count, 0, label)
+            let sound = try session.finishedSound().filter { $0.value.state != .noArtifact }
+            XCTAssertEqual(sound.mapValues(\.state), [recorded.uuidString: .finalizedArtifact], label)
+            XCTAssertEqual(sound[recorded.uuidString]?.durationS ?? 0, 1, accuracy: 0.01, label)
+
+            let again = await session.manager.startSession(mode: .meeting)
+            XCTAssertEqual(again, .started, label)
+            _ = await session.manager.stopSession()
+        }
+    }
+
+    /// Location starts while the recorder is still getting ready, which changes the segment under it.
+    @MainActor
+    func testASegmentChangeWhileSoundStartsRecordsInTheNewSegment() async throws {
+        for label in ["kept on", "stopped too", "fails later"] {
+            let stops = label == "stopped too"
+            let session = try LiveSession(in: self.sessionDirectory())
+            let starting = Task { await session.manager.startSession(mode: .meeting) }
+            func isGettingReady() -> Bool {
+                session.segments.currentSegmentID.map { PhoneAudioWriterLease.isHeld($0) } ?? false
+            }
+            for _ in 0..<1000 where !isGettingReady() { await Task.yield() }
+            XCTAssertEqual(session.manager.state, .starting, label)
+            let first = try XCTUnwrap(session.segments.currentSegmentID)
+            let stopping = stops ? Task { await session.manager.stopSession() } : nil
+            // Not in a task of its own: it reaches the recorder before the start can go on.
+            try await session.segments.startLocation(tier: .balanced, accuracy: .full)
+            let started = await starting.value
+            let stopped = await stopping?.value
+
+            if stops {
+                XCTAssertEqual(started, .refused(.cancelled))
+                XCTAssertEqual(stopped, .stopped)
+                XCTAssertEqual(session.engine.starts, 0, "the microphone never came on")
+                XCTAssertEqual(session.segments.currentSources, [.location])
+            } else {
+                XCTAssertEqual(started, .started)
+                XCTAssertTrue(session.engine.isRunning)
+                let second = try XCTUnwrap(session.segments.currentSegmentID)
+                XCTAssertNotEqual(second, first)
+                XCTAssertEqual(session.segments.currentSources, [.audio, .location])
+                try session.input.deliver(seconds: 1)
+                if label == "fails later", case .active(let running) = session.manager.state {
+                    session.recorder.onPhoneAudioFault?(PhoneAudioWriterFault(
+                        segmentID: second, sessionID: running.sessionID, reason: "test"
+                    ))
+                    for _ in 0..<400 where session.liveActivity.endCalls.isEmpty || session.manager.state == .stopping {
+                        try await Task.sleep(for: .milliseconds(5))
+                    }
+                    guard case .error = session.manager.state else { return XCTFail("a fault of the new clip ends the session") }
+                } else {
+                    let ended = await session.manager.stopSession()
+                    XCTAssertEqual(ended, .stopped)
+                }
+                let sound = try session.finishedSound()
+                XCTAssertEqual(sound.mapValues(\.state), [second.uuidString: .finalizedArtifact])
+                XCTAssertEqual(sound[second.uuidString]?.durationS ?? 0, 1, accuracy: 0.01)
+            }
+            XCTAssertFalse(session.engine.isRunning, label)
+            await session.segments.stopLocation()
+            XCTAssertEqual(session.segments.state, .idle, label)
+            XCTAssertEqual(try session.store.list(.active).count, 0, "nothing is left open, \(label)")
+            XCTAssertEqual(try session.store.list(.failed).count, 0, "nothing failed, \(label)")
+            let again = await session.manager.startSession(mode: .meeting)
+            XCTAssertEqual(again, .started, label)
+            _ = await session.manager.stopSession()
+        }
+    }
+
+    /// A session whose first finished segment waits in its hand-over until `open` is called.
+    @MainActor
+    private func heldSession() async throws -> (session: LiveSession, isHeld: () -> Bool, open: () -> Void) {
+        let directory = self.sessionDirectory()
+        let transfer = TransferEngine(
+            spool: TransferSpool(rootURL: directory.appendingPathComponent("spool", isDirectory: true)),
+            transport: TransferTransport(),
+            endpointResolver: TransferEndpointResolverStub(.unavailable("offline"))
+        )
+        await transfer.pause()
+        try await transfer.initialize()
+        let session = try LiveSession(in: directory, transfer: transfer)
+        let (held, gate) = AsyncStream<Void>.makeStream()
+        var isHeld = false
+        session.uploader.onBeforeTransferEnqueue = { _ in
+            guard !isHeld else { return }
+            isHeld = true
+            for await _ in held { break }
+        }
+        return (session, { isHeld }, { gate.yield() })
+    }
+
+    /// Sound is turned on while location runs. The segment changes again before the recorder is asked to start.
+    @MainActor
+    func testASegmentChangeBeforeTheRecorderIsAskedLetsItStartInTheSegmentOpenByThen() async throws {
+        for label in ["location stops", "screen sharing starts", "sound stops too"] {
+            let (session, isHeld, open) = try await self.heldSession()
+            let segments = session.segments
+            try await segments.startLocation(tier: .balanced, accuracy: .full)
+            segments.recordLocationFix(LocationFix(
+                t: Date(), lat: 37.3349, lon: -122.0090, hAcc: 12, alt: nil, vAcc: nil, speed: nil, course: nil, stationary: false
+            ))
+            let starting = Task { await session.manager.startSession(mode: .meeting) }
+            for _ in 0..<400 where !isHeld() { try await Task.sleep(for: .milliseconds(5)) }
+            XCTAssertTrue(isHeld(), label)
+            XCTAssertEqual(session.manager.state, .starting, label)
+            let between = try XCTUnwrap(segments.currentSegmentID)
+            XCTAssertFalse(PhoneAudioWriterLease.isHeld(between), "the recorder waits for its segment, \(label)")
+            switch label {
+            case "location stops": await segments.stopLocation()
+            // Refused for now. The segment that comes next has it.
+            case "screen sharing starts": _ = try? await segments.startScreencast(at: Date())
+            default: break
+            }
+            let stopping = label == "sound stops too" ? Task { await session.manager.stopSession() } : nil
+            await Task.yield()
+            open()
+            let started = await starting.value
+            if let stopping {
+                let stopped = await stopping.value
+                XCTAssertEqual(started, .refused(.cancelled), label)
+                XCTAssertEqual(stopped, .stopped, label)
+                XCTAssertEqual(session.engine.starts, 0, label)
+                XCTAssertEqual(segments.currentSources, [.location], label)
+            } else {
+                XCTAssertEqual(started, .started, label)
+                XCTAssertTrue(session.engine.isRunning, label)
+                let first = try XCTUnwrap(segments.currentSegmentID)
+                XCTAssertNotEqual(first, between, label)
+                XCTAssertEqual(
+                    segments.currentSources,
+                    label == "location stops" ? [.audio] : [.audio, .location, .screencast], label
+                )
+                XCTAssertTrue(PhoneAudioWriterLease.isHeld(first), "it writes into the segment that is open, \(label)")
+                try session.input.deliver(seconds: 1)
+                // The next change moves the recording on, so the engine knows about the sound.
+                await segments.finishCurrentAndMaybeOpenNext(
+                    nextSources: segments.currentSources, at: Date().addingTimeInterval(300)
+                )
+                let second = try XCTUnwrap(segments.currentSegmentID)
+                XCTAssertNotEqual(second, first, label)
+                XCTAssertTrue(PhoneAudioWriterLease.isHeld(second), label)
+                XCTAssertFalse(PhoneAudioWriterLease.isHeld(first), label)
+                let stopped = await session.manager.stopSession()
+                XCTAssertEqual(stopped, .stopped, label)
+                try await segments.stopScreencast(at: Date())
+            }
+            await segments.stopLocation()
+            XCTAssertFalse(session.engine.isRunning, label)
+            XCTAssertEqual(segments.state, .idle, label)
+            XCTAssertEqual(try session.store.list(.active).count, 0, label)
+            XCTAssertEqual(try session.store.list(.failed).count, 0, "location doesn't wait for sound that never was, \(label)")
+        }
+    }
+
+    /// There is no input, so sound can't start: with location already on, and with location starting at the same moment.
+    @MainActor
+    func testASoundStartThatFailsLeavesNoSegmentMarkedAsFailed() async throws {
+        for locationIsOn in [true, false] {
+            let session = try LiveSession(in: self.sessionDirectory())
+            session.input.isUsable = false
+            if locationIsOn { try await session.segments.startLocation(tier: .balanced, accuracy: .full) }
+            let starting = Task { await session.manager.startSession(mode: .meeting) }
+            if !locationIsOn {
+                for _ in 0..<1000 where session.segments.currentSegmentID == nil { await Task.yield() }
+                try await session.segments.startLocation(tier: .balanced, accuracy: .full)
+            }
+            let started = await starting.value
+            if case .refused(.error) = started {} else { XCTFail("it started, \(started)") }
+            XCTAssertEqual(session.engine.starts, 0)
+            XCTAssertEqual(session.segments.currentSources, [.location], "location on before: \(locationIsOn)")
+            await session.segments.stopLocation()
+            XCTAssertEqual(session.segments.state, .idle)
+            XCTAssertEqual(try session.store.list(.active).count, 0)
+            XCTAssertEqual(try session.store.list(.failed).count, 0, "location on before: \(locationIsOn)")
+            session.input.isUsable = true
+            let again = await session.manager.startSession(mode: .meeting)
+            XCTAssertEqual(again, .started)
+            _ = await session.manager.stopSession()
+        }
+    }
+
+    /// Off at the moment the segment changes, then on again while the two segments are still being closed.
+    @MainActor
+    func testSoundTurnedOnAgainAfterAStopThatASegmentChangeJoinedStarts() async throws {
+        let (session, isHeld, open) = try await self.heldSession()
+        let first = await session.manager.startSession(mode: .meeting)
+        XCTAssertEqual(first, .started)
+        try session.input.deliver(seconds: 1)
+        let stopping = Task { await session.manager.stopSession() }
+        await Task.yield()
+        let changing = Task { await session.segments.finishCurrentAndMaybeOpenNext(nextSources: [.audio], at: Date()) }
+        for _ in 0..<400 where !isHeld() { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertTrue(isHeld())
+        let starting = Task { await session.manager.startSession(mode: .meeting) }
+        await Task.yield()
+        XCTAssertEqual(session.manager.state, .stopping)
+        open()
+        await changing.value
+        let stopped = await stopping.value
+        let started = await starting.value
+        XCTAssertEqual(stopped, .stopped)
+        XCTAssertEqual(started, .started)
+        XCTAssertTrue(session.engine.isRunning)
+        _ = await session.manager.stopSession()
+        XCTAssertEqual(session.segments.state, .idle)
+        XCTAssertEqual(try session.store.list(.failed).count, 0)
+    }
+
+    @MainActor
+    func testRotationWithoutAUsableInputStopsTheLiveRecorder() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ObserverRecorderInput-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let engine = AVAudioEngine()
+        let input = ChangingInput()
+        engine.attach(input)
+        engine.connect(input, to: engine.mainMixerNode, format: AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1))
+        let recorder = LiveObserverRecorder(
+            engine: engine,
+            captureNode: input,
+            session: SpyAudioSession(category: .record),
+            journalEventsDirectory: directory.appendingPathComponent("events", isDirectory: true)
+        )
+        func audioURL(_ name: String) -> URL {
+            directory.appendingPathComponent(name, isDirectory: true).appendingPathComponent("audio.m4a")
+        }
+        let first = UUID()
+        let next = UUID()
+        let sessionID = UUID()
+        _ = try await recorder.start(url: audioURL("a"), segmentID: first, sessionID: sessionID, mode: .meeting)
+        XCTAssertTrue(engine.isRunning)
+        XCTAssertTrue(PhoneAudioWriterLease.isHeld(first))
+        try input.deliver(seconds: 1)
+
+        input.isUsable = false
+        do {
+            _ = try await recorder.rotate(to: audioURL("b"), segmentID: next, sessionID: sessionID)
+            XCTFail("a rotation without an input must fail")
+        } catch let failure as PhoneAudioRotationHandoffFailure {
+            XCTAssertEqual(failure.stage, .inputFormat)
+            XCTAssertEqual(failure.priorChunk?.duration ?? 0, 1, accuracy: 0.01, "the clip so far is handed over")
+        }
+        XCTAssertFalse(engine.isRunning, "nothing keeps recording behind the error")
+        XCTAssertFalse(PhoneAudioWriterLease.isHeld(first))
+        XCTAssertFalse(PhoneAudioWriterLease.isHeld(next))
+
+        input.isUsable = true
+        _ = try await recorder.start(url: audioURL("c"), segmentID: UUID(), sessionID: UUID(), mode: .meeting)
+        XCTAssertTrue(engine.isRunning, "the next session starts")
+        _ = try await recorder.stop()
+    }
+
+    /// A restart or a resume that waits for a segment change must not turn the microphone back on after a newer stop or pause.
+    @MainActor
+    func testAStopOrPauseDuringASegmentChangeBeatsAWaitingRestartOrResume() async throws {
+        for restarts in [true, false] {
+            for newer in ["stop", "stop that waits first", "pause"] {
+                let label = "\(restarts ? "restart" : "resume"), \(newer)"
+                let directory = FileManager.default.temporaryDirectory
+                    .appendingPathComponent("ObserverRecorderNewer-\(UUID().uuidString)", isDirectory: true)
+                defer { try? FileManager.default.removeItem(at: directory) }
+                let engine = CountingEngine()
+                let input = ChangingInput()
+                engine.attach(input)
+                engine.connect(input, to: engine.mainMixerNode, format: AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1))
+                let recorder = LiveObserverRecorder(
+                    engine: engine,
+                    captureNode: input,
+                    session: SpyAudioSession(category: .record),
+                    journalEventsDirectory: directory.appendingPathComponent("events", isDirectory: true)
+                )
+                func audioURL(_ name: String) -> URL {
+                    directory.appendingPathComponent(name, isDirectory: true).appendingPathComponent("audio.m4a")
+                }
+                let sessionID = UUID()
+                _ = try await recorder.start(url: audioURL("a"), segmentID: UUID(), sessionID: sessionID, mode: .meeting)
+                try input.deliver(seconds: 1)
+                let starts = engine.starts
+
+                var rolled = false
+                let roll = Task {
+                    let chunk = try await recorder.rotate(to: audioURL("b"), segmentID: UUID(), sessionID: sessionID)
+                    rolled = true
+                    return chunk
+                }
+                await Task.yield()
+                func wake() -> Task<Bool, Never> {
+                    Task {
+                        do {
+                            if restarts { try await recorder.restart() } else { try await recorder.resume() }
+                            return true
+                        } catch { return false }
+                    }
+                }
+                func stop() -> Task<Void, Never> { Task { _ = try? await recorder.stop() } }
+                let waking: Task<Bool, Never>
+                var stopping: Task<Void, Never>?
+                switch newer {
+                case "stop":
+                    waking = wake()
+                    await Task.yield()
+                    stopping = stop()
+                    await Task.yield()
+                case "stop that waits first":
+                    stopping = stop()
+                    await Task.yield()
+                    waking = wake()
+                    await Task.yield()
+                default:
+                    waking = wake()
+                    await Task.yield()
+                    await recorder.pause()
+                }
+                XCTAssertFalse(rolled, "all of it came during the segment change, \(label)")
+                let chunk = try await roll.value
+                XCTAssertEqual(chunk?.duration ?? 0, 1, accuracy: 0.01, label)
+                let woke = await waking.value
+                await stopping?.value
+                XCTAssertFalse(engine.isRunning, label)
+                XCTAssertEqual(engine.starts, starts, "the microphone never came back on, \(label)")
+                if newer == "pause" {
+                    XCTAssertFalse(woke, label)
+                    try await recorder.resume()
+                    XCTAssertTrue(engine.isRunning, "the end of the new interruption resumes it, \(label)")
+                    _ = try await recorder.stop()
+                    XCTAssertFalse(engine.isRunning, label)
+                }
+            }
+        }
+    }
+
+    /// The input is lost at a segment change, and a usable one is there again before the recorder has closed. A
+    /// restart or a resume asked for before, during or after that must not turn the microphone back on.
+    @MainActor
+    func testARestartOrResumeAroundALostInputLeavesTheMicrophoneOff() async throws {
+        for restarts in [true, false] {
+            for moment in ["before", "during", "after"] {
+                let label = "\(restarts ? "restart" : "resume"), \(moment)"
+                let directory = FileManager.default.temporaryDirectory
+                    .appendingPathComponent("ObserverRecorderLost-\(UUID().uuidString)", isDirectory: true)
+                defer { try? FileManager.default.removeItem(at: directory) }
+                let engine = AVAudioEngine()
+                let input = ChangingInput()
+                engine.attach(input)
+                engine.connect(input, to: engine.mainMixerNode, format: AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1))
+                let recorder = LiveObserverRecorder(
+                    engine: engine,
+                    captureNode: input,
+                    session: SpyAudioSession(category: .record),
+                    journalEventsDirectory: directory.appendingPathComponent("events", isDirectory: true)
+                )
+                func audioURL(_ name: String) -> URL {
+                    directory.appendingPathComponent(name, isDirectory: true).appendingPathComponent("audio.m4a")
+                }
+                let sessionID = UUID()
+                _ = try await recorder.start(url: audioURL("a"), segmentID: UUID(), sessionID: sessionID, mode: .meeting)
+                try input.deliver(seconds: 1)
+                func wake() -> Task<Bool, Never> {
+                    Task {
+                        do {
+                            if restarts { try await recorder.restart() } else { try await recorder.resume() }
+                            return true
+                        } catch { return false }
+                    }
+                }
+
+                input.isUsable = false
+                let roll = Task { try await recorder.rotate(to: audioURL("b"), segmentID: UUID(), sessionID: sessionID) }
+                await Task.yield()
+                var waking: Task<Bool, Never>?
+                if moment == "before" { waking = wake() }
+                for _ in 0..<1000 where engine.isRunning { await Task.yield() }
+                XCTAssertFalse(engine.isRunning, "closing has begun, \(label)")
+                input.isUsable = true
+                if moment == "during" { waking = wake() }
+                do {
+                    _ = try await roll.value
+                    XCTFail("the change must fail, \(label)")
+                } catch {}
+                let woke = await (waking ?? wake()).value
+                XCTAssertFalse(woke, label)
+                XCTAssertFalse(engine.isRunning, label)
+
+                _ = try await recorder.start(url: audioURL("c"), segmentID: UUID(), sessionID: UUID(), mode: .meeting)
+                XCTAssertTrue(engine.isRunning, "the next session starts, \(label)")
+                _ = try await recorder.stop()
+            }
+        }
+    }
+
     @MainActor
     func testStopDoesNotDeactivateSessionItDidNotActivate() async {
         let spy = SpyAudioSession(category: .playAndRecord)

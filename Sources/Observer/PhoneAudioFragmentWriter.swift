@@ -17,9 +17,12 @@ nonisolated struct PhoneAudioWriterFault: Sendable, Equatable {
 nonisolated struct PhoneAudioRotationHandoffFailure: Error {
     /// The step of the handoff that failed. Its raw value ends the diagnostic reason.
     enum Stage: String, Sendable {
+        case inputFormat = "input_format"
         case priorFinish = "prior_finish"
         case writerStart = "writer_start"
         case engineRestart = "engine_restart"
+        /// The recorder was closing, or its start had failed. Whoever closed it says how the session ends.
+        case closed
     }
 
     let priorChunk: ObserverRecordedChunk?

@@ -148,6 +148,14 @@ final class LiveObserverRecorder: NSObject, ObserverRecording {
     /// pauses the engine, and only the end of that interruption may start it again.
     private var isPaused = false
     private var didActivateSession = false
+    /// The start or segment change in progress. Everything else waits for it, so each clip is finished once.
+    private var change: Task<ObserverRecordedChunk?, any Error>?
+    /// The stop in progress. A segment change that comes meanwhile takes its clip.
+    private var closing: Task<ObserverRecordedChunk?, any Error>?
+    /// From the moment a start is asked for until a stop is. Outside that nothing may turn the microphone on.
+    private var isOpen = false
+    /// A pause that comes while a resume or a restart waits is newer, and wins.
+    private var pauseCount = 0
     let microphone: MicrophoneReason
     private var interruptionObserver: NSObjectProtocol?
     private var configurationChangeObserver: NSObjectProtocol?
@@ -192,7 +200,22 @@ final class LiveObserverRecorder: NSObject, ObserverRecording {
     }
 
     func start(url: URL, segmentID: UUID, sessionID: UUID, mode _: ObserverMode) async throws -> ObserverRecordingStartResult {
+        await self.finishChange()
         guard self.writer == nil else { throw ObserverError.unavailable(reason: AppStrings.ios_observer_audioinputunavailable()) }
+        self.isOpen = true
+        do {
+            _ = try await self.run {
+                try await self.performStart(url: url, segmentID: segmentID, sessionID: sessionID)
+                return nil
+            }
+        } catch {
+            self.isOpen = false
+            throw error
+        }
+        return ObserverRecordingStartResult(didActivateSession: self.didActivateSession)
+    }
+
+    private func performStart(url: URL, segmentID: UUID, sessionID: UUID) async throws {
         if let workerTask {
             _ = await workerTask.result
         }
@@ -230,6 +253,8 @@ final class LiveObserverRecorder: NSObject, ObserverRecording {
         self.isPaused = false
         self.workerTask = Task { await writer.runWorkerLoop() }
         self.tapState.setQueue(writer.queue)
+        // A stop that came meanwhile is waiting, and closes this writer.
+        guard self.isOpen else { throw ObserverError.unavailable(reason: AppStrings.ios_observer_audioinputunavailable()) }
 
         try self.installTap(format: format)
         self.installInterruptionObserver()
@@ -243,17 +268,39 @@ final class LiveObserverRecorder: NSObject, ObserverRecording {
             self.microphone.runs()
             try await writer.checkStartup()
         } catch {
-            _ = try? await self.stop()
+            _ = try? await self.performStop()
             throw error
         }
-        return ObserverRecordingStartResult(didActivateSession: self.didActivateSession)
     }
 
     func rotate(to url: URL, segmentID: UUID, sessionID: UUID) async throws -> ObserverRecordedChunk? {
+        await self.finishChange()
+        guard self.isOpen else {
+            // The clip a stop is closing belongs to the segment that ends here. The next one gets no sound.
+            throw PhoneAudioRotationHandoffFailure(priorChunk: try? await self.closing?.value, stage: .closed)
+        }
+        return try await self.run {
+            try await self.performRotation(to: url, segmentID: segmentID, sessionID: sessionID)
+        }
+    }
+
+    private func run(
+        _ work: @escaping @MainActor () async throws -> ObserverRecordedChunk?
+    ) async throws -> ObserverRecordedChunk? {
+        let change = Task { @MainActor in try await work() }
+        self.change = change
+        defer { self.change = nil }
+        return try await change.value
+    }
+
+    private func performRotation(to url: URL, segmentID: UUID, sessionID: UUID) async throws -> ObserverRecordedChunk? {
         guard let format = Self.validatedTapFormat(self.recordingFormat),
               Self.isValidRecordingFormat(format)
         else {
-            throw ObserverError.unavailable(reason: AppStrings.ios_observer_rotate())
+            // The caller ends the session on any error here, so nothing may keep recording behind it.
+            observerLog.error("observer: rotation found no usable input format")
+            let priorChunk = try? await self.performStop()
+            throw PhoneAudioRotationHandoffFailure(priorChunk: priorChunk, stage: .inputFormat)
         }
 
         self.engine.pause()
@@ -266,7 +313,7 @@ final class LiveObserverRecorder: NSObject, ObserverRecording {
             priorChunk = try await priorWriter?.stop()
         } catch {
             observerLog.error("observer: rotation could not finish the prior segment: \(String(describing: error), privacy: .public)")
-            _ = try? await self.stop()
+            _ = try? await self.performStop()
             throw PhoneAudioRotationHandoffFailure(priorChunk: nil, stage: .priorFinish)
         }
 
@@ -291,7 +338,7 @@ final class LiveObserverRecorder: NSObject, ObserverRecording {
         } catch {
             observerLog.error("observer: rotation could not start the next writer: \(String(describing: error), privacy: .public)")
             PhoneAudioWriterLease.release(segmentID)
-            _ = try? await self.stop()
+            _ = try? await self.performStop()
             throw PhoneAudioRotationHandoffFailure(priorChunk: priorChunk, stage: .writerStart)
         }
 
@@ -304,14 +351,15 @@ final class LiveObserverRecorder: NSObject, ObserverRecording {
             // While an interruption holds the engine paused, the next segment waits for
             // resume() or restart(). Starting the engine here is refused by the system
             // and would end a capture that the end of the interruption can continue.
-            if !self.isPaused {
+            // A stop that came meanwhile closes the next segment without turning it on.
+            if self.isOpen, !self.isPaused {
                 self.engine.prepare()
                 try self.engine.start()
             }
             try await nextWriter.checkStartup()
         } catch {
             observerLog.error("observer: rotation could not restart the engine: \(String(describing: error), privacy: .public)")
-            _ = try? await self.stop()
+            _ = try? await self.performStop()
             throw PhoneAudioRotationHandoffFailure(priorChunk: priorChunk, stage: .engineRestart)
         }
 
@@ -319,6 +367,19 @@ final class LiveObserverRecorder: NSObject, ObserverRecording {
     }
 
     func stop() async throws -> ObserverRecordedChunk? {
+        self.isOpen = false
+        if let closing { return try await closing.value }
+        let closing = Task { @MainActor in
+            await self.finishChange()
+            return try await self.performStop()
+        }
+        self.closing = closing
+        defer { self.closing = nil }
+        return try await closing.value
+    }
+
+    private func performStop() async throws -> ObserverRecordedChunk? {
+        self.isOpen = false
         self.microphone.stops()
         self.recordingNode.removeTap(onBus: 0)
         self.engine.stop()
@@ -369,12 +430,14 @@ final class LiveObserverRecorder: NSObject, ObserverRecording {
     }
 
     func pause() async {
+        self.pauseCount += 1
         self.isPaused = true
         self.microphone.stops()
         self.engine.pause()
     }
 
     func resume() async throws {
+        try await self.waitForChange()
         self.microphone.starts()
         if !self.engine.isRunning {
             self.engine.prepare()
@@ -385,6 +448,7 @@ final class LiveObserverRecorder: NSObject, ObserverRecording {
     }
 
     func restart() async throws {
+        try await self.waitForChange()
         self.microphone.stops()
         self.recordingNode.removeTap(onBus: 0)
         self.engine.stop()
@@ -400,6 +464,24 @@ final class LiveObserverRecorder: NSObject, ObserverRecording {
         try self.engine.start()
         self.microphone.runs()
         self.isPaused = false
+    }
+
+    /// Returns once the change's caller has its result, so a failure is known everywhere before anything else runs.
+    private func finishChange() async {
+        while let change = self.change {
+            _ = await change.result
+            await Task.yield()
+        }
+    }
+
+    /// For a resume or a restart. Throws when the session is no longer open, also after a change that failed, or a
+    /// newer pause came.
+    private func waitForChange() async throws {
+        let pauses = self.pauseCount
+        await self.finishChange()
+        guard self.isOpen, self.pauseCount == pauses else {
+            throw ObserverError.unavailable(reason: AppStrings.ios_observer_audioinputunavailable())
+        }
     }
 
     nonisolated static func validatedTapFormat(_ format: AVAudioFormat?) -> AVAudioFormat? {

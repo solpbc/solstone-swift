@@ -10,6 +10,7 @@ final class MockObserverLiveActivity: ObserverLiveActivitying {
     var startCalls: [(ObserverMode, UUID, Date)] = []
     var endCalls: [(sessionID: UUID, reason: ObserverActivityEndReason)] = []
     var endAllCallCount = 0
+    var onEndCall: (() async -> Void)?
 
     func start(mode: ObserverMode, sessionID: UUID, startedAt: Date) async {
         self.startCalls.append((mode, sessionID, startedAt))
@@ -20,6 +21,7 @@ final class MockObserverLiveActivity: ObserverLiveActivitying {
 
     func end(sessionID: UUID, reason: ObserverActivityEndReason) async {
         self.endCalls.append((sessionID: sessionID, reason: reason))
+        await self.onEndCall?()
     }
 
     func endAll() async {

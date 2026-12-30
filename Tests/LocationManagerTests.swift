@@ -1744,6 +1744,349 @@ nonisolated final class LocationManagerTests: XCTestCase {
         }
     }
 
+    private enum StartStep: CaseIterable {
+        case sustain, observation, segment
+    }
+
+    /// A resume held at one of its waits. The state is still idle there.
+    @MainActor
+    private func holdResume(at step: StartStep) async throws -> (
+        manager: LocationManager, provider: SuspendingLocationProvider, release: LocationAsyncGate, resumed: Task<Void, Never>
+    ) {
+        self.defaults.set(true, forKey: "location.enabled")
+        self.defaults.set(false, forKey: "location.paused")
+        self.defaults.set(LocationTier.full.rawValue, forKey: "location.tier")
+        let provider = SuspendingLocationProvider(capability: .always(accuracy: .full))
+        let engine = MobileSegmentEngine(uploader: self.mobileSegmentUploader, clock: self.clock)
+        self.mobileSegmentEngine = engine
+        let manager = LocationManager(
+            provider: provider, mobileSegmentEngine: engine, clock: self.clock, defaults: self.defaults
+        )
+        let entered = LocationAsyncGate()
+        let release = LocationAsyncGate()
+        let hold: @Sendable () async -> Void = {
+            entered.open()
+            await release.wait()
+        }
+        switch step {
+        case .sustain:
+            provider.onBeginSustain = hold
+        case .observation:
+            provider.onStart = hold
+        case .segment:
+            _ = try await engine.startAudio(mode: .meeting)
+            engine.rotateAudio = { _, _ in
+                await hold()
+                return nil
+            }
+        }
+        let resumed = Task { await manager.resumeIfEnabled() }
+        await entered.wait()
+        provider.onBeginSustain = nil
+        provider.onStart = nil
+        XCTAssertEqual(manager.state, .idle)
+        return (manager, provider, release, resumed)
+    }
+
+    @MainActor
+    func testPauseStopOrHaltDuringAStartLeavesLocationOff() async throws {
+        for step in StartStep.allCases {
+            for action in ["pause", "stop", "halt"] {
+                let held = try await self.holdResume(at: step)
+                switch action {
+                case "pause": await held.manager.pause()
+                case "stop": await held.manager.stop()
+                default: await held.manager.haltSystemMonitoring()
+                }
+                XCTAssertFalse(held.provider.isObserving, "\(action) at \(step) takes effect at once")
+                XCTAssertFalse(held.provider.isSustaining, "\(action) at \(step) takes effect at once")
+
+                held.release.open()
+                await held.resumed.value
+                XCTAssertEqual(held.manager.state, .idle, "\(action) at \(step)")
+                XCTAssertFalse(held.provider.isObserving, "\(action) at \(step)")
+                XCTAssertFalse(held.provider.isSustaining, "\(action) at \(step)")
+                XCTAssertFalse(self.mobileSegmentEngine.currentSources.contains(.location), "\(action) at \(step)")
+                XCTAssertEqual(self.defaults.bool(forKey: "location.paused"), action == "pause", "\(action) at \(step)")
+                XCTAssertTrue(self.defaults.bool(forKey: "location.enabled"))
+
+                let relaunched = SuspendingLocationProvider(capability: .always(accuracy: .full))
+                let next = LocationManager(
+                    provider: relaunched, mobileSegmentEngine: self.mobileSegmentEngine,
+                    clock: self.clock, defaults: self.defaults
+                )
+                if action == "pause" {
+                    await next.resumeIfEnabled()
+                    XCTAssertEqual(relaunched.startCallCount, 0, "a relaunch stays paused, \(step)")
+                }
+                await self.mobileSegmentEngine.stopAudio(finalized: nil)
+            }
+        }
+    }
+
+    @MainActor
+    func testAStartAfterAPauseWinsOverTheOlderStart() async throws {
+        for step in StartStep.allCases {
+            let held = try await self.holdResume(at: step)
+            await held.manager.pause()
+            let newer = Task { await held.manager.start(tier: .light) }
+            await self.waitUntil { held.manager.tier == .light }
+            held.release.open()
+            await held.resumed.value
+            await newer.value
+            guard case .active = held.manager.state else {
+                XCTFail("expected active after \(step), got \(held.manager.state)")
+                continue
+            }
+            XCTAssertTrue(held.provider.isObserving, "\(step)")
+            XCTAssertEqual(held.provider.modes, LocationTier.light.modes, "\(step)")
+            XCTAssertFalse(held.provider.isSustaining, "a tier without background use holds none, \(step)")
+            XCTAssertTrue(self.mobileSegmentEngine.currentSources.contains(.location), "\(step)")
+            XCTAssertFalse(self.defaults.bool(forKey: "location.paused"), "\(step)")
+            XCTAssertEqual(held.manager.sourceState, .active, "\(step)")
+            await held.manager.stop()
+            await self.mobileSegmentEngine.stopAudio(finalized: nil)
+        }
+    }
+
+    @MainActor
+    func testASecondStopReturnsOnlyOnceLocationIsOff() async {
+        let provider = SuspendingLocationProvider(capability: .always(accuracy: .full))
+        let manager = LocationManager(
+            provider: provider, mobileSegmentEngine: self.mobileSegmentEngine, clock: self.clock, defaults: self.defaults
+        )
+        await manager.start(tier: .full)
+        let entered = LocationAsyncGate()
+        let release = LocationAsyncGate()
+        provider.onStop = {
+            entered.open()
+            await release.wait()
+        }
+        let first = Task { await manager.stop() }
+        await entered.wait()
+        var isDone = false
+        let second = Task {
+            await manager.stop()
+            isDone = true
+        }
+        for _ in 0..<50 { await Task.yield() }
+        XCTAssertFalse(isDone, "the first stop is still at work")
+        release.open()
+        await first.value
+        await second.value
+        XCTAssertFalse(provider.isObserving)
+    }
+
+    @MainActor
+    func testResumeWhileAStopIsStillFinishingTurnsLocationBackOn() async {
+        let provider = SuspendingLocationProvider(capability: .always(accuracy: .full))
+        let manager = LocationManager(
+            provider: provider, mobileSegmentEngine: self.mobileSegmentEngine, clock: self.clock, defaults: self.defaults
+        )
+        await manager.start(tier: .full)
+        let entered = LocationAsyncGate()
+        let release = LocationAsyncGate()
+        provider.onStop = {
+            entered.open()
+            await release.wait()
+        }
+        let paused = Task { await manager.pause() }
+        await entered.wait()
+        provider.onStop = nil
+        let resumed = Task { await manager.resume() }
+        await self.waitUntil { !self.defaults.bool(forKey: "location.paused") }
+        release.open()
+        await paused.value
+        await resumed.value
+        XCTAssertEqual(manager.sourceState, .active)
+        XCTAssertTrue(provider.isObserving)
+        XCTAssertFalse(self.defaults.bool(forKey: "location.paused"))
+        guard case .active = manager.state else { return }
+
+        // Pause, resume, pause: the last one wins, though the first is still finishing.
+        let enteredAgain = LocationAsyncGate()
+        let releaseAgain = LocationAsyncGate()
+        provider.onStop = {
+            enteredAgain.open()
+            await releaseAgain.wait()
+        }
+        let first = Task { await manager.pause() }
+        await enteredAgain.wait()
+        provider.onStop = nil
+        let waiting = Task { await manager.resume() }
+        await self.waitUntil { !self.defaults.bool(forKey: "location.paused") }
+        let last = Task { await manager.pause() }
+        await self.waitUntil { self.defaults.bool(forKey: "location.paused") }
+        releaseAgain.open()
+        await first.value
+        await waiting.value
+        await last.value
+        XCTAssertEqual(manager.sourceState, .paused)
+        XCTAssertFalse(provider.isObserving)
+        XCTAssertTrue(self.defaults.bool(forKey: "location.paused"))
+    }
+
+    @MainActor
+    func testAStartMadeDuringAHaltKeepsRunning() async {
+        let provider = SuspendingLocationProvider(capability: .always(accuracy: .full))
+        let manager = LocationManager(
+            provider: provider, mobileSegmentEngine: self.mobileSegmentEngine, clock: self.clock, defaults: self.defaults
+        )
+        let entered = LocationAsyncGate()
+        let release = LocationAsyncGate()
+        provider.onStop = {
+            entered.open()
+            await release.wait()
+        }
+        let halted = Task { await manager.haltSystemMonitoring() }
+        await entered.wait()
+        provider.onStop = nil
+        await manager.start(tier: .full)
+        release.open()
+        await halted.value
+        XCTAssertEqual(manager.sourceState, .active)
+        XCTAssertTrue(provider.isObserving)
+        XCTAssertTrue(provider.isSustaining)
+        await manager.stop()
+    }
+
+    @MainActor
+    func testPauseDuringATierChangeLeavesLocationOff() async {
+        let provider = SuspendingLocationProvider(capability: .always(accuracy: .full))
+        let manager = LocationManager(
+            provider: provider, mobileSegmentEngine: self.mobileSegmentEngine, clock: self.clock, defaults: self.defaults
+        )
+        await manager.start(tier: .balanced)
+        let entered = LocationAsyncGate()
+        let release = LocationAsyncGate()
+        provider.onStart = {
+            entered.open()
+            await release.wait()
+        }
+        let changed = Task { await manager.changeTier(.full) }
+        await entered.wait()
+        provider.onStart = nil
+        await manager.pause()
+        XCTAssertFalse(provider.isObserving)
+        release.open()
+        _ = await changed.value
+        XCTAssertFalse(provider.isObserving)
+        XCTAssertFalse(provider.isSustaining)
+        XCTAssertEqual(manager.sourceState, .paused)
+        XCTAssertEqual(manager.tier, .full)
+
+        await manager.resume()
+        XCTAssertEqual(manager.sourceState, .active)
+        XCTAssertEqual(provider.modes, LocationTier.full.modes)
+    }
+
+    @MainActor
+    func testPauseWhileMatchingTheTierLeavesLocationOff() async {
+        let provider = SuspendingLocationProvider(capability: .always(accuracy: .full))
+        let manager = LocationManager(
+            provider: provider, mobileSegmentEngine: self.mobileSegmentEngine, clock: self.clock, defaults: self.defaults
+        )
+        await manager.start(tier: .balanced)
+        let entered = LocationAsyncGate()
+        let release = LocationAsyncGate()
+        provider.onStart = {
+            entered.open()
+            await release.wait()
+        }
+        let matched = Task { await manager.matchToAllowed() }
+        await entered.wait()
+        provider.onStart = nil
+        let paused = Task { await manager.pause() }
+        await self.waitUntil { self.defaults.bool(forKey: "location.paused") }
+        await paused.value
+        release.open()
+        await matched.value
+        XCTAssertEqual(manager.sourceState, .paused)
+        XCTAssertFalse(provider.isObserving)
+        XCTAssertTrue(self.defaults.bool(forKey: "location.paused"))
+    }
+
+    @MainActor
+    func testATierPickedDuringAStartIsTheOneThatRuns() async throws {
+        for step in StartStep.allCases {
+            let held = try await self.holdResume(at: step)
+            await held.manager.changeTier(.light)
+            held.release.open()
+            await held.resumed.value
+            XCTAssertEqual(held.manager.sourceState, .active, "\(step)")
+            XCTAssertEqual(held.manager.tier, .light)
+            XCTAssertEqual(held.provider.modes, LocationTier.light.modes, "\(step)")
+            XCTAssertFalse(held.provider.isSustaining, "\(step)")
+            await held.manager.stop()
+            await self.mobileSegmentEngine.stopAudio(finalized: nil)
+        }
+    }
+
+    @MainActor
+    func testAnAutomaticResumeDuringAStopWaitsForIt() async {
+        for paused in [false, true] {
+            self.defaults.removePersistentDomain(forName: self.suiteName)
+            let provider = SuspendingLocationProvider(capability: .always(accuracy: .full))
+            let manager = LocationManager(
+                provider: provider, mobileSegmentEngine: self.mobileSegmentEngine, clock: self.clock, defaults: self.defaults
+            )
+            await manager.start(tier: .full)
+            let entered = LocationAsyncGate()
+            let release = LocationAsyncGate()
+            provider.onStop = {
+                entered.open()
+                await release.wait()
+            }
+            let stopped = Task { paused ? await manager.pause() : await manager.stop() }
+            await entered.wait()
+            provider.onStop = nil
+            let resumed = Task { await manager.resumeIfEnabled() }
+            await self.yieldToMainActor()
+            release.open()
+            await stopped.value
+            await resumed.value
+            XCTAssertEqual(manager.sourceState, paused ? .paused : .active)
+            XCTAssertEqual(provider.isObserving, !paused)
+            await manager.stop()
+        }
+    }
+
+    @MainActor
+    func testLocationWithoutASegmentIsNotShownAsOn() async {
+        let provider = SuspendingLocationProvider(capability: .always(accuracy: .full))
+        let manager = LocationManager(
+            provider: provider, mobileSegmentEngine: self.mobileSegmentEngine, clock: self.clock, defaults: self.defaults
+        )
+        await manager.start(tier: .full)
+        self.mobileSegmentEngine.onLocationStartFailed?()
+        await self.waitUntil { manager.sourceState == .needsAttention }
+        XCTAssertEqual(manager.sourceState, .needsAttention)
+        XCTAssertFalse(provider.isObserving)
+        XCTAssertFalse(provider.isSustaining)
+        await manager.start(tier: .full)
+        XCTAssertEqual(manager.sourceState, .active)
+    }
+
+    @MainActor
+    private func waitUntil(_ condition: () -> Bool) async {
+        for _ in 0..<500 where !condition() {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertTrue(condition(), "timed out")
+    }
+
+    @MainActor
+    func testASecondResumeJoinsTheOneInProgress() async throws {
+        let held = try await self.holdResume(at: .observation)
+        await held.manager.resumeIfEnabled()
+        held.release.open()
+        await held.resumed.value
+        XCTAssertEqual(held.provider.startCallCount, 1)
+        XCTAssertTrue(held.provider.isObserving)
+        XCTAssertEqual(held.manager.sourceState, .active)
+        await held.manager.stop()
+    }
+
     @MainActor
     private func makeManager() -> LocationManager {
         LocationManager(
@@ -1878,6 +2221,12 @@ private final class SuspendingLocationProvider: LocationProviding {
     var capability: LocationCapability
     var startCallCount = 0
     var onRefresh: (@Sendable () async -> LocationCapability)?
+    var onBeginSustain: (@Sendable () async -> Void)?
+    var onStart: (@Sendable () async -> Void)?
+    var onStop: (@Sendable () async -> Void)?
+    private(set) var isObserving = false
+    private(set) var isSustaining = false
+    private(set) var modes: Set<LocationObservationMode> = []
 
     init(capability: LocationCapability) {
         self.capability = capability
@@ -1896,8 +2245,20 @@ private final class SuspendingLocationProvider: LocationProviding {
 
     func requestWhenInUseAuthorization() {}
     func requestAlwaysAuthorization() {}
-    func startObservation(modes: Set<LocationObservationMode>) async throws { self.startCallCount += 1 }
-    func stopObservation() async {}
-    func beginBackgroundSustain() async {}
-    func endBackgroundSustain() async {}
+    func startObservation(modes: Set<LocationObservationMode>) async throws {
+        self.startCallCount += 1
+        self.isObserving = true
+        self.modes = modes
+        await self.onStart?()
+        self.isObserving = true // a wait inside the start ends with location on, as Core Location's does
+    }
+    func stopObservation() async {
+        self.isObserving = false
+        await self.onStop?()
+    }
+    func beginBackgroundSustain() async {
+        await self.onBeginSustain?()
+        self.isSustaining = true
+    }
+    func endBackgroundSustain() async { self.isSustaining = false }
 }

@@ -79,14 +79,15 @@ final class ObserverManager {
         }
     }
     private var microphoneHoldOpen = false
-    private var awaitingRotationFailureFinalizationCount = 0 {
+    /// Segment changes in progress. One that failed counts until the segment engine has closed both segments.
+    private var segmentChangeCount = 0 {
         didSet {
             self.notifySustainingBackgroundIfNeeded()
         }
     }
 
     var isSustainingBackground: Bool {
-        if self.awaitingRotationFailureFinalizationCount > 0 {
+        if self.segmentChangeCount > 0 {
             return true
         }
         switch self.state {
@@ -136,7 +137,9 @@ final class ObserverManager {
     @ObservationIgnored private var startingSessionID: UUID?
     @ObservationIgnored private var startingSegmentID: UUID?
     @ObservationIgnored private var startGeneration = 0
-    @ObservationIgnored private var configChangedDuringPause = false
+    @ObservationIgnored private var interruptionCount = 0
+    /// The sound route changed and the recorder has not restarted for it yet.
+    @ObservationIgnored private var needsRestart = false
     @ObservationIgnored private var tapProgressCount = 0
     @ObservationIgnored private var watchdogAnchorCount = 0
     @ObservationIgnored private var watchdogStrikes = 0
@@ -171,17 +174,25 @@ final class ObserverManager {
         self.onSessionStateChanged = onSessionStateChanged
         self.microphonePermissionProvider = microphonePermissionProvider
         self.mobileSegmentEngine.onAudioRotationFailureSettled = { [weak self] in
-            self?.endRotationFailureFinalization()
+            self?.segmentChangeCount -= 1
         }
         self.mobileSegmentEngine.rotateAudio = { [weak self, weak recorder] url, nextSegmentID in
-            guard let self, let recorder, let sessionID = self.currentSessionID else { return nil }
+            guard let self, let recorder else { return nil }
+            // Until the recorder is asked to start there is nothing to change. It starts in the segment open by then.
+            let starting = self.startingSegmentID == nil ? nil : self.startingSessionID
+            guard let sessionID = self.currentSessionID ?? starting else { return nil }
+            self.segmentChangeCount += 1
             self.currentSegmentID = nextSegmentID
             do {
-                return try await recorder.rotate(to: url, segmentID: nextSegmentID, sessionID: sessionID)
+                let finished = try await recorder.rotate(to: url, segmentID: nextSegmentID, sessionID: sessionID)
+                self.segmentChangeCount -= 1
+                return finished
+            } catch let error as PhoneAudioRotationHandoffFailure where error.stage == .closed {
+                // A stop, or a start that failed, ends the session its own way.
+                throw error
             } catch {
                 let stage = (error as? PhoneAudioRotationHandoffFailure)?.stage.rawValue ?? "unknown"
                 self.noteObserverDiagnostic(reason: "observer_rotation_failed_\(stage)")
-                self.beginRotationFailureFinalization()
                 self.resetRuntime()
                 self.state = .error(.unavailable(reason: AppStrings.ios_observer_audioinputunavailable()))
                 await self.liveActivity.end(sessionID: sessionID, reason: .system)
@@ -248,6 +259,10 @@ final class ObserverManager {
             managerLog.info("observer: start skipped while active")
             return .alreadyRunning
         }
+        // The engine is still closing the session a rotation ended, segment included.
+        guard self.segmentChangeCount == 0 else {
+            return .refused(.error(.unavailable(reason: AppStrings.ios_observer_audioinputunavailable())))
+        }
 
         self.startGeneration &+= 1
         let startGeneration = self.startGeneration
@@ -285,16 +300,15 @@ final class ObserverManager {
                 if case .error(let error) = self.state {
                     return .refused(.error(error))
                 }
-                let stopResult = await self.stopRecorder()
-                await self.mobileSegmentEngine.stopAudio(finalized: stopResult.finalized)
-                if let failure = stopResult.failure {
+                if let failure = await self.stopRecorder() {
                     return .refused(.error(failure))
                 }
                 return .refused(.cancelled)
             }
 
             self.currentSessionID = sessionID
-            self.currentSegmentID = segmentID
+            // The segment may have changed while the recorder started.
+            self.currentSegmentID = self.mobileSegmentEngine.currentSegmentID
             self.startingSessionID = nil
             self.startingSegmentID = nil
             self.interruptionStartedAt = nil
@@ -304,7 +318,7 @@ final class ObserverManager {
             self.tapProgressCount = 0
             self.watchdogAnchorCount = 0
             self.watchdogStrikes = 0
-            self.configChangedDuringPause = false
+            self.needsRestart = false
             self.state = .active(ObserverSession(
                 sessionID: sessionID,
                 mode: mode,
@@ -389,10 +403,7 @@ final class ObserverManager {
 
         self.cancelTasks()
 
-        let stopResult = await self.stopRecorder()
-        // stopRecorder() runs whatever the prior state was, so a stop racing a start can hold a
-        // real chunk. Hand it over unconditionally; the engine no-ops when it owns no audio.
-        await self.mobileSegmentEngine.stopAudio(finalized: stopResult.finalized)
+        let failure = await self.stopRecorder()
 
         if wasActive, let sessionID = self.currentSessionID {
             await self.liveActivity.end(sessionID: sessionID, reason: endReason)
@@ -401,7 +412,7 @@ final class ObserverManager {
         self.resetRuntime()
         self.state = terminalState
         let outcome: ObserverStopOutcome
-        if let failure = stopResult.failure {
+        if let failure {
             outcome = .refused(.error(failure))
         } else {
             outcome = .stopped
@@ -583,12 +594,12 @@ private extension ObserverManager {
         guard case .active = self.state else { return }
         switch fault {
         case .configurationChange:
-            guard self.interruptionStartedAt == nil else {
-                self.configChangedDuringPause = true
-                return
-            }
+            self.needsRestart = true
+            guard self.interruptionStartedAt == nil else { return }
+            let asked = self.captureRequest
             do {
                 try await self.recorder.restart()
+                self.needsRestart = false
                 managerLog.notice("observer: engine restart succeeded")
                 self.noteObserverDiagnostic(
                     reason: "observer_configuration_change",
@@ -596,6 +607,7 @@ private extension ObserverManager {
                 )
                 self.rearmWatchdog()
             } catch {
+                guard self.isNewest(asked) else { return }
                 managerLog.error("observer: engine restart failed: \(String(describing: error), privacy: .public)")
                 self.noteObserverDiagnostic(
                     reason: "observer_configuration_change",
@@ -623,6 +635,7 @@ private extension ObserverManager {
             managerLog.notice("observer: interruption began")
             self.noteObserverDiagnostic(reason: "observer_interruption_began")
             self.beganReason = reason
+            self.interruptionCount += 1
             self.interruptionStartedAt = self.clock.now()
             if reason.holdsMicrophone {
                 self.microphoneHoldOpen = true
@@ -645,13 +658,14 @@ private extension ObserverManager {
                 reason: "observer_interruption_ended",
                 detail: JournalEventDetail(interruptionDuration: interruptionDuration)
             )
-            let rebuild = self.configChangedDuringPause
+            let rebuild = self.needsRestart
             self.interruptionStartedAt = nil
-            self.configChangedDuringPause = false
+            let asked = self.captureRequest
             if interruptionDuration <= 60 {
                 do {
                     if rebuild {
                         try await self.recorder.restart()
+                        self.needsRestart = false
                         managerLog.notice("observer: engine restart succeeded")
                         self.noteObserverDiagnostic(
                             reason: "observer_configuration_change",
@@ -665,6 +679,7 @@ private extension ObserverManager {
                     self.rearmWatchdog()
                     self.startWatchdogTask()
                 } catch {
+                    guard self.isNewest(asked) else { return }
                     if rebuild {
                         self.noteObserverDiagnostic(
                             reason: "observer_configuration_change",
@@ -678,6 +693,16 @@ private extension ObserverManager {
                 await self.endCaptureForInterruption(error: nil)
             }
         }
+    }
+
+    /// What a resume or a restart is asked under. The recorder may keep it waiting.
+    private var captureRequest: [Int] { [self.startGeneration, self.interruptionCount] }
+
+    /// Whether nothing newer came since: a stop, a new session, or another interruption, over by now or not. Whatever
+    /// did decides what happens next.
+    private func isNewest(_ request: [Int]) -> Bool {
+        guard case .active = self.state else { return false }
+        return request == self.captureRequest
     }
 
     func armInterruptionDeadline() {
@@ -830,14 +855,6 @@ private extension ObserverManager {
         }
     }
 
-    func beginRotationFailureFinalization() {
-        self.awaitingRotationFailureFinalizationCount += 1
-    }
-
-    func endRotationFailureFinalization() {
-        self.awaitingRotationFailureFinalizationCount = max(0, self.awaitingRotationFailureFinalizationCount - 1)
-    }
-
     func notifySustainingBackgroundIfNeeded() {
         let current = self.isSustainingBackground
         guard current != self.lastReportedSustainingBackground else { return }
@@ -891,7 +908,7 @@ private extension ObserverManager {
         self.currentSegmentID = nil
         self.startingSessionID = nil
         self.startingSegmentID = nil
-        self.configChangedDuringPause = false
+        self.needsRestart = false
         self.tapProgressCount = 0
         self.watchdogAnchorCount = 0
         self.watchdogStrikes = 0
@@ -906,18 +923,25 @@ private extension ObserverManager {
     /// the segment, so nothing is left holding one that will never be finished.
     private func releaseFailedAudioStart(_ didOpenAudioSegment: Bool) async {
         guard didOpenAudioSegment else { return }
-        let stopResult = await self.stopRecorder()
-        await self.mobileSegmentEngine.stopAudio(finalized: stopResult.finalized)
+        _ = await self.stopRecorder()
     }
 
-    func stopRecorder() async -> (finalized: ObserverRecordedChunk?, failure: ObserverError?) {
+    /// Closes the recorder and hands its clip to the segment engine, which no-ops when it owns no audio.
+    private func stopRecorder() async -> ObserverError? {
+        var finalized: ObserverRecordedChunk?
+        var failure: ObserverError?
         do {
-            return (try await self.recorder.stop(), nil)
-        } catch let observerError as ObserverError {
-            return (nil, observerError)
+            finalized = try await self.recorder.stop()
         } catch {
-            return (nil, Self.observerError(from: error))
+            failure = error as? ObserverError ?? Self.observerError(from: error)
         }
+        if self.segmentChangeCount == 0 {
+            await self.mobileSegmentEngine.stopAudio(finalized: finalized)
+        } else {
+            // A segment change that is still in progress now has the clip, and the engine closes both segments itself.
+            await self.mobileSegmentEngine.finishSegment()
+        }
+        return failure
     }
 }
 
