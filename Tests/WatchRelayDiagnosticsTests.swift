@@ -198,6 +198,33 @@ final class WatchRelayDiagnosticsCollectorTests: XCTestCase {
         })
     }
 
+    func testUnpublishableDiagnosticsReturnBoundedUnavailableEnvelopes() async throws {
+        let storage = try self.storage("unpublishable")
+        let store = self.storageActor(for: storage)
+        try await store.prepareRoot()
+        let environment = MockWatchRelayDiagnosticsEnvironmentProvider()
+        let collector = WatchRelayDiagnosticsCollector(
+            paths: storage.paths, storageActor: store, session: MockWatchConnectivitySession(),
+            environmentProvider: environment
+        )
+        let limit = WatchRelayDiagnosticsEnvelope.maxEncodedByteCount
+        for (build, level, expected) in [
+            (String(repeating: "x", count: limit), 0.5, WatchRelayDiagnosticsEnvelopeReason.publicationFailed),
+            ("55", Double.nan, WatchRelayDiagnosticsEnvelopeReason.encodeFailed)
+        ] {
+            environment.value = WatchRelayDiagnosticsEnvironmentSnapshot(
+                watchAppMarketingVersion: .available("1.0"), watchAppBuild: .available(build),
+                watchOSVersion: .available("26.0"), watchBatteryLevel: .available(level),
+                watchBatteryState: .available("unplugged"), watchLowPowerModeEnabled: .available(false),
+                watchThermalState: .available("nominal")
+            )
+            let envelope = await collector.makeEnvelopeData(asOf: Self.now)
+            let data = try XCTUnwrap(envelope)
+            XCTAssertLessThanOrEqual(data.count, limit)
+            XCTAssertEqual(WatchRelayDiagnosticsEnvelope.decodeResult(from: data).unavailableReason, expected)
+        }
+    }
+
     func testDiagnosticsEncodingDoesNotOccupyMainActor() async throws {
         let storage = try self.storage("background-encoding")
         let gate = WatchDiagnosticsEncodingHoldGate()
@@ -408,6 +435,18 @@ final class WatchRelayDiagnosticsCollectorTests: XCTestCase {
         XCTAssertEqual(observation.appOwnedSourceBytes.value, 256)
         XCTAssertEqual(observation.originalAudioFile.value?.state, .missing)
         XCTAssertEqual(observation.originalLocationFile.value?.state, .missing)
+
+        let bundle = storage.rootURL.appendingPathComponent(".relay-bundles/\(entry.manifest.id.uuidString).watchrelay")
+        try await store.removeItem(at: bundle, transactionClass: .maintenance)
+        let updated = await collector.makeEnvelopeData(asOf: now)
+        let missing = try XCTUnwrap(WatchRelayDiagnosticsEnvelope.decodeResult(from: updated).payload)
+        let row = try XCTUnwrap(missing.observedFileTransfers.first)
+        XCTAssertEqual(row.sourcePresent.value, false)
+        XCTAssertEqual(row.relayBundlePresent.value, false)
+        XCTAssertEqual(row.relayBundleBytes.unavailableReason, WatchRelayDiagnosticsEnvelopeReason.historyUnavailable)
+        XCTAssertEqual(row.appOwnedSourceBytes.value, 256)
+        XCTAssertEqual(missing.manifestSummary.value?.retainedSourceBytes.value, 256)
+        XCTAssertEqual(missing.manifestSummary.value?.retainedRelayBundleBytes.value, 256)
     }
 
     func testDecodedMissingRelayBundleClassifiesAsStaleSourceEmpty() async throws {
@@ -575,6 +614,34 @@ final class WatchRelayDiagnosticsCollectorTests: XCTestCase {
         XCTAssertTrue(payload.observedFileTransfers.isEmpty)
     }
 
+    func testMembershipChangeAfterCatalogScanSuppressesStaleRowsUntilNextSnapshot() async throws {
+        let writer = BlockingDiagnosticsEntryWriter()
+        let storage = try self.storage("changed-membership", fileWriter: writer)
+        let store = self.storageActor(for: storage)
+        let entry = try await self.writeManifest(id: Self.uuid(136), state: .transferring, storage: storage)
+        await writer.armFileExistsBlock(at: storage.audioURL(directory: entry.directoryURL))
+        let collector = WatchRelayDiagnosticsCollector(
+            paths: storage.paths, storageActor: store, session: MockWatchConnectivitySession(),
+            environmentProvider: MockWatchRelayDiagnosticsEnvironmentProvider()
+        )
+        let collection = Task { await collector.makeEnvelopeData(asOf: Self.now) }
+        await writer.waitUntilFileExistsBlocked()
+        try await store.removeDuringDiagnosticsRead(entry.directoryURL, writer: writer)
+
+        let data = await collection.value
+        let stale = try XCTUnwrap(WatchRelayDiagnosticsEnvelope.decodeResult(from: data).payload)
+        let reason = WatchRelayDiagnosticsCollector.membershipUnavailableStoreChangedMidScan
+        XCTAssertEqual(stale.manifestSummary.unavailableReason, reason)
+        XCTAssertEqual(stale.appleQueue.unavailableReason, reason)
+        XCTAssertTrue(stale.observedFileTransfers.isEmpty)
+
+        let refreshed = await collector.makeEnvelopeData(asOf: Self.now)
+        let current = try XCTUnwrap(WatchRelayDiagnosticsEnvelope.decodeResult(from: refreshed).payload)
+        XCTAssertEqual(current.manifestSummary.value?.activeBacklogCount, 0)
+        XCTAssertEqual(current.appleQueue.value?.exactObservationCountBeforeCompaction, 0)
+        XCTAssertTrue(current.observedFileTransfers.isEmpty)
+    }
+
     func testEntryFactsIncompleteYieldsEntryFactsIncompleteMembershipCause() async throws {
         let now = Self.now
         let storage = try self.storage("entry-facts-incomplete")
@@ -660,7 +727,7 @@ final class WatchRelayDiagnosticsCollectorTests: XCTestCase {
         XCTAssertEqual(writer.fileExistsCount(for: bundleURL), 1)
     }
 
-    func testChangedWitnessDoesNotReadmitActiveManifestFactWhenGenerationUnchanged() async throws {
+    func testReadableAudioIsProbedOnceWhenGenerationIsUnchanged() async throws {
         let now = Self.now
         let writer = MutatingWatchFileWriter()
         let storage = try self.storage("no-readmit", fileWriter: writer)
@@ -2337,14 +2404,24 @@ nonisolated final class WatchRelayDiagnosticsEnvelopeTests: XCTestCase {
 
     func testUnknownVersionPreservesCoreAndReportsUnsupported() async throws {
         let data = Data(#"{"version":999,"generatedAt":"2026-07-15T00:00:00Z","diagnostics":{"state":"unavailable","reason":"future"}}"#.utf8)
-        let result = WatchRelayDiagnosticsEnvelope.decodeResult(from: data)
+        let result = try self.decodeWithStatus(data)
         XCTAssertEqual(result.unavailableReason, WatchRelayDiagnosticsEnvelopeReason.unsupportedVersion)
         XCTAssertEqual(result.unsupportedVersion, 999)
     }
 
-    func testMalformedOptionalsAndInvalidEnvelopePreserveCoreAndReportMalformed() async {
-        let result = WatchRelayDiagnosticsEnvelope.decodeResult(from: Data("not json".utf8))
+    func testMalformedEnvelopePreservesCoreAndReportsMalformed() async throws {
+        let result = try self.decodeWithStatus(Data("not json".utf8))
         XCTAssertEqual(result.unavailableReason, WatchRelayDiagnosticsEnvelopeReason.malformed)
+    }
+
+    private func decodeWithStatus(_ data: Data) throws -> WatchRelayDiagnosticsEnvelopeResult {
+        let status = WatchStatusContext(
+            phase: .observing, sessionID: "session", startedAt: Self.now, asOf: Self.now,
+            seq: 7, queuedCount: 1, transferringCount: 2, diagnosticsEnvelope: data
+        )
+        let decoded = try XCTUnwrap(WatchStatusContext(applicationContext: status.applicationContext()))
+        XCTAssertEqual(decoded, status)
+        return WatchRelayDiagnosticsEnvelope.decodeResult(from: decoded.diagnosticsEnvelope)
     }
 
     func testPresentWrongTypeEnvelopePreservesCoreAndReportsUnreadable() async throws {
@@ -2401,39 +2478,52 @@ nonisolated final class WatchRelayDiagnosticsPublicationTests: XCTestCase {
 }
 
 nonisolated final class WatchRelayCompatibilityTests: XCTestCase {
-    func testNewIPhoneOldWatchStatusCoreStillDrivesExistingReceiptAndACKFlow() async throws {
-        let context = WatchStatusContext(
-            phase: .observing,
-            sessionID: "old",
-            startedAt: Self.now,
-            asOf: Self.now,
-            seq: 1,
-            queuedCount: 2,
-            transferringCount: 1
-        )
-        let decoded = try XCTUnwrap(WatchStatusContext(applicationContext: context.applicationContext()))
-        XCTAssertNil(decoded.diagnosticsEnvelope)
-        XCTAssertEqual(decoded.queuedCount, 2)
-        XCTAssertEqual(WatchRelayDiagnosticsEnvelope.decodeResult(from: decoded.diagnosticsEnvelope).unavailableReason, WatchRelayDiagnosticsEnvelopeReason.absent)
+    private nonisolated struct LegacyStatus: Decodable {
+        nonisolated enum Phase: String, Decodable { case idle, observing, stopping }
+        let phase: Phase
+        let sessionID: String?
+        let startedAt: Date?
+        let asOf: Date
+        let seq: Int
+        let queuedCount: Int
+        let transferringCount: Int
     }
 
-    func testOldIPhoneNewWatchStatusCoreIgnoresEnvelopeAndPreservesRelaySemantics() async throws {
-        let envelope = WatchRelayDiagnosticsCollector.unavailableEnvelopeData(
-            generatedAt: Self.now,
-            reason: WatchRelayDiagnosticsEnvelopeReason.publicationFailed
+    func testNewIPhoneReadsPreEnvelopeWatchStatus() throws {
+        let data = Data(#"{"phase":"observing","sessionID":"old","startedAt":"2026-07-15T00:00:00Z","asOf":"2026-07-15T00:00:00Z","seq":1,"queuedCount":2,"transferringCount":1}"#.utf8)
+        let decoded = try XCTUnwrap(WatchStatusContext(applicationContext: ["watchStatus": data]))
+        XCTAssertEqual(decoded, WatchStatusContext(
+            phase: .observing, sessionID: "old", startedAt: Self.now, asOf: Self.now,
+            seq: 1, queuedCount: 2, transferringCount: 1
+        ))
+    }
+
+    @MainActor
+    func testPreEnvelopeIPhoneReadsStatusWithCollectedDiagnostics() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let storage = try WatchCaptureTestStorage(rootURL: root)
+        let collector = WatchRelayDiagnosticsCollector(
+            paths: storage.paths,
+            storageActor: WatchCaptureStorageActor(paths: storage.paths, fileWriter: storage.fileWriter),
+            session: MockWatchConnectivitySession(),
+            environmentProvider: MockWatchRelayDiagnosticsEnvironmentProvider()
         )
-        let context = WatchStatusContext(
-            phase: .observing,
-            sessionID: "new",
-            startedAt: Self.now,
-            asOf: Self.now,
-            seq: 2,
-            queuedCount: 3,
-            transferringCount: 4,
-            diagnosticsEnvelope: envelope
+        let envelope = await collector.makeEnvelopeData(asOf: Self.now)
+        XCTAssertNotNil(WatchRelayDiagnosticsEnvelope.decodeResult(from: envelope).payload)
+        let status = WatchStatusContext(
+            phase: .observing, sessionID: "new", startedAt: Self.now.addingTimeInterval(-60),
+            asOf: Self.now, seq: 2, queuedCount: 3, transferringCount: 4, diagnosticsEnvelope: envelope
         )
-        let decoded = try XCTUnwrap(WatchStatusContext(applicationContext: context.applicationContext()))
+        let context = status.applicationContext()
+        XCTAssertEqual(WatchStatusContext(applicationContext: context)?.diagnosticsEnvelope, envelope)
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let decoded = try decoder.decode(LegacyStatus.self, from: XCTUnwrap(context["watchStatus"] as? Data))
         XCTAssertEqual(decoded.phase, .observing)
+        XCTAssertEqual(decoded.sessionID, "new")
+        XCTAssertEqual(decoded.startedAt, status.startedAt)
+        XCTAssertEqual(decoded.asOf, Self.now)
         XCTAssertEqual(decoded.seq, 2)
         XCTAssertEqual(decoded.queuedCount, 3)
         XCTAssertEqual(decoded.transferringCount, 4)
@@ -3278,6 +3368,18 @@ private extension WatchRelayDiagnosticsPublicationTests {
 
 private extension WatchRelayCompatibilityTests {
     static let now = WatchRelayDiagnosticsCollectorTests.now
+}
+
+private extension WatchCaptureStorageActor {
+    func removeDuringDiagnosticsRead(_ directory: URL, writer: BlockingDiagnosticsEntryWriter) async throws {
+        // The release inherits this actor and can only run once the removal
+        // suspends in the capture queue behind the blocked diagnostics read.
+        Task {
+            self.assertIsolated()
+            await writer.releaseFileExists()
+        }
+        try await self.removeItem(at: directory, transactionClass: .captureSafety)
+    }
 }
 
 private actor BlockingDiagnosticsEntryWriter: WatchFileWriting {

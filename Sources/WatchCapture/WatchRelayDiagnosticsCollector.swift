@@ -164,13 +164,6 @@ final class WatchRelayDiagnosticsCollector {
         )
     }
 
-    nonisolated static func encodeCompactedEnvelope(
-        generatedAt: Date,
-        payload: WatchRelayDiagnosticsPayload
-    ) -> Data? {
-        self._encodeCompactedEnvelope(generatedAt: generatedAt, payload: payload)
-    }
-
     nonisolated static func unavailableEnvelopeData(generatedAt: Date, reason: String) -> Data? {
         WatchRelayDiagnosticsEnvelope.unavailableData(generatedAt: generatedAt, reason: reason)
     }
@@ -357,21 +350,6 @@ private extension WatchRelayDiagnosticsCollector {
         let relayBundleBytes: DiagnosticAvailability<Int64>
         let originalAudioFile: DiagnosticAvailability<WatchRelayOriginalFileFact>
         let originalLocationFile: DiagnosticAvailability<WatchRelayOriginalFileFact>
-        let witness: ActiveManifestWitness
-    }
-
-    struct ActiveManifestWitness: Equatable {
-        let segmentID: UUID
-        let manifestState: WatchSegmentState
-        let sidecarAvailabilityKey: String
-        let sidecarOriginalEnqueuedAt: Date?
-        let sidecarBundleBytes: Int64?
-        let legacySourcePresent: DiagnosticAvailability<Bool>
-        let legacyAppOwnedSourceBytes: DiagnosticAvailability<Int64>
-        let relayBundlePresent: DiagnosticAvailability<Bool>
-        let relayBundleBytes: DiagnosticAvailability<Int64>
-        let originalAudioFile: DiagnosticAvailability<WatchRelayOriginalFileFact>
-        let originalLocationFile: DiagnosticAvailability<WatchRelayOriginalFileFact>
     }
 
     struct OriginalPayloadAggregate {
@@ -544,34 +522,14 @@ private extension WatchRelayDiagnosticsCollector {
         ) else {
             return nil
         }
-        let sidecar = storageFacts.sidecar
-        let sourcePresent = storageFacts.relayBundlePresent
-        let originalAudioFile = storageFacts.originalAudioFile
-        let originalLocationFile = storageFacts.originalLocationFile
-        let legacyAppOwnedSourceBytes = Self.legacySourceBytes(from: sidecar)
-        let witnessValues = Self.sidecarWitnessValues(sidecar)
-        let witness = ActiveManifestWitness(
-            segmentID: entry.manifest.id,
-            manifestState: entry.manifest.state,
-            sidecarAvailabilityKey: witnessValues.availabilityKey,
-            sidecarOriginalEnqueuedAt: witnessValues.originalEnqueuedAt,
-            sidecarBundleBytes: witnessValues.bundleBytes,
-            legacySourcePresent: sourcePresent,
-            legacyAppOwnedSourceBytes: legacyAppOwnedSourceBytes,
-            relayBundlePresent: storageFacts.relayBundlePresent,
-            relayBundleBytes: storageFacts.relayBundleBytes,
-            originalAudioFile: originalAudioFile,
-            originalLocationFile: originalLocationFile
-        )
         return ActiveManifestFact(
             entry: entry,
-            sidecar: sidecar,
-            sourcePresent: sourcePresent,
+            sidecar: storageFacts.sidecar,
+            sourcePresent: storageFacts.relayBundlePresent,
             relayBundlePresent: storageFacts.relayBundlePresent,
             relayBundleBytes: storageFacts.relayBundleBytes,
-            originalAudioFile: originalAudioFile,
-            originalLocationFile: originalLocationFile,
-            witness: witness
+            originalAudioFile: storageFacts.originalAudioFile,
+            originalLocationFile: storageFacts.originalLocationFile
         )
     }
 
@@ -1004,31 +962,6 @@ private extension WatchRelayDiagnosticsCollector {
         return completion.segmentID
     }
 
-    static func legacySourceBytes(
-        from sidecar: DiagnosticAvailability<WatchRelaySegmentDiagnosticsSidecar>
-    ) -> DiagnosticAvailability<Int64> {
-        switch sidecar {
-        case let .available(sidecar):
-            if let sourceBytes = sidecar.sourceBytes {
-                return .available(sourceBytes)
-            }
-            return .unavailable(reason: WatchRelayDiagnosticsEnvelopeReason.historyUnavailable)
-        case let .unavailable(reason):
-            return .unavailable(reason: reason)
-        }
-    }
-
-    static func sidecarWitnessValues(
-        _ sidecar: DiagnosticAvailability<WatchRelaySegmentDiagnosticsSidecar>
-    ) -> (availabilityKey: String, originalEnqueuedAt: Date?, bundleBytes: Int64?) {
-        switch sidecar {
-        case let .available(sidecar):
-            return ("available", sidecar.originalEnqueuedAt, sidecar.sourceBytes)
-        case let .unavailable(reason):
-            return ("unavailable:\(reason)", nil, nil)
-        }
-    }
-
     func compactionKey(
         observation: WatchRelayTransferObservation,
         index: Int,
@@ -1186,63 +1119,6 @@ private extension WatchRelayDiagnosticsCollector {
             return AppStrings.ios_app_watchactivationnotactivated()
         @unknown default:
             return "unknown"
-        }
-    }
-
-    nonisolated static func _encodeCompactedEnvelope(
-        generatedAt: Date,
-        payload: WatchRelayDiagnosticsPayload
-    ) -> Data? {
-        let observations = payload.observedFileTransfers
-        let observationCount = observations.count
-        do {
-            let fullData = try self.encodedEnvelopeData(
-                generatedAt: generatedAt,
-                payload: payload,
-                observations: observations,
-                retainedObservationCount: observationCount
-            )
-            guard fullData.count > WatchRelayDiagnosticsEnvelope.maxEncodedByteCount else {
-                return fullData
-            }
-
-            let emptyData = try self.encodedEnvelopeData(
-                generatedAt: generatedAt,
-                payload: payload,
-                observations: observations,
-                retainedObservationCount: 0
-            )
-            guard emptyData.count <= WatchRelayDiagnosticsEnvelope.maxEncodedByteCount else {
-                return self.unavailableEnvelopeData(
-                    generatedAt: generatedAt,
-                    reason: WatchRelayDiagnosticsEnvelopeReason.publicationFailed
-                )
-            }
-
-            var low = 0
-            var lowData = emptyData
-            var high = observationCount
-            while high - low > 1 {
-                let mid = low + (high - low) / 2
-                let data = try self.encodedEnvelopeData(
-                    generatedAt: generatedAt,
-                    payload: payload,
-                    observations: observations,
-                    retainedObservationCount: mid
-                )
-                if data.count <= WatchRelayDiagnosticsEnvelope.maxEncodedByteCount {
-                    low = mid
-                    lowData = data
-                } else {
-                    high = mid
-                }
-            }
-            return lowData
-        } catch {
-            return self.unavailableEnvelopeData(
-                generatedAt: generatedAt,
-                reason: WatchRelayDiagnosticsEnvelopeReason.encodeFailed
-            )
         }
     }
 
