@@ -123,12 +123,15 @@ private struct UnknownJournalMarkColumn<Mark: View>: View {
             Text(verbatim: label)
                 .font(.footnote.weight(.medium))
                 .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             self.mark
             if let captionKey {
                 Text(verbatim: UnknownJournalCopy.localized(captionKey))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity)
