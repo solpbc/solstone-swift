@@ -458,7 +458,7 @@ ios.glow.watch.note.body.myperiod.heavyday.label = ra nhiều hôm nay
 
 ios.glow.watch.note.body.myperiod.heavyday.note = kỳ kinh nguyệt của tôi ra nhiều hôm nay
 
-ios.glow.watch.note.body.myperiod.label = kỳ kinh nguyệt của tôi …
+ios.glow.watch.note.body.myperiod.label = kỳ kinh của tôi …
 
 ios.glow.watch.note.body.myperiod.started.label = đã bắt đầu
 
@@ -664,13 +664,13 @@ ios.glow.watch.note.mind.idecided.work.label = công việc
 
 ios.glow.watch.note.mind.idecided.work.note = tôi đã quyết định một chuyện về công việc
 
-ios.glow.watch.note.mind.imstuck.inafeeling.label = kẹt trong một cảm giác
+ios.glow.watch.note.mind.imstuck.inafeeling.label = trong một cảm giác
 
 ios.glow.watch.note.mind.imstuck.inafeeling.note = tôi đang kẹt trong một cảm giác
 
 ios.glow.watch.note.mind.imstuck.label = tôi đang bị kẹt …
 
-ios.glow.watch.note.mind.imstuck.onachoice.label = vướng ở một quyết định
+ios.glow.watch.note.mind.imstuck.onachoice.label = ở một quyết định
 
 ios.glow.watch.note.mind.imstuck.onachoice.note = tôi đang vướng ở một quyết định
 
@@ -884,7 +884,7 @@ ios.glow.watch.note.moment.somethinggood.agoodlaugh.label = cười rất vui
 
 ios.glow.watch.note.moment.somethinggood.agoodlaugh.note = tôi vừa cười rất vui
 
-ios.glow.watch.note.moment.somethinggood.akindmoment.label = một khoảnh khắc ấm áp
+ios.glow.watch.note.moment.somethinggood.akindmoment.label = khoảnh khắc ấm áp
 
 ios.glow.watch.note.moment.somethinggood.akindmoment.note = vừa có một khoảnh khắc ấm áp
 
@@ -1364,7 +1364,7 @@ ios.lookup.migration.preparing.title = đang chuẩn bị thiết bị này
 
 ios.lookup.migration.replace.confirm.body = thiết bị này sẽ tiếp quản tên và lịch sử của thiết bị đã chọn trong nhật ký của bạn. thiết bị đã chọn sẽ mất quyền truy cập vào nhật ký của bạn.
 
-ios.lookup.migration.replace.confirm.cancel = hủy
+ios.lookup.migration.replace.confirm.cancel = quay lại
 
 ios.lookup.migration.replace.confirm.replace = thay thế thiết bị
 
@@ -1414,7 +1414,7 @@ ios.lookup.unknown.journal.caption.no.identity = không hiển thị danh tính
 
 ios.lookup.unknown.journal.expand = xem chi tiết
 
-ios.lookup.unknown.journal.heading = một nơi khác đã phản hồi thay cho nhật ký của bạn
+ios.lookup.unknown.journal.heading = một nơi khác đã phản hồi thay vì nhật ký của bạn
 
 ios.lookup.unknown.journal.label.what.answered = nơi đã phản hồi
 
@@ -1424,7 +1424,7 @@ ios.lookup.unknown.journal.row.direct.arguments = thấy nhật ký không rõ t
 
 ios.lookup.unknown.journal.row.relay = thấy nhật ký không rõ qua máy chủ chuyển tiếp
 
-ios.lookup.unknown.journal.slot.notpresented = chưa · hiển thị
+ios.lookup.unknown.journal.slot.notpresented = không · hiển thị
 
 ios.lookup.unknown.journal.slot.spoken = không hiển thị danh tính
 
@@ -1484,7 +1484,7 @@ ios.observer.message = phiên âm thanh đã thay đổi trong lúc nhận âm t
 
 ios.observer.message2 = cần quyền truy cập micrô để nhận âm thanh
 
-ios.observer.message3 = dung lượng lưu trữ đã đầy
+ios.observer.message3 = hết dung lượng lưu trữ
 
 ios.observer.message4 = đã đồng bộ tới nhật ký của bạn
 

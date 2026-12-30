@@ -6,7 +6,7 @@ ios.addmore.fallback.offline.body = hiện không kết nối được tới nh�
 
 ios.addmore.fallback.openimports = mở bản nhập trong nhật ký của bạn
 
-ios.addmore.fallback.opensources = mở nguồn trong nhật ký của bạn
+ios.addmore.fallback.opensources = mở phần nguồn trong nhật ký của bạn
 
 ios.addmore.fallback.unpaired.action = kết nối nhật ký của bạn
 
@@ -40,7 +40,7 @@ ios.addmore.search.empty = không có mục nào khớp với "{ $query }".
 
 ios.addmore.search.label = tìm nguồn và bản nhập
 
-ios.addmore.search.placeholder = tìm thiết bị, ứng dụng hoặc bản xuất…
+ios.addmore.search.placeholder = tìm thiết bị, ứng dụng, bản xuất…
 
 ios.addmore.section.activeipad = đã có trên ipad này
 
@@ -422,7 +422,7 @@ ios.app.journalmarkconfirmquestion = có khớp với nhật ký của bạn kh�
 
 ios.app.journalmarkconfirmsubtext = nhật ký của bạn cũng hiện dấu nhận biết này trong trang kết nối mạng. hai dấu cần khớp chính xác.
 
-ios.app.journalmarkcouldnotverifybody = chưa kiểm tra xong dấu nhận biết của nhật ký. điều đó không có nghĩa hai dấu không khớp.
+ios.app.journalmarkcouldnotverifybody = việc kiểm tra dấu nhận biết của nhật ký không hoàn tất. điều đó không có nghĩa hai dấu không khớp.
 
 ios.app.journalmarkcouldnotverifycancel = dừng ghép nối
 
@@ -1126,7 +1126,7 @@ ios.dashboard.permission = mở khóa trang tổng quan của nhật ký trên t
 
 ios.dashboard.reason = mở khóa trang tổng quan của nhật ký
 
-ios.dashboard.retry = chưa mở khóa xong. thử lại.
+ios.dashboard.retry = mở khóa không hoàn tất. thử lại.
 
 ios.dashboard.save = không lưu được cài đặt. thử lại.
 
@@ -1950,7 +1950,7 @@ ios.onboarding.dashboard = mở trang tổng quan của nhật ký trên máy t�
 
 ios.onboarding.demodevices = thiết bị
 
-ios.onboarding.demonetwork = mạng
+ios.onboarding.demonetwork = kết nối mạng
 
 ios.onboarding.demopair = ghép nối thiết bị
 
@@ -2044,7 +2044,7 @@ ios.pairing.markunavailablesecond = không có sẵn
 
 ios.pairing.message.native.bytes = thiết bị này và nhật ký của bạn đang ở khác mạng.{ $slot0 }thiết bị này:{ $slot1 }{ $value0 }{ $slot2 }nhật ký của bạn:{ $slot3 }{ $value1 }{ $slot4 }kết nối cả hai vào cùng Wi-Fi, rồi thử lại.{ $slot5 }bật mạng riêng trên nhật ký giúp các thiết bị của bạn kết nối tới nhật ký từ bất cứ đâu.
 
-ios.pairing.message10 = đã hết thời gian ghép nối. hiện mã ghép nối mới trên nhật ký của bạn, rồi thử lại.
+ios.pairing.message10 = hiện không có mã ghép nối nào còn hiệu lực. hiển thị mã ghép nối mới trên nhật ký của bạn, rồi thử lại.
 
 ios.pairing.message11 = máy chủ chuyển tiếp đã kết nối nhầm nhật ký.
 
