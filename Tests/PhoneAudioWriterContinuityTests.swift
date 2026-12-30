@@ -164,11 +164,11 @@ final class PhoneAudioWriterContinuityTests: XCTestCase {
         let old = PhoneAudioPCMQueue(sourceFormat: format, segmentID: UUID(), sessionID: UUID())
         tap.setQueue(old)
         tap.write(self.pcm(format: format, start: 0, count: 6401))
-        XCTAssertTrue(tap.hasFaulted)
+        XCTAssertEqual(old.faultSnapshot?.0.reason, "audio_writer_backpressure")
         let next = PhoneAudioPCMQueue(sourceFormat: format, segmentID: UUID(), sessionID: UUID())
         tap.setQueue(next)
         tap.write(self.pcm(format: format, start: 0, count: 1600))
-        XCTAssertFalse(tap.hasFaulted)
+        XCTAssertNil(next.faultSnapshot)
         XCTAssertEqual(next.admissionSnapshot.frames, 1600)
     }
 

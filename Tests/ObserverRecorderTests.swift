@@ -29,319 +29,120 @@ nonisolated final class ObserverRecorderTests: XCTestCase {
         XCTAssertEqual(validated?.channelCount, 1)
     }
 
-    func testTapWriterAccumulatesDurationOffMainActor() throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: dir) }
-        let url = dir.appendingPathComponent("chunk.m4a")
-        let settings = ObserverRecorderTestSupport.aacSettings()
-        let writer = ObserverTapWriter()
-        // Hand the file to the box in a nested scope so the box holds the only strong ref;
-        // finalizeAndReset then releases it and AVAudioFile flushes to disk.
-        do {
-            let file = try AVAudioFile(forWriting: url, settings: settings)
-            _ = writer.swap(to: file, url: url)
-        }
-
-        let format = AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1)!
-        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 1600)!
-        buffer.frameLength = 1600
-
-        // Synchronous, no await — compiles ONLY because write is nonisolated.
-        writer.write(buffer)
-        writer.write(buffer)
-
-        let chunk = writer.finalizeAndReset()
-        XCTAssertNotNil(chunk)
-        XCTAssertEqual(chunk?.duration ?? 0, 0.2, accuracy: 0.0001) // 2 * 1600/16000
-        XCTAssertEqual(chunk?.url, url)
-
-        let size = (try FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
-        XCTAssertGreaterThan(size, 0)
-        let fileSeconds = try ObserverRecorderTestSupport.fileDurationSeconds(url)
-        XCTAssertEqual(fileSeconds, 0.2, accuracy: 0.03)
-    }
-
-    func testAVAudioFileWriteOf48kBufferInto16kFileStretchesDuration() throws {
-        let url = try ObserverRecorderTestSupport.makeTempURL()
-        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
-        var phase = 0.0
-        let buffer = ObserverRecorderTestSupport.sineBuffer(
-            sampleRate: 48_000,
-            channels: 1,
-            frames: 48_000,
-            hertz: 1_000,
-            phase: &phase
-        )
-        do {
-            let file = try AVAudioFile(forWriting: url, settings: ObserverRecorderTestSupport.aacSettings())
-            try file.write(from: buffer)
-        } catch {
-            return XCTFail(
-                "unconverted 48 kHz write into 16 kHz file threw (\(error)). Stop and report — do not catch and write the source buffer."
+    func testTapRecordsToneAndSilenceThroughFragmentWriter() async throws {
+        for (rate, channels, hz) in [(48_000, 1, 1_000), (48_000, 2, 1_000), (16_000, 2, 1_000), (16_000, 1, 0)] {
+            let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: Double(rate),
+                                                    channels: AVAudioChannelCount(channels)))
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            defer { try? FileManager.default.removeItem(at: root) }
+            let url = root.appendingPathComponent("audio.m4a")
+            let writer = try PhoneAudioFragmentWriter(
+                url: url, segmentID: UUID(), sessionID: UUID(), sourceFormat: format,
+                clock: SystemObserverClock(), journalEventsDirectory: root.appendingPathComponent("events")
             )
-        }
-        let seconds = try ObserverRecorderTestSupport.fileDurationSeconds(url)
-        XCTAssertEqual(seconds, 3.0, accuracy: 0.45, "platform must still produce the 3× lie so the writer fix is the thing that removes it")
-        XCTAssertFalse((0.85...1.15).contains(seconds), "unconverted write already yields ~1 s; this AC cannot certify conversion")
-    }
+            try await writer.start()
+            let tap = ObserverTapWriter()
+            tap.setQueue(writer.queue)
+            for start in stride(from: 0, to: rate, by: 1_024) {
+                tap.write(try Self.signal(format, frames: min(1_024, rate - start), start: start, hz: hz))
+            }
+            tap.setQueue(nil)
+            let chunk = try await writer.stop()
+            XCTAssertEqual(writer.queue.admissionSnapshot.frames, Int64(rate))
+            XCTAssertEqual(chunk.url, url)
+            XCTAssertEqual(chunk.duration, 1, accuracy: 0.001)
 
-    func testTapWriterResamples48kMonoTo16kFileDurationAndPitch() throws {
-        let (writer, url) = try ObserverRecorderTestSupport.openWriter()
-        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
-        var phase = 0.0
-        writer.write(
-            ObserverRecorderTestSupport.sineBuffer(
-                sampleRate: 48_000,
-                channels: 1,
-                frames: 48_000,
-                hertz: 1_000,
-                phase: &phase
-            )
-        )
-        let chunk = writer.finalizeAndReset()
-        XCTAssertEqual(chunk?.duration ?? 0, 1.0, accuracy: 0.001)
-        try ObserverRecorderTestSupport.assertConvertedFile(url, wallClock: 1.0, expectedHz: 1_000)
-    }
-
-    func testTapWriterResamplesProductionCadence48kTap() throws {
-        let (writer, url) = try ObserverRecorderTestSupport.openWriter()
-        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
-        var phase = 0.0
-        for _ in 0..<46 {
-            writer.write(
-                ObserverRecorderTestSupport.sineBuffer(
-                    sampleRate: 48_000,
-                    channels: 1,
-                    frames: 1_024,
-                    hertz: 1_000,
-                    phase: &phase
-                )
-            )
-        }
-        writer.write(
-            ObserverRecorderTestSupport.sineBuffer(
-                sampleRate: 48_000,
-                channels: 1,
-                frames: 896,
-                hertz: 1_000,
-                phase: &phase
-            )
-        )
-        let chunk = writer.finalizeAndReset()
-        XCTAssertEqual(chunk?.duration ?? 0, 1.0, accuracy: 0.001)
-        try ObserverRecorderTestSupport.assertConvertedFile(url, wallClock: 1.0, expectedHz: 1_000)
-    }
-
-    func testTapWriterDownmixes48kStereoTo16kMono() throws {
-        let (writer, url) = try ObserverRecorderTestSupport.openWriter()
-        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
-        var phase = 0.0
-        writer.write(
-            ObserverRecorderTestSupport.sineBuffer(
-                sampleRate: 48_000,
-                channels: 2,
-                frames: 48_000,
-                hertz: 1_000,
-                phase: &phase
-            )
-        )
-        let chunk = writer.finalizeAndReset()
-        XCTAssertEqual(chunk?.duration ?? 0, 1.0, accuracy: 0.001)
-        try ObserverRecorderTestSupport.assertConvertedFile(url, wallClock: 1.0, expectedHz: 1_000)
-    }
-
-    func testTapWriterDownmixes16kStereoToMono() throws {
-        // Unconverted AVAudioFile.write of 16 kHz stereo into this 16 kHz mono
-        // file throws (ExtAudioFileWrite -50), measured 2026-08-17 on the CI
-        // sim. A fallback write(source) therefore cannot produce a 1 s file;
-        // only a successful downmix can.
-        let (writer, out) = try ObserverRecorderTestSupport.openWriter()
-        defer { try? FileManager.default.removeItem(at: out.deletingLastPathComponent()) }
-        var writePhase = 0.0
-        writer.write(
-            ObserverRecorderTestSupport.sineBuffer(
-                sampleRate: 16_000,
-                channels: 2,
-                frames: 16_000,
-                hertz: 1_000,
-                phase: &writePhase
-            )
-        )
-        let chunk = writer.finalizeAndReset()
-        XCTAssertEqual(chunk?.duration ?? 0, 1.0, accuracy: 0.001)
-        try ObserverRecorderTestSupport.assertConvertedFile(out, wallClock: 1.0, expectedHz: 1_000)
-    }
-
-    func testTapWriterHandlesMidChunkRateChange() throws {
-        let (writer, url) = try ObserverRecorderTestSupport.openWriter()
-        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
-        var phase48 = 0.0
-        var phase8 = 0.0
-        writer.write(
-            ObserverRecorderTestSupport.sineBuffer(
-                sampleRate: 48_000,
-                channels: 1,
-                frames: 48_000,
-                hertz: 1_000,
-                phase: &phase48
-            )
-        )
-        writer.write(
-            ObserverRecorderTestSupport.sineBuffer(
-                sampleRate: 8_000,
-                channels: 1,
-                frames: 8_000,
-                hertz: 400,
-                phase: &phase8
-            )
-        )
-        let chunk = writer.finalizeAndReset()
-        XCTAssertEqual(chunk?.duration ?? 0, 2.0, accuracy: 0.001)
-        let seconds = try ObserverRecorderTestSupport.fileDurationSeconds(url)
-        XCTAssertEqual(seconds, 2.0, accuracy: 0.30)
-        let samples = try ObserverRecorderTestSupport.decodedSamples(url)
-        let first = ObserverRecorderTestSupport.dominantHertz(samples: Array(samples.prefix(samples.count / 2)), sampleRate: 16_000)
-        let second = ObserverRecorderTestSupport.dominantHertz(samples: Array(samples.suffix(samples.count / 2)), sampleRate: 16_000)
-        XCTAssertEqual(first, 1_000, accuracy: 120)
-        XCTAssertEqual(second, 400, accuracy: 80)
-    }
-
-    func testTapWriterSkipsBufferWhenConversionFails() throws {
-        let url = try ObserverRecorderTestSupport.makeTempURL()
-        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
-        var phase = 0.0
-        let buffer = ObserverRecorderTestSupport.sineBuffer(
-            sampleRate: 48_000,
-            channels: 1,
-            frames: 48_000,
-            hertz: 1_000,
-            phase: &phase
-        )
-        do {
-            let control = try AVAudioFile(forWriting: url, settings: ObserverRecorderTestSupport.aacSettings())
-            try control.write(from: buffer)
-        } catch {
-            return XCTFail(
-                "control unconverted write threw (\(error)). Stop and report — do not certify fail-closed on a format write already rejects."
-            )
-        }
-        let grown = try ObserverRecorderTestSupport.fileDurationSeconds(url)
-        XCTAssertGreaterThan(grown, 1.5)
-
-        let (writer, out) = try ObserverRecorderTestSupport.openWriter()
-        defer { try? FileManager.default.removeItem(at: out.deletingLastPathComponent()) }
-        writer.convertOverride = { source, _ in
-            _ = source
-            return nil
-        }
-        var failPhase = 0.0
-        writer.write(
-            ObserverRecorderTestSupport.sineBuffer(
-                sampleRate: 48_000,
-                channels: 1,
-                frames: 48_000,
-                hertz: 1_000,
-                phase: &failPhase
-            )
-        )
-        XCTAssertTrue(writer.hasFaulted)
-
-        // Second write must be dropped due to latched fault
-        writer.write(
-            ObserverRecorderTestSupport.sineBuffer(
-                sampleRate: 48_000,
-                channels: 1,
-                frames: 48_000,
-                hertz: 1_000,
-                phase: &failPhase
-            )
-        )
-        XCTAssertTrue(writer.hasFaulted)
-        let chunk = writer.finalizeAndReset()
-        XCTAssertEqual(chunk?.duration ?? 0, 0, accuracy: 0.0001)
-        if let written = try? AVAudioFile(forReading: out) {
-            XCTAssertEqual(written.length, 0)
+            let file = try AVAudioFile(forReading: url)
+            XCTAssertEqual(file.processingFormat.sampleRate, 16_000)
+            XCTAssertEqual(file.processingFormat.channelCount, 1)
+            XCTAssertEqual(file.length, 16_000, accuracy: 16)
+            let decoded = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 16_000))
+            try file.read(into: decoded)
+            XCTAssertEqual(Double(decoded.frameLength) / 16_000, 1, accuracy: 0.001)
+            let samples = UnsafeBufferPointer(start: try XCTUnwrap(decoded.floatChannelData?[0]), count: Int(decoded.frameLength))
+            let peak = try XCTUnwrap(samples.map { abs($0) }.max())
+            if hz == 0 {
+                XCTAssertLessThan(peak, 0.001)
+            } else {
+                XCTAssertGreaterThan(peak, 0.05)
+                let crossings = zip(samples, samples.dropFirst()).filter { $0.0 <= 0 && $0.1 > 0 }
+                XCTAssertEqual(Double(crossings.count), Double(hz), accuracy: 120)
+            }
         }
     }
 
-    func testTapWriterThrottlesMeterToOneSecondAndEmitsSynchronouslyOnQueuePath() {
-        let format = AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1)!
+    func testRateChangeFaultsWithoutAddingFramesToTheClip() throws {
+        let original = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1))
+        let changed = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 8_000, channels: 1))
+        let queue = PhoneAudioPCMQueue(sourceFormat: original, segmentID: UUID(), sessionID: UUID())
+        let first = try Self.signal(original, frames: 1_024)
+        let other = try Self.signal(changed, frames: 1_024, hz: 400)
+        let fault = PhoneAudioWriterFault(segmentID: queue.segmentID, sessionID: queue.sessionID, reason: "audio_conversion_failed")
+
+        XCTAssertEqual(queue.push(buffer: first), .success)
+        XCTAssertEqual(queue.admissionSnapshot.frames, 1_024)
+        XCTAssertEqual(queue.push(buffer: other), .faulted(fault))
+        XCTAssertEqual(queue.push(buffer: first), .faulted(fault))
+        XCTAssertEqual(queue.admissionSnapshot.frames, 1_024)
+        let drained = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: original, frameCapacity: 3_072))
+        XCTAssertEqual(queue.popIntoPCM(drained).frames, 1_024)
+        XCTAssertEqual(Array(UnsafeBufferPointer(start: try XCTUnwrap(drained.floatChannelData?[0]), count: 1_024)),
+                       Array(UnsafeBufferPointer(start: try XCTUnwrap(first.floatChannelData?[0]), count: 1_024)))
+        XCTAssertEqual(queue.popIntoPCM(drained).frames, 0)
+    }
+
+    private static func signal(_ format: AVAudioFormat, frames: Int, start: Int = 0, hz: Int = 1_000) throws -> AVAudioPCMBuffer {
+        let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(frames)))
+        buffer.frameLength = AVAudioFrameCount(frames)
+        let data = try XCTUnwrap(buffer.floatChannelData)
+        let step = 2 * Double.pi * Double(hz) / format.sampleRate
+        for frame in 0..<frames {
+            let sample = Float(sin(Double(start + frame) * step)) * 0.5
+            for channel in 0..<Int(format.channelCount) { data[channel][frame] = sample }
+        }
+        return buffer
+    }
+
+    func testTapMetersOnlyAdmittedAudioSynchronouslyAndResetsForANewQueue() throws {
+        let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1))
         let queue = PhoneAudioPCMQueue(sourceFormat: format, segmentID: UUID(), sessionID: UUID())
-        let writer = ObserverTapWriter()
-        let callerThreadID = ObjectIdentifier(Thread.current)
-        let events = OSAllocatedUnfairLock<[(duration: TimeInterval, sameThread: Bool)]>(initialState: [])
-        writer.onMeter = { _, duration in
-            let sameThread = ObjectIdentifier(Thread.current) == callerThreadID
-            events.withLock { $0.append((duration, sameThread)) }
+        let tap = ObserverTapWriter()
+        let caller = ObjectIdentifier(Thread.current)
+        let events = OSAllocatedUnfairLock(initialState: [TimeInterval]())
+        tap.onMeter = { _, duration in
+            XCTAssertEqual(ObjectIdentifier(Thread.current), caller)
+            events.withLock { $0.append(duration) }
         }
-        writer.setQueue(queue)
+        let quarter = try Self.signal(format, frames: 4_000, hz: 0)
+        let callback = tap.makeTapBlock()
+        let time = AVAudioTime(hostTime: mach_absolute_time())
+        tap.setQueue(queue)
+        for _ in 0..<3 { callback(quarter, time) }
+        queue.closeAdmission()
+        XCTAssertEqual(queue.push(buffer: quarter), .closed)
+        callback(quarter, time)
+        XCTAssertEqual(queue.admissionSnapshot.frames, 12_000)
+        XCTAssertTrue(events.withLock { $0.isEmpty })
+        queue.openAdmission()
+        callback(quarter, time)
+        XCTAssertEqual(events.withLock { $0 }, [1])
+        for _ in 0..<3 { callback(quarter, time) }
+        XCTAssertEqual(events.withLock { $0 }, [1])
+        callback(quarter, time)
+        XCTAssertEqual(events.withLock { $0 }, [1, 2])
 
-        let quarterSecond = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4_000)!
-        quarterSecond.frameLength = 4_000
-
-        // 0.25 s, 0.50 s, 0.75 s stay silent under the 1.0 s throttle.
-        for _ in 0..<3 {
-            writer.write(quarterSecond)
-        }
-        XCTAssertEqual(events.withLock { $0.count }, 0)
-
-        // 1.00 s emits synchronously on the caller thread.
-        writer.write(quarterSecond)
-        let afterOneSecond = events.withLock { $0 }
-        XCTAssertEqual(afterOneSecond.count, 1)
-        XCTAssertEqual(afterOneSecond[0].duration, 1.0, accuracy: 0.001)
-        XCTAssertTrue(afterOneSecond[0].sameThread)
-
-        // 1.25 s, 1.50 s, 1.75 s stay silent; 2.00 s emits again.
-        for _ in 0..<3 {
-            writer.write(quarterSecond)
-        }
-        XCTAssertEqual(events.withLock { $0.count }, 1)
-
-        writer.write(quarterSecond)
-        let afterTwoSeconds = events.withLock { $0 }
-        XCTAssertEqual(afterTwoSeconds.count, 2)
-        XCTAssertEqual(afterTwoSeconds[1].duration, 2.0, accuracy: 0.001)
-        XCTAssertTrue(afterTwoSeconds[1].sameThread)
-    }
-
-    func testTapWriterThrottlesMeterToOneSecondAndEmitsSynchronouslyOnFilePath() throws {
-        let (writer, url) = try ObserverRecorderTestSupport.openWriter()
-        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
-        let callerThreadID = ObjectIdentifier(Thread.current)
-        let events = OSAllocatedUnfairLock<[(duration: TimeInterval, sameThread: Bool)]>(initialState: [])
-        writer.onMeter = { _, duration in
-            let sameThread = ObjectIdentifier(Thread.current) == callerThreadID
-            events.withLock { $0.append((duration, sameThread)) }
-        }
-
-        let format = AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1)!
-        let quarterSecond = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4_000)!
-        quarterSecond.frameLength = 4_000
-
-        for _ in 0..<3 {
-            writer.write(quarterSecond)
-        }
-        XCTAssertEqual(events.withLock { $0.count }, 0)
-
-        writer.write(quarterSecond)
-        let afterOneSecond = events.withLock { $0 }
-        XCTAssertEqual(afterOneSecond.count, 1)
-        XCTAssertEqual(afterOneSecond[0].duration, 1.0, accuracy: 0.001)
-        XCTAssertTrue(afterOneSecond[0].sameThread)
-
-        for _ in 0..<3 {
-            writer.write(quarterSecond)
-        }
-        XCTAssertEqual(events.withLock { $0.count }, 1)
-
-        writer.write(quarterSecond)
-        let afterTwoSeconds = events.withLock { $0 }
-        XCTAssertEqual(afterTwoSeconds.count, 2)
-        XCTAssertEqual(afterTwoSeconds[1].duration, 2.0, accuracy: 0.001)
-        XCTAssertTrue(afterTwoSeconds[1].sameThread)
-        _ = writer.finalizeAndReset()
+        let next = PhoneAudioPCMQueue(sourceFormat: format, segmentID: UUID(), sessionID: UUID())
+        tap.setQueue(next)
+        callback(quarter, time)
+        tap.setQueue(nil)
+        for _ in 0..<4 { callback(quarter, time) }
+        XCTAssertEqual(next.admissionSnapshot.frames, 4_000)
+        XCTAssertEqual(events.withLock { $0 }, [1, 2])
+        tap.setQueue(next)
+        for _ in 0..<3 { callback(quarter, time) }
+        XCTAssertEqual(events.withLock { $0 }, [1, 2])
+        callback(quarter, time)
+        XCTAssertEqual(events.withLock { $0 }, [1, 2, 1])
     }
 
     @MainActor
@@ -417,7 +218,8 @@ nonisolated final class ObserverRecorderTests: XCTestCase {
     /// The input can lose its format between segments, for example when an accessory disconnects.
     private final class ChangingInput: AVAudioMixerNode {
         var isUsable = true
-        private var tap: AVAudioNodeTapBlock?
+        private(set) var tap: AVAudioNodeTapBlock?
+        var changedFormat: AVAudioFormat?
 
         override func installTap(
             onBus bus: AVAudioNodeBus, bufferSize: AVAudioFrameCount, format: AVAudioFormat?, block: @escaping AVAudioNodeTapBlock
@@ -441,7 +243,7 @@ nonisolated final class ObserverRecorderTests: XCTestCase {
         }
 
         override func outputFormat(forBus bus: AVAudioNodeBus) -> AVAudioFormat {
-            self.isUsable ? super.outputFormat(forBus: bus) : AVAudioFormat(standardFormatWithSampleRate: 4_000, channels: 1)!
+            self.isUsable ? (changedFormat ?? super.outputFormat(forBus: bus)) : AVAudioFormat(standardFormatWithSampleRate: 4_000, channels: 1)!
         }
     }
 
@@ -863,6 +665,63 @@ nonisolated final class ObserverRecorderTests: XCTestCase {
     }
 
     @MainActor
+    func testChangedRateFaultsAfterRestartButRecordsAfterStopAndStart() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let engine = AVAudioEngine()
+        let input = ChangingInput()
+        engine.attach(input)
+        let original = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1))
+        engine.connect(input, to: engine.mainMixerNode, format: original)
+        let recorder = LiveObserverRecorder(
+            engine: engine, captureNode: input, session: SpyAudioSession(category: .record),
+            journalEventsDirectory: directory.appendingPathComponent("events")
+        )
+        let faults = OSAllocatedUnfairLock(initialState: [PhoneAudioWriterFault]())
+        let meters = OSAllocatedUnfairLock(initialState: [TimeInterval]())
+        recorder.onPhoneAudioFault = { fault in faults.withLock { $0.append(fault) } }
+        recorder.onMeter = { _, duration in meters.withLock { $0.append(duration) } }
+        let segment = UUID()
+        let session = UUID()
+        let time = AVAudioTime(hostTime: mach_absolute_time())
+        _ = try await recorder.start(url: directory.appendingPathComponent("a/audio.m4a"),
+                                     segmentID: segment, sessionID: session, mode: .meeting)
+        let first = try XCTUnwrap(input.tap)
+        let quarter = try Self.signal(original, frames: 12_000)
+        for _ in 0..<3 { first(quarter, time) }
+        let changed = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 8_000, channels: 1))
+        input.changedFormat = changed
+        try await recorder.restart()
+        let restarted = try XCTUnwrap(input.tap)
+        let changedQuarter = try Self.signal(changed, frames: 2_000)
+        restarted(changedQuarter, time)
+        restarted(quarter, time)
+        do {
+            _ = try await recorder.stop()
+            XCTFail("the changed rate must fault this clip")
+        } catch ObserverError.unavailable {}
+        let expected = PhoneAudioWriterFault(segmentID: segment, sessionID: session, reason: "audio_conversion_failed")
+        XCTAssertEqual(faults.withLock { $0 }, [expected])
+        XCTAssertTrue(meters.withLock { $0.isEmpty })
+        XCTAssertNil(input.tap)
+        XCTAssertFalse(PhoneAudioWriterLease.isHeld(segment))
+
+        let next = UUID()
+        let url = directory.appendingPathComponent("b/audio.m4a")
+        _ = try await recorder.start(url: url, segmentID: next, sessionID: UUID(), mode: .meeting)
+        let fresh = try XCTUnwrap(input.tap)
+        for _ in 0..<3 { fresh(changedQuarter, time) }
+        XCTAssertTrue(meters.withLock { $0.isEmpty })
+        fresh(changedQuarter, time)
+        XCTAssertEqual(meters.withLock { $0 }, [1])
+        let chunk = try await recorder.stop()
+        XCTAssertEqual(chunk?.duration ?? 0, 1, accuracy: 0.001)
+        XCTAssertEqual(try AVAudioFile(forReading: url).length, 16_000, accuracy: 16)
+        XCTAssertEqual(faults.withLock { $0 }, [expected])
+        XCTAssertFalse(PhoneAudioWriterLease.isHeld(next))
+    }
+
+    @MainActor
     func testRotationWithoutAUsableInputStopsTheLiveRecorder() async throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("ObserverRecorderInput-\(UUID().uuidString)", isDirectory: true)
@@ -896,6 +755,7 @@ nonisolated final class ObserverRecorderTests: XCTestCase {
             XCTAssertEqual(failure.stage, .inputFormat)
             XCTAssertEqual(failure.priorChunk?.duration ?? 0, 1, accuracy: 0.01, "the clip so far is handed over")
         }
+        XCTAssertNil(input.tap)
         XCTAssertFalse(engine.isRunning, "nothing keeps recording behind the error")
         XCTAssertFalse(PhoneAudioWriterLease.isHeld(first))
         XCTAssertFalse(PhoneAudioWriterLease.isHeld(next))
@@ -1045,15 +905,15 @@ nonisolated final class ObserverRecorderTests: XCTestCase {
     }
 
     @MainActor
-    func testStopDoesNotDeactivateSessionItDidNotActivate() async {
+    func testStopDoesNotDeactivateSessionItDidNotActivate() async throws {
         let spy = SpyAudioSession(category: .playAndRecord)
         let recorder = LiveObserverRecorder(
             session: spy,
             journalEventsDirectory: FileManager.default.temporaryDirectory
         )
 
-        _ = try? await recorder.stop()
-
+        let chunk = try await recorder.stop()
+        XCTAssertNil(chunk)
         XCTAssertFalse(spy.setActiveCalls.contains(false))
     }
 
@@ -1219,97 +1079,5 @@ private final class SpyAudioSession: ObserverAudioSession {
 
     func setActive(_ active: Bool, options _: AVAudioSession.SetActiveOptions) throws {
         self.setActiveCalls.append(active)
-    }
-}
-
-private enum ObserverRecorderTestSupport {
-    static func aacSettings() -> [String: Any] {
-        [
-            AVFormatIDKey: kAudioFormatMPEG4AAC,
-            AVSampleRateKey: 16_000,
-            AVNumberOfChannelsKey: 1,
-            AVEncoderBitRateKey: 32_000,
-        ]
-    }
-
-    static func makeTempURL() throws -> URL {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("chunk.m4a")
-    }
-
-    static func openWriter() throws -> (ObserverTapWriter, URL) {
-        let url = try makeTempURL()
-        let writer = ObserverTapWriter()
-        do {
-            let file = try AVAudioFile(forWriting: url, settings: aacSettings())
-            _ = writer.swap(to: file, url: url)
-        }
-        return (writer, url)
-    }
-
-    static func sineBuffer(
-        sampleRate: Double,
-        channels: AVAudioChannelCount,
-        frames: AVAudioFrameCount,
-        hertz: Double,
-        phase: inout Double
-    ) -> AVAudioPCMBuffer {
-        let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: channels)!
-        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames)!
-        buffer.frameLength = frames
-        let step = 2.0 * Double.pi * hertz / sampleRate
-        for frame in 0..<Int(frames) {
-            let sample = Float(sin(phase)) * 0.5
-            phase += step
-            for channel in 0..<Int(channels) {
-                buffer.floatChannelData?[channel][frame] = sample
-            }
-        }
-        return buffer
-    }
-
-    static func fileDurationSeconds(_ url: URL) throws -> TimeInterval {
-        let file = try AVAudioFile(forReading: url)
-        let rate = file.processingFormat.sampleRate
-        XCTAssertEqual(rate, 16_000, accuracy: 0.1)
-        return Double(file.length) / rate
-    }
-
-    static func decodedSamples(_ url: URL) throws -> [Float] {
-        let file = try AVAudioFile(forReading: url)
-        let format = file.processingFormat
-        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(file.length))!
-        try file.read(into: buffer)
-        let count = Int(buffer.frameLength)
-        guard let channel = buffer.floatChannelData?[0], count > 0 else { return [] }
-        return Array(UnsafeBufferPointer(start: channel, count: count))
-    }
-
-    static func dominantHertz(samples: [Float], sampleRate: Double) -> Double {
-        var crossings = 0
-        for index in 1..<samples.count {
-            if samples[index - 1] <= 0, samples[index] > 0 {
-                crossings += 1
-            }
-        }
-        let seconds = Double(samples.count) / sampleRate
-        guard seconds > 0 else { return 0 }
-        return Double(crossings) / seconds
-    }
-
-    static func assertConvertedFile(_ url: URL, wallClock: TimeInterval, expectedHz: Double) throws {
-        let seconds = try fileDurationSeconds(url)
-        XCTAssertEqual(seconds, wallClock, accuracy: wallClock * 0.15)
-        XCTAssertFalse(
-            (wallClock * 2.55...wallClock * 3.45).contains(seconds),
-            "file duration \(seconds) is the 3× lie, not a resample"
-        )
-        let samples = try decodedSamples(url)
-        let peak = samples.map { abs($0) }.max() ?? 0
-        XCTAssertGreaterThan(peak, 0.05, "decoded file is silence")
-        let hz = dominantHertz(samples: samples, sampleRate: 16_000)
-        XCTAssertEqual(hz, expectedHz, accuracy: 120)
-        XCTAssertFalse((250...450).contains(hz), "peak \(hz) Hz is the truncate signature (~333 Hz), not resampled 1 kHz")
     }
 }

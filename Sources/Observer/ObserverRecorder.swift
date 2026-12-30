@@ -393,15 +393,11 @@ final class LiveObserverRecorder: NSObject, ObserverRecording {
 
         var stopError: (any Error)?
         let chunk: ObserverRecordedChunk?
-        if let writer {
-            do {
-                chunk = try await writer.stop()
-            } catch {
-                stopError = error
-                chunk = nil
-            }
-        } else {
-            chunk = self.tapState.finalizeAndReset()
+        do {
+            chunk = try await writer?.stop()
+        } catch {
+            stopError = error
+            chunk = nil
         }
 
         if let workerTask {
@@ -618,75 +614,22 @@ nonisolated final class MicrophoneReason: Sendable {
 nonisolated final class ObserverTapWriter: Sendable {
     private struct State {
         var queue: PhoneAudioPCMQueue?
-        var file: AVAudioFile?
-        var url: URL?
         var duration: TimeInterval = 0
         var lastReportedDuration: TimeInterval = 0
         var onMeter: (@Sendable (Float, TimeInterval) -> Void)?
-        var cachedConverter: AVAudioConverter?
-        var cachedSourceFormat: AVAudioFormat?
-        var convertOverride: (@Sendable (AVAudioPCMBuffer, AVAudioFormat) -> AVAudioPCMBuffer?)?
-        var hasFaulted: Bool = false
+        var hasFaulted = false
     }
 
-    private let lock = OSAllocatedUnfairLock(uncheckedState: State())
-
-    var hasFaulted: Bool {
-        self.lock.withLockUnchecked { $0.hasFaulted }
-    }
+    private let lock = OSAllocatedUnfairLock(initialState: State())
 
     var onMeter: (@Sendable (Float, TimeInterval) -> Void)? {
-        get { self.lock.withLockUnchecked { $0.onMeter } }
-        set { self.lock.withLockUnchecked { $0.onMeter = newValue } }
-    }
-
-    /// Test seam: fail conversion while still exposing the original buffer to `write`.
-    /// Production never sets this. A `nil` return must not write the source buffer.
-    var convertOverride: (@Sendable (AVAudioPCMBuffer, AVAudioFormat) -> AVAudioPCMBuffer?)? {
-        get { self.lock.withLockUnchecked { $0.convertOverride } }
-        set { self.lock.withLockUnchecked { $0.convertOverride = newValue } }
+        get { self.lock.withLock { $0.onMeter } }
+        set { self.lock.withLock { $0.onMeter = newValue } }
     }
 
     func setQueue(_ queue: PhoneAudioPCMQueue?) {
-        self.lock.withLockUnchecked { state in
-            state.queue = queue
-            if queue != nil {
-                state.hasFaulted = false
-                state.duration = 0
-                state.lastReportedDuration = 0
-            }
-        }
-    }
-
-    /// Installs a freshly created file as the active chunk target and returns the
-    /// previously active chunk (if any) so the caller can hand it off (rotate).
-    func swap(to file: AVAudioFile, url: URL) -> ObserverRecordedChunk? {
-        self.lock.withLockUnchecked { state in
-            let prior = Self.chunk(from: state)
-            state.file = file
-            state.url = url
-            state.duration = 0
-            state.lastReportedDuration = 0
-            state.cachedConverter = nil
-            state.cachedSourceFormat = nil
-            state.hasFaulted = false
-            return prior
-        }
-    }
-
-    /// Finalizes and clears the active chunk (stop path).
-    func finalizeAndReset() -> ObserverRecordedChunk? {
-        self.lock.withLockUnchecked { state in
-            let chunk = Self.chunk(from: state)
-            state.queue = nil
-            state.file = nil
-            state.url = nil
-            state.duration = 0
-            state.lastReportedDuration = 0
-            state.cachedConverter = nil
-            state.cachedSourceFormat = nil
-            state.hasFaulted = false
-            return chunk
+        self.lock.withLock { state in
+            state = State(queue: queue, onMeter: state.onMeter)
         }
     }
 
@@ -694,61 +637,22 @@ nonisolated final class ObserverTapWriter: Sendable {
     func write(_ buffer: AVAudioPCMBuffer) {
         let pending: (@Sendable (Float, TimeInterval) -> Void, TimeInterval)? =
             self.lock.withLockUnchecked { state in
-                if state.hasFaulted { return nil }
-
-                if let queue = state.queue {
-                    let pushResult = queue.push(buffer: buffer)
-                    if case .faulted = pushResult {
-                        state.hasFaulted = true
-                        return nil
-                    }
-                    if case .closed = pushResult {
-                        return nil
-                    }
+                guard !state.hasFaulted, let queue = state.queue else { return nil }
+                switch queue.push(buffer: buffer) {
+                case .faulted:
+                    state.hasFaulted = true
+                    return nil
+                case .closed:
+                    return nil
+                case .success:
                     let sampleRate = buffer.format.sampleRate
                     if sampleRate > 0 {
                         state.duration += Double(buffer.frameLength) / sampleRate
                     }
-                    let duration = state.duration
-                    guard duration - state.lastReportedDuration >= 1.0 else { return nil }
-                    state.lastReportedDuration = duration
+                    guard state.duration - state.lastReportedDuration >= 1.0 else { return nil }
+                    state.lastReportedDuration = state.duration
                     guard let meter = state.onMeter else { return nil }
-                    return (meter, duration)
-                }
-
-                guard let file = state.file else { return nil }
-                let target = file.processingFormat
-                let toWrite: AVAudioPCMBuffer
-                if let override = state.convertOverride {
-                    guard let converted = override(buffer, target) else {
-                        state.hasFaulted = true
-                        observerLog.error("observer buffer convert failed")
-                        return nil
-                    }
-                    toWrite = converted
-                } else if Self.matchesFileFormat(buffer.format, target) {
-                    toWrite = buffer
-                } else if let converted = Self.convert(buffer, to: target, state: &state) {
-                    toWrite = converted
-                } else {
-                    state.hasFaulted = true
-                    observerLog.error("observer buffer convert failed")
-                    return nil
-                }
-                do {
-                    try file.write(from: toWrite)
-                    let sampleRate = target.sampleRate
-                    if sampleRate > 0 {
-                        state.duration += Double(toWrite.frameLength) / sampleRate
-                    }
-                    let duration = state.duration
-                    guard duration - state.lastReportedDuration >= 1.0 else { return nil }
-                    state.lastReportedDuration = duration
-                    guard let meter = state.onMeter else { return nil }
-                    return (meter, duration)
-                } catch {
-                    observerLog.error("observer buffer write failed: \(String(describing: error), privacy: .public)")
-                    return nil
+                    return (meter, state.duration)
                 }
             }
         if let (meter, duration) = pending {
@@ -756,61 +660,10 @@ nonisolated final class ObserverTapWriter: Sendable {
         }
     }
 
-    private static func matchesFileFormat(_ source: AVAudioFormat, _ target: AVAudioFormat) -> Bool {
-        source.sampleRate == target.sampleRate
-            && source.channelCount == target.channelCount
-            && source.commonFormat == target.commonFormat
-            && source.isInterleaved == target.isInterleaved
-    }
-
-    private static func convert(
-        _ buffer: AVAudioPCMBuffer,
-        to target: AVAudioFormat,
-        state: inout State
-    ) -> AVAudioPCMBuffer? {
-        guard buffer.format.sampleRate > 0, buffer.format.channelCount > 0, buffer.frameLength > 0 else {
-            return nil
-        }
-        let converter: AVAudioConverter
-        if let cached = state.cachedConverter,
-           let cachedFormat = state.cachedSourceFormat,
-           cachedFormat.sampleRate == buffer.format.sampleRate,
-           cachedFormat.channelCount == buffer.format.channelCount {
-            converter = cached
-        } else {
-            guard let created = AVAudioConverter(from: buffer.format, to: target) else { return nil }
-            state.cachedConverter = created
-            state.cachedSourceFormat = buffer.format
-            converter = created
-        }
-        converter.reset()
-        let ratio = target.sampleRate / buffer.format.sampleRate
-        let capacity = AVAudioFrameCount(max(1, (Double(buffer.frameLength) * ratio).rounded(.up) + 64))
-        guard let output = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: capacity) else { return nil }
-        var error: NSError?
-        var provided = false
-        let status = converter.convert(to: output, error: &error) { _, outStatus in
-            if !provided {
-                provided = true
-                outStatus.pointee = .haveData
-                return buffer
-            }
-            outStatus.pointee = .endOfStream
-            return nil
-        }
-        guard status != .error, error == nil, output.frameLength > 0 else { return nil }
-        return output
-    }
-
     /// Forms the tap block in a NONISOLATED context. This is load-bearing: forming
     /// the closure inside the @MainActor installTap method re-inserts the executor
     /// isolation check (verified in prep), so the block MUST be produced here.
     func makeTapBlock() -> AVAudioNodeTapBlock {
         { [self] buffer, _ in self.write(buffer) }
-    }
-
-    private static func chunk(from state: State) -> ObserverRecordedChunk? {
-        guard let url = state.url else { return nil }
-        return ObserverRecordedChunk(url: url, duration: state.duration)
     }
 }
