@@ -69,9 +69,6 @@ final class TransferRemovalTests: XCTestCase {
         func readChunks(at url: URL, chunkSize: Int, _ consume: (Data) throws -> Void) throws {
             try self.real.readChunks(at: url, chunkSize: chunkSize, consume)
         }
-        func writeStream(to url: URL, _ body: (any TransferByteSink) throws -> Void) throws -> Int {
-            try self.real.writeStream(to: url, body)
-        }
     }
 
     private var root: URL!

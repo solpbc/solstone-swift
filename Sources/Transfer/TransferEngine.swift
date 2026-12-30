@@ -9,7 +9,6 @@ nonisolated private let transferLog = Logger(subsystem: "app.solstone.swift", ca
 
 nonisolated enum TransferBodyPayload: Sendable {
     case inMemory(Data)
-    case written(url: URL, byteCount: Int)
     case streamed(TransferStreamedBody)
 }
 
@@ -1251,21 +1250,10 @@ actor TransferEngine {
     func readyToReviewCandidates(sourceKey: String, instanceID: String) -> [TransferImportReviewCandidate] {
         guard !instanceID.isEmpty else { return [] }
         return self.attentionItems.values
-            .filter { item in
-                item.manifest.sourceKey == sourceKey
-                    && !self.conflictedItemIDs.contains(item.manifest.itemID)
-                    && !self.droppedItemIDs.contains(item.manifest.itemID)
-            }
+            .filter { $0.manifest.sourceKey == sourceKey }
             .sorted(by: self.itemSort)
             .compactMap { item in
-                guard let attention = item.manifest.attention,
-                      attention.isReadyToReview,
-                      attention.savedInstanceID == instanceID,
-                      let importID = ShareImportID.validated(attention.importID ?? item.manifest.saveThenStart?.savedTimestamp),
-                      item.manifest.saveThenStart?.savedTimestamp.map({ $0 == importID }) ?? true,
-                      item.manifest.saveThenStart?.savedInstanceID.map({ $0 == instanceID }) ?? true,
-                      item.manifest.saveThenStart?.savedPath.map({ ImportReply.matchesStagedPath($0, timestamp: importID) }) ?? true
-                else {
+                guard let importID = self.readyImportID(for: item.manifest, instanceID: instanceID) else {
                     return nil
                 }
                 let filename = item.manifest.payloadParts.first?.filename ?? AppStrings.ios_app_onthisphonefilelabel()
@@ -1375,21 +1363,30 @@ actor TransferEngine {
         return items.count
     }
 
+    private func readyImportID(for manifest: TransferManifest, instanceID: String) -> String? {
+        let saved = manifest.saveThenStart
+        guard !self.conflictedItemIDs.contains(manifest.itemID),
+              !self.droppedItemIDs.contains(manifest.itemID),
+              let attention = manifest.attention,
+              attention.isReadyToReview,
+              attention.savedInstanceID == instanceID,
+              let importID = ShareImportID.validated(attention.importID ?? saved?.savedTimestamp),
+              saved?.savedTimestamp.map({ $0 == importID }) ?? true,
+              saved?.savedInstanceID.map({ $0 == instanceID }) ?? true,
+              saved?.savedPath.map({ ImportReply.matchesStagedPath($0, timestamp: importID) }) ?? true
+        else {
+            return nil
+        }
+        return importID
+    }
+
     private func matchingReadyToReviewItem(
         itemID: UUID,
         expectedImportID: String,
         expectedInstanceID: String
     ) -> TransferStoredItem? {
-        guard !self.conflictedItemIDs.contains(itemID),
-              !self.droppedItemIDs.contains(itemID),
-              let item = self.attentionItems[itemID],
-              let attention = item.manifest.attention,
-              attention.isReadyToReview,
-              attention.savedInstanceID == expectedInstanceID,
-              ShareImportID.validated(attention.importID ?? item.manifest.saveThenStart?.savedTimestamp) == expectedImportID,
-              item.manifest.saveThenStart?.savedTimestamp.map({ $0 == expectedImportID }) ?? true,
-              item.manifest.saveThenStart?.savedInstanceID.map({ $0 == expectedInstanceID }) ?? true,
-              item.manifest.saveThenStart?.savedPath.map({ ImportReply.matchesStagedPath($0, timestamp: expectedImportID) }) ?? true
+        guard let item = self.attentionItems[itemID],
+              self.readyImportID(for: item.manifest, instanceID: expectedInstanceID) == expectedImportID
         else {
             return nil
         }
@@ -2097,12 +2094,6 @@ actor TransferEngine {
                 switch payload {
                 case .inMemory(let body):
                     uploadBody = .file(try self.spool.writeBodyCache(body, for: bodyItem))
-                case .written(let url, let byteCount):
-                    let onDisk = try self.spool.byteCount(at: url)
-                    guard onDisk == byteCount else {
-                        throw TransferBodyBuildError.malformedManifest(AppStrings.ios_transfer_bodylengthmismatch())
-                    }
-                    uploadBody = .file(url)
                 case .streamed(let streamed):
                     uploadBody = .streamed(streamed)
                 }

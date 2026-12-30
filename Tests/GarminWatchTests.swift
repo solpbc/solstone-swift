@@ -527,8 +527,6 @@ final class GarminWatchTests: XCTestCase {
         switch built {
         case .inMemory(let data):
             rawBody = data
-        case .written(let url, _):
-            rawBody = try Data(contentsOf: url)
         case .streamed(let streamed):
             rawBody = try streamed.materialize()
         }

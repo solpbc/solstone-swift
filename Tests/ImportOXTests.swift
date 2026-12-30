@@ -345,6 +345,160 @@ final class ImportOXTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: XCTUnwrap(url)), Data("payload".utf8))
     }
 
+    func testStoredReviewIdentityGovernsListingConfirmationAndExpiry() async throws {
+        let root = self.tempRoot.appendingPathComponent("Transfers")
+        let spool = TransferSpool(rootURL: root)
+        let timestamp = "20261122_140100"
+        let other = "20261122_140200"
+        let path = "/imports/\(timestamp)/held.zip"
+
+        // Write the shared 2.0.50 and 2.0.51 format independently of the current encoder.
+        func store(
+            _ second: Int, id: String? = "20261122_140100", journal: String? = "journal-a",
+            saved: [String: String]? = nil
+        ) throws -> UUID {
+            let itemID = UUID()
+            let dir = spool.attentionDirectoryURL.appendingPathComponent(itemID.uuidString)
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let date = "2026-11-22T14:01:\(second)Z"
+            var attention = ["reason": "import_review_required", "shortDetail": "", "movedAt": date,
+                             "importReviewState": "ready_to_review", "importPreviewKind": "confirmation_required"]
+            attention["importID"] = id
+            attention["savedInstanceID"] = journal
+            var manifest: [String: Any] = [
+                "schemaVersion": "solstone.transfer.item/1", "itemID": itemID.uuidString,
+                "source": "share", "createdAt": date, "diskState": "attention",
+                "priority": ["basePriority": "normal", "sourceKey": "share", "userInitiated": false],
+                "payloadParts": [["partID": "file", "kind": "file", "relativePath": "raw.bin",
+                                  "filename": "held.zip", "contentType": "application/zip",
+                                  "requiredForDispatch": true, "byteCount": 7]],
+                "endpoint": ["destinationKind": "save_then_start", "path": "/app/import/api/save",
+                             "startPath": "/app/import/api/start"],
+                "meta": [:] as [String: String], "attention": attention,
+            ]
+            if var saved {
+                saved["phase"] = "start_pending"
+                manifest["saveThenStart"] = saved
+            }
+            try JSONSerialization.data(withJSONObject: manifest).write(to: dir.appendingPathComponent("manifest.json"))
+            try Data("payload".utf8).write(to: dir.appendingPathComponent("raw.bin"))
+            return itemID
+        }
+
+        let full = try store(12, saved: ["savedTimestamp": timestamp, "savedPath": path, "savedInstanceID": "journal-a"])
+        let fallback = try store(10, id: nil, saved: ["savedTimestamp": other])
+        let legacy = try store(11)
+        let malformed = "٢٠٢٦١١٢٢_١٤٠١٠٠"
+        let rejected = try [
+            store(13, saved: ["savedTimestamp": other]),
+            store(14, saved: ["savedInstanceID": "journal-b"]),
+            store(15, saved: ["savedPath": "/imports/../held.zip"]),
+            store(16, journal: nil, saved: ["savedInstanceID": "journal-a"]),
+            store(17, journal: "journal-b"),
+            store(18, id: malformed, saved: ["savedTimestamp": timestamp]),
+            store(19, id: nil),
+        ]
+        let badID = try store(20, id: malformed)
+        _ = try store(21, journal: "")
+        let engine = makeTransferCutoverHarness(rootURL: root).engine
+        try await engine.initialize()
+        let listed = await engine.readyToReviewCandidates(sourceKey: "share", instanceID: "journal-a")
+        XCTAssertEqual(listed.map(\.itemID), [fallback, legacy, full])
+        XCTAssertEqual(listed.map(\.importID), [other, timestamp, timestamp])
+        XCTAssertEqual(listed.first?.filename, "held.zip")
+        let wrongSource = await engine.readyToReviewCandidates(sourceKey: "audio", instanceID: "journal-a")
+        XCTAssertTrue(wrongSource.isEmpty)
+        let noJournal = await engine.readyToReviewCandidates(sourceKey: "share", instanceID: "")
+        XCTAssertTrue(noJournal.isEmpty)
+
+        for (itemID, expected) in rejected.map({ ($0, timestamp) }) + [(full, other), (badID, malformed)] {
+            let confirmed = try await engine.confirmReadyToReviewItem(
+                itemID: itemID, expectedImportID: expected, expectedInstanceID: "journal-a"
+            ) { _, _ in XCTFail("unexpected receipt for \(itemID)") }
+            XCTAssertFalse(confirmed)
+            let expired = try await engine.markReviewExpired(
+                itemID: itemID, expectedImportID: expected, expectedInstanceID: "journal-a"
+            )
+            XCTAssertFalse(expired)
+            let bytes = try await engine.waitingPayload(itemID: itemID, partID: "file")
+            XCTAssertEqual(bytes, Data("payload".utf8))
+        }
+        for candidate in listed {
+            let dir = spool.attentionDirectoryURL.appendingPathComponent(candidate.itemID.uuidString)
+            let confirmed = try await engine.confirmReadyToReviewItem(
+                itemID: candidate.itemID, expectedImportID: candidate.importID, expectedInstanceID: "journal-a"
+            ) { manifest, importID in
+                XCTAssertEqual(manifest.itemID, candidate.itemID)
+                XCTAssertEqual(importID, candidate.importID)
+                XCTAssertEqual(try Data(contentsOf: dir.appendingPathComponent("raw.bin")), Data("payload".utf8))
+            }
+            XCTAssertTrue(confirmed)
+            XCTAssertFalse(FileManager.default.fileExists(atPath: dir.path))
+        }
+    }
+
+    func testReviewIsRecheckedAfterWritingTheReceipt() async throws {
+        enum DuringWrite: CaseIterable, Sendable { case fail, expire, sendAgain, pair, drop }
+        let timestamp = "20261122_140100"
+        for action in DuringWrite.allCases {
+            let root = self.tempRoot.appendingPathComponent(UUID().uuidString)
+            let spool = TransferSpool(rootURL: root)
+            let id = UUID()
+            try self.writeDirectAttentionShare(
+                spool: spool, itemID: id, filename: "held.zip", instanceID: "journal-a", importID: timestamp,
+                reviewState: .readyToReview, kind: "confirmation_required", retryable: false, now: Date()
+            )
+            let engine = makeTransferCutoverHarness(rootURL: root).engine
+            try await engine.initialize()
+            let dir = spool.attentionDirectoryURL.appendingPathComponent(id.uuidString)
+            do {
+                let confirmed = try await engine.confirmReadyToReviewItem(
+                    itemID: id, expectedImportID: timestamp, expectedInstanceID: "journal-a"
+                ) { _, _ in
+                    XCTAssertEqual(try Data(contentsOf: dir.appendingPathComponent("raw.bin")), Data("payload".utf8))
+                    switch action {
+                    case .fail:
+                        throw CocoaError(.fileWriteOutOfSpace)
+                    case .expire:
+                        let expired = try await engine.markReviewExpired(
+                            itemID: id, expectedImportID: timestamp, expectedInstanceID: "journal-a"
+                        )
+                        XCTAssertTrue(expired)
+                    case .sendAgain:
+                        let sent = try await engine.sendAgain(itemID: id)
+                        XCTAssertTrue(sent)
+                    case .pair:
+                        let moved = try await engine.resetImportReviewItemsForPairingChange(currentInstanceID: "journal-b")
+                        XCTAssertEqual(moved, 1)
+                    case .drop:
+                        let dropped = await engine.drop(itemID: id)
+                        XCTAssertTrue(dropped)
+                    }
+                }
+                XCTAssertFalse(confirmed)
+                XCTAssertNotEqual(action, .fail)
+            } catch let error as CocoaError where error.code == .fileWriteOutOfSpace {
+                XCTAssertEqual(action, .fail)
+            }
+            let snapshot = await engine.itemSnapshot(itemID: id)
+            switch action {
+            case .drop:
+                XCTAssertNil(snapshot)
+                XCTAssertTrue(spool.isRemovedByOwner(id))
+                continue
+            case .fail, .expire:
+                let held = try spool.readManifest(in: dir)
+                XCTAssertEqual(held.attention?.importReviewState, action == .fail ? .readyToReview : .reviewExpired)
+                if action == .expire { XCTAssertEqual(held.attention?.retryable, true) }
+            case .sendAgain, .pair:
+                XCTAssertEqual(snapshot?.manifest.saveThenStart?.phase, .savePending)
+                XCTAssertNil(snapshot?.manifest.attention)
+            }
+            let bytes = try await engine.waitingPayload(itemID: id, partID: "file")
+            XCTAssertEqual(bytes, Data("payload".utf8))
+        }
+    }
+
     func testReconciliationConfirmedPersistsReceiptBeforeDeletingBytesAndHandlesAllOutcomes() async throws {
         let baseDate = Date(timeIntervalSince1970: 1_800_000_000)
         let store = ShareImportStore(
@@ -460,7 +614,7 @@ final class ImportOXTests: XCTestCase {
         let expired = try XCTUnwrap(expiredSnap)
         XCTAssertEqual(expired.manifest.attention?.importReviewState, .reviewExpired)
         let expiredPayload = await transfer.engine.payloadFileURL(itemID: expiredID, partID: "file")
-        XCTAssertNotNil(expiredPayload)
+        XCTAssertEqual(try Data(contentsOf: XCTUnwrap(expiredPayload)), Data("payload".utf8))
 
         // Under "on this device" each one keeps its id, so its open page follows it to the new state.
         let onThisDevice = await holder.onThisPhoneSourceSnapshot()

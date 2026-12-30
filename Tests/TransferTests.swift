@@ -5455,8 +5455,6 @@ private extension TransferTests {
         switch payload {
         case .inMemory(let data):
             return data
-        case .written(let url, _):
-            return try Data(contentsOf: url)
         case .streamed(let streamed):
             return try streamed.materialize()
         }
@@ -6085,10 +6083,6 @@ private final class CountingTransferFileSystem: TransferFileSystem, @unchecked S
             try consume(data)
         }
     }
-
-    func writeStream(to url: URL, _ body: (any TransferByteSink) throws -> Void) throws -> Int {
-        try FoundationTransferFileSystem().writeStream(to: url, body)
-    }
 }
 
 final class FailingManifestWriteFileSystem: TransferFileSystem, @unchecked Sendable {
@@ -6174,10 +6168,6 @@ final class FailingManifestWriteFileSystem: TransferFileSystem, @unchecked Senda
             try consume(data)
         }
     }
-
-    func writeStream(to url: URL, _ body: (any TransferByteSink) throws -> Void) throws -> Int {
-        try FoundationTransferFileSystem().writeStream(to: url, body)
-    }
 }
 
 /// Refuses every write into the chosen items' folders, as storage does for an item it has no room for.
@@ -6216,11 +6206,6 @@ private final class FullStorageFileSystem: TransferFileSystem, @unchecked Sendab
     func write(_ data: Data, to url: URL, options: Data.WritingOptions) throws {
         try self.refuseIfFull(url)
         try self.base.write(data, to: url, options: options)
-    }
-
-    func writeStream(to url: URL, _ body: (any TransferByteSink) throws -> Void) throws -> Int {
-        try self.refuseIfFull(url)
-        return try self.base.writeStream(to: url, body)
     }
 
     func fileExists(atPath path: String) -> Bool { self.base.fileExists(atPath: path) }
@@ -6311,10 +6296,6 @@ private final class FailingMoveTransferFileSystem: TransferFileSystem, @unchecke
             try consume(data)
         }
     }
-
-    func writeStream(to url: URL, _ body: (any TransferByteSink) throws -> Void) throws -> Int {
-        try FoundationTransferFileSystem().writeStream(to: url, body)
-    }
 }
 
 final class BlockingHashFileSystem: TransferFileSystem, @unchecked Sendable {
@@ -6386,10 +6367,6 @@ final class BlockingHashFileSystem: TransferFileSystem, @unchecked Sendable {
             }
         }
         try self.underlying.readChunks(at: url, chunkSize: chunkSize, consume)
-    }
-
-    func writeStream(to url: URL, _ body: (any TransferByteSink) throws -> Void) throws -> Int {
-        try self.underlying.writeStream(to: url, body)
     }
 }
 

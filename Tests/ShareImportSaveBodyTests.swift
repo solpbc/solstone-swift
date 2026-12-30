@@ -83,8 +83,9 @@ nonisolated final class ShareImportSaveBodyTests: XCTestCase {
 
     @MainActor
     func testFileSaveBodyDoesNotSlurpPayload() throws {
-        let payload = Data(repeating: 0x62, count: 8_192)
-        let fileSystem = WrappingBudgetTransferFileSystem()
+        let bound = 64 * 1024
+        let payload = Data((0..<(2 * bound + 17)).map { UInt8($0 % 251) })
+        let fileSystem = NoPayloadReadFileSystem()
         let spool = TransferSpool(
             rootURL: self.tempDirectory.appendingPathComponent("stream-\(UUID().uuidString)", isDirectory: true),
             fileSystem: fileSystem
@@ -94,7 +95,6 @@ nonisolated final class ShareImportSaveBodyTests: XCTestCase {
         let staged = try spool.stage(manifest: manifest, payloads: ["file": payload])
         let item = try spool.commitStagedItem(itemID: staged.item.manifest.itemID)
         let wrapping = try ShareImportSaveBody.fileWrappingByteCount(item: item)
-        fileSystem.wrappingBudget = wrapping
         XCTAssertGreaterThan(payload.count, wrapping)
 
         let built = try ShareImportSaveBody.build(
@@ -106,10 +106,47 @@ nonisolated final class ShareImportSaveBodyTests: XCTestCase {
             return
         }
         XCTAssertEqual(streamed.contentLength, Int64(wrapping + payload.count))
+        var chunks: [Data] = []
+        XCTAssertTrue(streamed.stream { chunk in
+            chunks.append(chunk)
+            return true
+        })
+        XCTAssertEqual(chunks.first, streamed.prefix)
+        XCTAssertEqual(chunks.last, streamed.suffix)
+        let parts = chunks.dropFirst().dropLast()
+        XCTAssertGreaterThan(parts.count, 2)
+        XCTAssertTrue(parts.allSatisfy { !$0.isEmpty && $0.count <= bound })
+        XCTAssertEqual(Data(parts.joined()), payload)
         XCTAssertEqual(fileSystem.payloadDataReads, 0)
-        XCTAssertEqual(fileSystem.overBudgetAppends, 0)
-        XCTAssertEqual(fileSystem.streamedPayloadAppends, 0)
         XCTAssertFalse(spool.bodyCacheExists(for: item))
+    }
+
+    @MainActor
+    func testFileSaveStreamFailsWhenTheMeasuredFileShrinksOrDisappears() throws {
+        let (spool, item) = try self.storedFileItem(payload: Data("original".utf8))
+        guard case .streamed(let body) = try ShareImportSaveBody.build(item: item, spool: spool) else {
+            return XCTFail("expected streamed file body")
+        }
+        let file = item.directoryURL.appendingPathComponent("raw.bin")
+        let shortened = Data("short".utf8)
+        try shortened.write(to: file)
+        var output = Data()
+        XCTAssertFalse(body.stream { chunk in
+            output.append(chunk)
+            return true
+        })
+        XCTAssertEqual(output, body.prefix + shortened)
+
+        try FileManager.default.removeItem(at: file)
+        output.removeAll()
+        XCTAssertFalse(body.stream { chunk in
+            output.append(chunk)
+            return true
+        })
+        XCTAssertEqual(output, body.prefix)
+        XCTAssertThrowsError(try ShareImportSaveBody.build(item: item, spool: spool)) { error in
+            XCTAssertEqual(error as? TransferBodyBuildError, .missingPayload("document.pdf"))
+        }
     }
 
     @MainActor
@@ -325,8 +362,6 @@ nonisolated final class ShareImportSaveBodyTests: XCTestCase {
         switch payload {
         case .inMemory(let data):
             return data
-        case .written(let url, _):
-            return try Data(contentsOf: url)
         case .streamed(let streamed):
             return try streamed.materialize()
         }
@@ -478,30 +513,15 @@ private struct ShareImportBodyFixtureMetadata: Decodable {
     let source: String
 }
 
-private final class WrappingBudgetTransferFileSystem: TransferFileSystem, @unchecked Sendable {
+private final class NoPayloadReadFileSystem: TransferFileSystem, @unchecked Sendable {
     private let base = FoundationTransferFileSystem()
-    var wrappingBudget = Int.max
     private let lock = NSLock()
     private var payloadReads = 0
-    private var overBudget = 0
-    private var streamed = 0
 
     var payloadDataReads: Int {
         self.lock.lock()
         defer { self.lock.unlock() }
         return self.payloadReads
-    }
-
-    var overBudgetAppends: Int {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        return self.overBudget
-    }
-
-    var streamedPayloadAppends: Int {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        return self.streamed
     }
 
     func fileExists(atPath path: String) -> Bool { self.base.fileExists(atPath: path) }
@@ -531,53 +551,5 @@ private final class WrappingBudgetTransferFileSystem: TransferFileSystem, @unche
     func byteCount(at url: URL) throws -> Int { try self.base.byteCount(at: url) }
     func readChunks(at url: URL, chunkSize: Int, _ consume: (Data) throws -> Void) throws {
         try self.base.readChunks(at: url, chunkSize: chunkSize, consume)
-    }
-    func writeStream(to url: URL, _ body: (any TransferByteSink) throws -> Void) throws -> Int {
-        let sink = BudgetSink(base: self.base, url: url, budget: self.wrappingBudget) { overBudget, streamed in
-            self.lock.lock()
-            if overBudget { self.overBudget += 1 }
-            if streamed { self.streamed += 1 }
-            self.lock.unlock()
-        }
-        return try sink.run(body)
-    }
-}
-
-private final class BudgetSink: TransferByteSink, @unchecked Sendable {
-    private let base: FoundationTransferFileSystem
-    private let url: URL
-    private let budget: Int
-    private let record: (Bool, Bool) -> Void
-    private var inner: (any TransferByteSink)?
-    private var count = 0
-
-    init(base: FoundationTransferFileSystem, url: URL, budget: Int, record: @escaping (Bool, Bool) -> Void) {
-        self.base = base
-        self.url = url
-        self.budget = budget
-        self.record = record
-    }
-
-    func run(_ body: (any TransferByteSink) throws -> Void) throws -> Int {
-        try self.base.writeStream(to: self.url) { inner in
-            self.inner = inner
-            try body(self)
-        }
-        return self.count
-    }
-
-    func append(_ data: Data) throws {
-        if data.count > self.budget {
-            self.record(true, false)
-            throw CocoaError(.fileWriteUnknown)
-        }
-        try self.inner?.append(data)
-        self.count += data.count
-    }
-
-    func append(contentsOf url: URL) throws {
-        self.record(false, true)
-        try self.inner?.append(contentsOf: url)
-        self.count += try self.base.byteCount(at: url)
     }
 }

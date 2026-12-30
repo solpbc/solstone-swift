@@ -66,8 +66,6 @@ final class ObserverIngestDeviceTimeZoneTests: XCTestCase {
         switch payload {
         case .inMemory(let data):
             return data
-        case .written(let url, _):
-            return try Data(contentsOf: url)
         case .streamed(let streamed):
             return try streamed.materialize()
         }
