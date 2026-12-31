@@ -29,6 +29,15 @@ final class PendingNotificationRouteState {
         glow?.isCoverPresented == true || glow?.request != nil
     }
 
+    func acceptLiveTap(identifier: String, runtime: NoticeLiveRuntime) {
+        // A readable local tap delivers synchronously here. Leave its predecessor
+        // available for repeat detection, but retire it if this tap has to wait.
+        self.supersede(replacingNotice: true)
+        let priorSerial = self.presentSerial
+        _ = runtime.retainColdTap(identifier: identifier, userInfo: [:])
+        if self.presentSerial == priorSerial { self.retireNotice() }
+    }
+
     func supersede(replacingNotice: Bool = false) {
         revision &+= 1
         journal?.clear()
@@ -36,7 +45,10 @@ final class PendingNotificationRouteState {
         cancelLiveTap?()
         route = nil
         // Another notice needs the previous tap identity to recognize a repeat.
-        guard !replacingNotice else { return }
+        if !replacingNotice { self.retireNotice() }
+    }
+
+    private func retireNotice() {
         let hadNotice = notice != nil || surfaceLimitation != nil
         notice = nil
         surfaceLimitation = nil

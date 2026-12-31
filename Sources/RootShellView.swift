@@ -607,7 +607,7 @@ struct RootShellView: View {
         .onChange(of: self.nav.paneRoot) { previous, next in
             if previous == .journal && next != .journal && !self.phoneJournal.isOpen && !self.isJournalMounted {
                 self.journalWasClosed()
-                self.pendingJournalOpen.noteDismissal()
+                self.pendingJournalOpen.noteDismissal(in: self.nav, continuingToPairing: self.journalOpenBlockedByPairing)
             }
         }
     }
@@ -631,11 +631,10 @@ struct RootShellView: View {
             }
         }
         self.phoneJournal.onDidCompleteClose = { target, fromUserAction in
-            if fromUserAction { self.pendingJournalOpen.finishFirstPairing(paired: false) }
             if !self.isJournalMounted {
                 self.journalPageKeeper.finishVisiblePhoneClose()
                 self.journalWasClosed()
-                self.pendingJournalOpen.noteDismissal()
+                self.pendingJournalOpen.noteDismissal(in: self.nav, continuingToPairing: !fromUserAction)
             }
             if fromUserAction, target == .home {
                 self.glowCurtain.suppressPull(for: PhoneJournalGestureMath.glowCooldownDuration)
@@ -1438,7 +1437,7 @@ struct RootShellView: View {
             self.openJournal(invite: invite)
         } else if let link = self.pendingJournalOpen.consume(pairingPresented: false) {
             if !self.appConfig.isPaired, link.path != "/" {
-                self.pendingJournalOpen.waitForFirstPairing(link)
+                self.pendingJournalOpen.waitForFirstPairing(link, in: self.nav)
             }
             self.openJournal(path: link.path)
         }

@@ -55,18 +55,34 @@ nonisolated final class NoticeRecoveryTests: XCTestCase {
     }
 
     @MainActor
+    func testClosingTheUnpairedJournalAbandonsTheLinkBeforeALaterPairing() {
+        let journal = PendingJournalOpenState()
+        let window = ShellNavModel()
+        window.arrange(twoSides: true, isPaired: false)
+        window.selectFromDeck(.journal)
+        journal.waitForFirstPairing(.init(path: "/app/open/a"), in: window)
+        journal.noteDismissal(in: ShellNavModel())
+        XCTAssertNotNil(journal.awaitingFirstPairing)
+        window.closeTop()
+        journal.noteDismissal(in: window)
+        journal.finishFirstPairing(paired: true)
+        XCTAssertNil(journal.request)
+    }
+
+    @MainActor
     func testUnpairedLinkResumesOnceAndCannotCrossAReplacement() throws {
         let journal = PendingJournalOpenState()
+        let window = ShellNavModel()
         journal.open(path: "/app/open/a")
         let link = try XCTUnwrap(journal.consume(pairingPresented: false))
-        journal.waitForFirstPairing(link)
-        journal.noteDismissal()
+        journal.waitForFirstPairing(link, in: window)
+        journal.noteDismissal(in: window, continuingToPairing: true)
         journal.finishFirstPairing(paired: true)
         XCTAssertNil(journal.consume(pairingPresented: true))
         XCTAssertEqual(journal.consume(pairingPresented: false), link)
         journal.finishFirstPairing(paired: true)
         XCTAssertNil(journal.request)
-        journal.waitForFirstPairing(link)
+        journal.waitForFirstPairing(link, in: window)
         journal.clear()
         journal.finishFirstPairing(paired: true)
         XCTAssertNil(journal.request)

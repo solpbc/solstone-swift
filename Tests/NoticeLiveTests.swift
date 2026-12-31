@@ -1249,6 +1249,39 @@ nonisolated final class NoticeLiveTests: XCTestCase {
     }
 
     @MainActor
+    func testImmediateRepeatLiveTapKeepsIntentButAHeldTapRetiresIt() throws {
+        let localID = "solstone.notice.33333333333333333333333333333333"
+        let scope = self.scopeA
+        var book = NoticeEngine.NoticeBook(pairingScope: scope, generation: self.generation, feedRevision: 3)
+        book.entries[self.idA] = NoticeEngine.BookEntry(
+            settled: true, outstanding: true, revision: 3, osID: localID, seenRead: false, touchedSeq: 1
+        )
+        let store = NoticeLiveMemoryStore(load: .readable(book))
+        let routes = PendingNotificationRouteState()
+        let runtime = NoticeLiveRuntime(
+            store: store, transport: ScriptedTransport(), poster: ScriptedPoster(), clock: ScriptedClock(),
+            key: { nil },
+            pairingProvider: { .init(scope: scope, pairingGeneration: 1, fingerprint: "a") },
+            deliverNotice: { id, generation, fingerprint in
+                let tap = NoticeIntake(fingerprint: id, open: .notice(id: id), heldEnvelope: nil)
+                routes.accept(tap, pairingGeneration: generation, fingerprint: fingerprint)
+            }
+        )
+        routes.acceptLiveTap(identifier: localID, runtime: runtime)
+        let intent = try XCTUnwrap(routes.notice?.intent)
+        let serial = routes.presentSerial
+        routes.acceptLiveTap(identifier: localID, runtime: runtime)
+        XCTAssertEqual(routes.notice?.intent, intent)
+        XCTAssertEqual(routes.presentSerial, serial + 1)
+        store.setLoad(.unreadable)
+        routes.acceptLiveTap(identifier: localID, runtime: runtime)
+        XCTAssertNil(routes.notice)
+        store.setLoad(.readable(book))
+        runtime.storeBecameReadable()
+        XCTAssertEqual(routes.notice?.open, .notice(id: self.idA))
+    }
+
+    @MainActor
     func testNewDestinationRetiresLiveTapBeforeAndAfterResolution() {
         let localID = "solstone.notice.33333333333333333333333333333333"
         let scope = self.scopeA

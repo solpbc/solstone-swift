@@ -77,8 +77,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         retainColdTap: { [weak self] identifier, _ in
             guard NoticeLiveID.isLocalIdentifier(identifier) else { return false }
             Task { @MainActor in
-                self?.pendingRoute.supersede()
-                _ = NoticeLiveRuntime.shared.retainColdTap(identifier: identifier, userInfo: [:])
+                self?.pendingRoute.acceptLiveTap(identifier: identifier, runtime: .shared)
             }
             return true
         }

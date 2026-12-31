@@ -23,23 +23,27 @@ final class PendingJournalOpenState {
     private(set) var tileID: String?
     private(set) var request: Request?
     private(set) var awaitingFirstPairing: Request?
+    @ObservationIgnored private weak var firstPairingWindow: ShellNavModel?
 
     func clear() {
         request = nil
         awaitingFirstPairing = nil
+        firstPairingWindow = nil
         tileID = nil
         tileTask?.cancel()
         tileTask = nil
         showsInvalidLinkNotice = false
     }
 
-    func waitForFirstPairing(_ link: Request) {
+    func waitForFirstPairing(_ link: Request, in window: ShellNavModel) {
+        firstPairingWindow = window
         awaitingFirstPairing = link
     }
 
     func finishFirstPairing(paired: Bool) {
         guard let link = awaitingFirstPairing else { return }
         awaitingFirstPairing = nil
+        firstPairingWindow = nil
         if paired { request = link }
     }
 
@@ -75,7 +79,10 @@ final class PendingJournalOpenState {
         self.request = Request(path: path, preserveIfVisible: preserveIfVisible)
     }
 
-    func noteDismissal() {
+    func noteDismissal(in window: ShellNavModel, continuingToPairing: Bool = false) {
+        if !continuingToPairing, firstPairingWindow === window {
+            finishFirstPairing(paired: false)
+        }
         self.dismissCount &+= 1
     }
 
