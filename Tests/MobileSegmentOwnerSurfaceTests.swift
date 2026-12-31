@@ -28,16 +28,10 @@ nonisolated final class MobileSegmentOwnerSurfaceTests: XCTestCase {
     @MainActor
     func testTheNoticeBeforeConfirmingHasARecordingThatIsNotCheckedYet() async throws {
         let harness = self.makeHarness()
-        let confirmations = JournalSendConfirmationStore.memory(initialRecord: nil, initialMarker: false)
-        let config = AppConfig(confirmationStore: confirmations, store: PairingCredentialStore(
-            confirmationStore: confirmations, loadPairing: { nil }, savePairing: { _ in }, deletePairing: {}
-        ))
+        let waiting = WaitingSources(mobileSegment: harness.mobileSegmentHolder, watch: harness.watchHolder,
+                                     share: harness.shareHolder)
         func noticeHeight() -> CGFloat {
-            let notice = ConfirmationWaiting()
-                .environment(config)
-                .environment(harness.mobileSegmentHolder)
-                .environment(harness.watchHolder)
-                .environment(harness.shareHolder)
+            let notice = ConfirmationWaiting().environment(waiting)
             return UIHostingController(rootView: notice).sizeThatFits(in: CGSize(width: 320, height: 10_000)).height
         }
         func leaveRecording(_ id: UUID) throws {

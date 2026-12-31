@@ -39,16 +39,7 @@ struct RootShellView: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(ShellNavModel.self) private var nav
-    @Environment(MobileSegmentTransferHolder.self) private var mobileSegmentTransferHolder
-    @Environment(WatchUploaderHolder.self) private var watchUploaderHolder: WatchUploaderHolder?
-    @Environment(CalendarTransferHolder.self) private var calendarTransferHolder: CalendarTransferHolder?
-    @Environment(ObsidianTransferHolder.self) private var obsidianTransferHolder: ObsidianTransferHolder?
-    @Environment(ScreenshotsSourceHandle.self) private var screenshotsSourceHandle: ScreenshotsSourceHandle?
-    #if SOLSTONE_PHOTOS_LIBRARY
-    @Environment(PhotosLibrarySourceHandle.self) private var photosSourceHandle: PhotosLibrarySourceHandle?
-    #endif
-    @Environment(FoldersSourceHandle.self) private var foldersSourceHandle: FoldersSourceHandle?
-    @Environment(SafariSourceModel.self) private var safariSource: SafariSourceModel?
+    @Environment(WaitingSources.self) private var waiting
     @Environment(ShareTransferHolder.self) private var shareTransferHolder: ShareTransferHolder?
     @Environment(\.scenePhase) private var scenePhase
     @Namespace private var homeChrome
@@ -1748,23 +1739,7 @@ struct RootShellView: View {
     }
 
     private var unpairedHasWaitingMemories: Bool {
-        guard !self.appConfig.isPaired else { return false }
-        #if SOLSTONE_PHOTOS_LIBRARY
-        let photoCount = self.photosSourceHandle?.source.outboxWaitingCount ?? 0
-        #else
-        let photoCount = 0
-        #endif
-        let total = self.mobileSegmentTransferHolder.pendingCount
-            + (self.watchUploaderHolder?.pendingCount ?? 0)
-            + (self.shareTransferHolder?.pendingCount ?? 0)
-            + (self.calendarTransferHolder?.pendingCount ?? 0)
-            + (self.safariSource?.waitingCount ?? 0)
-            + (self.obsidianTransferHolder?.pendingCount ?? 0)
-            + (self.screenshotsSourceHandle?.source.waitingCount ?? 0)
-            + photoCount
-            + (self.foldersSourceHandle?.source.waitingCount ?? 0)
-            + (self.appConfig.glowSession?.pendingCount ?? 0)
-        return total > 0
+        !self.appConfig.isPaired && self.waiting.current.fullPending > 0
     }
 
     private var sourcesBadgeVisible: Bool {

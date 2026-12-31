@@ -377,16 +377,8 @@ nonisolated final class CalendarSetupSeamTests: XCTestCase {
 
     @MainActor
     private func assertCalendarWaits(_ rig: CalendarDeliveryRig, file: StaticString = #filePath, line: UInt = #line) {
-        let capture = captureUploadTotals(mobileSegment: rig.mobile, watch: rig.watch, calendar: rig.holder)
-        XCTAssertGreaterThan(capture.pending + capture.failed, 0, file: file, line: line)
-        let presentation = StatusPaneWaitingPresentation.build(
-            mobileAggregateCount: 0,
-            audioCount: 0,
-            locationCount: 0,
-            screencastCount: 0,
-            watchCount: 0,
-            calendarCount: rig.holder.pendingCount + rig.holder.failedCount
-        )
+        let presentation = WaitingSources(mobileSegment: rig.mobile, watch: rig.watch,
+                                          share: rig.share, calendar: rig.holder).current
         XCTAssertGreaterThan(presentation.total, 0, file: file, line: line)
         XCTAssertEqual(presentation.rows.map(\.source), [.calendar], file: file, line: line)
         XCTAssertEqual(presentation.rows.first?.route, .calendar, file: file, line: line)

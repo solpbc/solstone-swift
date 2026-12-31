@@ -2,7 +2,155 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
+import Observation
 import SolstonePhotosCore
+
+/// A single read of what this device holds. A mobile interval can have three
+/// parts, but contributes just one to the total. Glow has no status row.
+nonisolated struct WaitingSnapshot: Equatable, Sendable {
+    var mobileAggregateCount = 0
+    var audioCount = 0
+    var locationCount = 0
+    var screencastCount = 0
+    var watchCount = 0
+    var calendarCount = 0
+    var obsidianCount = 0
+    var screenshotsCount = 0
+    var photosCount = 0
+    var foldersCount = 0
+    var hiddenFolders = 0
+    var safariCount = 0
+    var glowCount = 0
+    var importCount = 0
+    var failed = 0
+    var mobileKnown = true
+    var safariKnown = true
+    var keepsGlow = false
+
+    var total: Int {
+        mobileAggregateCount + watchCount + calendarCount + obsidianCount + screenshotsCount
+            + photosCount + foldersCount + safariCount + glowCount + importCount
+    }
+
+    var isKnown: Bool { mobileKnown && safariKnown }
+    var backlog: WatchAwareBacklog { WatchAwareBacklog(total, known: isKnown) }
+    var hasPendingFolderFiles: Bool { foldersCount + hiddenFolders > 0 }
+    var keepsMore: Bool { keepsGlow || hiddenFolders > 0 }
+    var fullPending: Int { total + hiddenFolders }
+    var heldTotals: (failed: Int, pending: Int) { (failed, fullPending) }
+    var confirmationCount: Int? { isKnown ? fullPending : nil }
+    var canConfirmDelivery: Bool { isKnown && !keepsGlow && fullPending == 0 && failed == 0 }
+
+    var rows: [WaitingRow] {
+        [
+            WaitingRow(source: .audio, count: audioCount),
+            WaitingRow(source: .location, count: locationCount),
+            WaitingRow(source: .screencast, count: screencastCount),
+            WaitingRow(source: .watch, count: watchCount),
+            WaitingRow(source: .calendar, count: calendarCount),
+            WaitingRow(source: .obsidian, count: obsidianCount),
+            WaitingRow(source: .screenshots, count: screenshotsCount),
+            WaitingRow(source: .photos, count: photosCount),
+            WaitingRow(source: .folders, count: foldersCount),
+            WaitingRow(source: .safari, count: safariCount),
+            WaitingRow(source: .import, count: importCount),
+        ].filter { $0.count > 0 }
+    }
+
+    /// On this device lists these separately, beside glow and the individual item rows.
+    var withoutItemRows: [WaitingRow] {
+        [
+            WaitingRow(source: .screenshots, count: screenshotsCount),
+            WaitingRow(source: .folders, count: foldersCount),
+            WaitingRow(source: .safari, count: safariCount),
+            WaitingRow(source: .photos, count: photosCount),
+        ].filter { $0.count > 0 || ($0.source == .safari && !safariKnown) }
+    }
+}
+
+/// Read through to the observed holders on the main actor. Never cache a total
+/// across a change to knowledge, a folder window closing or a watch handoff.
+@MainActor
+@Observable
+final class WaitingSources {
+    private let read: @MainActor () -> WaitingSnapshot
+
+    private let mobileSegment: MobileSegmentTransferHolder
+
+    var current: WaitingSnapshot { self.read() }
+
+    /// Asking for the primary sources schedules a queue scan. Only Status needs it.
+    var statusRows: [WaitingRow] {
+        var value = self.current
+        if value.mobileAggregateCount > 0 {
+            value.audioCount = self.mobileSegment.primaryPendingCount(for: .audio)
+            value.locationCount = self.mobileSegment.primaryPendingCount(for: .location)
+            value.screencastCount = self.mobileSegment.primaryPendingCount(for: .screencast)
+        }
+        return value.rows
+    }
+
+    init(
+        mobileSegment: MobileSegmentTransferHolder,
+        watch: WatchUploaderHolder,
+        share: ShareTransferHolder,
+        calendar: CalendarTransferHolder? = nil,
+        safari: SafariSourceModel? = nil,
+        obsidian: ObsidianTransferHolder? = nil,
+        screenshots: @escaping @MainActor () -> Int = { 0 },
+        photos: @escaping @MainActor () -> Int = { 0 },
+        folders: @escaping @MainActor () -> (shown: Int, full: Int) = { (0, 0) },
+        glow: @escaping @MainActor () -> (pending: Int, failed: Int) = { (0, 0) },
+        keepsGarminGlow: @escaping @MainActor () -> Bool = { false }
+    ) {
+        self.mobileSegment = mobileSegment
+        self.read = {
+            let files = folders()
+            let glows = glow()
+            var result = uploadInventory(
+                mobileSegment: mobileSegment, watch: watch, share: share, calendar: calendar,
+                safari: safari, obsidian: obsidian, screenshotsPending: screenshots(),
+                photosPending: photos(), foldersPending: files.shown,
+                glowPending: glows.pending, glowFailed: glows.failed
+            )
+            result.hiddenFolders = files.full - files.shown
+            result.mobileKnown = mobileSegment.waitingIsKnown
+            result.safariKnown = safari?.waitingIsKnown != false
+            result.keepsGlow = watch.keepsGlow || keepsGarminGlow()
+            return result
+        }
+    }
+}
+
+@MainActor
+private func uploadInventory(
+    mobileSegment: MobileSegmentTransferHolder,
+    watch: WatchUploaderHolder,
+    share: ShareTransferHolder,
+    calendar: CalendarTransferHolder? = nil,
+    safari: SafariSourceModel? = nil,
+    obsidian: ObsidianTransferHolder? = nil,
+    screenshotsPending: Int = 0,
+    photosPending: Int = 0,
+    foldersPending: Int = 0,
+    glowPending: Int = 0,
+    glowFailed: Int = 0
+) -> WaitingSnapshot {
+    WaitingSnapshot(
+        mobileAggregateCount: mobileSegment.pendingCount,
+        watchCount: watch.pendingCount,
+        calendarCount: calendar?.pendingCount ?? 0,
+        obsidianCount: obsidian?.pendingCount ?? 0,
+        screenshotsCount: screenshotsPending,
+        photosCount: photosPending,
+        foldersCount: foldersPending,
+        safariCount: safari?.waitingCount ?? 0,
+        glowCount: glowPending,
+        importCount: share.pendingCount,
+        failed: mobileSegment.failedCount + watch.failedCount + share.failedCount + (calendar?.failedCount ?? 0)
+            + (safari?.failedCount ?? 0) + (obsidian?.failedCount ?? 0) + glowFailed
+    )
+}
 
 @MainActor
 func uploadTotals(
@@ -18,13 +166,12 @@ func uploadTotals(
     glowPending: Int = 0,
     glowFailed: Int = 0
 ) -> (failed: Int, pending: Int) {
-    (
-        failed: mobileSegment.failedCount + watch.failedCount + share.failedCount + (calendar?.failedCount ?? 0)
-            + (safari?.failedCount ?? 0) + (obsidian?.failedCount ?? 0) + glowFailed,
-        pending: mobileSegment.pendingCount + watch.pendingCount + share.pendingCount + (calendar?.pendingCount ?? 0)
-            + (safari?.waitingCount ?? 0) + (obsidian?.pendingCount ?? 0) + screenshotsPending + photosPending
-            + foldersPending + glowPending
-    )
+    uploadInventory(
+        mobileSegment: mobileSegment, watch: watch, share: share, calendar: calendar,
+        safari: safari, obsidian: obsidian, screenshotsPending: screenshotsPending,
+        photosPending: photosPending, foldersPending: foldersPending,
+        glowPending: glowPending, glowFailed: glowFailed
+    ).heldTotals
 }
 
 /// What the background drain and finish-syncing wait on: `uploadTotals` less the refusals the
@@ -70,19 +217,6 @@ func sendableUploadTotals(
         + (obsidian?.unsendableCount ?? 0) + screenshotsUnsendable + photosUnsendable + foldersUnsendable
         + glowUnsendable
     return (failed: max(0, totals.failed - paced), pending: max(0, totals.pending - held))
-}
-
-@MainActor
-func captureUploadTotals(
-    mobileSegment: MobileSegmentTransferHolder,
-    watch: WatchUploaderHolder,
-    calendar: CalendarTransferHolder? = nil,
-    obsidian: ObsidianTransferHolder? = nil
-) -> (failed: Int, pending: Int) {
-    (
-        failed: mobileSegment.failedCount + watch.failedCount + (calendar?.failedCount ?? 0) + (obsidian?.failedCount ?? 0),
-        pending: mobileSegment.pendingCount + watch.pendingCount + (calendar?.pendingCount ?? 0) + (obsidian?.pendingCount ?? 0)
-    )
 }
 
 nonisolated struct TransferBackoffStatus: Equatable, Sendable {

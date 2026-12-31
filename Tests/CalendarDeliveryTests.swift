@@ -31,7 +31,6 @@ nonisolated final class CalendarDeliveryTests: XCTestCase {
         try await rig.waitFor("files queued") { rig.holder.pendingCount == 3 }
 
         XCTAssertEqual(CalendarIngestURLProtocol.calendarRequests.count, 0)
-        XCTAssertEqual(captureUploadTotals(mobileSegment: rig.mobile, watch: rig.watch, calendar: rig.holder).pending, 3)
         XCTAssertEqual(uploadTotals(mobileSegment: rig.mobile, watch: rig.watch, share: rig.share, calendar: rig.holder).pending, 3)
         await rig.holder.refreshNoteCounts()
         XCTAssertEqual(rig.holder.notesWaiting, 3)
@@ -39,7 +38,7 @@ nonisolated final class CalendarDeliveryTests: XCTestCase {
         let aggregate = await OnThisPhoneSnapshotAggregator.snapshot(share: rig.share, mobileSegmentUploader: rig.uploader, transferEngine: rig.engine)
         XCTAssertEqual(aggregate.items.filter { $0.sourceKind == .calendar }.count, 3)
         XCTAssertTrue(aggregate.items.filter { $0.sourceKind == .calendar }.allSatisfy { $0.sendState == .savedOnThisPhone })
-        XCTAssertEqual(StatusPaneWaitingPresentation.build(
+        XCTAssertEqual(WaitingSnapshot(
             mobileAggregateCount: 0, audioCount: 0, locationCount: 0, screencastCount: 0, watchCount: 0,
             calendarCount: rig.holder.pendingCount + rig.holder.failedCount
         ).total, 3)

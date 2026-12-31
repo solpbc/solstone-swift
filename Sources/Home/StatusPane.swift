@@ -19,7 +19,7 @@ nonisolated enum StatusPaneIntakeColumns {
     }
 }
 
-nonisolated enum StatusPaneWaitingSource: Equatable, Sendable {
+nonisolated enum WaitingSource: Equatable, Sendable {
     case audio, location, screencast, watch, calendar, obsidian, screenshots, photos, folders, safari, `import`
 
     var route: SourceRoute? {
@@ -71,8 +71,8 @@ nonisolated enum StatusPaneWaitingSource: Equatable, Sendable {
     }
 }
 
-nonisolated struct StatusPaneWaitingRow: Equatable, Sendable {
-    let source: StatusPaneWaitingSource
+nonisolated struct WaitingRow: Equatable, Sendable {
+    let source: WaitingSource
     let count: Int
 
     var route: SourceRoute? { self.source.route }
@@ -81,45 +81,6 @@ nonisolated struct StatusPaneWaitingRow: Equatable, Sendable {
     var id: String { self.route?.id ?? "import" }
     var destination: ShellDestination { self.route.map { .source($0) } ?? .import }
     var glyph: String { self.kind?.glyph ?? "square.and.arrow.down" }
-}
-
-nonisolated struct StatusPaneWaitingPresentation: Equatable, Sendable {
-    let total: Int
-    let rows: [StatusPaneWaitingRow]
-
-    static func build(
-        mobileAggregateCount: Int,
-        audioCount: Int,
-        locationCount: Int,
-        screencastCount: Int,
-        watchCount: Int,
-        calendarCount: Int = 0,
-        obsidianCount: Int = 0,
-        screenshotsCount: Int = 0,
-        photosCount: Int = 0,
-        foldersCount: Int = 0,
-        safariCount: Int = 0,
-        glowCount: Int = 0,
-        importCount: Int = 0
-    ) -> Self {
-        let candidates = [
-            StatusPaneWaitingRow(source: .audio, count: audioCount),
-            StatusPaneWaitingRow(source: .location, count: locationCount),
-            StatusPaneWaitingRow(source: .screencast, count: screencastCount),
-            StatusPaneWaitingRow(source: .watch, count: watchCount),
-            StatusPaneWaitingRow(source: .calendar, count: calendarCount),
-            StatusPaneWaitingRow(source: .obsidian, count: obsidianCount),
-            StatusPaneWaitingRow(source: .screenshots, count: screenshotsCount),
-            StatusPaneWaitingRow(source: .photos, count: photosCount),
-            StatusPaneWaitingRow(source: .folders, count: foldersCount),
-            StatusPaneWaitingRow(source: .safari, count: safariCount),
-            StatusPaneWaitingRow(source: .import, count: importCount),
-        ]
-        return Self(
-            total: mobileAggregateCount + watchCount + calendarCount + obsidianCount + screenshotsCount + photosCount + foldersCount + safariCount + glowCount + importCount,
-            rows: candidates.filter { $0.count > 0 }
-        )
-    }
 }
 
 nonisolated enum StatusPaneStallTryAgain: Equatable, Sendable {
@@ -383,18 +344,12 @@ struct StatusPane: View {
     @Environment(ConnectionSyncModel.self) private var connectionSyncModel
     @Environment(DiagnosticLog.self) private var diagnosticLog
     @Environment(ProblemReportsManager.self) private var problemReportsManager
+    @Environment(WaitingSources.self) private var waiting
     @Environment(MobileSegmentTransferHolder.self) private var mobileSegmentTransferHolder
     @Environment(WatchUploaderHolder.self) private var watchUploaderHolder
     @Environment(GarminWatchManager.self) private var garminWatchManager: GarminWatchManager?
     @Environment(CalendarTransferHolder.self) private var calendarTransferHolder: CalendarTransferHolder?
-    @Environment(ObsidianTransferHolder.self) private var obsidianTransferHolder: ObsidianTransferHolder?
-    @Environment(ScreenshotsSourceEngine.self) private var screenshotsSource: ScreenshotsSourceEngine?
-    #if SOLSTONE_PHOTOS_LIBRARY
-    @Environment(PhotosLibraryEngine.self) private var photosSource: PhotosLibraryEngine?
-    #endif
-    @Environment(FoldersSourceHandle.self) private var foldersSourceHandle: FoldersSourceHandle?
     @Environment(ShareTransferHolder.self) private var shareTransferHolder
-    @Environment(SafariSourceModel.self) private var safariSource: SafariSourceModel?
     @Environment(SourceIntakeModel.self) private var sourceIntake: SourceIntakeModel?
     @Environment(FinishSyncingCoordinator.self) private var finishSyncingCoordinator: FinishSyncingCoordinator?
     @Environment(LocationManager.self) private var locationManager: LocationManager?
@@ -464,7 +419,7 @@ struct StatusPane: View {
     }
 
     private var waitingIsKnown: Bool {
-        self.mobileSegmentTransferHolder.waitingIsKnown && self.safariSource?.waitingIsKnown != false
+        self.waiting.current.isKnown
     }
 
     private var leadModel: StatusPaneLead {
@@ -473,8 +428,7 @@ struct StatusPane: View {
             waitingTotal: self.waitingTotal,
             showsConnectionDetails: self.showsConnectionDetails,
             waitingIsKnown: self.waitingIsKnown,
-            keepsMore: self.watchUploaderHolder.keepsGlow || (self.foldersSourceHandle?.source.waitingCount ?? 0) > 0
-                || self.garminWatchManager?.keptGlow.isEmpty == false
+            keepsMore: self.waiting.current.keepsMore
         )
     }
 
@@ -815,40 +769,8 @@ struct StatusPane: View {
         return .secondary
     }
 
-    private var waitingTotal: Int {
-        self.waitingPresentation.total
-    }
-
-    private var waitingRows: [StatusPaneWaitingRow] {
-        self.waitingPresentation.rows
-    }
-
-    private var waitingPresentation: StatusPaneWaitingPresentation {
-        StatusPaneWaitingPresentation.build(
-            mobileAggregateCount: self.mobileSegmentTransferHolder.pendingCount,
-            audioCount: self.mobileSegmentTransferHolder.primaryPendingCount(for: .audio),
-            locationCount: self.mobileSegmentTransferHolder.primaryPendingCount(for: .location),
-            screencastCount: self.mobileSegmentTransferHolder.primaryPendingCount(for: .screencast),
-            watchCount: self.watchUploaderHolder.pendingCount,
-            calendarCount: self.calendarTransferHolder?.pendingCount ?? 0,
-            obsidianCount: self.obsidianTransferHolder?.pendingCount ?? 0,
-            screenshotsCount: self.screenshotsSource?.waitingCount ?? 0,
-            photosCount: self.photosWaitingCount,
-            foldersCount: self.foldersSourceHandle?.source.displayWaitingCount ?? 0,
-            safariCount: self.safariSource?.waitingCount ?? 0,
-            glowCount: self.appConfig.glowSession?.pendingCount ?? 0,
-            // Import failures and ready-to-review items are never lumped into "waiting to sync".
-            importCount: self.shareTransferHolder.pendingCount
-        )
-    }
-
-    private var photosWaitingCount: Int {
-        #if SOLSTONE_PHOTOS_LIBRARY
-        return self.photosSource?.outboxWaitingCount ?? 0
-        #else
-        return 0
-        #endif
-    }
+    private var waitingTotal: Int { self.waiting.current.total }
+    private var waitingRows: [WaitingRow] { self.waiting.statusRows }
 
     @ViewBuilder
     var body: some View {

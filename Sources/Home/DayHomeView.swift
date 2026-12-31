@@ -424,9 +424,8 @@ struct DayHomeView: View {
     @WatchPipelineInputReader private var watchPipelineInputs
     @Environment(WatchLink.self) private var watchLink
     @Environment(GarminWatchManager.self) private var garminWatchManager: GarminWatchManager?
-    @Environment(MobileSegmentTransferHolder.self) private var mobileSegmentTransferHolder
+    @Environment(WaitingSources.self) private var waiting
     @Environment(WatchUploaderHolder.self) private var watchUploaderHolder
-    @Environment(CalendarTransferHolder.self) private var calendarTransferHolder: CalendarTransferHolder?
     @Environment(CalendarSourceHandle.self) private var calendarSourceHandle: CalendarSourceHandle?
     @Environment(ObsidianTransferHolder.self) private var obsidianTransferHolder: ObsidianTransferHolder?
     @Environment(ObsidianSourceHandle.self) private var obsidianSourceHandle: ObsidianSourceHandle?
@@ -1409,38 +1408,9 @@ private extension DayHomeView {
         return false
     }
 
-    var hasPendingFolderFiles: Bool {
-        (self.foldersSourceHandle?.source.waitingCount ?? 0) > 0
-    }
-
-    var keepsGlow: Bool {
-        self.watchUploaderHolder.keepsGlow || self.garminWatchManager?.keptGlow.isEmpty == false
-    }
-
-    var backlogCount: WatchAwareBacklog {
-        let totals = uploadTotals(
-            mobileSegment: self.mobileSegmentTransferHolder,
-            watch: self.watchUploaderHolder,
-            share: self.shareTransferHolder,
-            calendar: self.calendarTransferHolder,
-            safari: self.safariSource,
-            obsidian: self.obsidianTransferHolder,
-            screenshotsPending: self.screenshotsSourceHandle?.source.waitingCount ?? 0,
-            photosPending: self.photosWaitingCount,
-            foldersPending: self.foldersSourceHandle?.source.displayWaitingCount ?? 0,
-            glowPending: self.appConfig.glowSession?.pendingCount ?? 0
-        )
-        return WatchAwareBacklog(totals.pending, known: self.mobileSegmentTransferHolder.waitingIsKnown
-            && self.safariSource?.waitingIsKnown != false)
-    }
-
-    private var photosWaitingCount: Int {
-        #if SOLSTONE_PHOTOS_LIBRARY
-        return self.photosSourceHandle?.source.outboxWaitingCount ?? 0
-        #else
-        return 0
-        #endif
-    }
+    var hasPendingFolderFiles: Bool { self.waiting.current.hasPendingFolderFiles }
+    var keepsGlow: Bool { self.waiting.current.keepsGlow }
+    var backlogCount: WatchAwareBacklog { self.waiting.current.backlog }
 
     var importSummary: HomeImportSummary {
         HomeImportSummary.build(

@@ -583,34 +583,9 @@ private struct InlinePairFlowDestination: View {
 /// Read the same transfer totals as Home, including held and paused memories.
 /// Optional holders let standalone recovery flows omit an unavailable total.
 struct ConfirmationWaiting: View {
-    @Environment(AppConfig.self) private var config
-    @Environment(MobileSegmentTransferHolder.self) private var mobile: MobileSegmentTransferHolder?
-    @Environment(WatchUploaderHolder.self) private var watch: WatchUploaderHolder?
-    @Environment(ShareTransferHolder.self) private var share: ShareTransferHolder?
-    @Environment(CalendarTransferHolder.self) private var calendar: CalendarTransferHolder?
-    @Environment(ObsidianTransferHolder.self) private var obsidian: ObsidianTransferHolder?
-    @Environment(SafariSourceModel.self) private var safari: SafariSourceModel?
-    @Environment(ScreenshotsSourceHandle.self) private var screenshots: ScreenshotsSourceHandle?
-    @Environment(FoldersSourceHandle.self) private var folders: FoldersSourceHandle?
-    #if SOLSTONE_PHOTOS_LIBRARY
-    @Environment(PhotosLibrarySourceHandle.self) private var photos: PhotosLibrarySourceHandle?
-    #endif
+    @Environment(WaitingSources.self) private var waiting: WaitingSources?
 
-    private var pending: Int? {
-        guard let mobile, mobile.waitingIsKnown, let watch, let share, self.safari?.waitingIsKnown != false else { return nil }
-        #if SOLSTONE_PHOTOS_LIBRARY
-        let photoCount = self.photos?.source.outboxWaitingCount ?? 0
-        #else
-        let photoCount = 0
-        #endif
-        return uploadTotals(
-            mobileSegment: mobile, watch: watch, share: share, calendar: self.calendar,
-            safari: self.safari, obsidian: self.obsidian,
-            screenshotsPending: self.screenshots?.source.waitingCount ?? 0,
-            photosPending: photoCount, foldersPending: self.folders?.source.waitingCount ?? 0,
-            glowPending: self.config.glowSession?.pendingCount ?? 0
-        ).pending
-    }
+    private var pending: Int? { self.waiting?.current.confirmationCount }
 
     var body: some View {
         if self.pending != 0 {

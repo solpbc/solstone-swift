@@ -194,6 +194,8 @@ nonisolated final class DynamicTypeSmokeTests: XCTestCase {
             subscriber: NoOpMetricSubscriber(),
             initialEnabled: false
         )
+        let waiting = WaitingSources(mobileSegment: mobileSegmentTransferHolder, watch: watchUploaderHolder,
+                                     share: shareTransferHolder)
         let shelfPane = ShelfPane(
             presentation: .phoneModal,
             onOpenJournal: {},
@@ -231,6 +233,7 @@ nonisolated final class DynamicTypeSmokeTests: XCTestCase {
                 journalState: .noJournal,
                 sourcesBadgeVisible: false
             )
+            .environment(waiting)
             .environment(appConfig)
             .environment(connectionStallMonitor)
             .environment(tunnelManager)
@@ -306,6 +309,7 @@ nonisolated final class DynamicTypeSmokeTests: XCTestCase {
         }
         let onThisPhoneView = NavigationStack {
             OnThisPhoneView()
+                .environment(waiting)
                 .environment(OnThisPhoneDropController())
                 .environment(appConfig)
                 .environment(shareImportStore)
@@ -355,6 +359,7 @@ nonisolated final class DynamicTypeSmokeTests: XCTestCase {
         )
         let statusPane = NavigationStack {
             StatusPane(presentation: .phoneModal)
+                .environment(waiting)
                 .environment(appConfig)
                 .environment(connectionStallMonitor)
                 .environment(tunnelManager)

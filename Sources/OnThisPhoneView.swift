@@ -115,15 +115,10 @@ struct OnThisPhoneMomentsView: View {
     @Environment(AppConfig.self) private var appConfig
     @Environment(CalendarTransferHolder.self) private var calendar: CalendarTransferHolder?
     @Environment(ObsidianTransferHolder.self) private var obsidian: ObsidianTransferHolder?
-    #if SOLSTONE_PHOTOS_LIBRARY
-    @Environment(PhotosLibrarySourceHandle.self) private var photos: PhotosLibrarySourceHandle?
-    #endif
-    @Environment(ScreenshotsSourceHandle.self) private var screenshots: ScreenshotsSourceHandle?
-    @Environment(FoldersSourceHandle.self) private var folders: FoldersSourceHandle?
-    @Environment(SafariSourceModel.self) private var safari: SafariSourceModel?
     @Environment(ShareTransferHolder.self) private var shareTransferHolder
     @Environment(ObserverManager.self) private var observerManager
     @Environment(MobileSegmentUploader.self) private var mobileSegmentUploader
+    @Environment(WaitingSources.self) private var waiting
     @Environment(MobileSegmentTransferHolder.self) private var mobileSegmentTransferHolder
     @Environment(WatchUploaderHolder.self) private var watchUploaderHolder
     @Environment(TunnelManager.self) private var tunnelManager
@@ -134,7 +129,6 @@ struct OnThisPhoneMomentsView: View {
     @Environment(OnThisPhoneDropController.self) private var dropController
     @Environment(\.scenePhase) private var scenePhase
     @Environment(ExportBackgroundDownloadCoordinator.self) private var exportBackgroundDownloadCoordinator: ExportBackgroundDownloadCoordinator?
-    @Environment(GarminWatchManager.self) private var garminWatchManager: GarminWatchManager?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .largeTitle) private var heroCountSize: CGFloat = 56
     @AppStorage(AudioStorageKey.enrolled) private var audioEnrolled = false
@@ -154,13 +148,12 @@ struct OnThisPhoneMomentsView: View {
     private let journalState: DayHomeJournalState?
 
     private var waitingIsKnown: Bool {
-        self.mobileSegmentTransferHolder.waitingIsKnown && self.safari?.waitingIsKnown != false
+        self.waiting.current.isKnown
     }
 
     private var quietFallback: String? {
         guard self.waitingIsKnown else { return AppStrings.ios_liveactivity_unavailablelabel() }
-        if self.watchUploaderHolder.keepsGlow || self.garminWatchManager?.keptGlow.isEmpty == false
-            || (self.folders?.source.waitingCount ?? 0) > 0 {
+        if self.waiting.current.keepsMore {
             return SourceVocabulary.connectedLabel
         }
         return nil
@@ -219,8 +212,9 @@ struct OnThisPhoneMomentsView: View {
                 }
 
                 if let displayAggregate = displayAggregate {
-                    let otherSources = self.otherWaitingSources
-                    let glowCount = self.appConfig.glowSession?.pendingCount ?? 0
+                    let waiting = self.waiting.current
+                    let otherSources = waiting.withoutItemRows
+                    let glowCount = waiting.glowCount
                     let hasOtherSources = !otherSources.isEmpty || glowCount > 0
                     if !displayAggregate.items.isEmpty,
                        self.appConfig.isPaired,
@@ -717,26 +711,13 @@ private extension OnThisPhoneMomentsView {
         }
     }
 
-    /// These sources contribute to the transfer total but have no item rows in the snapshot.
-    var otherWaitingSources: [StatusPaneWaitingRow] {
-        var rows = [
-            StatusPaneWaitingRow(source: .screenshots, count: self.screenshots?.source.waitingCount ?? 0),
-            StatusPaneWaitingRow(source: .folders, count: self.folders?.source.displayWaitingCount ?? 0),
-            StatusPaneWaitingRow(source: .safari, count: self.safari?.waitingCount ?? 0),
-        ]
-        #if SOLSTONE_PHOTOS_LIBRARY
-        rows.append(StatusPaneWaitingRow(source: .photos, count: self.photos?.source.outboxWaitingCount ?? 0))
-        #endif
-        return rows.filter { $0.count > 0 || ($0.source == .safari && self.safari?.waitingIsKnown == false) }
-    }
-
     @ViewBuilder
-    func otherWaitingLinks(rows: [StatusPaneWaitingRow], glowCount: Int) -> some View {
+    func otherWaitingLinks(rows: [WaitingRow], glowCount: Int) -> some View {
         ForEach(rows, id: \.id) { row in
             NavigationLink(value: row.destination) {
                 self.waitingLabel(
                     row.name,
-                    detail: row.source == .safari && self.safari?.waitingIsKnown == false
+                    detail: row.source == .safari && !self.waiting.current.safariKnown
                         ? SafariVocabulary.unreadableCompact
                         : LocalWaiting.title(row.count, known: true)
                 )

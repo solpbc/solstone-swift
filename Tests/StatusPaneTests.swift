@@ -7,14 +7,14 @@ import XCTest
 
 nonisolated final class StatusPaneTests: XCTestCase {
     func testSafariAndImportHaveTheirOwnRoutesAndJoinTheTotal() {
-        let p = StatusPaneWaitingPresentation.build(mobileAggregateCount: 1, audioCount: 1,
+        let p = WaitingSnapshot(mobileAggregateCount: 1, audioCount: 1,
             locationCount: 1, screencastCount: 1, watchCount: 0, safariCount: 2, importCount: 3)
         XCTAssertEqual(p.total, 6)
         XCTAssertEqual(p.rows.suffix(2).map(\.destination), [.source(.safari), .import])
     }
 
     func testScreenOnlyWaitingPresentationUsesScreenRouteAndAggregateTotal() {
-        let presentation = StatusPaneWaitingPresentation.build(
+        let presentation = WaitingSnapshot(
             mobileAggregateCount: 1,
             audioCount: 0,
             locationCount: 0,
@@ -23,13 +23,13 @@ nonisolated final class StatusPaneTests: XCTestCase {
         )
 
         XCTAssertEqual(presentation.total, 1)
-        XCTAssertEqual(presentation.rows, [StatusPaneWaitingRow(source: .screencast, count: 1)])
+        XCTAssertEqual(presentation.rows, [WaitingRow(source: .screencast, count: 1)])
         XCTAssertEqual(presentation.rows.first?.route, .screencast)
         XCTAssertEqual(presentation.rows.first?.kind, .screencast)
     }
 
     func testMixedBundleRendersThreeFacetsWithoutTripleCountingHeadline() {
-        let presentation = StatusPaneWaitingPresentation.build(
+        let presentation = WaitingSnapshot(
             mobileAggregateCount: 1,
             audioCount: 1,
             locationCount: 1,

@@ -80,6 +80,7 @@ struct SolstoneSwiftApp: App {
     @State private var deviceMigrationOwner: DeviceMigrationOwnerModel
     @State private var pairFlowPresence: PairFlowPresence
     @State private var ageSignal: AgeSignalModel
+    private let waiting: WaitingSources
     private let observerBackgroundTunnelCoordinator: ObserverBackgroundTunnelCoordinator
     private var safariTransferReady: Bool { SafariSourceModel.isBundled && self.transferStatusMirror.queueReady }
     @State private var integrationObserverStartTask: Task<Void, Never>?
@@ -1092,19 +1093,20 @@ struct SolstoneSwiftApp: App {
         tunnel.connectionHeardSink = { [weak connectionStallMonitor] event in
             connectionStallMonitor?.noteHeard(identity: event.pairingIdentity)
         }
+        let waiting = WaitingSources(
+            mobileSegment: mobileSegmentTransferHolder, watch: watchUploaderHolder, share: shareTransferHolder,
+            calendar: calendarTransferHolder, safari: safariSource, obsidian: obsidianTransferHolder,
+            screenshots: { screenshotsSource.waitingCount }, photos: photosOutboxPending,
+            folders: { (foldersEngine.displayWaitingCount, foldersEngine.waitingCount) },
+            glow: { [weak appConfig] in
+                let session = appConfig?.glowSession
+                return (session?.pendingCount ?? 0, session?.failedCount ?? 0)
+            },
+            keepsGarminGlow: { garminWatchRef?.keptGlow.isEmpty == false }
+        )
+        self.waiting = waiting
         let connectionSyncModel = ConnectionSyncModel(clock: observerClock) {
-            let totals = uploadTotals(
-                mobileSegment: mobileSegmentTransferHolder,
-                watch: watchUploaderHolder,
-                share: shareTransferHolder,
-                calendar: calendarTransferHolder,
-                safari: safariSource,
-                obsidian: obsidianTransferHolder,
-                screenshotsPending: screenshotsSource.waitingCount,
-                photosPending: photosOutboxPending(),
-                foldersPending: foldersEngine.displayWaitingCount,
-                glowPending: appConfig.glowSession?.pendingCount ?? 0
-            )
+            let pending = waiting.current.total
             return ConnectionSyncInputs(
                 tunnelState: tunnel.state,
                 reconnectCountdown: tunnel.reconnectCountdown,
@@ -1117,10 +1119,10 @@ struct SolstoneSwiftApp: App {
                     mirror: transferStatusMirror,
                     now: observerClock.now()
                 ),
-                backlogPending: totals.pending,
+                backlogPending: pending,
                 backlogFailed: 0,
                 lastHeardAt: tunnel.lastHeardAt,
-                captureBacklog: totals.pending
+                captureBacklog: pending
             )
         }
         let locationManager = LocationManager(mobileSegmentEngine: mobileSegmentEngine)
@@ -1193,21 +1195,6 @@ struct SolstoneSwiftApp: App {
                 glowUnsendable: appConfig.glowSession?.unsendableCount ?? 0
             )
         }
-        let allHeldTotals: @MainActor () -> (failed: Int, pending: Int) = {
-            uploadTotals(
-                mobileSegment: mobileSegmentTransferHolder,
-                watch: watchUploaderHolder,
-                share: shareTransferHolder,
-                calendar: calendarTransferHolder,
-                safari: safariSource,
-                obsidian: obsidianTransferHolder,
-                screenshotsPending: screenshotsSource.waitingCount,
-                photosPending: photosOutboxPending(),
-                foldersPending: foldersEngine.waitingCount,
-                glowPending: appConfig.glowSession?.pendingCount ?? 0,
-                glowFailed: appConfig.glowSession?.failedCount ?? 0
-            )
-        }
         let allSendableByteProgress: @MainActor () -> FinishSyncingByteSnapshot = {
             let bytes = sendableUploadBytes(
                 mirror: transferStatusMirror,
@@ -1250,7 +1237,7 @@ struct SolstoneSwiftApp: App {
 
         let finishSyncing = FinishSyncingCoordinator(
             totals: allSendableTotals,
-            heldTotals: allHeldTotals,
+            heldTotals: { waiting.current.heldTotals },
             byteProgress: allSendableByteProgress,
             hasSendableImport: {
                 shareTransferHolder.hasSendableImport
@@ -1288,10 +1275,7 @@ struct SolstoneSwiftApp: App {
                     earliestBeginDate: Date(timeIntervalSinceNow: CalendarBackgroundRefresh.syncProcessingRetryDelay)
                 )
             },
-            keepsMore: {
-                !mobileSegmentTransferHolder.waitingIsKnown || safariSource?.waitingIsKnown == false
-                    || watchUploaderHolder.keepsGlow || garminWatchRef?.keptGlow.isEmpty == false
-            }
+            keepsMore: { !waiting.current.canConfirmDelivery }
         )
         finishSyncingRef = finishSyncing
         foldersEngine.onProgressChanged = { [weak finishSyncing] in
@@ -1810,6 +1794,7 @@ struct SolstoneSwiftApp: App {
                 .accessibilityHidden(true)
             }
             .environment(self.appConfig)
+            .environment(self.waiting)
             .environment(self.appGroupMirror)
             .environment(self.onboardingFlow)
             .modifier(ShellSceneNavigation())
