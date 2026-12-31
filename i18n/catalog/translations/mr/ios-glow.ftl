@@ -1003,6 +1003,8 @@ ios.glow.watch.state.miclost = मायक्रोफोन थांबला
 
 ios.glow.watch.state.micunavailable = मायक्रोफोन उपलब्ध नाही · फक्त टॅपिंग
 
+ios.glow.watch.state.savefailed.storagefull = या वॉचचे स्टोरेज भरले आहे. त्याआधी जे काही आले ते सेव्ह केले आहे. पुढे जाण्यापूर्वी जागा मोकळी करा.
+
 ios.glow.watch.tap.back.a11y = मागे
 
 ios.glow.watch.tap.body = शरीर
@@ -1486,7 +1488,7 @@ ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 
 ios.observer.audioinputunavailable = ऑडिओ इनपुट उपलब्ध नाही
 
-ios.observer.body = ते सुरू ठेवण्यासाठी टॅप करा. नाहीतर ते आपोआप संपेल.
+ios.observer.body = ऑडिओ चालू असताना, नवीन कार्ड सुरू करण्यासाठी टॅप करा.
 
 ios.observer.diskfull.guidance = या डिव्हाइसवर जागा मोकळी करा, मग पुन्हा प्रयत्न करा.
 
@@ -1530,7 +1532,7 @@ ios.observer.startsession = ऑडिओ आत्ता सुरू होऊ 
 
 ios.observer.startsession2 = ऑडिओ आत्ता सुरू होऊ शकला नाही. पुन्हा प्रयत्न करा.
 
-ios.observer.title = तुमचे लाइव्ह सेशन लवकरच संपेल
+ios.observer.title = तुमचे लॉक स्क्रीन कार्ड लवकरच संपेल
 
 ios.obsidian.avaultwiththisname = या नावाचा vault तुमच्या जर्नलमध्ये आधीच आहे
 

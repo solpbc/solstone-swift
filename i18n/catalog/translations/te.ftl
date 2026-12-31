@@ -248,13 +248,27 @@ ios.app.onthisphoneallquietheadline = అంతా ప్రశాంతం
 
 ios.app.onthisphoneconnectjournalbutton = జర్నల్ కనెక్ట్ చేయండి
 
+ios.app.onthisphonedropalreadyinjournal = ఈ డేటా ఇప్పటికే మీ జర్నల్‌లో ఉంది: "{ $descriptor }". దాన్ని అక్కడ తొలగించవచ్చు.
+
+ios.app.onthisphonedropalso = దీన్ని తీసివేస్తే అదే సమయంలో వచ్చిన డేటాను కూడా తీసివేస్తాం: { $items }.
+
 ios.app.onthisphonedropconfirmmessage = ఇది మీ జర్నల్‌లో ఉంది. తీసివేస్తే ఈ పరికరం నుంచి మాత్రమే పోతుంది.
 
 ios.app.onthisphonedropconfirmmessage2 = ఇది ఈ పరికరంలో మాత్రమే ఉంది. తీసివేస్తే మీ జర్నల్‌కు చేరదు.
 
 ios.app.onthisphonedropconfirmtitle = దీన్ని ఈ పరికరం నుంచి తీసివేయాలా?
 
+ios.app.onthisphonedropfailed = ఈ డేటాను తీసివేయలేకపోయాం: "{ $descriptor }". ఇది ఇంకా మీ జర్నల్‌కు చేరవచ్చు. మళ్ళీ ప్రయత్నించండి.
+
 ios.app.onthisphonedropfromphone = ఈ పరికరం నుంచి తీసివేయండి
+
+ios.app.onthisphonedropitems.all = ఆడియో, లొకేషన్, స్క్రీన్ వీడియో
+
+ios.app.onthisphonedropitems.audiolocation = ఆడియో, లొకేషన్
+
+ios.app.onthisphonedropitems.audioscreen = ఆడియో, స్క్రీన్ వీడియో
+
+ios.app.onthisphonedropitems.locationscreen = లొకేషన్, స్క్రీన్ వీడియో
 
 ios.app.onthisphonedropscreencastdescriptor = స్క్రీన్ వీడియో
 
@@ -994,6 +1008,8 @@ ios.diagnosticsview.taptoexpanddetails = వివరాలు విస్త�
 
 ios.diagnosticsview.warning = హెచ్చరిక
 
+ios.glow.watch.state.savefailed.storagefull = ఈ వాచ్‌లో నిల్వ నిండింది. అంతకుముందు వచ్చినది అలాగే ఉంది. కొనసాగించే ముందు చోటు ఖాళీ చేయండి.
+
 ios.home.alwaysprimercontinue = కొనసాగించండి
 
 ios.home.body = మీరు మీ జర్నల్‌కు పంపినది చూపిస్తుంది.
@@ -1161,6 +1177,10 @@ ios.liveactivity.body5 = ఒక మూలాన్ని ఎంచుకున�
 ios.liveactivity.body6 = ఆడియో ఆన్ లేదా ఆఫ్ చేయండి.
 
 ios.liveactivity.body7 = మీ మూలాలు
+
+ios.liveactivity.closedlabel = ఆడియో ఆన్‌లో ఉందో లేదో చూడటానికి నొక్కండి
+
+ios.liveactivity.closedlabel.watch = మీ iphoneలో ఆడియో సరిచూడండి
 
 ios.liveactivity.stalelabel = ఆడియో ముగిసింది
 
@@ -1446,7 +1466,7 @@ ios.migration.storageunavailable.action = సాంకేతిక వివర�
 
 ios.observer.audioinputunavailable = ఆడియో ఇన్‌పుట్ అందుబాటులో లేదు
 
-ios.observer.body = కొనసాగించడానికి నొక్కండి. లేకపోతే అది దానంతట అదే ముగుస్తుంది.
+ios.observer.body = ఆడియో ఆన్‌లో ఉన్నంత వరకు, కొత్త కార్డు ప్రారంభించడానికి నొక్కండి.
 
 ios.observer.makesamplebuffer = ఆడియో కొనసాగడం సాధ్యం కాలేదు. మళ్ళీ స్టార్ట్ చేయడానికి ప్రయత్నించండి.
 
@@ -1488,7 +1508,7 @@ ios.observer.startsession = ప్రస్తుతం ఆడియో స్�
 
 ios.observer.startsession2 = ప్రస్తుతం ఆడియో స్టార్ట్ చేయడం సాధ్యం కాలేదు. మళ్ళీ ప్రయత్నించండి.
 
-ios.observer.title = కొనసాగుతున్న సెషన్ త్వరలో ముగుస్తుంది
+ios.observer.title = మీ లాక్ స్క్రీన్ కార్డు త్వరలో ముగుస్తుంది
 
 ios.obsidian.avaultwiththisname = ఈ పేరుతో వాల్ట్ మీ జర్నల్‌లో ఇప్పటికే ఉంది
 

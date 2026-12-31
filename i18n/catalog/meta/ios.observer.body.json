@@ -1,5 +1,5 @@
 {
-  "description": "tap to keep it going. otherwise it wraps up on its own.",
+  "description": "while audio is on, tap to start a new card.",
   "context": "the solstone app, speaking to the owner.",
   "surfaces": [
     "observer"
@@ -9,8 +9,8 @@
   ],
   "arguments": [],
   "format_intent": "text",
-  "max_length": 55,
-  "source_revision": "96247f72c52efc4dc2229011d307faf5971ba5a6d479950ebf5a5603973107f5",
+  "max_length": 69,
+  "source_revision": "0e03091b244ba5dcfa5c2ae6c0336f177cc5f556ca7cb340025fb8ea0f27dd9f",
   "risk": "routine",
   "auto_merge": true
 }

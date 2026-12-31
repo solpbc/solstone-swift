@@ -28575,6 +28575,206 @@
         }
       }
     },
+    "m696f732e6170702e6f6e7468697370686f6e6564726f70616c7265616479696e6a6f75726e616c": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "das ist schon in deinem Journal: \"⁨%1$@⁩\". dort kannst du es löschen."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "already in your journal: \"%1$@\". you can delete it there."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "esto ya está en tu diario: \"⁨%1$@⁩\". puedes eliminarlo ahí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cet élément est déjà dans ton journal : \"⁨%1$@⁩\". tu peux l’y supprimer."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह डेटा आपके जर्नल में पहले से है: \"⁨%1$@⁩\"। इसे वहाँ मिटाया जा सकता है।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"⁨%1$@⁩\" sudah ada di jurnal Anda dan dapat Anda hapus di sana."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "questo è già nel tuo diario: \"⁨%1$@⁩\". puoi eliminarlo lì."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「⁨%1$@⁩」はすでにジャーナルにあります。ジャーナルで削除できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"⁨%1$@⁩\" 항목은 이미 내 저널에 있습니다. 저널에서 삭제할 수 있습니다."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हा डेटा आधीच तुमच्या जर्नलमध्ये आहे: \"⁨%1$@⁩\". तुम्ही तो तिथे हटवू शकता."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "သင့်ဂျာနယ်ထဲတွင် ရှိနှင့်ပြီးဖြစ်သည်: \"⁨%1$@⁩\"။ ထိုနေရာတွင် ဖျက်နိုင်သည်။"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "isto já está no seu diário: \"⁨%1$@⁩\". você pode excluir por lá."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ఈ డేటా ఇప్పటికే మీ జర్నల్‌లో ఉంది: \"⁨%1$@⁩\". దాన్ని అక్కడ తొలగించవచ్చు."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "อยู่ใน journal ของคุณแล้ว: \"⁨%1$@⁩\" คุณลบได้ที่นั่น"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "đã có trong nhật ký của bạn: \"⁨%1$@⁩\". bạn có thể xóa ở đó."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“⁨%1$@⁩”已经在你的 journal 里了。你可以在那里删除。"
+          }
+        }
+      }
+    },
+    "m696f732e6170702e6f6e7468697370686f6e6564726f70616c736f": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dabei wird auch entfernt, was zur selben Zeit hereinkam: ⁨%1$@⁩."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dropping it also drops what came in at the same time: %1$@."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "al quitarlo, también se quita lo que entró al mismo tiempo: ⁨%1$@⁩."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tu retireras aussi ce qui est arrivé en même temps : ⁨%1$@⁩."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इसे हटाने पर उसी समय जो आया, वह भी हटेगा: ⁨%1$@⁩।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "jika Anda membuangnya, data yang masuk bersamaan juga akan dibuang: ⁨%1$@⁩."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "verrà rimosso anche ciò che è arrivato nello stesso momento: ⁨%1$@⁩."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除すると、同じ時間に取り込まれたものも削除されます: ⁨%1$@⁩。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "삭제하면 같은 시간에 들어온 항목도 함께 삭제됩니다: ⁨%1$@⁩."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हे काढून टाकल्याने त्याच वेळी जे आले तेही काढून टाकले जाईल: ⁨%1$@⁩."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ယင်းကို ပယ်လျှင် တစ်ချိန်တည်းတွင် ဝင်လာသည်များကိုပါ ပယ်မည်: ⁨%1$@⁩။"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "o que entrou ao mesmo tempo também será descartado: ⁨%1$@⁩."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "దీన్ని తీసివేస్తే అదే సమయంలో వచ్చిన డేటాను కూడా తీసివేస్తాం: ⁨%1$@⁩."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "หากนำออก สิ่งที่เข้ามาในเวลาเดียวกันจะถูกนำออกด้วย: ⁨%1$@⁩"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nếu bạn bỏ mục này, ứng dụng cũng sẽ bỏ những gì nhận được cùng lúc: ⁨%1$@⁩."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去掉它，也会去掉同一时间收下的内容：⁨%1$@⁩。"
+          }
+        }
+      }
+    },
     "m696f732e6170702e6f6e7468697370686f6e6564726f70636f6e6669726d6d657373616765": {
       "localizations": {
         "de": {
@@ -28875,6 +29075,106 @@
         }
       }
     },
+    "m696f732e6170702e6f6e7468697370686f6e6564726f706661696c6564": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "das konnte nicht entfernt werden: \"⁨%1$@⁩\". es kann noch in dein Journal gelangen. versuch es noch einmal."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't drop \"%1$@\". it may still go into your journal. try again."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no se pudo quitar esto: \"⁨%1$@⁩\". todavía puede llegar a tu diario. vuelve a intentarlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "impossible de retirer \"⁨%1$@⁩\". cet élément peut encore aller dans ton journal. réessaie."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह डेटा हटाया नहीं जा सका: \"⁨%1$@⁩\"। यह अब भी आपके जर्नल में जा सकता है। फिर कोशिश करें।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tidak dapat membuang \"⁨%1$@⁩\". ini masih bisa masuk ke jurnal Anda. coba lagi."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "non è stato possibile rimuovere \"⁨%1$@⁩\". questo elemento può ancora arrivare nel tuo diario. riprova."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「⁨%1$@⁩」を削除できませんでした。このあとジャーナルに入る可能性があります。もう一度お試しください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"⁨%1$@⁩\" 항목을 삭제하지 못했습니다. 이 항목이 그대로 내 저널로 전송될 수 있습니다. 다시 시도하세요."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हा डेटा काढून टाकता आला नाही: \"⁨%1$@⁩\". तो अजूनही तुमच्या जर्नलमध्ये जाऊ शकतो. पुन्हा प्रयत्न करा."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"⁨%1$@⁩\" ကို ပယ်၍ မရပါ။ သင့်ဂျာနယ်ထဲ ရောက်သွားနိုင်သေးသည်။ ထပ်စမ်းပါ။"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "não foi possível descartar \"⁨%1$@⁩\". isso ainda pode ir para o seu diário. tente novamente."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ఈ డేటాను తీసివేయలేకపోయాం: \"⁨%1$@⁩\". ఇది ఇంకా మీ జర్నల్‌కు చేరవచ్చు. మళ్ళీ ప్రయత్నించండి."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "นำ \"⁨%1$@⁩\" ออกไม่ได้ รายการนี้อาจยังถูกส่งเข้า journal ของคุณ ลองอีกครั้ง"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "không bỏ được \"⁨%1$@⁩\". mục này vẫn có thể vào nhật ký của bạn. thử lại."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“⁨%1$@⁩”未能去掉，仍可能会送到你的 journal。请重试。"
+          }
+        }
+      }
+    },
     "m696f732e6170702e6f6e7468697370686f6e6564726f7066726f6d70686f6e65": {
       "localizations": {
         "de": {
@@ -28971,6 +29271,406 @@
           "stringUnit": {
             "state": "translated",
             "value": "从这台设备去掉"
+          }
+        }
+      }
+    },
+    "m696f732e6170702e6f6e7468697370686f6e6564726f706974656d732e616c6c": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio, Ort und Bildschirmvideo"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio, location and screen video"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio, ubicación y video de pantalla"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio, localisation et vidéo de l’écran"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ऑडियो, स्थान का डेटा और स्क्रीन वीडियो"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio, lokasi, dan video layar"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio, posizione e video dello schermo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音声、位置情報、画面の動画"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오디오, 위치, 화면 동영상"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ऑडिओ, स्थान आणि स्क्रीन व्हिडिओ"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အသံ၊ တည်နေရာနှင့် မျက်နှာပြင်ဗီဒီယို"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "áudio, localização e vídeo da tela"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ఆడియో, లొకేషన్, స్క్రీన్ వీడియో"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เสียง ตำแหน่ง และวิดีโอหน้าจอ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "âm thanh, vị trí và video màn hình"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音频、位置和屏幕视频"
+          }
+        }
+      }
+    },
+    "m696f732e6170702e6f6e7468697370686f6e6564726f706974656d732e617564696f6c6f636174696f6e": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio und Ort"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio and location"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio y ubicación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio et localisation"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ऑडियो और स्थान का डेटा"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio dan lokasi"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio e posizione"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音声と位置情報"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오디오와 위치"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ऑडिओ आणि स्थान"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အသံနှင့် တည်နေရာ"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "áudio e localização"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ఆడియో, లొకేషన్"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เสียงและตำแหน่ง"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "âm thanh và vị trí"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音频和位置"
+          }
+        }
+      }
+    },
+    "m696f732e6170702e6f6e7468697370686f6e6564726f706974656d732e617564696f73637265656e": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio und Bildschirmvideo"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio and screen video"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio y video de pantalla"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio et vidéo de l’écran"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ऑडियो और स्क्रीन वीडियो"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio dan video layar"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio e video dello schermo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音声と画面の動画"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오디오와 화면 동영상"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ऑडिओ आणि स्क्रीन व्हिडिओ"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အသံနှင့် မျက်နှာပြင်ဗီဒီယို"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "áudio e vídeo da tela"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ఆడియో, స్క్రీన్ వీడియో"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เสียงและวิดีโอหน้าจอ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "âm thanh và video màn hình"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音频和屏幕视频"
+          }
+        }
+      }
+    },
+    "m696f732e6170702e6f6e7468697370686f6e6564726f706974656d732e6c6f636174696f6e73637265656e": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ort und Bildschirmvideo"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "location and screen video"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ubicación y video de pantalla"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "localisation et vidéo de l’écran"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "स्थान का डेटा और स्क्रीन वीडियो"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lokasi dan video layar"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "posizione e video dello schermo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置情報と画面の動画"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "위치와 화면 동영상"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "स्थान आणि स्क्रीन व्हिडिओ"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "တည်နေရာနှင့် မျက်နှာပြင်ဗီဒီယို"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "localização e vídeo da tela"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "లొకేషన్, స్క్రీన్ వీడియో"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ตำแหน่งและวิดีโอหน้าจอ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vị trí và video màn hình"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置和屏幕视频"
           }
         }
       }
@@ -144363,6 +145063,106 @@
         }
       }
     },
+    "m696f732e676c6f772e77617463682e73746174652e736176656661696c65642e73746f7261676566756c6c": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "der Speicher dieser Uhr ist voll. was davor hereinkam, bleibt erhalten. gib Speicherplatz frei, bevor du weitermachst."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "storage is full on this watch. what came in before that is kept. free up space before you go on."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "el almacenamiento de este reloj está lleno. lo que entró antes se conserva. libera espacio antes de seguir."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "le stockage de cette montre est plein. ce qu’elle a reçu jusque-là est conservé. libère de l’espace avant de continuer."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस घड़ी का स्टोरेज भर गया है। तब तक जो भी आया, वह सहेज लिया गया है। आगे बढ़ने से पहले जगह खाली करें।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "penyimpanan jam tangan ini penuh. yang masuk sebelum itu tetap disimpan. kosongkan ruang sebelum melanjutkan."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lo spazio di archiviazione di questo orologio è pieno. ciò che è arrivato prima è conservato. libera spazio prima di continuare."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このスマートウォッチのストレージがいっぱいです。それまでに取り込まれたものは残っています。続ける前に空き容量を増やしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 워치의 저장 공간이 가득 찼습니다. 그 전에 들어온 것은 보관되어 있습니다. 계속하기 전에 공간을 확보하세요."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "या वॉचचे स्टोरेज भरले आहे. त्याआधी जे काही आले ते सेव्ह केले आहे. पुढे जाण्यापूर्वी जागा मोकळी करा."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤလက်ပတ်နာရီတွင် သိုလှောင်နေရာ ပြည့်နေသည်။ ထိုမတိုင်မီ ဝင်လာသည်များကို သိမ်းထားသည်။ ဆက်မလုပ်မီ နေရာလွတ်အောင် လုပ်ပါ။"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "o armazenamento deste relógio está cheio. o que entrou antes disso está guardado. libere espaço antes de continuar."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ఈ వాచ్‌లో నిల్వ నిండింది. అంతకుముందు వచ్చినది అలాగే ఉంది. కొనసాగించే ముందు చోటు ఖాళీ చేయండి."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "พื้นที่จัดเก็บบนนาฬิกานี้เต็ม สิ่งที่เข้ามาก่อนหน้านั้นยังเก็บไว้อยู่ เพิ่มพื้นที่ว่างก่อนทำต่อ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dung lượng lưu trữ trên đồng hồ này đã đầy. những gì đồng hồ nhận được trước đó vẫn được giữ lại. giải phóng dung lượng trước khi tiếp tục."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这块手表的存储空间已满。在那之前收下的内容已保留。继续之前，请先腾出空间。"
+          }
+        }
+      }
+    },
     "m696f732e676c6f772e77617463682e7461702e6261636b2e61313179": {
       "localizations": {
         "de": {
@@ -168973,6 +169773,206 @@
         }
       }
     },
+    "m696f732e6c69766561637469766974792e636c6f7365646c6162656c": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tippe, um zu sehen, ob Audio an ist"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tap to see if audio is on"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "toca para ver si el audio está activado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "appuie pour voir si l’audio est activé"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ऑडियो चालू है या नहीं, देखने के लिए टैप करें"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ketuk untuk melihat apakah audio aktif"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tocca per vedere se l'audio è attivo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タップして音声がオンか確認"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "탭하여 오디오가 켜져 있는지 확인"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ऑडिओ चालू आहे का हे पाहण्यासाठी टॅप करा"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "အသံ ဖွင့်ထား၊ မထား ကြည့်ရန် နှိပ်ပါ"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "toque para ver se o áudio está ativado"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ఆడియో ఆన్‌లో ఉందో లేదో చూడటానికి నొక్కండి"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แตะดูว่าเปิดรับเสียงอยู่ไหม"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nhấn để xem âm thanh có đang bật không"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻点查看音频是否开启"
+          }
+        }
+      }
+    },
+    "m696f732e6c69766561637469766974792e636c6f7365646c6162656c2e7761746368": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "prüfe Audio auf deinem iPhone"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "check audio on your iphone"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "revisa el audio en tu iphone"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vérifie l’audio sur ton iphone"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अपने iPhone पर ऑडियो की जाँच करें"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "periksa audio di iphone Anda"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "controlla l'audio sul tuo iphone"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iphoneで音声を確認"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iphone에서 오디오 확인"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "तुमच्या iphone वर ऑडिओ तपासा"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "သင့် iphone တွင် အသံကို စစ်ဆေးပါ"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "verifique o áudio no seu iphone"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "మీ iphoneలో ఆడియో సరిచూడండి"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ตรวจสอบเสียงบน iphone ของคุณ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kiểm tra âm thanh trên iphone"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 iphone 上检查音频"
+          }
+        }
+      }
+    },
     "m696f732e6c69766561637469766974792e7374616c656c6162656c": {
       "localizations": {
         "de": {
@@ -185046,97 +186046,97 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "tippe, damit sie weiterläuft. sonst endet sie von selbst."
+            "value": "solange Audio an ist, tippe, um eine neue Karte zu starten."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "tap to keep it going. otherwise it wraps up on its own."
+            "value": "while audio is on, tap to start a new card."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "toca para que siga. si no, termina por su cuenta."
+            "value": "mientras el audio esté activado, toca para iniciar una tarjeta nueva."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "appuie pour continuer. sinon, ça se termine tout seul."
+            "value": "tant que l’audio est activé, appuie pour lancer une nouvelle carte."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "इसे जारी रखने के लिए टैप करें। वरना यह अपने आप खत्म हो जाएगा।"
+            "value": "जब तक ऑडियो चालू है, नया कार्ड शुरू करने के लिए टैप करें।"
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "ketuk untuk melanjutkan. jika tidak, ini akan selesai sendiri."
+            "value": "selama audio aktif, ketuk untuk membuat kartu baru."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "tocca per farla continuare. altrimenti si conclude da sé."
+            "value": "finché l'audio è attivo, tocca per aprire una nuova scheda."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "続けるにはタップしてください。タップしない場合は、自動で終了します。"
+            "value": "音声がオンの間は、タップすると新しいカードを開始できます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "계속하려면 탭하세요. 그러지 않으면 저절로 마무리됩니다."
+            "value": "오디오가 켜져 있는 동안 탭하면 새 카드가 시작됩니다."
           }
         },
         "mr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ते सुरू ठेवण्यासाठी टॅप करा. नाहीतर ते आपोआप संपेल."
+            "value": "ऑडिओ चालू असताना, नवीन कार्ड सुरू करण्यासाठी टॅप करा."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "ဆက်လုပ်နေစေရန် နှိပ်ပါ။ မနှိပ်လျှင် အလိုအလျောက် ပြီးဆုံးမည်။"
+            "value": "အသံ ဖွင့်ထားစဉ် ကတ်အသစ် စတင်ရန် နှိပ်ပါ။"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "toque para continuar. se não, ela se encerra sozinha."
+            "value": "enquanto o áudio estiver ativado, toque para iniciar um novo cartão."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "కొనసాగించడానికి నొక్కండి. లేకపోతే అది దానంతట అదే ముగుస్తుంది."
+            "value": "ఆడియో ఆన్‌లో ఉన్నంత వరకు, కొత్త కార్డు ప్రారంభించడానికి నొక్కండి."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "แตะเพื่อให้ทำงานต่อ หากไม่แตะ ระบบจะจบเอง"
+            "value": "ขณะที่เปิดรับเสียงอยู่ ให้แตะเพื่อเริ่มการ์ดใหม่"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "nhấn để tiếp tục. nếu không, phần này sẽ tự kết thúc."
+            "value": "khi âm thanh đang bật, nhấn để tạo thẻ mới."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "轻点以让它继续。否则它会自行结束。"
+            "value": "音频开启时，轻点即可新建一张卡片。"
           }
         }
       }
@@ -187246,97 +188246,97 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "deine laufende Sitzung endet bald"
+            "value": "deine Karte auf dem Sperrbildschirm läuft bald ab"
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "your live session ends soon"
+            "value": "your lock screen card ends soon"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "tu sesión activa termina pronto"
+            "value": "tu tarjeta de la pantalla bloqueada se cerrará pronto"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ta session en direct se termine bientôt"
+            "value": "ta carte sur l’écran verrouillé va bientôt se fermer"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "आपका लाइव सत्र जल्द खत्म होगा"
+            "value": "आपका लॉक स्क्रीन कार्ड जल्द खत्म होगा"
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "sesi langsung Anda segera berakhir"
+            "value": "kartu di layar terkunci Anda akan segera ditutup"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "la sessione in corso sta per finire"
+            "value": "la tua scheda nella schermata di blocco sta per chiudersi"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "進行中のセッションがまもなく終了します"
+            "value": "ロック画面のカードがまもなく終了します"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "실시간 세션이 곧 끝납니다"
+            "value": "잠금 화면 카드가 곧 끝납니다"
           }
         },
         "mr": {
           "stringUnit": {
             "state": "translated",
-            "value": "तुमचे लाइव्ह सेशन लवकरच संपेल"
+            "value": "तुमचे लॉक स्क्रीन कार्ड लवकरच संपेल"
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "တိုက်ရိုက်ဆက်ရှင် မကြာမီ ပြီးဆုံးမည်"
+            "value": "လော့ခ်မျက်နှာပြင်ရှိ သင့်ကတ် မကြာမီ ပြီးဆုံးမည်"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "a sua sessão ao vivo termina em breve"
+            "value": "o seu cartão da tela bloqueada será fechado em breve"
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "కొనసాగుతున్న సెషన్ త్వరలో ముగుస్తుంది"
+            "value": "మీ లాక్ స్క్రీన్ కార్డు త్వరలో ముగుస్తుంది"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "เซสชันสดของคุณจะสิ้นสุดในไม่ช้า"
+            "value": "การ์ดบนหน้าจอล็อคของคุณจะสิ้นสุดในไม่ช้า"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "phiên trực tiếp của bạn sắp kết thúc"
+            "value": "thẻ trên màn hình khóa của bạn sắp đóng"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的实时会话即将结束"
+            "value": "锁定屏幕上的卡片即将关闭"
           }
         }
       }

@@ -248,13 +248,27 @@ ios.app.onthisphoneallquietheadline = सब शांत है
 
 ios.app.onthisphoneconnectjournalbutton = जर्नल से कनेक्ट करें
 
+ios.app.onthisphonedropalreadyinjournal = यह डेटा आपके जर्नल में पहले से है: "{ $descriptor }"। इसे वहाँ मिटाया जा सकता है।
+
+ios.app.onthisphonedropalso = इसे हटाने पर उसी समय जो आया, वह भी हटेगा: { $items }।
+
 ios.app.onthisphonedropconfirmmessage = यह आपके जर्नल में है। हटाने से सिर्फ़ इस डिवाइस से हटेगा।
 
 ios.app.onthisphonedropconfirmmessage2 = यह सिर्फ़ इस डिवाइस पर है। इसे हटाने पर यह आपके जर्नल तक नहीं पहुँचेगा।
 
 ios.app.onthisphonedropconfirmtitle = इसे इस डिवाइस से हटाएँ?
 
+ios.app.onthisphonedropfailed = यह डेटा हटाया नहीं जा सका: "{ $descriptor }"। यह अब भी आपके जर्नल में जा सकता है। फिर कोशिश करें।
+
 ios.app.onthisphonedropfromphone = इस डिवाइस से हटाएँ
+
+ios.app.onthisphonedropitems.all = ऑडियो, स्थान का डेटा और स्क्रीन वीडियो
+
+ios.app.onthisphonedropitems.audiolocation = ऑडियो और स्थान का डेटा
+
+ios.app.onthisphonedropitems.audioscreen = ऑडियो और स्क्रीन वीडियो
+
+ios.app.onthisphonedropitems.locationscreen = स्थान का डेटा और स्क्रीन वीडियो
 
 ios.app.onthisphonedropscreencastdescriptor = स्क्रीन वीडियो
 
@@ -994,6 +1008,8 @@ ios.diagnosticsview.taptoexpanddetails = विवरण फैलाने क�
 
 ios.diagnosticsview.warning = चेतावनी
 
+ios.glow.watch.state.savefailed.storagefull = इस घड़ी का स्टोरेज भर गया है। तब तक जो भी आया, वह सहेज लिया गया है। आगे बढ़ने से पहले जगह खाली करें।
+
 ios.home.alwaysprimercontinue = जारी रखें
 
 ios.home.body = दिखाता है कि आपने अपने जर्नल में क्या भेजा है।
@@ -1161,6 +1177,10 @@ ios.liveactivity.body5 = किसी डेटा स्रोत को चु
 ios.liveactivity.body6 = ऑडियो चालू या बंद करें।
 
 ios.liveactivity.body7 = आपके डेटा स्रोत
+
+ios.liveactivity.closedlabel = ऑडियो चालू है या नहीं, देखने के लिए टैप करें
+
+ios.liveactivity.closedlabel.watch = अपने iPhone पर ऑडियो की जाँच करें
 
 ios.liveactivity.stalelabel = ऑडियो बंद हुआ
 
@@ -1448,7 +1468,7 @@ ios.migration.storageunavailable.action = तकनीकी विवरण
 
 ios.observer.audioinputunavailable = ऑडियो इनपुट उपलब्ध नहीं
 
-ios.observer.body = इसे जारी रखने के लिए टैप करें। वरना यह अपने आप खत्म हो जाएगा।
+ios.observer.body = जब तक ऑडियो चालू है, नया कार्ड शुरू करने के लिए टैप करें।
 
 ios.observer.makesamplebuffer = ऑडियो चालू नहीं रह सका। फिर शुरू करके देखें।
 
@@ -1490,7 +1510,7 @@ ios.observer.startsession = ऑडियो अभी शुरू नहीं 
 
 ios.observer.startsession2 = ऑडियो अभी शुरू नहीं हो सका। फिर कोशिश करें।
 
-ios.observer.title = आपका लाइव सत्र जल्द खत्म होगा
+ios.observer.title = आपका लॉक स्क्रीन कार्ड जल्द खत्म होगा
 
 ios.obsidian.avaultwiththisname = इस नाम का वॉल्ट आपके जर्नल में पहले से है
 

@@ -1,0 +1,16 @@
+{
+  "description": "the alert over a glow on Apple Watch, only when the watch's storage is full and something from this glow was kept.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "watchglowcurtain"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 139,
+  "source_revision": "826a6f23958589784a168ee7aaf483cf208626d80e9325ab80145893ef0bff22",
+  "risk": "routine",
+  "auto_merge": true
+}

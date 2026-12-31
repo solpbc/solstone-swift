@@ -990,6 +990,8 @@ ios.glow.watch.state.miclost = マイクが停止しました · タップに切
 
 ios.glow.watch.state.micunavailable = マイクは利用できません · タップのみ
 
+ios.glow.watch.state.savefailed.storagefull = このスマートウォッチのストレージがいっぱいです。それまでに取り込まれたものは残っています。続ける前に空き容量を増やしてください。
+
 ios.glow.watch.tap.back.a11y = 戻る
 
 ios.glow.watch.tap.body = からだ
@@ -1464,7 +1466,7 @@ ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 
 ios.observer.audioinputunavailable = 音声入力は利用できません
 
-ios.observer.body = 続けるにはタップしてください。タップしない場合は、自動で終了します。
+ios.observer.body = 音声がオンの間は、タップすると新しいカードを開始できます。
 
 ios.observer.diskfull.guidance = このデバイスの空き容量を増やしてから、もう一度お試しください。
 
@@ -1508,7 +1510,7 @@ ios.observer.startsession = 現在、音声を開始できません。もう一�
 
 ios.observer.startsession2 = 現在、音声を開始できません。もう一度お試しください。
 
-ios.observer.title = 進行中のセッションがまもなく終了します
+ios.observer.title = ロック画面のカードがまもなく終了します
 
 ios.obsidian.avaultwiththisname = この名前の保管庫（Vault）は、すでにジャーナルにあります
 

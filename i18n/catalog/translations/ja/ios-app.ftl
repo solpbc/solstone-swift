@@ -499,13 +499,27 @@ ios.app.onthisphoneallquietheadline = 待機中のものはありません
 
 ios.app.onthisphoneconnectjournalbutton = ジャーナルを接続
 
+ios.app.onthisphonedropalreadyinjournal = 「{ $descriptor }」はすでにジャーナルにあります。ジャーナルで削除できます。
+
+ios.app.onthisphonedropalso = 削除すると、同じ時間に取り込まれたものも削除されます: { $items }。
+
 ios.app.onthisphonedropconfirmmessage = これはジャーナルにあります。削除しても、このデバイスから消えるだけです。
 
 ios.app.onthisphonedropconfirmmessage2 = これはこのデバイスにしかありません。削除すると、ジャーナルには届きません。
 
 ios.app.onthisphonedropconfirmtitle = これをこのデバイスから削除しますか？
 
+ios.app.onthisphonedropfailed = 「{ $descriptor }」を削除できませんでした。このあとジャーナルに入る可能性があります。もう一度お試しください。
+
 ios.app.onthisphonedropfromphone = このデバイスから削除
+
+ios.app.onthisphonedropitems.all = 音声、位置情報、画面の動画
+
+ios.app.onthisphonedropitems.audiolocation = 音声と位置情報
+
+ios.app.onthisphonedropitems.audioscreen = 音声と画面の動画
+
+ios.app.onthisphonedropitems.locationscreen = 位置情報と画面の動画
 
 ios.app.onthisphonedropscreencastdescriptor = 画面の動画
 
@@ -1774,6 +1788,10 @@ ios.liveactivity.body5 = ソースを選んで、その状態を確認できま�
 ios.liveactivity.body6 = 音声をオンまたはオフにします。
 
 ios.liveactivity.body7 = ソース
+
+ios.liveactivity.closedlabel = タップして音声がオンか確認
+
+ios.liveactivity.closedlabel.watch = iphoneで音声を確認
 
 ios.liveactivity.stalelabel = 音声が終了しました
 

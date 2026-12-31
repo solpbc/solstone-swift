@@ -990,6 +990,8 @@ ios.glow.watch.state.miclost = mikrofon berhenti · beralih ke ketukan
 
 ios.glow.watch.state.micunavailable = mikrofon tidak tersedia · hanya ketukan
 
+ios.glow.watch.state.savefailed.storagefull = penyimpanan jam tangan ini penuh. yang masuk sebelum itu tetap disimpan. kosongkan ruang sebelum melanjutkan.
+
 ios.glow.watch.tap.back.a11y = kembali
 
 ios.glow.watch.tap.body = tubuh
@@ -1464,7 +1466,7 @@ ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 
 ios.observer.audioinputunavailable = input audio tidak tersedia
 
-ios.observer.body = ketuk untuk melanjutkan. jika tidak, ini akan selesai sendiri.
+ios.observer.body = selama audio aktif, ketuk untuk membuat kartu baru.
 
 ios.observer.diskfull.guidance = kosongkan ruang di perangkat ini, lalu coba lagi.
 
@@ -1508,7 +1510,7 @@ ios.observer.startsession = audio tidak dapat dimulai saat ini. coba lagi.
 
 ios.observer.startsession2 = audio tidak dapat dimulai saat ini. coba lagi.
 
-ios.observer.title = sesi langsung Anda segera berakhir
+ios.observer.title = kartu di layar terkunci Anda akan segera ditutup
 
 ios.obsidian.avaultwiththisname = vault dengan nama ini sudah ada di jurnal Anda
 

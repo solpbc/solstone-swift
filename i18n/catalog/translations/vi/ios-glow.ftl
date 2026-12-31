@@ -992,6 +992,8 @@ ios.glow.watch.state.miclost = micrô đã dừng · đã chuyển sang nhấn c
 
 ios.glow.watch.state.micunavailable = micrô không dùng được · chỉ nhấn chọn
 
+ios.glow.watch.state.savefailed.storagefull = dung lượng lưu trữ trên đồng hồ này đã đầy. những gì đồng hồ nhận được trước đó vẫn được giữ lại. giải phóng dung lượng trước khi tiếp tục.
+
 ios.glow.watch.tap.back.a11y = quay lại
 
 ios.glow.watch.tap.body = cơ thể
@@ -1466,7 +1468,7 @@ ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 
 ios.observer.audioinputunavailable = đầu vào âm thanh không có sẵn
 
-ios.observer.body = nhấn để tiếp tục. nếu không, phần này sẽ tự kết thúc.
+ios.observer.body = khi âm thanh đang bật, nhấn để tạo thẻ mới.
 
 ios.observer.diskfull.guidance = giải phóng dung lượng trên thiết bị này rồi thử lại.
 
@@ -1510,7 +1512,7 @@ ios.observer.startsession = hiện không bắt đầu được âm thanh. thử
 
 ios.observer.startsession2 = hiện không bắt đầu được âm thanh. thử lại.
 
-ios.observer.title = phiên trực tiếp của bạn sắp kết thúc
+ios.observer.title = thẻ trên màn hình khóa của bạn sắp đóng
 
 ios.obsidian.avaultwiththisname = một vault có tên này đã có trong nhật ký của bạn
 

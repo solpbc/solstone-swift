@@ -494,13 +494,27 @@ ios.app.onthisphoneallquietheadline = alles ruhig
 
 ios.app.onthisphoneconnectjournalbutton = Journal verbinden
 
+ios.app.onthisphonedropalreadyinjournal = das ist schon in deinem Journal: "{ $descriptor }". dort kannst du es löschen.
+
+ios.app.onthisphonedropalso = dabei wird auch entfernt, was zur selben Zeit hereinkam: { $items }.
+
 ios.app.onthisphonedropconfirmmessage = das ist in deinem Journal. beim Entfernen verschwindet es nur von diesem Gerät.
 
 ios.app.onthisphonedropconfirmmessage2 = das ist nur auf diesem Gerät. wenn du es entfernst, gelangt es nicht in dein Journal.
 
 ios.app.onthisphonedropconfirmtitle = von diesem Gerät entfernen?
 
+ios.app.onthisphonedropfailed = das konnte nicht entfernt werden: "{ $descriptor }". es kann noch in dein Journal gelangen. versuch es noch einmal.
+
 ios.app.onthisphonedropfromphone = von diesem Gerät entfernen
+
+ios.app.onthisphonedropitems.all = Audio, Ort und Bildschirmvideo
+
+ios.app.onthisphonedropitems.audiolocation = Audio und Ort
+
+ios.app.onthisphonedropitems.audioscreen = Audio und Bildschirmvideo
+
+ios.app.onthisphonedropitems.locationscreen = Ort und Bildschirmvideo
 
 ios.app.onthisphonedropscreencastdescriptor = Bildschirmvideo
 
@@ -1661,6 +1675,8 @@ ios.frame.watchpipelinereducer.n622 = { $value0 }: { $value1 }
 
 ios.frame.watchpipelinereducer.n814 = { $value0 } { $value1 }
 
+ios.glow.watch.state.savefailed.storagefull = der Speicher dieser Uhr ist voll. was davor hereinkam, bleibt erhalten. gib Speicherplatz frei, bevor du weitermachst.
+
 ios.home.alwaysprimercontinue = fortfahren
 
 ios.home.body = zeigt, was du an dein Journal gesendet hast.
@@ -1928,6 +1944,10 @@ ios.liveactivity.body5 = wähle eine Quelle und sieh dir ihren Zustand an.
 ios.liveactivity.body6 = schalte Audio ein und aus.
 
 ios.liveactivity.body7 = deine Quellen
+
+ios.liveactivity.closedlabel = tippe, um zu sehen, ob Audio an ist
+
+ios.liveactivity.closedlabel.watch = prüfe Audio auf deinem iPhone
 
 ios.liveactivity.stalelabel = Audio beendet
 
@@ -2235,7 +2255,7 @@ ios.migration.storageunavailable.action = technische Details
 
 ios.observer.audioinputunavailable = Audioeingang nicht verfügbar
 
-ios.observer.body = tippe, damit sie weiterläuft. sonst endet sie von selbst.
+ios.observer.body = solange Audio an ist, tippe, um eine neue Karte zu starten.
 
 ios.observer.makesamplebuffer = Audio konnte nicht weiterlaufen. versuch, erneut zu starten.
 
@@ -2277,7 +2297,7 @@ ios.observer.startsession = Audio konnte gerade nicht gestartet werden. versuch 
 
 ios.observer.startsession2 = Audio konnte gerade nicht gestartet werden. versuch es noch einmal.
 
-ios.observer.title = deine laufende Sitzung endet bald
+ios.observer.title = deine Karte auf dem Sperrbildschirm läuft bald ab
 
 ios.obsidian.avaultwiththisname = ein Vault mit diesem Namen ist schon in deinem Journal
 

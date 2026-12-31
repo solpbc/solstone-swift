@@ -248,13 +248,27 @@ ios.app.onthisphoneallquietheadline = အားလုံး ငြိမ်သ�
 
 ios.app.onthisphoneconnectjournalbutton = ဂျာနယ် ချိတ်ဆက်
 
+ios.app.onthisphonedropalreadyinjournal = သင့်ဂျာနယ်ထဲတွင် ရှိနှင့်ပြီးဖြစ်သည်: "{ $descriptor }"။ ထိုနေရာတွင် ဖျက်နိုင်သည်။
+
+ios.app.onthisphonedropalso = ယင်းကို ပယ်လျှင် တစ်ချိန်တည်းတွင် ဝင်လာသည်များကိုပါ ပယ်မည်: { $items }။
+
 ios.app.onthisphonedropconfirmmessage = ယင်းကို သင့်ဂျာနယ်ထဲတွင် သိမ်းထားသည်။ ဖယ်ရှားလျှင် ဤစက်မှသာ ရှင်းလင်းမည်။
 
 ios.app.onthisphonedropconfirmmessage2 = ဤအရာသည် ဤစက်တွင်သာ ရှိသည်။ ဖယ်ရှားလျှင် သင့်ဂျာနယ်ထဲ မရောက်တော့ပါ။
 
 ios.app.onthisphonedropconfirmtitle = ဤစက်မှ ပယ်ပါသလား။
 
+ios.app.onthisphonedropfailed = "{ $descriptor }" ကို ပယ်၍ မရပါ။ သင့်ဂျာနယ်ထဲ ရောက်သွားနိုင်သေးသည်။ ထပ်စမ်းပါ။
+
 ios.app.onthisphonedropfromphone = ဤစက်မှ ပယ်
+
+ios.app.onthisphonedropitems.all = အသံ၊ တည်နေရာနှင့် မျက်နှာပြင်ဗီဒီယို
+
+ios.app.onthisphonedropitems.audiolocation = အသံနှင့် တည်နေရာ
+
+ios.app.onthisphonedropitems.audioscreen = အသံနှင့် မျက်နှာပြင်ဗီဒီယို
+
+ios.app.onthisphonedropitems.locationscreen = တည်နေရာနှင့် မျက်နှာပြင်ဗီဒီယို
 
 ios.app.onthisphonedropscreencastdescriptor = မျက်နှာပြင်ဗီဒီယို
 
@@ -994,6 +1008,8 @@ ios.diagnosticsview.taptoexpanddetails = အသေးစိတ် ဖြန့�
 
 ios.diagnosticsview.warning = သတိပေးချက်
 
+ios.glow.watch.state.savefailed.storagefull = ဤလက်ပတ်နာရီတွင် သိုလှောင်နေရာ ပြည့်နေသည်။ ထိုမတိုင်မီ ဝင်လာသည်များကို သိမ်းထားသည်။ ဆက်မလုပ်မီ နေရာလွတ်အောင် လုပ်ပါ။
+
 ios.home.alwaysprimercontinue = ဆက်လုပ်
 
 ios.home.body = သင့်ဂျာနယ်သို့ ပို့ထားသည့်အရာများကို ပြသည်။
@@ -1161,6 +1177,10 @@ ios.liveactivity.body5 = ရင်းမြစ်တစ်ခု ရွေးပ
 ios.liveactivity.body6 = အသံကို ဖွင့်ပိတ်ပါ။
 
 ios.liveactivity.body7 = ရင်းမြစ်များ
+
+ios.liveactivity.closedlabel = အသံ ဖွင့်ထား၊ မထား ကြည့်ရန် နှိပ်ပါ
+
+ios.liveactivity.closedlabel.watch = သင့် iphone တွင် အသံကို စစ်ဆေးပါ
 
 ios.liveactivity.stalelabel = အသံ ပြီးဆုံးသွားသည်
 
@@ -1448,7 +1468,7 @@ ios.migration.storageunavailable.action = နည်းပညာ အသေးစ�
 
 ios.observer.audioinputunavailable = အသံအဝင် မရနိုင်ပါ
 
-ios.observer.body = ဆက်လုပ်နေစေရန် နှိပ်ပါ။ မနှိပ်လျှင် အလိုအလျောက် ပြီးဆုံးမည်။
+ios.observer.body = အသံ ဖွင့်ထားစဉ် ကတ်အသစ် စတင်ရန် နှိပ်ပါ။
 
 ios.observer.makesamplebuffer = အသံကို ဆက်လည်ပတ်မရခဲ့ပါ။ ပြန်စတင်ကြည့်ပါ။
 
@@ -1490,7 +1510,7 @@ ios.observer.startsession = အသံကို ယခု စတင်မရခ�
 
 ios.observer.startsession2 = အသံကို ယခု စတင်မရခဲ့ပါ။ ထပ်စမ်းပါ။
 
-ios.observer.title = တိုက်ရိုက်ဆက်ရှင် မကြာမီ ပြီးဆုံးမည်
+ios.observer.title = လော့ခ်မျက်နှာပြင်ရှိ သင့်ကတ် မကြာမီ ပြီးဆုံးမည်
 
 ios.obsidian.avaultwiththisname = ဤအမည်နှင့် vault တစ်ခု သင့်ဂျာနယ်ထဲ ရှိပြီးသား
 

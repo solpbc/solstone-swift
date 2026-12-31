@@ -1,0 +1,16 @@
+{
+  "description": "the same closed card on apple watch.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "solstoneliveactivitywidgetswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 33,
+  "source_revision": "aa0cd288c75dcad2611c82e92448916be47de7e4fa94d79cd4d4703e5b66fd0b",
+  "risk": "routine",
+  "auto_merge": true
+}

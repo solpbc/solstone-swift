@@ -249,13 +249,27 @@ ios.app.onthisphoneallquietheadline = all quiet
 
 ios.app.onthisphoneconnectjournalbutton = connect journal
 
+ios.app.onthisphonedropalreadyinjournal = already in your journal: "{ $descriptor }". you can delete it there.
+
+ios.app.onthisphonedropalso = dropping it also drops what came in at the same time: { $items }.
+
 ios.app.onthisphonedropconfirmmessage = this is in your journal. dropping just clears it from this device.
 
 ios.app.onthisphonedropconfirmmessage2 = this is only on this device. dropping it means it won't reach your journal.
 
 ios.app.onthisphonedropconfirmtitle = drop this from this device?
 
+ios.app.onthisphonedropfailed = couldn't drop "{ $descriptor }". it may still go into your journal. try again.
+
 ios.app.onthisphonedropfromphone = drop from this device
+
+ios.app.onthisphonedropitems.all = audio, location and screen video
+
+ios.app.onthisphonedropitems.audiolocation = audio and location
+
+ios.app.onthisphonedropitems.audioscreen = audio and screen video
+
+ios.app.onthisphonedropitems.locationscreen = location and screen video
 
 ios.app.onthisphonedropscreencastdescriptor = screen video
 
@@ -800,6 +814,12 @@ ios.app.watchsteadycaughtupsentence = everything from your watch is in your jour
 ios.app.watchsteadydetailssummary = waiting to sync: { $watchWaiting } on your watch, { $phoneWaiting } on this iphone
 
 ios.app.watchsteadyobservingheadline = on right now
+
+ios.glow.watch.state.savefailed.storagefull = storage is full on this watch. what came in before that is kept. free up space before you go on.
+
+ios.liveactivity.closedlabel = tap to see if audio is on
+
+ios.liveactivity.closedlabel.watch = check audio on your iphone
 
 ios.watch.count.syncingtojournal = { $count ->
     [one] { $count } syncing to your journal…
@@ -1534,7 +1554,7 @@ ios.migration.storageunavailable.action = technical details
 
 ios.observer.audioinputunavailable = audio input unavailable
 
-ios.observer.body = tap to keep it going. otherwise it wraps up on its own.
+ios.observer.body = while audio is on, tap to start a new card.
 
 ios.observer.makesamplebuffer = audio couldn't keep running. try starting again.
 
@@ -1578,7 +1598,7 @@ ios.observer.startsession = audio couldn't start right now. try again.
 
 ios.observer.startsession2 = audio couldn't start right now. try again.
 
-ios.observer.title = your live session ends soon
+ios.observer.title = your lock screen card ends soon
 
 ios.obsidian.avaultwiththisname = a vault with this name is already in your journal
 

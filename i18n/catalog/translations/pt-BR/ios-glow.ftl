@@ -1012,6 +1012,8 @@ ios.glow.watch.state.miclost = o microfone parou · mudou para toques
 
 ios.glow.watch.state.micunavailable = o microfone não está disponível · só toques
 
+ios.glow.watch.state.savefailed.storagefull = o armazenamento deste relógio está cheio. o que entrou antes disso está guardado. libere espaço antes de continuar.
+
 ios.glow.watch.tap.back.a11y = voltar
 
 ios.glow.watch.tap.body = corpo
@@ -1472,7 +1474,7 @@ ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 
 ios.observer.audioinputunavailable = entrada de áudio indisponível
 
-ios.observer.body = toque para continuar. se não, ela se encerra sozinha.
+ios.observer.body = enquanto o áudio estiver ativado, toque para iniciar um novo cartão.
 
 ios.observer.diskfull.guidance = libere espaço neste dispositivo e tente novamente.
 
@@ -1516,7 +1518,7 @@ ios.observer.startsession = o áudio não conseguiu iniciar agora. tente novamen
 
 ios.observer.startsession2 = o áudio não conseguiu iniciar agora. tente novamente.
 
-ios.observer.title = a sua sessão ao vivo termina em breve
+ios.observer.title = o seu cartão da tela bloqueada será fechado em breve
 
 ios.obsidian.avaultwiththisname = já existe um cofre com este nome no seu diário
 

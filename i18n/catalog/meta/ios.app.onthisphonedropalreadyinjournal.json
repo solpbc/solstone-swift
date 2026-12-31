@@ -1,0 +1,21 @@
+{
+  "description": "notice after a drop when the item had already reached the journal.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "sourcevocabularyswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "descriptor",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 82,
+  "source_revision": "0dc0e3c61d080e25fdd3e54b28f5e0cb3b6ce5cf34cad214eb9fffe3f0221025",
+  "risk": "routine",
+  "auto_merge": true
+}

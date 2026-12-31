@@ -502,13 +502,27 @@ ios.app.onthisphoneallquietheadline = không có mục đang chờ
 
 ios.app.onthisphoneconnectjournalbutton = kết nối nhật ký
 
+ios.app.onthisphonedropalreadyinjournal = đã có trong nhật ký của bạn: "{ $descriptor }". bạn có thể xóa ở đó.
+
+ios.app.onthisphonedropalso = nếu bạn bỏ mục này, ứng dụng cũng sẽ bỏ những gì nhận được cùng lúc: { $items }.
+
 ios.app.onthisphonedropconfirmmessage = mục này đã có trong nhật ký của bạn. thao tác này chỉ bỏ khỏi thiết bị này.
 
 ios.app.onthisphonedropconfirmmessage2 = mục này chỉ có trên thiết bị này. bỏ đi nghĩa là mục này sẽ không vào nhật ký của bạn.
 
 ios.app.onthisphonedropconfirmtitle = bỏ mục này khỏi thiết bị này?
 
+ios.app.onthisphonedropfailed = không bỏ được "{ $descriptor }". mục này vẫn có thể vào nhật ký của bạn. thử lại.
+
 ios.app.onthisphonedropfromphone = bỏ khỏi thiết bị này
+
+ios.app.onthisphonedropitems.all = âm thanh, vị trí và video màn hình
+
+ios.app.onthisphonedropitems.audiolocation = âm thanh và vị trí
+
+ios.app.onthisphonedropitems.audioscreen = âm thanh và video màn hình
+
+ios.app.onthisphonedropitems.locationscreen = vị trí và video màn hình
 
 ios.app.onthisphonedropscreencastdescriptor = video màn hình
 
@@ -1801,6 +1815,10 @@ ios.liveactivity.body5 = chọn một nguồn và xem trạng thái.
 ios.liveactivity.body6 = bật và tắt âm thanh.
 
 ios.liveactivity.body7 = các nguồn của bạn
+
+ios.liveactivity.closedlabel = nhấn để xem âm thanh có đang bật không
+
+ios.liveactivity.closedlabel.watch = kiểm tra âm thanh trên iphone
 
 ios.liveactivity.stalelabel = âm thanh đã kết thúc
 

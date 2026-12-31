@@ -498,13 +498,27 @@ ios.app.onthisphoneallquietheadline = semua tenang
 
 ios.app.onthisphoneconnectjournalbutton = hubungkan jurnal
 
+ios.app.onthisphonedropalreadyinjournal = "{ $descriptor }" sudah ada di jurnal Anda dan dapat Anda hapus di sana.
+
+ios.app.onthisphonedropalso = jika Anda membuangnya, data yang masuk bersamaan juga akan dibuang: { $items }.
+
 ios.app.onthisphonedropconfirmmessage = ini sudah ada di jurnal Anda. membuangnya hanya menghapusnya dari perangkat ini.
 
 ios.app.onthisphonedropconfirmmessage2 = ini hanya ada di perangkat ini. membuangnya berarti tidak akan sampai ke jurnal Anda.
 
 ios.app.onthisphonedropconfirmtitle = buang ini dari perangkat ini?
 
+ios.app.onthisphonedropfailed = tidak dapat membuang "{ $descriptor }". ini masih bisa masuk ke jurnal Anda. coba lagi.
+
 ios.app.onthisphonedropfromphone = buang dari perangkat ini
+
+ios.app.onthisphonedropitems.all = audio, lokasi, dan video layar
+
+ios.app.onthisphonedropitems.audiolocation = audio dan lokasi
+
+ios.app.onthisphonedropitems.audioscreen = audio dan video layar
+
+ios.app.onthisphonedropitems.locationscreen = lokasi dan video layar
 
 ios.app.onthisphonedropscreencastdescriptor = video layar
 
@@ -1773,6 +1787,10 @@ ios.liveactivity.body5 = pilih sumber dan lihat keadaannya.
 ios.liveactivity.body6 = aktifkan dan nonaktifkan audio.
 
 ios.liveactivity.body7 = sumber Anda
+
+ios.liveactivity.closedlabel = ketuk untuk melihat apakah audio aktif
+
+ios.liveactivity.closedlabel.watch = periksa audio di iphone Anda
 
 ios.liveactivity.stalelabel = audio berakhir
 

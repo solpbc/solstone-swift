@@ -1,0 +1,21 @@
+{
+  "description": "notice after a drop that could not be done.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "sourcevocabularyswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "descriptor",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 115,
+  "source_revision": "9136ca3d3f2652d968327712d180c927a7aa2a7416d04964374010df913379f4",
+  "risk": "routine",
+  "auto_merge": true
+}

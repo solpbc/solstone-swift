@@ -494,14 +494,25 @@ nonisolated enum AppStrings {
     static func ios_app_onthisphoneallquietheadline_resource() -> LocalizedStringResource { resource("m696f732e6170702e6f6e7468697370686f6e65616c6c7175696574686561646c696e65") }
     static func ios_app_onthisphoneconnectjournalbutton() -> String { render("m696f732e6170702e6f6e7468697370686f6e65636f6e6e6563746a6f75726e616c627574746f6e", []) }
     static func ios_app_onthisphoneconnectjournalbutton_resource() -> LocalizedStringResource { resource("m696f732e6170702e6f6e7468697370686f6e65636f6e6e6563746a6f75726e616c627574746f6e") }
+    static func ios_app_onthisphonedropalreadyinjournal(_ descriptor: String) -> String { render("m696f732e6170702e6f6e7468697370686f6e6564726f70616c7265616479696e6a6f75726e616c", [descriptor]) }
+    static func ios_app_onthisphonedropalso(_ items: String) -> String { render("m696f732e6170702e6f6e7468697370686f6e6564726f70616c736f", [items]) }
     static func ios_app_onthisphonedropconfirmmessage() -> String { render("m696f732e6170702e6f6e7468697370686f6e6564726f70636f6e6669726d6d657373616765", []) }
     static func ios_app_onthisphonedropconfirmmessage_resource() -> LocalizedStringResource { resource("m696f732e6170702e6f6e7468697370686f6e6564726f70636f6e6669726d6d657373616765") }
     static func ios_app_onthisphonedropconfirmmessage2() -> String { render("m696f732e6170702e6f6e7468697370686f6e6564726f70636f6e6669726d6d65737361676532", []) }
     static func ios_app_onthisphonedropconfirmmessage2_resource() -> LocalizedStringResource { resource("m696f732e6170702e6f6e7468697370686f6e6564726f70636f6e6669726d6d65737361676532") }
     static func ios_app_onthisphonedropconfirmtitle() -> String { render("m696f732e6170702e6f6e7468697370686f6e6564726f70636f6e6669726d7469746c65", []) }
     static func ios_app_onthisphonedropconfirmtitle_resource() -> LocalizedStringResource { resource("m696f732e6170702e6f6e7468697370686f6e6564726f70636f6e6669726d7469746c65") }
+    static func ios_app_onthisphonedropfailed(_ descriptor: String) -> String { render("m696f732e6170702e6f6e7468697370686f6e6564726f706661696c6564", [descriptor]) }
     static func ios_app_onthisphonedropfromphone() -> String { render("m696f732e6170702e6f6e7468697370686f6e6564726f7066726f6d70686f6e65", []) }
     static func ios_app_onthisphonedropfromphone_resource() -> LocalizedStringResource { resource("m696f732e6170702e6f6e7468697370686f6e6564726f7066726f6d70686f6e65") }
+    static func ios_app_onthisphonedropitems_all() -> String { render("m696f732e6170702e6f6e7468697370686f6e6564726f706974656d732e616c6c", []) }
+    static func ios_app_onthisphonedropitems_all_resource() -> LocalizedStringResource { resource("m696f732e6170702e6f6e7468697370686f6e6564726f706974656d732e616c6c") }
+    static func ios_app_onthisphonedropitems_audiolocation() -> String { render("m696f732e6170702e6f6e7468697370686f6e6564726f706974656d732e617564696f6c6f636174696f6e", []) }
+    static func ios_app_onthisphonedropitems_audiolocation_resource() -> LocalizedStringResource { resource("m696f732e6170702e6f6e7468697370686f6e6564726f706974656d732e617564696f6c6f636174696f6e") }
+    static func ios_app_onthisphonedropitems_audioscreen() -> String { render("m696f732e6170702e6f6e7468697370686f6e6564726f706974656d732e617564696f73637265656e", []) }
+    static func ios_app_onthisphonedropitems_audioscreen_resource() -> LocalizedStringResource { resource("m696f732e6170702e6f6e7468697370686f6e6564726f706974656d732e617564696f73637265656e") }
+    static func ios_app_onthisphonedropitems_locationscreen() -> String { render("m696f732e6170702e6f6e7468697370686f6e6564726f706974656d732e6c6f636174696f6e73637265656e", []) }
+    static func ios_app_onthisphonedropitems_locationscreen_resource() -> LocalizedStringResource { resource("m696f732e6170702e6f6e7468697370686f6e6564726f706974656d732e6c6f636174696f6e73637265656e") }
     static func ios_app_onthisphonedropscreencastdescriptor() -> String { render("m696f732e6170702e6f6e7468697370686f6e6564726f7073637265656e6361737464657363726970746f72", []) }
     static func ios_app_onthisphonedropscreencastdescriptor_resource() -> LocalizedStringResource { resource("m696f732e6170702e6f6e7468697370686f6e6564726f7073637265656e6361737464657363726970746f72") }
     static func ios_app_onthisphonedropsnackbar(_ descriptor: String) -> String { render("m696f732e6170702e6f6e7468697370686f6e6564726f70736e61636b626172", [descriptor]) }
@@ -2445,6 +2456,8 @@ nonisolated enum AppStrings {
     static func ios_glow_watch_state_miclost_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e77617463682e73746174652e6d69636c6f7374") }
     static func ios_glow_watch_state_micunavailable() -> String { render("m696f732e676c6f772e77617463682e73746174652e6d6963756e617661696c61626c65", []) }
     static func ios_glow_watch_state_micunavailable_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e77617463682e73746174652e6d6963756e617661696c61626c65") }
+    static func ios_glow_watch_state_savefailed_storagefull() -> String { render("m696f732e676c6f772e77617463682e73746174652e736176656661696c65642e73746f7261676566756c6c", []) }
+    static func ios_glow_watch_state_savefailed_storagefull_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e77617463682e73746174652e736176656661696c65642e73746f7261676566756c6c") }
     static func ios_glow_watch_tap_back_a11y() -> String { render("m696f732e676c6f772e77617463682e7461702e6261636b2e61313179", []) }
     static func ios_glow_watch_tap_back_a11y_resource() -> LocalizedStringResource { resource("m696f732e676c6f772e77617463682e7461702e6261636b2e61313179") }
     static func ios_glow_watch_tap_body() -> String { render("m696f732e676c6f772e77617463682e7461702e626f6479", []) }
@@ -2796,6 +2809,10 @@ nonisolated enum AppStrings {
     static func ios_liveactivity_body6_resource() -> LocalizedStringResource { resource("m696f732e6c69766561637469766974792e626f647936") }
     static func ios_liveactivity_body7() -> String { render("m696f732e6c69766561637469766974792e626f647937", []) }
     static func ios_liveactivity_body7_resource() -> LocalizedStringResource { resource("m696f732e6c69766561637469766974792e626f647937") }
+    static func ios_liveactivity_closedlabel() -> String { render("m696f732e6c69766561637469766974792e636c6f7365646c6162656c", []) }
+    static func ios_liveactivity_closedlabel_resource() -> LocalizedStringResource { resource("m696f732e6c69766561637469766974792e636c6f7365646c6162656c") }
+    static func ios_liveactivity_closedlabel_watch() -> String { render("m696f732e6c69766561637469766974792e636c6f7365646c6162656c2e7761746368", []) }
+    static func ios_liveactivity_closedlabel_watch_resource() -> LocalizedStringResource { resource("m696f732e6c69766561637469766974792e636c6f7365646c6162656c2e7761746368") }
     static func ios_liveactivity_stalelabel() -> String { render("m696f732e6c69766561637469766974792e7374616c656c6162656c", []) }
     static func ios_liveactivity_stalelabel_resource() -> LocalizedStringResource { resource("m696f732e6c69766561637469766974792e7374616c656c6162656c") }
     static func ios_liveactivity_stopbuttontitle() -> String { render("m696f732e6c69766561637469766974792e73746f70627574746f6e7469746c65", []) }

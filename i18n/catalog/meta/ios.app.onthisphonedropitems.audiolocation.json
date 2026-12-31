@@ -1,0 +1,16 @@
+{
+  "description": "a list of kinds, shown inside another sentence.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "sourcevocabularyswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 22,
+  "source_revision": "b35f157bf4500949a1d8ff717ae657b6ad78f18b8165a615a8c7dd1fe82fbb53",
+  "risk": "routine",
+  "auto_merge": true
+}

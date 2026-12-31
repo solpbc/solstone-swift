@@ -248,13 +248,27 @@ ios.app.onthisphoneallquietheadline = todo en calma
 
 ios.app.onthisphoneconnectjournalbutton = conectar diario
 
+ios.app.onthisphonedropalreadyinjournal = esto ya está en tu diario: "{ $descriptor }". puedes eliminarlo ahí.
+
+ios.app.onthisphonedropalso = al quitarlo, también se quita lo que entró al mismo tiempo: { $items }.
+
 ios.app.onthisphonedropconfirmmessage = esto está en tu diario. quitarlo solo lo saca de este dispositivo.
 
 ios.app.onthisphonedropconfirmmessage2 = esto solo está en este dispositivo. quitarlo hace que no llegue a tu diario.
 
 ios.app.onthisphonedropconfirmtitle = ¿quitar esto de este dispositivo?
 
+ios.app.onthisphonedropfailed = no se pudo quitar esto: "{ $descriptor }". todavía puede llegar a tu diario. vuelve a intentarlo.
+
 ios.app.onthisphonedropfromphone = quitar de este dispositivo
+
+ios.app.onthisphonedropitems.all = audio, ubicación y video de pantalla
+
+ios.app.onthisphonedropitems.audiolocation = audio y ubicación
+
+ios.app.onthisphonedropitems.audioscreen = audio y video de pantalla
+
+ios.app.onthisphonedropitems.locationscreen = ubicación y video de pantalla
 
 ios.app.onthisphonedropscreencastdescriptor = video de pantalla
 
@@ -994,6 +1008,8 @@ ios.diagnosticsview.taptoexpanddetails = toca para desplegar los detalles
 
 ios.diagnosticsview.warning = advertencia
 
+ios.glow.watch.state.savefailed.storagefull = el almacenamiento de este reloj está lleno. lo que entró antes se conserva. libera espacio antes de seguir.
+
 ios.home.alwaysprimercontinue = continuar
 
 ios.home.body = muestra lo que enviaste a tu diario.
@@ -1161,6 +1177,10 @@ ios.liveactivity.body5 = elige una fuente y ve su estado.
 ios.liveactivity.body6 = activa y desactiva el audio.
 
 ios.liveactivity.body7 = tus fuentes
+
+ios.liveactivity.closedlabel = toca para ver si el audio está activado
+
+ios.liveactivity.closedlabel.watch = revisa el audio en tu iphone
 
 ios.liveactivity.stalelabel = audio finalizado
 
@@ -1448,7 +1468,7 @@ ios.migration.storageunavailable.action = detalles técnicos
 
 ios.observer.audioinputunavailable = entrada de audio no disponible
 
-ios.observer.body = toca para que siga. si no, termina por su cuenta.
+ios.observer.body = mientras el audio esté activado, toca para iniciar una tarjeta nueva.
 
 ios.observer.makesamplebuffer = el audio no pudo seguir funcionando. intenta iniciar de nuevo.
 
@@ -1490,7 +1510,7 @@ ios.observer.startsession = el audio no pudo iniciar ahora. vuelve a intentarlo.
 
 ios.observer.startsession2 = el audio no pudo iniciar ahora. vuelve a intentarlo.
 
-ios.observer.title = tu sesión activa termina pronto
+ios.observer.title = tu tarjeta de la pantalla bloqueada se cerrará pronto
 
 ios.obsidian.avaultwiththisname = ya hay una bóveda con este nombre en tu diario
 

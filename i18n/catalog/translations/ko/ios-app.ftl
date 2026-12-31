@@ -500,13 +500,27 @@ ios.app.onthisphoneallquietheadline = 대기 중인 항목이 없습니다
 
 ios.app.onthisphoneconnectjournalbutton = 저널 연결
 
+ios.app.onthisphonedropalreadyinjournal = "{ $descriptor }" 항목은 이미 내 저널에 있습니다. 저널에서 삭제할 수 있습니다.
+
+ios.app.onthisphonedropalso = 삭제하면 같은 시간에 들어온 항목도 함께 삭제됩니다: { $items }.
+
 ios.app.onthisphonedropconfirmmessage = 이 항목은 내 저널에 있습니다. 삭제해도 이 기기에서만 지워집니다.
 
 ios.app.onthisphonedropconfirmmessage2 = 이 항목은 이 기기에만 있습니다. 삭제하면 내 저널에 도착하지 않습니다.
 
 ios.app.onthisphonedropconfirmtitle = 이 기기에서 이 항목을 삭제하시겠습니까?
 
+ios.app.onthisphonedropfailed = "{ $descriptor }" 항목을 삭제하지 못했습니다. 이 항목이 그대로 내 저널로 전송될 수 있습니다. 다시 시도하세요.
+
 ios.app.onthisphonedropfromphone = 이 기기에서 삭제
+
+ios.app.onthisphonedropitems.all = 오디오, 위치, 화면 동영상
+
+ios.app.onthisphonedropitems.audiolocation = 오디오와 위치
+
+ios.app.onthisphonedropitems.audioscreen = 오디오와 화면 동영상
+
+ios.app.onthisphonedropitems.locationscreen = 위치와 화면 동영상
 
 ios.app.onthisphonedropscreencastdescriptor = 화면 동영상
 
@@ -1775,6 +1789,10 @@ ios.liveactivity.body5 = 소스를 하나 골라 상태를 확인하세요.
 ios.liveactivity.body6 = 오디오를 켜고 끕니다.
 
 ios.liveactivity.body7 = 내 소스
+
+ios.liveactivity.closedlabel = 탭하여 오디오가 켜져 있는지 확인
+
+ios.liveactivity.closedlabel.watch = iphone에서 오디오 확인
 
 ios.liveactivity.stalelabel = 오디오 종료됨
 

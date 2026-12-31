@@ -990,6 +990,8 @@ ios.glow.watch.state.miclost = 마이크 중지됨 · 탭하기로 전환됨
 
 ios.glow.watch.state.micunavailable = 마이크를 사용할 수 없음 · 탭하기만 가능
 
+ios.glow.watch.state.savefailed.storagefull = 이 워치의 저장 공간이 가득 찼습니다. 그 전에 들어온 것은 보관되어 있습니다. 계속하기 전에 공간을 확보하세요.
+
 ios.glow.watch.tap.back.a11y = 뒤로
 
 ios.glow.watch.tap.body = 신체
@@ -1464,7 +1466,7 @@ ios.metadata.solstonewatchcomplication.cfbundledisplayname = solstone
 
 ios.observer.audioinputunavailable = 오디오 입력을 사용할 수 없음
 
-ios.observer.body = 계속하려면 탭하세요. 그러지 않으면 저절로 마무리됩니다.
+ios.observer.body = 오디오가 켜져 있는 동안 탭하면 새 카드가 시작됩니다.
 
 ios.observer.diskfull.guidance = 이 기기의 공간을 확보한 다음 다시 시도하세요.
 
@@ -1508,7 +1510,7 @@ ios.observer.startsession = 지금은 오디오를 시작하지 못했습니다.
 
 ios.observer.startsession2 = 지금은 오디오를 시작하지 못했습니다. 다시 시도하세요.
 
-ios.observer.title = 실시간 세션이 곧 끝납니다
+ios.observer.title = 잠금 화면 카드가 곧 끝납니다
 
 ios.obsidian.avaultwiththisname = 같은 이름의 보관함이 이미 내 저널에 있습니다
 

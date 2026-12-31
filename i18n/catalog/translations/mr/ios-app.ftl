@@ -509,13 +509,27 @@ ios.app.onthisphoneallquietheadline = सर्व शांत आहे
 
 ios.app.onthisphoneconnectjournalbutton = जर्नल कनेक्ट करा
 
+ios.app.onthisphonedropalreadyinjournal = हा डेटा आधीच तुमच्या जर्नलमध्ये आहे: "{ $descriptor }". तुम्ही तो तिथे हटवू शकता.
+
+ios.app.onthisphonedropalso = हे काढून टाकल्याने त्याच वेळी जे आले तेही काढून टाकले जाईल: { $items }.
+
 ios.app.onthisphonedropconfirmmessage = हे तुमच्या जर्नलमध्ये आहे. काढून टाकल्याने ते फक्त या डिव्हाइसवरून साफ होते.
 
 ios.app.onthisphonedropconfirmmessage2 = हे फक्त या डिव्हाइसवर आहे. काढून टाकल्याने ते तुमच्या जर्नलमध्ये पोहोचणार नाही.
 
 ios.app.onthisphonedropconfirmtitle = हे या डिव्हाइसवरून काढून टाकायचे का?
 
+ios.app.onthisphonedropfailed = हा डेटा काढून टाकता आला नाही: "{ $descriptor }". तो अजूनही तुमच्या जर्नलमध्ये जाऊ शकतो. पुन्हा प्रयत्न करा.
+
 ios.app.onthisphonedropfromphone = या डिव्हाइसवरून काढा
+
+ios.app.onthisphonedropitems.all = ऑडिओ, स्थान आणि स्क्रीन व्हिडिओ
+
+ios.app.onthisphonedropitems.audiolocation = ऑडिओ आणि स्थान
+
+ios.app.onthisphonedropitems.audioscreen = ऑडिओ आणि स्क्रीन व्हिडिओ
+
+ios.app.onthisphonedropitems.locationscreen = स्थान आणि स्क्रीन व्हिडिओ
 
 ios.app.onthisphonedropscreencastdescriptor = स्क्रीन व्हिडिओ
 
@@ -1835,6 +1849,10 @@ ios.liveactivity.body5 = स्रोत निवडा आणि त्या�
 ios.liveactivity.body6 = ऑडिओ चालू आणि बंद करा.
 
 ios.liveactivity.body7 = तुमचे स्रोत
+
+ios.liveactivity.closedlabel = ऑडिओ चालू आहे का हे पाहण्यासाठी टॅप करा
+
+ios.liveactivity.closedlabel.watch = तुमच्या iphone वर ऑडिओ तपासा
 
 ios.liveactivity.stalelabel = ऑडिओ संपला
 

@@ -4408,6 +4408,46 @@
       "selector": null
     },
     {
+      "id": "ios.app.onthisphonedropalreadyinjournal",
+      "resource": "m696f732e6170702e6f6e7468697370686f6e6564726f70616c7265616479696e6a6f75726e616c",
+      "namespace": "ios.app",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "descriptor",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.app.onthisphonedropalso",
+      "resource": "m696f732e6170702e6f6e7468697370686f6e6564726f70616c736f",
+      "namespace": "ios.app",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "items",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.app.onthisphonedropconfirmmessage",
       "resource": "m696f732e6170702e6f6e7468697370686f6e6564726f70636f6e6669726d6d657373616765",
       "namespace": "ios.app",
@@ -4444,9 +4484,77 @@
       "selector": null
     },
     {
+      "id": "ios.app.onthisphonedropfailed",
+      "resource": "m696f732e6170702e6f6e7468697370686f6e6564726f706661696c6564",
+      "namespace": "ios.app",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "descriptor",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.app.onthisphonedropfromphone",
       "resource": "m696f732e6170702e6f6e7468697370686f6e6564726f7066726f6d70686f6e65",
       "namespace": "ios.app",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.app.onthisphonedropitems.all",
+      "resource": "m696f732e6170702e6f6e7468697370686f6e6564726f706974656d732e616c6c",
+      "namespace": "ios.app.onthisphonedropitems",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.app.onthisphonedropitems.audiolocation",
+      "resource": "m696f732e6170702e6f6e7468697370686f6e6564726f706974656d732e617564696f6c6f636174696f6e",
+      "namespace": "ios.app.onthisphonedropitems",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.app.onthisphonedropitems.audioscreen",
+      "resource": "m696f732e6170702e6f6e7468697370686f6e6564726f706974656d732e617564696f73637265656e",
+      "namespace": "ios.app.onthisphonedropitems",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.app.onthisphonedropitems.locationscreen",
+      "resource": "m696f732e6170702e6f6e7468697370686f6e6564726f706974656d732e6c6f636174696f6e73637265656e",
+      "namespace": "ios.app.onthisphonedropitems",
       "owner": "ios",
       "tombstone": false,
       "replacement": null,
@@ -21761,6 +21869,18 @@
       "selector": null
     },
     {
+      "id": "ios.glow.watch.state.savefailed.storagefull",
+      "resource": "m696f732e676c6f772e77617463682e73746174652e736176656661696c65642e73746f7261676566756c6c",
+      "namespace": "ios.glow.watch.state.savefailed",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.glow.watch.tap.back.a11y",
       "resource": "m696f732e676c6f772e77617463682e7461702e6261636b2e61313179",
       "namespace": "ios.glow.watch.tap.back",
@@ -26106,6 +26226,30 @@
       "id": "ios.liveactivity.body7",
       "resource": "m696f732e6c69766561637469766974792e626f647937",
       "namespace": "ios.liveactivity",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.liveactivity.closedlabel",
+      "resource": "m696f732e6c69766561637469766974792e636c6f7365646c6162656c",
+      "namespace": "ios.liveactivity",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.liveactivity.closedlabel.watch",
+      "resource": "m696f732e6c69766561637469766974792e636c6f7365646c6162656c2e7761746368",
+      "namespace": "ios.liveactivity.closedlabel",
       "owner": "ios",
       "tombstone": false,
       "replacement": null,

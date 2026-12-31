@@ -482,13 +482,27 @@ ios.app.onthisphoneallquietheadline = ไม่มีอะไรค้างอ
 
 ios.app.onthisphoneconnectjournalbutton = เชื่อมต่อกับ journal
 
+ios.app.onthisphonedropalreadyinjournal = อยู่ใน journal ของคุณแล้ว: "{ $descriptor }" คุณลบได้ที่นั่น
+
+ios.app.onthisphonedropalso = หากนำออก สิ่งที่เข้ามาในเวลาเดียวกันจะถูกนำออกด้วย: { $items }
+
 ios.app.onthisphonedropconfirmmessage = รายการนี้อยู่ใน journal ของคุณแล้ว การนำออกจะลบออกจากอุปกรณ์นี้เท่านั้น
 
 ios.app.onthisphonedropconfirmmessage2 = รายการนี้อยู่บนอุปกรณ์นี้เท่านั้น หากนำออก รายการนี้จะส่งไม่ถึง journal ของคุณ
 
 ios.app.onthisphonedropconfirmtitle = นำรายการนี้ออกจากอุปกรณ์นี้ไหม?
 
+ios.app.onthisphonedropfailed = นำ "{ $descriptor }" ออกไม่ได้ รายการนี้อาจยังถูกส่งเข้า journal ของคุณ ลองอีกครั้ง
+
 ios.app.onthisphonedropfromphone = นำออกจากอุปกรณ์นี้
+
+ios.app.onthisphonedropitems.all = เสียง ตำแหน่ง และวิดีโอหน้าจอ
+
+ios.app.onthisphonedropitems.audiolocation = เสียงและตำแหน่ง
+
+ios.app.onthisphonedropitems.audioscreen = เสียงและวิดีโอหน้าจอ
+
+ios.app.onthisphonedropitems.locationscreen = ตำแหน่งและวิดีโอหน้าจอ
 
 ios.app.onthisphonedropscreencastdescriptor = วิดีโอหน้าจอ
 
@@ -1624,6 +1638,8 @@ ios.frame.watchpipelinereducer.n622 = { $value0 }: { $value1 }
 
 ios.frame.watchpipelinereducer.n814 = { $value0 } { $value1 }
 
+ios.glow.watch.state.savefailed.storagefull = พื้นที่จัดเก็บบนนาฬิกานี้เต็ม สิ่งที่เข้ามาก่อนหน้านั้นยังเก็บไว้อยู่ เพิ่มพื้นที่ว่างก่อนทำต่อ
+
 ios.home.alwaysprimercontinue = ดำเนินการต่อ
 
 ios.home.body = แสดงสิ่งที่คุณส่งไปยัง journal ของคุณแล้ว
@@ -1884,6 +1900,10 @@ ios.liveactivity.body5 = เลือกแหล่งข้อมูลเพ�
 ios.liveactivity.body6 = เปิดและปิดการรับเสียง
 
 ios.liveactivity.body7 = แหล่งข้อมูลของคุณ
+
+ios.liveactivity.closedlabel = แตะดูว่าเปิดรับเสียงอยู่ไหม
+
+ios.liveactivity.closedlabel.watch = ตรวจสอบเสียงบน iphone ของคุณ
 
 ios.liveactivity.stalelabel = การรับเสียงสิ้นสุดแล้ว
 
@@ -2189,7 +2209,7 @@ ios.migration.storageunavailable.action = รายละเอียดทา�
 
 ios.observer.audioinputunavailable = รับเสียงเข้าไม่ได้
 
-ios.observer.body = แตะเพื่อให้ทำงานต่อ หากไม่แตะ ระบบจะจบเอง
+ios.observer.body = ขณะที่เปิดรับเสียงอยู่ ให้แตะเพื่อเริ่มการ์ดใหม่
 
 ios.observer.makesamplebuffer = เสียงทำงานต่อไม่ได้ ลองเริ่มใหม่อีกครั้ง
 
@@ -2231,7 +2251,7 @@ ios.observer.startsession = ตอนนี้เริ่มเสียงไ�
 
 ios.observer.startsession2 = ตอนนี้เริ่มเสียงไม่ได้ ลองอีกครั้ง
 
-ios.observer.title = เซสชันสดของคุณจะสิ้นสุดในไม่ช้า
+ios.observer.title = การ์ดบนหน้าจอล็อคของคุณจะสิ้นสุดในไม่ช้า
 
 ios.obsidian.avaultwiththisname = มี vault ชื่อนี้อยู่ใน journal ของคุณแล้ว
 

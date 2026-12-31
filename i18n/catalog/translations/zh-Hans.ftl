@@ -248,13 +248,27 @@ ios.app.onthisphoneallquietheadline = 暂无待发送内容
 
 ios.app.onthisphoneconnectjournalbutton = 连接 journal
 
+ios.app.onthisphonedropalreadyinjournal = “{ $descriptor }”已经在你的 journal 里了。你可以在那里删除。
+
+ios.app.onthisphonedropalso = 去掉它，也会去掉同一时间收下的内容：{ $items }。
+
 ios.app.onthisphonedropconfirmmessage = 这已经在你的 journal 里。去掉只会把它从这台设备上清除。
 
 ios.app.onthisphonedropconfirmmessage2 = 这只在这台设备上。去掉后，它不会送到你的 journal。
 
 ios.app.onthisphonedropconfirmtitle = 从这台设备去掉？
 
+ios.app.onthisphonedropfailed = “{ $descriptor }”未能去掉，仍可能会送到你的 journal。请重试。
+
 ios.app.onthisphonedropfromphone = 从这台设备去掉
+
+ios.app.onthisphonedropitems.all = 音频、位置和屏幕视频
+
+ios.app.onthisphonedropitems.audiolocation = 音频和位置
+
+ios.app.onthisphonedropitems.audioscreen = 音频和屏幕视频
+
+ios.app.onthisphonedropitems.locationscreen = 位置和屏幕视频
 
 ios.app.onthisphonedropscreencastdescriptor = 屏幕视频
 
@@ -994,6 +1008,8 @@ ios.diagnosticsview.taptoexpanddetails = 轻点以展开详细信息
 
 ios.diagnosticsview.warning = 警告
 
+ios.glow.watch.state.savefailed.storagefull = 这块手表的存储空间已满。在那之前收下的内容已保留。继续之前，请先腾出空间。
+
 ios.home.alwaysprimercontinue = 继续
 
 ios.home.body = 显示你已发送到你的 journal 的内容。
@@ -1161,6 +1177,10 @@ ios.liveactivity.body5 = 选择一个来源并查看其状态。
 ios.liveactivity.body6 = 开启或关闭音频。
 
 ios.liveactivity.body7 = 你的来源
+
+ios.liveactivity.closedlabel = 轻点查看音频是否开启
+
+ios.liveactivity.closedlabel.watch = 在 iphone 上检查音频
 
 ios.liveactivity.stalelabel = 音频已结束
 
@@ -1448,7 +1468,7 @@ ios.migration.storageunavailable.action = 技术详细信息
 
 ios.observer.audioinputunavailable = 音频输入不可用
 
-ios.observer.body = 轻点以让它继续。否则它会自行结束。
+ios.observer.body = 音频开启时，轻点即可新建一张卡片。
 
 ios.observer.makesamplebuffer = 音频无法继续运行。重试启动。
 
@@ -1490,7 +1510,7 @@ ios.observer.startsession = 音频目前无法启动。重试。
 
 ios.observer.startsession2 = 音频目前无法启动。重试。
 
-ios.observer.title = 你的实时会话即将结束
+ios.observer.title = 锁定屏幕上的卡片即将关闭
 
 ios.obsidian.avaultwiththisname = 你的 journal 里已有同名仓库
 

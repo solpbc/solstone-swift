@@ -512,13 +512,27 @@ ios.app.onthisphoneallquietheadline = tudo quieto
 
 ios.app.onthisphoneconnectjournalbutton = conectar diário
 
+ios.app.onthisphonedropalreadyinjournal = isto já está no seu diário: "{ $descriptor }". você pode excluir por lá.
+
+ios.app.onthisphonedropalso = o que entrou ao mesmo tempo também será descartado: { $items }.
+
 ios.app.onthisphonedropconfirmmessage = isto está no seu diário. descartar só tira isto deste dispositivo.
 
 ios.app.onthisphonedropconfirmmessage2 = isto está só neste dispositivo. descartar faz com que não chegue ao seu diário.
 
 ios.app.onthisphonedropconfirmtitle = descartar isto deste dispositivo?
 
+ios.app.onthisphonedropfailed = não foi possível descartar "{ $descriptor }". isso ainda pode ir para o seu diário. tente novamente.
+
 ios.app.onthisphonedropfromphone = descartar deste dispositivo
+
+ios.app.onthisphonedropitems.all = áudio, localização e vídeo da tela
+
+ios.app.onthisphonedropitems.audiolocation = áudio e localização
+
+ios.app.onthisphonedropitems.audioscreen = áudio e vídeo da tela
+
+ios.app.onthisphonedropitems.locationscreen = localização e vídeo da tela
 
 ios.app.onthisphonedropscreencastdescriptor = vídeo da tela
 
@@ -1787,6 +1801,10 @@ ios.liveactivity.body5 = escolha uma fonte e veja o estado.
 ios.liveactivity.body6 = ative e desative o áudio.
 
 ios.liveactivity.body7 = as suas fontes
+
+ios.liveactivity.closedlabel = toque para ver se o áudio está ativado
+
+ios.liveactivity.closedlabel.watch = verifique o áudio no seu iphone
 
 ios.liveactivity.stalelabel = áudio encerrado
 

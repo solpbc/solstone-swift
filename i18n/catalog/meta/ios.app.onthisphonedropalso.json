@@ -1,0 +1,21 @@
+{
+  "description": "the drop question, as its own paragraph. items is what goes besides the picked row.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "sourcevocabularyswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "items",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "34f2fc8cac11bb0ec72b0b8cb9c5980773056a78b1888729f7668ee0844dec4c",
+  "risk": "routine",
+  "auto_merge": true
+}
