@@ -152,7 +152,7 @@ struct OnThisPhoneMomentsView: View {
     @State private var coalescer = OnThisPhoneSnapshotCoalescer()
     private let pulsePoller = HomePulsePoller()
     private let journalState: DayHomeJournalState?
-    /// Something of a Garmin watch's glows is here and isn't on its way.
+
     private var waitingIsKnown: Bool {
         self.mobileSegmentTransferHolder.waitingIsKnown && self.safari?.waitingIsKnown != false
     }
