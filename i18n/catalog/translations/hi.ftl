@@ -864,7 +864,7 @@ ios.calendar.resumehint = आपके जर्नल में कैलें
 
 ios.calendar.span.native = पिछले 30 दिन
 
-ios.calendar.spanfootnote = कोई भी इवेंट आने से पहले उनकी संख्या दिखेगी।
+ios.calendar.spanfootnote = इवेंट अपने जर्नल में शामिल करने से पहले आपको उनकी संख्या दिखेगी।
 
 ios.calendar.spanheader = आज से पहले का
 
@@ -1847,8 +1847,6 @@ ios.screenshots.waitingforajournalupdate = जर्नल के अपडे�
 ios.screenshots.whatsalreadyinyourjournal = इसे रोकने या बंद करने पर आपके जर्नल में पहले से मौजूद डेटा वहीं रहता है।
 
 ios.screenshots.whilethisisonthe = यह चालू रहने पर solstone ऐप सिर्फ़ वे स्क्रीनशॉट लेता है जो आपने लिए हैं। आपका जर्नल हर स्क्रीनशॉट को उसी मिनट में रखता है जिसमें आपने उसे लिया।
-
-ios.screenshots.youllseehowmanyscreenshots = कोई भी स्क्रीनशॉट आने से पहले आपको उनकी गिनती दिखेगी।
 
 ios.screenshots.youpausedthisscreenshotsyou = आपने इसे रोक दिया है। इसके रुके रहने के दौरान लिए गए स्क्रीनशॉट नहीं आते।
 
@@ -4788,3 +4786,11 @@ ios.home.waitingtosyncatleast = { $count ->
 ios.app.onthisphonescopewaiting = यहाँ जो कुछ प्रतीक्षा में है, वह अपने आप आपके जर्नल में जाता है।
 ios.location.deliverywaitingline = इस डिवाइस पर कुछ डेटा प्रतीक्षा में है।
 ios.app.watchsteadyglowsentence = आपकी घड़ी का एक ग्लो अभी आपके जर्नल में नहीं पहुँचा है।
+
+ios.glow.guide.mobile.body.micdenied = iOS की सेटिंग्स में माइक्रोफ़ोन की अनुमति बंद है, इसलिए ग्लो टाइपिंग मोड में खुलता है। ग्लो खुला होने पर आपका कैमरा चालू रहता है। अगर आपने दोनों कैमरे चुने हैं, तो दोनों चालू रहते हैं। आप जो साझा करें, वह सीधे आपके जर्नल में जाता है। सामने का कैमरा चालू होने पर ग्लो आपके जर्नल को आपका अपना चेहरा भी सिखाता है।
+
+ios.glow.guide.mobile.body.micdeniedcamerasoff = iOS की सेटिंग्स में माइक्रोफ़ोन की अनुमति बंद है, इसलिए ग्लो टाइपिंग मोड में खुलता है, और आपके कैमरे बंद रहते हैं। आप जो साझा करें, वह सीधे आपके जर्नल में जाता है। सामने का कैमरा चालू करने पर ग्लो आपके जर्नल को आपका अपना चेहरा भी सिखाता है।
+
+ios.glow.guide.mobile.body.typingonly = माइक्रोफ़ोन और कैमरे की अनुमति बंद है, इसलिए ग्लो में सिर्फ़ टाइप किया जा सकता है। आप जो टाइप करें, वह सीधे आपके जर्नल में जाता है।
+
+ios.pairing.move.needsnewpairing = इस डिवाइस को नई जोड़ी चाहिए। अपने जर्नल से लिंक लें।

@@ -26,6 +26,7 @@ nonisolated struct GlowGuideModel: Equatable, Sendable {
     let camera: GlowGuideCamera
     let title: String
     let lead: String
+    let microphoneDenied: Bool
     let tiles: [GlowGuideTile]
     let footerLines: [String]
     let cta: String
@@ -41,7 +42,13 @@ nonisolated struct GlowGuideModel: Equatable, Sendable {
         return controls.cameras.primaryFront ? .front : .rear
     }
 
-    init(isPad: Bool, supportsDualCamera: Bool, camera: GlowGuideCamera) {
+    init(
+        isPad: Bool, supportsDualCamera: Bool, camera setting: GlowGuideCamera,
+        microphoneDenied: Bool = false, cameraAccess: AVAuthorizationStatus = .authorized
+    ) {
+        let cameraBlocked = cameraAccess == .denied || cameraAccess == .restricted
+        let camera: GlowGuideCamera = cameraBlocked ? .off : setting
+        self.microphoneDenied = microphoneDenied
         self.isPad = isPad
         self.supportsDualCamera = supportsDualCamera
         self.camera = camera
@@ -52,15 +59,26 @@ nonisolated struct GlowGuideModel: Equatable, Sendable {
         self.micOnLabel = AppStrings.ios_glow_guide_mic_on_a11y()
         self.micMutedLabel = AppStrings.ios_glow_guide_mic_muted_a11y()
 
-        switch camera {
-        case .front:
-            self.lead = AppStrings.ios_glow_guide_mobile_body_front()
-        case .rear:
-            self.lead = AppStrings.ios_glow_guide_mobile_body_rear()
-        case .both:
-            self.lead = AppStrings.ios_glow_guide_mobile_body_both()
-        case .off:
-            self.lead = AppStrings.ios_glow_guide_mobile_body_camerasoff()
+        if microphoneDenied {
+            if cameraBlocked {
+                self.lead = AppStrings.ios_glow_guide_mobile_body_typingonly()
+            } else if camera == .off {
+                self.lead = AppStrings.ios_glow_guide_mobile_body_micdeniedcamerasoff()
+            } else {
+                self.lead = AppStrings.ios_glow_guide_mobile_body_micdenied()
+            }
+        } else if cameraBlocked {
+            let reason = cameraAccess == .restricted
+                ? AppStrings.ios_glow_settings_cameras_restricted()
+                : AppStrings.ios_glow_settings_cameras_denied()
+            self.lead = AppStrings.ios_glow_guide_mobile_body_camerasoff() + "\n" + reason
+        } else {
+            self.lead = switch camera {
+            case .front: AppStrings.ios_glow_guide_mobile_body_front()
+            case .rear: AppStrings.ios_glow_guide_mobile_body_rear()
+            case .both: AppStrings.ios_glow_guide_mobile_body_both()
+            case .off: AppStrings.ios_glow_guide_mobile_body_camerasoff()
+            }
         }
 
         let openTile = GlowGuideTile(
@@ -439,7 +457,11 @@ struct GlowGuide: View {
 
     private var model: GlowGuideModel {
         let camera = GlowGuideModel.cameraState(controls: self.controls, supportsDualCamera: self.supportsDualCamera)
-        return GlowGuideModel(isPad: self.isPad, supportsDualCamera: self.supportsDualCamera, camera: camera)
+        return GlowGuideModel(
+            isPad: self.isPad, supportsDualCamera: self.supportsDualCamera, camera: camera,
+            microphoneDenied: AVAudioApplication.shared.recordPermission == .denied,
+            cameraAccess: AVCaptureDevice.authorizationStatus(for: .video)
+        )
     }
 
     private var isPlaying: Bool {
@@ -473,18 +495,8 @@ struct GlowGuide: View {
         .onChange(of: self.reduceMotion) { _, reduced in
             if reduced { self.clock.pause() }
         }
-        .onChange(of: self.controls) { previous, current in
-            let previousModel = GlowGuideModel(
-                isPad: self.isPad,
-                supportsDualCamera: self.supportsDualCamera,
-                camera: GlowGuideModel.cameraState(controls: previous, supportsDualCamera: self.supportsDualCamera)
-            )
-            let updatedModel = GlowGuideModel(
-                isPad: self.isPad,
-                supportsDualCamera: self.supportsDualCamera,
-                camera: GlowGuideModel.cameraState(controls: current, supportsDualCamera: self.supportsDualCamera)
-            )
-            if self.playback.reconcile(from: previousModel.tiles, to: updatedModel.tiles) {
+        .onChange(of: model.tiles) { previous, current in
+            if self.playback.reconcile(from: previous, to: current) {
                 self.clock.reset(to: 0)
             }
         }
@@ -776,7 +788,7 @@ struct GlowGuide: View {
         .accessibilityAddTraits(isActive ? .isSelected : [])
         .accessibilityIdentifier("glow.guide.tile.\(tile.scene.identifier)")
 
-        if tile.scene == .modeMobile {
+        if tile.scene == .modeMobile && !model.microphoneDenied {
             let muted = self.playback.isModeMobileMicMuted(tiles: model.tiles, reduceMotion: self.reduceMotion)
             button.accessibilityValue(muted ? model.micMutedLabel : model.micOnLabel)
         } else {

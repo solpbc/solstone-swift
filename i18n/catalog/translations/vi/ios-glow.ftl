@@ -60,7 +60,7 @@ ios.calendar.resumehint = tiếp tục cập nhật lịch vào nhật ký của
 
 ios.calendar.span.native = 30 ngày qua
 
-ios.calendar.spanfootnote = bạn sẽ thấy có bao nhiêu sự kiện trước khi có sự kiện nào vào nhật ký.
+ios.calendar.spanfootnote = bạn sẽ thấy có bao nhiêu sự kiện trước khi đưa chúng vào nhật ký.
 
 ios.calendar.spanheader = từ trước hôm nay
 
@@ -1936,8 +1936,6 @@ ios.screenshots.whatsalreadyinyourjournal = những gì đã có trong nhật k�
 
 ios.screenshots.whilethisisonthe = khi mục này đang bật, ứng dụng solstone chỉ nhận những ảnh chụp màn hình bạn chụp, và nhật ký của bạn giữ mỗi ảnh ở đúng phút bạn chụp.
 
-ios.screenshots.youllseehowmanyscreenshots = bạn sẽ thấy có bao nhiêu ảnh chụp màn hình trước khi có ảnh nào vào.
-
 ios.screenshots.youpausedthisscreenshotsyou = bạn đã tạm dừng mục này. ảnh chụp màn hình bạn chụp khi đang tạm dừng sẽ không vào nhật ký.
 
 ios.services.connect = thiếu thông tin ghép nối
@@ -2617,3 +2615,9 @@ ios.home.waitingtosyncatleast = { $count ->
 ios.app.onthisphonescopewaiting = những gì đang chờ ở đây sẽ tự động vào nhật ký của bạn.
 ios.location.deliverywaitingline = có dữ liệu đang chờ trên thiết bị này.
 ios.app.watchsteadyglowsentence = một glow từ đồng hồ chưa vào nhật ký của bạn.
+
+ios.glow.guide.mobile.body.micdenied = quyền truy cập micrô đang tắt trong Cài đặt trên ios nên glow mở ở chế độ gõ. khi glow đang mở, một hoặc cả hai camera sẽ bật tùy theo lựa chọn của bạn. những gì bạn chia sẻ sẽ đi trực tiếp vào nhật ký của bạn. glow cũng dạy nhật ký nhận biết khuôn mặt của bạn khi bật camera trước.
+
+ios.glow.guide.mobile.body.micdeniedcamerasoff = quyền truy cập micrô đang tắt trong Cài đặt trên ios nên glow mở ở chế độ gõ, và các camera đang tắt. những gì bạn chia sẻ sẽ đi trực tiếp vào nhật ký của bạn. glow cũng dạy nhật ký nhận biết khuôn mặt của bạn nếu bạn bật camera trước.
+
+ios.glow.guide.mobile.body.typingonly = quyền truy cập micrô và camera đang tắt nên glow chỉ dùng để gõ. những gì bạn gõ sẽ đi trực tiếp vào nhật ký của bạn.

@@ -268,7 +268,7 @@ nonisolated final class PhoneWatchSourceStateMappingTests: XCTestCase {
         XCTAssertEqual(watchRecordingStatus(context: nil, now: now, lastReceivedAt: nil), .noContext)
         XCTAssertEqual(
             watchRecordingStatus(
-                context: Self.context(phase: .observing, asOf: now.addingTimeInterval(-44)),
+                context: Self.context(phase: .observing, asOf: now.addingTimeInterval(-89)),
                 now: now,
                 lastReceivedAt: nil
             ),
@@ -276,7 +276,7 @@ nonisolated final class PhoneWatchSourceStateMappingTests: XCTestCase {
         )
         XCTAssertEqual(
             watchRecordingStatus(
-                context: Self.context(phase: .observing, asOf: now.addingTimeInterval(-45)),
+                context: Self.context(phase: .observing, asOf: now.addingTimeInterval(-90)),
                 now: now,
                 lastReceivedAt: nil
             ),
@@ -441,7 +441,7 @@ nonisolated final class PhoneWatchSourceStateMappingTests: XCTestCase {
         let status = watchRecordingStatus(
             context: nil,
             now: now,
-            lastReceivedAt: now.addingTimeInterval(-5)
+            lastReceivedAt: now.addingTimeInterval(-59)
         )
         let presentation = phoneWatchSourcePresentation(
             lane: .installedActive(watchInstalledFlow(Self.flow(recordingStatus: status)))
@@ -461,7 +461,7 @@ nonisolated final class PhoneWatchSourceStateMappingTests: XCTestCase {
             watchRecordingStatus(
                 context: nil,
                 now: now,
-                lastReceivedAt: now.addingTimeInterval(-61)
+                lastReceivedAt: now.addingTimeInterval(-60)
             ),
             .noContext
         )

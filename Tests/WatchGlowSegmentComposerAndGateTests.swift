@@ -395,6 +395,78 @@ nonisolated final class WatchGlowSegmentComposerAndGateTests: XCTestCase {
 
     // MARK: - 3. Timeout-then-late-arrival fallback twin (0 conflict, 0 silent drop, 0 extra 5-min stall)
 
+    func testShortVoiceSurvivesAWindowBoundaryButNotAnAccidentalOpening() async throws {
+        struct Part: Decodable { let items: [GlowWire.Item] }
+        let root = try self.scratch()
+        let (engine, spool) = self.makeEngine(root: root)
+        try await engine.initialize()
+        let composer = WatchGlowSegmentComposer(rootURL: root, transferEngine: engine, unsealedTimeoutSeconds: 0)
+        let opened = "2026-12-20T23:59:59.000-07:00"
+        let wav = try GlowWAVCodec.encode(pcm: Data(repeating: 0x55, count: 8_000), sampleOffset: 0)
+        for (index, sealed) in [(0, false), (0, true), (1, false)] {
+            let session = UUID().uuidString.lowercased()
+            let clip = UUID().uuidString.lowercased()
+            let meta = WatchGlowVoiceClipMeta(id: clip, sessionID: session, windowIndex: index, openedAt: opened,
+                atMs: 0, sampleOffset: 0, durationMs: 250, byteCount: wav.count)
+            let seal = WatchGlowSessionSeal(id: UUID().uuidString.lowercased(), sessionID: session,
+                windowIndex: index, isFinal: index > 0, openedAt: opened,
+                closedAt: "2026-12-20T23:59:59.250-07:00", durationMs: 250,
+                expectedNoteIDs: [], expectedClipIDs: [clip], hasVoice: true)
+            _ = try self.writePendingVoice(meta: meta, wavData: wav, root: root)
+            if sealed { _ = try self.writePendingSeal(seal, root: root) }
+            await composer.compose(sessionID: session)
+            let queued = await engine.queuedItems
+            if index == 0 && !sealed {
+                XCTAssertTrue(queued.isEmpty)
+                continue
+            }
+            let id = sealed ? WatchGlowSegmentComposer.sealedWindowUUID(sessionID: session, windowIndex: index)
+                : WatchGlowSegmentComposer.fallbackWindowUUID(sessionID: session, windowIndex: index, itemIDs: [clip])
+            let item = try XCTUnwrap(queued[id])
+            let parts = item.manifest.payloadParts
+            let bytes = try spool.payloadData(for: XCTUnwrap(parts.first), in: item)
+            XCTAssertEqual(try JSONDecoder().decode(Part.self, from: bytes).items.map(\.data), [wav])
+            let end = try spool.payloadData(for: XCTUnwrap(parts.last), in: item)
+            let finish = try XCTUnwrap(JSONSerialization.jsonObject(with: end) as? [String: Any])
+            XCTAssertEqual(finish["duration_ms"] as? Int, 3_000)
+            if !sealed {
+                _ = try self.writePendingSeal(seal, root: root)
+                await WatchGlowSegmentComposer(rootURL: root, transferEngine: engine).compose(sessionID: session)
+                let count = await engine.queuedItems.count
+                XCTAssertEqual(count, queued.count)
+            }
+        }
+    }
+
+    func testUnsealedOpeningSurvivesLaterWindowLeavingTheInboxBeforeTimeout() async throws {
+        let root = try self.scratch()
+        let (engine, _) = self.makeEngine(root: root)
+        try await engine.initialize()
+        let session = UUID().uuidString.lowercased()
+        let wav = try GlowWAVCodec.encode(pcm: Data(repeating: 0x55, count: 32_000), sampleOffset: 0)
+        for index in 0...1 {
+            let clip = UUID().uuidString.lowercased()
+            let opened = index == 0 ? "2026-12-20T23:59:59.000-07:00" : "2026-12-21T00:00:00.000-07:00"
+            let meta = WatchGlowVoiceClipMeta(id: clip, sessionID: session, windowIndex: index, openedAt: opened,
+                atMs: 0, sampleOffset: 0, durationMs: 1_000, byteCount: wav.count)
+            _ = try self.writePendingVoice(meta: meta, wavData: wav, root: root)
+            if index == 1 {
+                let seal = WatchGlowSessionSeal(id: UUID().uuidString.lowercased(), sessionID: session,
+                    windowIndex: index, isFinal: true, openedAt: opened,
+                    closedAt: "2026-12-21T00:00:01.000-07:00", durationMs: 3_000,
+                    expectedNoteIDs: [], expectedClipIDs: [clip], hasVoice: true)
+                _ = try self.writePendingSeal(seal, root: root)
+            }
+        }
+        await WatchGlowSegmentComposer(rootURL: root, transferEngine: engine).composeAllPending()
+        let firstPass = await engine.queuedItems
+        XCTAssertEqual(Array(firstPass.keys), [WatchGlowSegmentComposer.sealedWindowUUID(sessionID: session, windowIndex: 1)])
+        let later = WatchGlowSegmentComposer(rootURL: root, transferEngine: engine, clock: { Date().addingTimeInterval(301) })
+        await later.composeAllPending()
+        let count = await engine.queuedItems.count
+        XCTAssertEqual(count, 2)
+    }
+
     func testTimeoutFallbackThenLateClipAndSealDeliverWithoutConflictOrStall() async throws {
         let root = try self.scratch()
         let (engine, _) = self.makeEngine(root: root)

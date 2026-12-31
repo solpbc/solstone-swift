@@ -151,6 +151,28 @@ final class DeviceMigrationOwnerModel {
         return try? self.migrationStore.loadPortable(for: current.identity).transaction?.decisionState
     }
 
+    var migrationChoiceValue: String? {
+        guard let current = self.currentStoredPairing(), self.hasCurrentOwner(current.pairing),
+              let transaction = try? self.migrationStore.loadPortable(for: current.identity).transaction else { return nil }
+        switch transaction.choice {
+        case .newDevice: return AppStrings.ios_lookup_migration_choice_new()
+        case .sameDevice: return AppStrings.ios_lookup_migration_choice_same()
+        case .replaceDevice: return nil
+        case nil: return AppStrings.ios_lookup_migration_pending_value()
+        }
+    }
+
+    func replacementChoiceValue(_ offer: FreshPairReplacementOffer) -> String? {
+        switch offer.state {
+        case .submitting, .unknown:
+            return self.replacementRows.first { $0.client.cid == offer.targetCID }?.label
+        case .available, .targetRemoved, .refused:
+            return AppStrings.ios_lookup_migration_pending_value()
+        default:
+            return nil
+        }
+    }
+
     var freshPairOffer: FreshPairReplacementOffer? {
         guard let current = self.currentStoredPairing(),
               self.hasCurrentOwner(current.pairing),

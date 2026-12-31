@@ -2,7 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
-import SolstoneSPL
+@testable import SolstoneSPL
 import XCTest
 import os
 @testable import solstone_swift
@@ -138,6 +138,95 @@ final class DeviceMigrationComposedTests: XCTestCase {
         guard case .unavailable = await client.putDecision(localPort: 7111, exactBody: Data()) else {
             return XCTFail("an incomplete error envelope must remain unknown")
         }
+    }
+
+    func testDamagedSavedResponseRetriesTheSameOperationWithoutLosingItOffline() async throws {
+        for phase in [DeviceMigrationClassification.movedDevice, .migrationRecovery] {
+            let context = try self.context()
+            var pending = context.pending
+            let owner = pending.pairingOwnerID
+            pending.responseBytes = Data("{".utf8)
+            try context.migration.savePendingRekey(pending, ownerID: owner)
+            if phase == .movedDevice { try context.migration.saveMarker(.fresh()) }
+            XCTAssertEqual(try context.migration.classify(pairing: context.fixture.old, ownerID: owner), phase)
+            context.control.failBeforeResponse = true
+            do {
+                try await self.migrate(context)
+                XCTFail("offline rekey succeeded")
+            } catch let error as URLError {
+                XCTAssertEqual(error.code, .notConnectedToInternet)
+            }
+            XCTAssertEqual(try context.migration.loadPendingRekey(ownerID: owner)?.responseBytes, pending.responseBytes)
+            context.control.failBeforeResponse = false
+            try await self.migrate(context)
+            XCTAssertEqual(context.control.bodies, [pending.requestBytes, pending.requestBytes])
+            let new = try XCTUnwrap(context.credentials.snapshot().pairing)
+            XCTAssertNotEqual(new.fingerprint, context.fixture.old.fingerprint)
+            XCTAssertTrue(context.confirmation.allowsSend(pairing: new))
+        }
+    }
+
+    func testExpiredAccessInSavedResponseCommitsAndStartsRenewal() async throws {
+        let context = try self.context()
+        let instance = context.fixture.old.instanceID
+        let expiry = 1_735_689_600
+        let token = try DeviceMigrationControlTests.v2Token(instanceID: instance, issuedAt: expiry - 3600, expiresAt: expiry)
+        let access: [String: Any] = [
+            "protocol_version": 2, "status": "ready", "instance_id": instance,
+            "relay_origin": "https://relay.example.com", "device_token": token, "expires_at": "2025-01-01T00:00:00Z"
+        ]
+        let nextDay = Date(timeIntervalSince1970: Double(expiry + 86400))
+        XCTAssertThrowsError(try RelayAccessValidation.decode(JSONSerialization.data(withJSONObject: access),
+            expectedInstanceID: instance, now: nextDay))
+        var response = context.fixture.response
+        var pairing = try XCTUnwrap(response["pairing"] as? [String: Any])
+        pairing["relay_access"] = access
+        response["pairing"] = pairing
+        var broken = access
+        broken["expires_at"] = "2025-01-01T00:00:01Z"
+        var future = access
+        future["device_token"] = try DeviceMigrationControlTests.v2Token(instanceID: instance,
+            issuedAt: expiry - 600, expiresAt: expiry)
+        for (invalid, now) in [(broken, nextDay), (future, Date(timeIntervalSince1970: Double(expiry - 3600)))] {
+            var invalidResponse = response
+            var invalidPairing = pairing
+            invalidPairing["relay_access"] = invalid
+            invalidResponse["pairing"] = invalidPairing
+            XCTAssertThrowsError(try DeviceMigrationPairingValidator.validate(
+                responseData: JSONSerialization.data(withJSONObject: invalidResponse),
+                expectedOperationID: context.pending.operationID, expectedPreviousCID: context.pending.previousCID,
+                oldPairing: context.fixture.old, privateKeyPEM: context.pending.privateKeyPEM,
+                relayEndpoint: context.fixture.old.relayEndpoint, pairedAt: now))
+        }
+        var pending = context.pending
+        pending.responseBytes = try JSONSerialization.data(withJSONObject: response)
+        try context.migration.savePendingRekey(pending, ownerID: pending.pairingOwnerID)
+        try await self.migrate(context)
+        XCTAssertTrue(context.control.bodies.isEmpty)
+        let moved = try XCTUnwrap(context.credentials.snapshot().pairing)
+        XCTAssertEqual(moved.relayEnrollment, .enrolled(deviceToken: token, expiresAt: "2025-01-01T00:00:00Z"))
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [TunnelTokenRefreshURLProtocol.self]
+        TunnelTokenRefreshURLProtocol.configure(statusCode: 503)
+        defer { TunnelTokenRefreshURLProtocol.configure() }
+        let refresher = DeviceTokenRefresher(session: URLSession(configuration: config), clientInfo: SPLRuntime.clientInfo)
+        _ = await refresher.refreshIfNeeded(pairing: moved, now: nextDay)
+        XCTAssertEqual(TunnelTokenRefreshURLProtocol.requestURLs(), ["https://relay.example.com/token/refresh"])
+    }
+
+    func testARepeatedDamagedReplyStopsAfterOneReplay() async throws {
+        let context = try self.context(response: Data("{".utf8))
+        var pending = context.pending
+        pending.responseBytes = Data("bad".utf8)
+        try context.migration.savePendingRekey(pending, ownerID: pending.pairingOwnerID)
+        do {
+            try await self.migrate(context)
+            XCTFail("damaged rekey succeeded")
+        } catch DeviceMigrationControlError.invalidResponse {}
+        XCTAssertEqual(context.control.bodies, [pending.requestBytes])
+        let saved = try context.migration.loadPendingRekey(ownerID: pending.pairingOwnerID)
+        XCTAssertEqual(saved?.responseBytes, context.control.response)
+        XCTAssertEqual(context.credentials.snapshot().pairing, context.fixture.old)
     }
 
     func testConfirmationRebindAndCredentialSaveFailuresRecoverWithoutAnotherOperation() async throws {

@@ -1,0 +1,16 @@
+{
+  "description": "Glow guide when microphone access is off and the camera setting is on.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "glowviewswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 334,
+  "source_revision": "be9f8d40062e80026edfe4c0f659b9addfb31dfeae7c68606389b23577956e58",
+  "risk": "routine",
+  "auto_merge": true
+}

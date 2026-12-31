@@ -864,7 +864,7 @@ ios.calendar.resumehint = reprend les mises à jour du calendrier vers ton journ
 
 ios.calendar.span.native = les 30 derniers jours
 
-ios.calendar.spanfootnote = tu verras le nombre d’évènements avant qu’ils soient ajoutés.
+ios.calendar.spanfootnote = tu verras combien il y a d’évènements avant de les importer.
 
 ios.calendar.spanheader = d’avant aujourd’hui
 
@@ -1847,8 +1847,6 @@ ios.screenshots.waitingforajournalupdate = en attente d’une mise à jour du jo
 ios.screenshots.whatsalreadyinyourjournal = ce qui est déjà dans ton journal y reste quand tu mets cette source en pause ou que tu la désactives.
 
 ios.screenshots.whilethisisonthe = tant que c’est activé, l’app solstone reçoit seulement les captures d’écran que tu prends. ton journal garde chacune à la minute où tu l’as prise.
-
-ios.screenshots.youllseehowmanyscreenshots = tu verras le nombre de captures d’écran avant qu’elles soient importées.
 
 ios.screenshots.youpausedthisscreenshotsyou = tu as mis cette source en pause. l’app ne reçoit pas les captures d’écran que tu prends pendant la pause.
 
@@ -4893,3 +4891,11 @@ ios.home.waitingtosyncatleast = { $count ->
 ios.app.onthisphonescopewaiting = tout ce qui est en attente ici va automatiquement dans ton journal.
 ios.location.deliverywaitingline = des données sont en attente sur cet appareil.
 ios.app.watchsteadyglowsentence = une lueur de ta montre n’est pas encore dans ton journal.
+
+ios.glow.guide.mobile.body.micdenied = l’accès au microphone est désactivé dans les Réglages ios, donc une lueur s’ouvre en mode saisie. tant qu’une lueur est ouverte, l’une de tes caméras est activée, ou les deux si tu as choisi cette option. ce que tu partages va directement dans ton journal. les lueurs apprennent aussi à ton journal ton propre visage quand la caméra avant est activée.
+
+ios.glow.guide.mobile.body.micdeniedcamerasoff = l’accès au microphone est désactivé dans les Réglages ios, donc une lueur s’ouvre en mode saisie, et tes caméras sont désactivées. ce que tu partages va directement dans ton journal. les lueurs apprennent aussi à ton journal ton propre visage si tu actives la caméra avant.
+
+ios.glow.guide.mobile.body.typingonly = l’accès au microphone et à la caméra est désactivé, donc une lueur sert uniquement à la saisie. ce que tu écris va directement dans ton journal.
+
+ios.pairing.move.needsnewpairing = cet appareil a besoin d’une nouvelle association. obtiens un lien dans ton journal.

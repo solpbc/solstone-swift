@@ -183,8 +183,9 @@ final class DeviceMigrationCoordinator {
 
         let priorConfirmation = self.priorSendWasConfirmed(pairing: pairing, identity: identity)
         if let responseBytes = operation.responseBytes {
-            try self.commitResponse(
+            if try self.commitResponse(
                 responseBytes,
+                retryInvalid: true,
                 operation: operation,
                 oldPairing: pairing,
                 marker: marker,
@@ -192,8 +193,7 @@ final class DeviceMigrationCoordinator {
                 ownerID: ownerID,
                 pairingGeneration: pairingGeneration,
                 mayContinue: mayContinue
-            )
-            return
+            ) { return }
         }
 
         guard self.mayContinue(ownerID: ownerID, pairingGeneration: pairingGeneration, mayContinue: mayContinue) else {
@@ -277,8 +277,9 @@ final class DeviceMigrationCoordinator {
         if let responseBytes = operation.responseBytes {
             let priorConfirmation = portable.transaction?.priorSendWasConfirmed
                 ?? self.confirmation.allowsSend(pairing: pairing)
-            try self.commitResponse(
+            if try self.commitResponse(
                 responseBytes,
+                retryInvalid: true,
                 operation: operation,
                 oldPairing: pairing,
                 marker: marker,
@@ -286,11 +287,9 @@ final class DeviceMigrationCoordinator {
                 ownerID: ownerID,
                 pairingGeneration: pairingGeneration,
                 mayContinue: mayContinue
-            )
-            return
+            ) { return }
         }
 
-        operation.responseBytes = nil
         try await self.postRekey(
             pairing: pairing,
             body: operation.requestBytes,
@@ -355,8 +354,12 @@ final class DeviceMigrationCoordinator {
         }
     }
 
+    /// Only validation of a saved reply can ask the caller to replay the operation.
+    /// A storage failure can leave this reply as our only copy.
+    @discardableResult
     private func commitResponse(
         _ responseBytes: Data,
+        retryInvalid: Bool = false,
         operation: PendingDeviceRekey,
         oldPairing: StoredPairing,
         marker: DeviceMigrationMarker,
@@ -364,18 +367,23 @@ final class DeviceMigrationCoordinator {
         ownerID: UUID,
         pairingGeneration: UInt64,
         mayContinue: @MainActor @Sendable () -> Bool
-    ) throws {
+    ) throws -> Bool {
         guard self.mayContinue(ownerID: ownerID, pairingGeneration: pairingGeneration, mayContinue: mayContinue) else {
             throw CancellationError()
         }
-        let result = try DeviceMigrationPairingValidator.validate(
-            responseData: responseBytes,
-            expectedOperationID: operation.operationID,
-            expectedPreviousCID: operation.previousCID,
-            oldPairing: oldPairing,
-            privateKeyPEM: operation.privateKeyPEM,
-            relayEndpoint: oldPairing.relayEndpoint
-        )
+        let result: ValidatedMigrationPairing
+        do {
+            result = try DeviceMigrationPairingValidator.validate(
+                responseData: responseBytes,
+                expectedOperationID: operation.operationID,
+                expectedPreviousCID: operation.previousCID,
+                oldPairing: oldPairing,
+                privateKeyPEM: operation.privateKeyPEM,
+                relayEndpoint: oldPairing.relayEndpoint
+            )
+        } catch where retryInvalid {
+            return false
+        }
         try self.migrationStore.stageMigration(
             from: oldPairing,
             to: result.pairing,
@@ -392,6 +400,7 @@ final class DeviceMigrationCoordinator {
         self.appConfig?.applyMigratedPairing(result.pairing)
         self.didRotateCredential()
         migrationCoordinatorLog.info("device credential migration committed")
+        return true
     }
 
     private func mayContinue(

@@ -423,7 +423,7 @@ final class DeviceMigrationControlTests: XCTestCase {
         return try JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
     }
 
-    private static func v2Token(instanceID: String, issuedAt: Int, expiresAt: Int) throws -> String {
+    static func v2Token(instanceID: String, issuedAt: Int, expiresAt: Int) throws -> String {
         let header = Data(#"{"alg":"ES256","typ":"JWT"}"#.utf8)
         let payload = try JSONSerialization.data(withJSONObject: [
             "iss": "solstone-journal",

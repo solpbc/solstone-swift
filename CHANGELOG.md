@@ -8,6 +8,11 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- on apple watch, a long glow could lose your last few words, or your first few if you started just before midnight. now those words stay in your glow when the app splits it.
+- on iphone and ipad, a move to a new device could get stuck if the app saved an incomplete reply from your journal. now it asks again. if your journal says the old pairing was removed, the app tells you how to pair again.
+- on iphone and ipad, notifications could say they were on before your journal had accepted this device. now the app waits for that confirmation.
+- on iphone and ipad, the glow guide could say your microphone or camera was on when access was off. now it shows what's off. it also shows where to tap to switch to the rear camera when you see both cameras.
+- your iphone could show apple watch audio as off after 45 seconds without an update. now it waits 90 seconds.
 - on iphone and ipad, if the app finished downloading your export but couldn't read it back or move it into place, it deleted the copy. now the downloaded copy stays in the folder you chose. choose the same folder when you try again and the app checks it before saving it.
 - on iphone and ipad, if you had the dashboard lock on, pictures and PDFs in imported notes could leave you waiting even after you unlocked your dashboard. now they open.
 - on iphone and ipad, when you picked or dropped more than 64 files at once in the imports view, the app left the rest out without telling you. now it lists each file it left out. if you leave the app during a large import from that view or from "add more", the app now asks for more time so your files can keep going into your journal.

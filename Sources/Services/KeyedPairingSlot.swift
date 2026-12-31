@@ -872,7 +872,11 @@ nonisolated extension KeyedPairingSlot {
         return self.snapshot(proving, peer)
     }
 
-    typealias Exchange = (PhoneOperation, MoveMaterial, @escaping @Sendable () -> Bool) -> MoveReply?
+    struct RevokedMove: Error {
+        let target: Snapshot
+    }
+
+    typealias Exchange = (PhoneOperation, MoveMaterial, @escaping @Sendable () -> Bool) throws -> MoveReply?
 
     func runMove(_ expected: Snapshot, cancelled: @escaping @Sendable () -> Bool,
                  exchange: Exchange) throws -> Snapshot {
@@ -896,8 +900,21 @@ nonisolated extension KeyedPairingSlot {
                 let now = self.now()
                 return move.fresh(now) && peer.binding.accepts(peer.relayBundle, now: now)
             }
-            guard current(), let reply = exchange(move.operation, material, current) else {
-                throw KeyedStorageError.unavailable
+            guard current() else { throw KeyedStorageError.unavailable }
+            let reply: MoveReply
+            do {
+                guard let moved = try exchange(move.operation, material, current) else {
+                    throw KeyedStorageError.unavailable
+                }
+                reply = moved
+            } catch PhoneMoveError.revoked {
+                // A refusal may offer the owner a choice only for this exact pending move.
+                let target = try self.coordinator.sync {
+                    guard current() else { throw KeyedStorageError.unavailable }
+                    try self.checkMove(prepared.revision, peer, move)
+                    return self.snapshot(prepared, peer)
+                }
+                throw RevokedMove(target: target)
             }
             // Cancellation may withhold publication, never persistence of MOVED.
             let result = try self.coordinator.sync { () throws -> Snapshot in
@@ -923,7 +940,7 @@ nonisolated extension KeyedPairingSlot {
                 guard let bundle = material.relayBundle else { return nil }
                 route = .relay(binding.jid, origin, bundle)
             }
-            guard let reply = operation.resume(jid: binding.jid, ca: binding.ca, predecessor: binding.handle,
+            guard let reply = try operation.resume(jid: binding.jid, ca: binding.ca, predecessor: binding.handle,
                                                moveKey: material.moveKey, route: route, current: current) else { return nil }
             return MoveReply(wire: reply.wire, handle: reply.handle, leaf: reply.leaf,
                              deviceKey: reply.deviceKey, moveKey: reply.moveKey)

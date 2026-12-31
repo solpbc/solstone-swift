@@ -269,6 +269,8 @@ nonisolated final class WatchGlowLifecycleTests: XCTestCase {
     private struct GlowRig {
         let controller: WatchGlowController
         let pcmEngine: WatchGlowCountingPCMEngine
+        let clock: WatchGlowManualClock
+        let session: WatchGlowStubConnectivitySession
         let seconds: OSAllocatedUnfairLock<Double>
     }
 
@@ -309,7 +311,35 @@ nonisolated final class WatchGlowLifecycleTests: XCTestCase {
             monotonicSeconds: { seconds.withLock { $0 } },
             playHaptic: { _ in }
         )
-        return GlowRig(controller: controller, pcmEngine: pcmEngine, seconds: seconds)
+        return GlowRig(controller: controller, pcmEngine: pcmEngine, clock: clock, session: session, seconds: seconds)
+    }
+
+    @MainActor
+    func testTapAfterMidnightKeepsShortOpeningVoiceOnItsOwnDay() async throws {
+        let rig = try await self.makeRig()
+        let glow = rig.controller
+        let midnight = Calendar.current.startOfDay(for: rig.clock.now())
+        rig.clock.setNow(midnight.addingTimeInterval(-1))
+        glow.openFromHome()
+        await glow.waitForOpenTaskForTesting()
+        glow.recorder.ingestPCMBuffer(Data(repeating: 1, count: 32_000), rms: 0.2)
+        rig.seconds.withLock { $0 += 1 }
+        rig.clock.setNow(midnight)
+        glow.enterTapMode()
+        let note = try XCTUnwrap(glow.recordTappedNote(WatchGlowTapSelection(
+            text: "i feel calm", category: .feel, parts: ["feel", "calm"], word: nil, viaRecent: false
+        )))
+        XCTAssertEqual(note.windowIndex, 1)
+        XCTAssertEqual(note.openedAt, note.tappedAt)
+        let file = try XCTUnwrap(rig.session.transferredFiles.first {
+            $0.metadata[WatchGlowRelayKind.metadataKey] as? String == WatchGlowRelayKind.seal
+        })
+        let first = try WatchGlowRelayValidator.validateSealData(Data(contentsOf: file.url))
+        XCTAssertFalse(first.isFinal)
+        XCTAssertEqual(first.durationMs, 3_000)
+        XCTAssertEqual(first.expectedClipIDs.count, 1)
+        XCTAssertNotEqual(first.openedAt.prefix(10), note.openedAt.prefix(10))
+        glow.close(isForeground: true, animated: false)
     }
 
     @MainActor

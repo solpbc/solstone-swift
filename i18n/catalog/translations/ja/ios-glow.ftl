@@ -1926,8 +1926,6 @@ ios.screenshots.whatsalreadyinyourjournal = すでにジャーナルにあるも
 
 ios.screenshots.whilethisisonthe = オンの間、solstoneアプリは撮影したスクリーンショットだけを受け取り、ジャーナルはそれぞれを撮影した時刻の場所に残します。
 
-ios.screenshots.youllseehowmanyscreenshots = 取り込む前に、スクリーンショットが何枚あるかを確認できます。
-
 ios.screenshots.youpausedthisscreenshotsyou = これを一時停止しました。一時停止中に撮影したスクリーンショットは入りません。
 
 ios.services.connect = ペアリングがありません
@@ -2614,3 +2612,9 @@ ios.home.waitingtosyncatleast = { $count ->
 ios.app.onthisphonescopewaiting = ここで待機中のものは、自動的にジャーナルに入ります。
 ios.location.deliverywaitingline = このデバイスで待機中のものがあります。
 ios.app.watchsteadyglowsentence = スマートウォッチのglowのうち、まだジャーナルに入っていないものがあります。
+
+ios.glow.guide.mobile.body.micdenied = iosの設定でマイクへのアクセスがオフになっているため、glowは文字入力モードで開きます。glowを開いている間はカメラがオンになります。両方のカメラを選んでいる場合は、両方がオンになります。共有したものは直接ジャーナルに入ります。前面カメラがオンのときは、自分の顔をジャーナルに教えることにもなります。
+
+ios.glow.guide.mobile.body.micdeniedcamerasoff = iosの設定でマイクへのアクセスがオフになっているため、glowは文字入力モードで開き、カメラはオフです。共有したものは直接ジャーナルに入ります。前面カメラをオンにした場合は、自分の顔をジャーナルに教えることにもなります。
+
+ios.glow.guide.mobile.body.typingonly = マイクとカメラへのアクセスがオフになっているため、glowでは文字入力のみ使えます。入力したものは直接ジャーナルに入ります。

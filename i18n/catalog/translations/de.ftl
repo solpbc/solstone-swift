@@ -1120,7 +1120,7 @@ ios.calendar.resumehint = setzt Kalenderaktualisierungen für dein Journal fort.
 
 ios.calendar.span.native = die letzten 30 Tage
 
-ios.calendar.spanfootnote = du siehst zuerst, wie viele Ereignisse es gibt. erst danach werden sie übernommen.
+ios.calendar.spanfootnote = du siehst, wie viele Ereignisse es sind, bevor du sie importierst.
 
 ios.calendar.spanheader = vor heute
 
@@ -2910,8 +2910,6 @@ ios.screenshots.whatittakesin.withphotos = wenn die Quelle Bildschirmfotos einge
 ios.screenshots.whatsalreadyinyourjournal = was schon in deinem Journal ist, bleibt, wenn du pausierst oder das ausschaltest.
 
 ios.screenshots.whilethisisonthe = solange das an ist, nimmt die solstone-App nur die Bildschirmfotos, die du machst, entgegen, und dein Journal behält jedes in der Minute, in der du es gemacht hast.
-
-ios.screenshots.youllseehowmanyscreenshots = du siehst vor dem Übernehmen, wie viele Bildschirmfotos es gibt.
 
 ios.screenshots.youpausedthisscreenshotsyou = du hast das pausiert. Bildschirmfotos, die du machst, solange es pausiert ist, kommen nicht herein.
 
@@ -4792,3 +4790,11 @@ ios.home.waitingtosyncatleast = { $count ->
 ios.app.onthisphonescopewaiting = alles, was hier wartet, geht von selbst in dein Journal.
 ios.location.deliverywaitingline = auf diesem Gerät wartet noch etwas.
 ios.app.watchsteadyglowsentence = ein Glow von deiner Uhr ist noch nicht in deinem Journal.
+
+ios.glow.guide.mobile.body.micdenied = der Mikrofonzugriff ist in den iOS-Einstellungen aus, daher öffnet sich ein Glow im Tippmodus. je nach deiner Auswahl sind eine oder beide Kameras an, solange ein Glow offen ist. was du teilst, geht direkt in dein Journal. Glows bringen deinem Journal auch dein eigenes Gesicht bei, wenn die Frontkamera an ist.
+
+ios.glow.guide.mobile.body.micdeniedcamerasoff = der Mikrofonzugriff ist in den iOS-Einstellungen aus, daher öffnet sich ein Glow im Tippmodus, und deine Kameras sind aus. was du teilst, geht direkt in dein Journal. Glows bringen deinem Journal auch dein eigenes Gesicht bei, wenn du die Frontkamera einschaltest.
+
+ios.glow.guide.mobile.body.typingonly = Mikrofon- und Kamerazugriff sind aus, daher ist ein Glow nur zum Tippen da. was du tippst, geht direkt in dein Journal.
+
+ios.pairing.move.needsnewpairing = dieses Gerät braucht eine neue Kopplung. hol dir einen Link aus deinem Journal.

@@ -257,7 +257,11 @@ actor WatchGlowSegmentComposer {
         }
 
         let isFallback = (sealFile == nil) || !readyBySeal || anyExpectedPreviouslyComposed
-        let hasMultipleWindows = scanned.allWindowIndices.count > 1 || key.windowIndex > 0 || sealFile?.seal.isFinal == false
+        // A later window can finish and leave the inbox while an unsealed first
+        // window is still waiting. Remember the split in the same bounded replay ledger.
+        let splitID = WatchGlowRelayID.uuidv4(seed: "watch-glow-split:\(key.sessionID)").uuidString.lowercased()
+        let hasMultipleWindows = scanned.allWindowIndices.count > 1 || key.windowIndex > 0
+            || sealFile?.seal.isFinal == false || self.composedByItemID[splitID] != nil
 
         // 1. Sort and prepare voice clips with exact `glw1samp` continuation pinning and orphaned
         //    continuation recovery (`sampleOffset = 0`).
@@ -326,12 +330,13 @@ actor WatchGlowSegmentComposer {
 
         let maxClipEndMs = acceptedVoiceItems.map(\.endMs).max() ?? 0
         let maxNoteAtMs = deduplicatedNotes.map(\.envelope.atMs).max() ?? 0
+        let minimum = hasMultipleWindows && deduplicatedNotes.isEmpty ? 3_000 : 0
         let durationMs = min(
             WatchGlowRelayValidator.maxWindowDurationMs,
-            max(sealFile?.seal.durationMs ?? 0, maxClipEndMs, maxNoteAtMs)
+            max(minimum, sealFile?.seal.durationMs ?? 0, maxClipEndMs, maxNoteAtMs)
         )
 
-        // 3. Apply accidental/empty rule: drop unsealed/empty voice-only glows < 3,000 ms.
+        // 3. Drop empty windows and accidental standalone voice glows.
         guard GlowWire.allows(
             duration: durationMs,
             media: !acceptedVoiceItems.isEmpty,
@@ -430,7 +435,7 @@ actor WatchGlowSegmentComposer {
             )
             // The transfer count takes over before the last local piece disappears.
             await self.transferEngine.flushStatusUpdate()
-            self.recordComposed(itemIDs: composedItemIDs)
+            self.recordComposed(itemIDs: hasMultipleWindows ? composedItemIDs + [splitID] : composedItemIDs)
             self.removeFiles(
                 notes: Array(deduplicatedNotes),
                 clips: uncomposedClips,

@@ -864,7 +864,7 @@ ios.calendar.resumehint = reanuda las actualizaciones del calendario a tu diario
 
 ios.calendar.span.native = los últimos 30 días
 
-ios.calendar.spanfootnote = vas a ver cuántos eventos hay antes de que entre alguno.
+ios.calendar.spanfootnote = vas a ver cuántos eventos hay antes de importarlos.
 
 ios.calendar.spanheader = de antes de hoy
 
@@ -1847,8 +1847,6 @@ ios.screenshots.waitingforajournalupdate = en espera de una actualización del d
 ios.screenshots.whatsalreadyinyourjournal = lo que ya está en tu diario se queda cuando pausas o desactivas esto.
 
 ios.screenshots.whilethisisonthe = mientras esto está activado, la app de solstone recibe solo las capturas de pantalla que tomas, y tu diario conserva cada una en el minuto en que la tomaste.
-
-ios.screenshots.youllseehowmanyscreenshots = verás cuántas capturas de pantalla hay antes de que entre alguna.
 
 ios.screenshots.youpausedthisscreenshotsyou = pausaste esto. las capturas de pantalla que tomas mientras está en pausa no entran.
 
@@ -4893,3 +4891,11 @@ ios.home.waitingtosyncatleast = { $count ->
 ios.app.onthisphonescopewaiting = lo que está en espera aquí pasa a tu diario automáticamente.
 ios.location.deliverywaitingline = hay algo en espera en este dispositivo.
 ios.app.watchsteadyglowsentence = un glow de tu reloj todavía no está en tu diario.
+
+ios.glow.guide.mobile.body.micdenied = el acceso al micrófono está desactivado en la configuración de ios, así que un glow se abre en el modo de escritura. tu cámara está activada mientras un glow está abierto, o ambas cámaras si así lo elegiste. lo que compartes va directo a tu diario. los glows también le enseñan a tu diario tu propio rostro cuando la cámara frontal está activada.
+
+ios.glow.guide.mobile.body.micdeniedcamerasoff = el acceso al micrófono está desactivado en la configuración de ios, así que un glow se abre en el modo de escritura, y tus cámaras están desactivadas. lo que compartes va directo a tu diario. los glows también le enseñan a tu diario tu propio rostro si activas la cámara frontal.
+
+ios.glow.guide.mobile.body.typingonly = el acceso al micrófono y a la cámara está desactivado, así que un glow es solo para escribir. lo que escribes va directo a tu diario.
+
+ios.pairing.move.needsnewpairing = este dispositivo necesita una nueva vinculación. obtén un enlace en tu diario.

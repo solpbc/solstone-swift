@@ -68,7 +68,7 @@ ios.calendar.resumehint = retoma as atualizações de calendário para o seu di�
 
 ios.calendar.span.native = os últimos 30 dias
 
-ios.calendar.spanfootnote = você vê quantos eventos há antes de qualquer um deles entrar.
+ios.calendar.spanfootnote = você vê quantos eventos há antes de importá-los.
 
 ios.calendar.spanheader = de antes de hoje
 
@@ -1964,8 +1964,6 @@ ios.screenshots.whatsalreadyinyourjournal = o que já está no seu diário perma
 
 ios.screenshots.whilethisisonthe = enquanto isto está ativado, o app solstone recebe só as capturas de tela que você faz, e o seu diário guarda cada uma no minuto em que você a fez.
 
-ios.screenshots.youllseehowmanyscreenshots = você vê quantas capturas de tela existem antes que alguma entre.
-
 ios.screenshots.youpausedthisscreenshotsyou = você pausou isto. capturas de tela que você faz enquanto está em pausa não entram.
 
 ios.services.connect = pareamento ausente
@@ -2729,3 +2727,9 @@ ios.home.waitingtosyncatleast = { $count ->
 ios.app.onthisphonescopewaiting = o que aguarda aqui vai para o seu diário automaticamente.
 ios.location.deliverywaitingline = há algo aguardando neste dispositivo.
 ios.app.watchsteadyglowsentence = um glow do seu relógio ainda não está no seu diário.
+
+ios.glow.guide.mobile.body.micdenied = o acesso ao microfone está desativado nos Ajustes, então um glow abre no modo de digitação. enquanto um glow está aberto, uma ou as duas câmeras ficam ativadas, conforme a sua escolha. o que você compartilha vai direto para o seu diário. os glows também ensinam o seu diário a reconhecer o seu próprio rosto quando a câmera frontal está ativada.
+
+ios.glow.guide.mobile.body.micdeniedcamerasoff = o acesso ao microfone está desativado nos Ajustes, então um glow abre no modo de digitação, e as suas câmeras estão desativadas. o que você compartilha vai direto para o seu diário. os glows também ensinam o seu diário a reconhecer o seu próprio rosto se você ativar a câmera frontal.
+
+ios.glow.guide.mobile.body.typingonly = o acesso ao microfone e à câmera está desativado, então um glow é só para digitar. o que você digita vai direto para o seu diário.

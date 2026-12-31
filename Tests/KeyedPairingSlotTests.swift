@@ -705,6 +705,31 @@ extension KeyedPairingSlotTests {
     }
     #endif
 
+    func testRevokedMoveKeepsTheExactOperationUntilTheOwnerForgetsIt() async throws {
+        let items = SlotItems()
+        try self.restoreForMove(items)
+        try await Task.detached {
+            let slot = KeyedPairingSlot(items: items)
+            let restored = try slot.current()
+            let cancelled = OSAllocatedUnfairLock(initialState: false)
+            XCTAssertThrowsError(try slot.runMove(restored, cancelled: { cancelled.withLock { $0 } }) { _, _, _ in
+                cancelled.withLock { $0 = true }
+                throw PhoneMoveError.revoked
+            }) { XCTAssertTrue($0 is KeyedStorageError) }
+            let prepared = try slot.current()
+            XCTAssertEqual(prepared.phase, .moving)
+            do {
+                _ = try slot.runMove(prepared, cancelled: { false }) { _, _, _ in throw PhoneMoveError.revoked }
+                XCTFail("expected a refusal")
+            } catch let refusal as KeyedPairingSlot.RevokedMove {
+                XCTAssertEqual(refusal.target, prepared)
+                XCTAssertEqual(try slot.current(), prepared)
+                XCTAssertThrowsError(try slot.change(restored, .remove))
+                XCTAssertEqual(try slot.change(refusal.target, .remove).phase, .vacant)
+            }
+        }.value
+    }
+
     func testMoveOnlyReplaysTheOriginalDeviceOperationInsideItsWindow() async throws {
         let items = SlotItems()
         try self.restoreForMove(items)

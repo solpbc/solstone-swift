@@ -43,6 +43,27 @@ final class PushNotificationManager {
     private(set) var permissionState: PermissionState = .notDetermined
     private(set) var registrationState: RegistrationState = .idle
     private(set) var deviceToken: String?
+
+    // A backup can supply both deviceToken and a successful registration.
+    // Only a token delivered by the system here identifies this device.
+    private var systemToken: String?
+    private var readPermission = false
+    private var requestingPermission = false
+
+    var localRegistrationState: RegistrationState {
+        if self.requestingPermission { return .registering }
+        if self.readPermission && self.permissionState == .notDetermined {
+            return .failed(reason: "permission_not_requested")
+        }
+        let state = self.registrationState
+        if let systemToken, self.defaults.string(forKey: DefaultsKey.lastRegisteredToken) == systemToken,
+           self.defaults.string(forKey: DefaultsKey.registeredEnvironment) == self.environmentName {
+            return .registered(token: systemToken)
+        }
+        if case .registered = state { return .idle }
+        return state
+    }
+
     /// The owner's own turn-on, per device. Off until they turn it on; nothing registers while off.
     private(set) var ownerEnabled = false
     /// Foreground scene activity gate for live notice polling. Cold background launches start false.
@@ -120,6 +141,7 @@ final class PushNotificationManager {
 
     func refreshPermissionState() async {
         let settings = await UNUserNotificationCenter.current().notificationSettings()
+        self.readPermission = true
         self.permissionState = switch settings.authorizationStatus {
         case .authorized, .ephemeral:
             .authorized
@@ -201,6 +223,8 @@ final class PushNotificationManager {
     }
 
     func requestAuthorization() async {
+        self.requestingPermission = true
+        defer { self.requestingPermission = false }
 #if DEBUG
         if let granted = self.integrationTestAuthorizationDecision {
             self.permissionState = granted ? .authorized : .denied
@@ -240,6 +264,7 @@ final class PushNotificationManager {
         let hexToken = Self.hexEncode(token)
         self.deviceToken = hexToken
         if !hexToken.isEmpty {
+            self.systemToken = hexToken
             self.yieldDeviceToken(hexToken)
         }
 
@@ -487,6 +512,7 @@ final class PushNotificationManager {
 
 #if DEBUG
     func setPermissionStateForTesting(_ permissionState: PermissionState) {
+        self.readPermission = true
         self.permissionState = permissionState
         self.syncNoticeLive()
     }

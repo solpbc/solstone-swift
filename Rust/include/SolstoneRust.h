@@ -58,4 +58,5 @@ typedef struct {
     void (*receive)(void *, const SolstoneMoved *);
 } SolstoneMove;
 void solstone_prepare_move(void *context, SolstonePrepared receive);
-void solstone_resume_move(SolstoneMove attempt);
+// Returns 1 only for a verified revocation of this predecessor. Success uses receive.
+int32_t solstone_resume_move(SolstoneMove attempt);

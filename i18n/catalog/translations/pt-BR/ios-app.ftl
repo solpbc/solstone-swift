@@ -2743,3 +2743,5 @@ ios.location.levelunknown = suas configurações de localização salvas estão 
 ios.location.pausedlevelunknown = você pausou as atualizações de localização. o nível de detalhe salvo está faltando. escolha um para retomar.
 
 ios.location.pauseunknown = as atualizações de localização pararam porque suas configurações salvas não mostram se você as pausou.
+
+ios.pairing.move.needsnewpairing = este dispositivo precisa de um novo pareamento. pegue um link no seu diário.

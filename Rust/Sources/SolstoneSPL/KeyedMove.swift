@@ -6,6 +6,10 @@ import Foundation
 import Security
 import SolstoneRust
 
+public enum PhoneMoveError: Error {
+    case revoked
+}
+
 public struct PhoneOperation: Codable, Sendable, Equatable, CustomReflectable {
     public let id, nonce, signingKey, csr, spki: Data
     public var customMirror: Mirror { Mirror(self, children: [:]) }
@@ -39,11 +43,11 @@ public struct PhoneOperation: Codable, Sendable, Equatable, CustomReflectable {
     }
 
     public func resume(jid: String, ca: Data, predecessor: Data, moveKey: Data, route: ConnectionProof.Route,
-                       current: @escaping @Sendable () -> Bool) -> PhoneSuccessor? {
+                       current: @escaping @Sendable () -> Bool) throws -> PhoneSuccessor? {
         guard !Thread.isMainThread else { return nil }
         let call = MoveCall(fields: [Data(jid.utf8), ca, predecessor, moveKey, id, nonce, csr, spki, signingKey],
                             route: route, current: current)
-        return call.run()
+        return try call.run()
     }
 }
 
@@ -74,8 +78,8 @@ private final class MoveCall {
         return Unmanaged<MoveCall>.fromOpaque(context).takeUnretainedValue()
     }
 
-    func run() -> PhoneSuccessor? {
-        withExtendedLifetime(self) {
+    func run() throws -> PhoneSuccessor? {
+        let revoked = withExtendedLifetime(self) {
             solstone_resume_move(SolstoneMove(
                 context: Unmanaged.passUnretained(self).toOpaque(),
                 current: { MoveCall.borrow($0)?.current() == true ? 1 : 0 },
@@ -100,6 +104,7 @@ private final class MoveCall {
                 }
             ))
         }
+        if revoked == 1 { throw PhoneMoveError.revoked }
         return reply
     }
 }

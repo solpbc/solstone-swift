@@ -106,6 +106,52 @@ nonisolated final class WatchGlowKeptVoiceTests: XCTestCase {
     }
 
     @MainActor
+    func testShortTailSurvivesCloseAndRelaunch() async throws {
+        for crash in [false, true] {
+            let world = try self.world()
+            _ = await world.open()
+            world.speak(297)
+            world.recorder.ingestPCMBuffer(Data(repeating: 0x22, count: 8_000), rms: 0.2)
+            world.seconds.withLock { $0 += 0.25 }
+            if crash {
+                XCTAssertEqual(world.recover(), 1)
+                XCTAssertEqual(world.recover(), 0)
+            } else {
+                let seal = try XCTUnwrap(world.recorder.closeSession(expectedNoteIDs: []))
+                XCTAssertEqual(seal.durationMs, 3_000)
+                XCTAssertEqual(seal.expectedClipIDs.count, 1)
+            }
+            let clips = try world.queued()
+            XCTAssertEqual(clips.filter { $0.meta.windowIndex == 0 }.map(\.meta.durationMs).reduce(0, +), 297_000)
+            let tail = clips.filter { $0.meta.windowIndex == 1 }
+            XCTAssertEqual(tail.map(\.meta.durationMs), [250])
+            XCTAssertEqual(tail.first?.meta.sampleOffset, 0)
+        }
+    }
+
+    @MainActor
+    func testMidnightDoesNotTurnAnAccidentIntoTwoGlows() async throws {
+        for deliberate in [false, true] {
+            let world = try self.world()
+            world.clock.setNow(Date(timeIntervalSince1970: 86_399))
+            _ = await world.open()
+            world.speak(1)
+            world.clock.advance(by: 1)
+            world.speak(1)
+            XCTAssertEqual(world.recorder.currentWindowIndex, 0)
+            if deliberate {
+                world.speak(2)
+                XCTAssertEqual(world.recorder.currentWindowIndex, 1)
+                XCTAssertEqual(world.recorder.closeSession(expectedNoteIDs: [])?.durationMs, 3_000)
+                XCTAssertEqual(try world.queued().map(\.meta.durationMs).sorted(), [1_000, 3_000])
+            } else {
+                XCTAssertNil(world.recorder.closeSession(expectedNoteIDs: []))
+                XCTAssertTrue(world.outbox.queuedItemIDs().isEmpty)
+            }
+        }
+    }
+
+    @MainActor
     func testAPieceThatCouldNotBeSavedAtTheMinuteFollowsOnceTheOutboxWorks() async throws {
         let world = try self.world()
         var reports: [Bool] = []

@@ -15,7 +15,6 @@ nonisolated enum ScreenshotsVocabulary {
     /// S7
     static let spanHeader = CalendarVocabulary.spanHeader
     /// S9
-    static let spanFootnote = AppStrings.ios_screenshots_youllseehowmanyscreenshots()
     /// S11
     static let readyToSetUpSubline = AppStrings.ios_screenshots_choosehowfarbackto()
     /// S12

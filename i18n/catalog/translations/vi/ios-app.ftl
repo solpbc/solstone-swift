@@ -2639,3 +2639,5 @@ ios.location.levelunknown = cài đặt vị trí đã lưu đang thiếu mức 
 ios.location.pausedlevelunknown = bạn đã tạm dừng cập nhật vị trí. thiếu mức chi tiết đã lưu. chọn một mức để tiếp tục.
 
 ios.location.pauseunknown = cập nhật vị trí đã dừng vì cài đặt đã lưu không cho biết bạn đã tạm dừng hay chưa.
+
+ios.pairing.move.needsnewpairing = thiết bị này cần ghép nối lại. lấy liên kết từ nhật ký của bạn.

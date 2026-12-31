@@ -797,23 +797,20 @@ nonisolated enum NoticeCopy {
         registration: PushNotificationManager.RegistrationState,
         isPad: Bool
     ) -> String {
-        if NoticeRecovery.historyControl(historyLead) == .open {
-            return ownerEnabled
-                ? (isPad ? AppStrings.ios_home_localon_ipad() : AppStrings.ios_home_localon_iphone())
-                : AppStrings.ios_home_localoff()
-        }
+        let open = NoticeRecovery.historyControl(historyLead) == .open
         guard ownerEnabled else {
-            return AppStrings.ios_app_off()
+            return open ? AppStrings.ios_home_localoff() : AppStrings.ios_app_off()
         }
         switch registration {
         case .registered:
-            return AppStrings.ios_app_on()
+            guard open else { return AppStrings.ios_app_on() }
+            return isPad ? AppStrings.ios_home_localon_ipad() : AppStrings.ios_home_localon_iphone()
         case .registering:
             return AppStrings.ios_home_statustext2()
         case .failed:
             return AppStrings.ios_home_statustext()
         case .idle:
-            return AppStrings.ios_home_statustext3()
+            return open ? AppStrings.ios_home_statustext2() : AppStrings.ios_home_statustext3()
         }
     }
 

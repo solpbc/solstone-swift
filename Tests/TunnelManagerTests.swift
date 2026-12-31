@@ -5320,7 +5320,7 @@ private extension EndpointCache {
     }
 }
 
-private final class TunnelTokenRefreshURLProtocol: URLProtocol, @unchecked Sendable {
+final class TunnelTokenRefreshURLProtocol: URLProtocol, @unchecked Sendable {
     struct State: Sendable {
         var responseData = Data()
         var statusCode = 200

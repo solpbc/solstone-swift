@@ -304,7 +304,7 @@ final class WatchGlowController {
     func recordTappedNote(_ selection: WatchGlowTapSelection) -> WatchGlowTappedNoteEnvelope? {
         guard self.isSessionOpen, let sessionID = self.activeSessionID else { return nil }
         let now = self.clock.now()
-        _ = self.recorder.rollWindowIfNeeded(at: now, force: false)
+        _ = self.recorder.rollWindowIfNeeded(at: now, forTap: true)
         var windowIndex = self.recorder.currentWindowIndex
         if (self.noteIDsByWindow[windowIndex]?.count ?? 0) >= WatchGlowRelayValidator.maxNotesPerWindow {
             _ = self.recorder.rollWindowIfNeeded(at: now, force: true)

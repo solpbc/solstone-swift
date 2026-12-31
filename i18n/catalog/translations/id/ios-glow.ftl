@@ -60,7 +60,7 @@ ios.calendar.resumehint = melanjutkan pembaruan kalender ke jurnal Anda.
 
 ios.calendar.span.native = 30 hari terakhir
 
-ios.calendar.spanfootnote = Anda akan melihat jumlah acara sebelum ada yang dimasukkan.
+ios.calendar.spanfootnote = Anda akan melihat jumlah acaranya sebelum memasukkannya.
 
 ios.calendar.spanheader = dari sebelum hari ini
 
@@ -1920,8 +1920,6 @@ ios.screenshots.whatsalreadyinyourjournal = yang sudah ada di jurnal Anda tetap 
 
 ios.screenshots.whilethisisonthe = selama fitur ini aktif, aplikasi solstone hanya menerima tangkapan layar yang Anda ambil, dan jurnal Anda menyimpannya pada menit saat Anda mengambilnya.
 
-ios.screenshots.youllseehowmanyscreenshots = Anda akan melihat jumlah tangkapan layar sebelum ada yang masuk.
-
 ios.screenshots.youpausedthisscreenshotsyou = Anda menjeda sumber ini. tangkapan layar yang Anda ambil selama dijeda tidak masuk.
 
 ios.services.connect = pemasangan tidak ada
@@ -2611,3 +2609,9 @@ ios.home.waitingtosyncatleast = { $count ->
 ios.app.onthisphonescopewaiting = apa pun yang menunggu di sini masuk ke jurnal Anda secara otomatis.
 ios.location.deliverywaitingline = masih ada yang menunggu di perangkat ini.
 ios.app.watchsteadyglowsentence = ada glow dari jam tangan Anda yang belum masuk ke jurnal Anda.
+
+ios.glow.guide.mobile.body.micdenied = akses mikrofon nonaktif di Pengaturan ios, sehingga glow terbuka dalam mode mengetik. selama glow terbuka, satu atau kedua kamera Anda aktif sesuai pilihan Anda. apa yang Anda bagikan langsung masuk ke jurnal Anda. glow juga mengajarkan jurnal Anda mengenali wajah Anda sendiri saat kamera depan aktif.
+
+ios.glow.guide.mobile.body.micdeniedcamerasoff = akses mikrofon nonaktif di Pengaturan ios, sehingga glow terbuka dalam mode mengetik, dan kamera Anda nonaktif. apa yang Anda bagikan langsung masuk ke jurnal Anda. glow juga mengajarkan jurnal Anda mengenali wajah Anda sendiri jika Anda mengaktifkan kamera depan.
+
+ios.glow.guide.mobile.body.typingonly = akses mikrofon dan kamera nonaktif, sehingga glow hanya untuk mengetik. apa yang Anda ketik langsung masuk ke jurnal Anda.

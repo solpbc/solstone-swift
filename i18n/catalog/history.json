@@ -16744,6 +16744,30 @@
       "selector": null
     },
     {
+      "id": "ios.glow.guide.mobile.body.micdenied",
+      "resource": "m696f732e676c6f772e67756964652e6d6f62696c652e626f64792e6d696364656e696564",
+      "namespace": "ios.glow.guide.mobile.body",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.glow.guide.mobile.body.micdeniedcamerasoff",
+      "resource": "m696f732e676c6f772e67756964652e6d6f62696c652e626f64792e6d696364656e69656463616d657261736f6666",
+      "namespace": "ios.glow.guide.mobile.body",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.glow.guide.mobile.body.rear",
       "resource": "m696f732e676c6f772e67756964652e6d6f62696c652e626f64792e72656172",
       "namespace": "ios.glow.guide.mobile.body",
@@ -16758,6 +16782,18 @@
     {
       "id": "ios.glow.guide.mobile.body.single",
       "resource": "m696f732e676c6f772e67756964652e6d6f62696c652e626f64792e73696e676c65",
+      "namespace": "ios.glow.guide.mobile.body",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "ios.glow.guide.mobile.body.typingonly",
+      "resource": "m696f732e676c6f772e67756964652e6d6f62696c652e626f64792e747970696e676f6e6c79",
       "namespace": "ios.glow.guide.mobile.body",
       "owner": "ios",
       "tombstone": false,
@@ -31207,6 +31243,18 @@
       "selector": null
     },
     {
+      "id": "ios.pairing.move.needsnewpairing",
+      "resource": "m696f732e70616972696e672e6d6f76652e6e656564736e657770616972696e67",
+      "namespace": "ios.pairing.move",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.pairing.pairingcontent",
       "resource": "m696f732e70616972696e672e70616972696e67636f6e74656e74",
       "namespace": "ios.pairing",
@@ -37204,7 +37252,7 @@
       "resource": "m696f732e73637265656e73686f74732e796f756c6c736565686f776d616e7973637265656e73686f7473",
       "namespace": "ios.screenshots",
       "owner": "ios",
-      "tombstone": false,
+      "tombstone": true,
       "replacement": null,
       "format_intent": "text",
       "arguments": [],

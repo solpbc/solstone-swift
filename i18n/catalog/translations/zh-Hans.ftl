@@ -864,7 +864,7 @@ ios.calendar.resumehint = 恢复将日历更新送到你的 journal。
 
 ios.calendar.span.native = 过去 30 天
 
-ios.calendar.spanfootnote = 在任何日程进来之前，你会先看到有多少项。
+ios.calendar.spanfootnote = 导入日程之前，你会先看到有多少项。
 
 ios.calendar.spanheader = 今天之前
 
@@ -1847,8 +1847,6 @@ ios.screenshots.waitingforajournalupdate = 正在等待 journal 更新。你的�
 ios.screenshots.whatsalreadyinyourjournal = 暂停或关闭此项时，已经在你的 journal 里的内容会留着。
 
 ios.screenshots.whilethisisonthe = 开启后，solstone 应用只收下你截取的截图。你的 journal 会把每张截图归在截取时的那一分钟。
-
-ios.screenshots.youllseehowmanyscreenshots = 导入前，你会先看到有多少张截图。
 
 ios.screenshots.youpausedthisscreenshotsyou = 你已暂停此项。暂停期间截取的截图不会导入。
 
@@ -4690,3 +4688,11 @@ ios.home.waitingtosyncatleast = { $count ->
 ios.app.onthisphonescopewaiting = 在这里等待的内容会自动进入你的 journal。
 ios.location.deliverywaitingline = 这台设备上还有等待中的内容。
 ios.app.watchsteadyglowsentence = 来自手表的一个 glow 还没进入你的 journal。
+
+ios.glow.guide.mobile.body.micdenied = 麦克风权限已在 iOS 的“设置”中关闭，因此 glow 会以打字模式打开。打开 glow 期间相机会开启。如果你选择了前置和后置相机，两者都会开启。你分享的内容会直接进入你的 journal。前置相机开启时，glow 也会教你的 journal 识别你自己的面容。
+
+ios.glow.guide.mobile.body.micdeniedcamerasoff = 麦克风权限已在 iOS 的“设置”中关闭，因此 glow 会以打字模式打开，相机处于关闭状态。你分享的内容会直接进入你的 journal。打开前置相机时，glow 也会教你的 journal 识别你自己的面容。
+
+ios.glow.guide.mobile.body.typingonly = 麦克风和相机权限已关闭，因此 glow 仅限打字。你输入的内容会直接进入你的 journal。
+
+ios.pairing.move.needsnewpairing = 这台设备需要重新配对。从你的 journal 获取链接。

@@ -83,10 +83,6 @@ private struct ScreenshotsPage: View {
                 ForEach(ScreenshotsVocabulary.spanOrder, id: \.self) { span in
                     self.spanOption(span, selected: snapshot.selectedSpan)
                 }
-                Text(ScreenshotsVocabulary.spanFootnote)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .accessibilityIdentifier("screenshots.page.spanFootnote")
                 if snapshot.view.showS17 {
                     Text(ScreenshotsVocabulary.alreadyInJournal)
                         .font(.footnote)

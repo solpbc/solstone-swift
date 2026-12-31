@@ -37,6 +37,40 @@ nonisolated final class PushNotificationManagerTests: XCTestCase {
     }
 
     @MainActor
+    func testRestoredRegistrationDoesNotTurnOnThisPhonesStatus() async {
+        self.defaults.set("deadbeef", forKey: "push.lastRegisteredToken")
+        self.defaults.set("development", forKey: "push.registeredEnvironment")
+        PushManagerURLProtocol.handler = { request in
+            (transferTestResponse(for: request, statusCode: 200), Data())
+        }
+        let manager = self.makeManager(journalSendAllowed: { true })
+        await manager.handleTunnelConnected(localPort: 8474)
+        XCTAssertEqual(manager.registrationState, .registered(token: "deadbeef"))
+        XCTAssertEqual(manager.localRegistrationState, .idle)
+        manager.setPermissionStateForTesting(.notDetermined)
+        guard case .failed = manager.localRegistrationState else { return XCTFail("no permission request here") }
+        manager.setPermissionStateForTesting(.authorized)
+        XCTAssertEqual(manager.localRegistrationState, .idle)
+        let before = NoticeCopy.localStatus(historyLead: .ready(unread: nil), ownerEnabled: true,
+            registration: manager.localRegistrationState, isPad: false)
+        XCTAssertEqual(before, NoticeCopy.localStatus(historyLead: .ready(unread: nil), ownerEnabled: true,
+            registration: .registering, isPad: false))
+        XCTAssertNotEqual(before, NoticeCopy.localStatus(historyLead: .offline, ownerEnabled: true,
+            registration: .idle, isPad: false))
+        await manager.submitToken(Data([1, 2, 3, 4]))
+        XCTAssertEqual(manager.localRegistrationState, .registered(token: "01020304"))
+        let accepted = NoticeCopy.localStatus(historyLead: .ready(unread: nil), ownerEnabled: true,
+            registration: manager.localRegistrationState, isPad: false)
+        XCTAssertNotEqual(before, accepted)
+        manager.handleRemoteRegistrationFailure(URLError(.timedOut))
+        XCTAssertEqual(accepted, NoticeCopy.localStatus(historyLead: .ready(unread: nil), ownerEnabled: true,
+            registration: manager.localRegistrationState, isPad: false))
+        manager.activeLocalPort = nil
+        await manager.submitToken(Data([5, 6, 7, 8]))
+        XCTAssertEqual(manager.localRegistrationState, .idle)
+    }
+
+    @MainActor
     func testHexEncodeOfFourByteTokenRegistersHexValue() async {
         PushManagerURLProtocol.handler = { request in
             (

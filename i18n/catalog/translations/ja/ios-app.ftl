@@ -2638,3 +2638,5 @@ ios.folders.software.toggle = ソフトウェアパッケージを取り込む
 ios.app.screenunconfirmedalertbody = solstoneアプリは、画面の共有が開始されたことを確認できません。タップして「画面」ページを開き、共有を停止してから、もう一度お試しください。
 
 ios.app.screenunconfirmedalerttitle = 画面の共有は未確認
+
+ios.pairing.move.needsnewpairing = このデバイスは新しくペアリングする必要があります。ジャーナルからリンクを取得してください。

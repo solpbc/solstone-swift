@@ -2645,3 +2645,5 @@ ios.location.levelunknown = pengaturan lokasi tersimpan Anda tidak memiliki ting
 ios.location.pausedlevelunknown = Anda menjeda pembaruan lokasi. tingkat detail tersimpan Anda tidak ada. pilih satu untuk melanjutkan.
 
 ios.location.pauseunknown = pembaruan lokasi berhenti karena pengaturan tersimpan Anda tidak menunjukkan apakah Anda menjedanya.
+
+ios.pairing.move.needsnewpairing = perangkat ini memerlukan pemasangan baru. dapatkan tautan dari jurnal Anda.

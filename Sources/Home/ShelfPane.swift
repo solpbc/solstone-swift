@@ -521,6 +521,8 @@ struct ThisDevicePane: View {
     @AccessibilityFocusState private var headingFocused: Bool
 
     var body: some View {
+        // The choices themselves live in the migration store, outside Observation.
+        let _ = self.deviceMigrationOwner.ownerSurfaceRevision
         PaneList {
             Section {
                 LabeledContent(AppStrings.ios_home_body10(), value: DeviceRegistrationDescriptor.currentDisplayName())
@@ -569,9 +571,6 @@ struct ThisDevicePane: View {
                         case .storageUnavailable:
                             Text(AppStrings.ios_lookup_migration_storage_unavailable_title()).font(.headline)
                             Text(AppStrings.ios_lookup_migration_storage_unavailable_body())
-                            Button(AppStrings.ios_lookup_migration_storage_unavailable_action()) {
-                                UserSettings.verboseErrors = true
-                            }
                         case .keyRefused:
                             Text(AppStrings.ios_lookup_migration_key_refused_title()).font(.headline)
                             Text(AppStrings.ios_lookup_migration_key_refused_body())
@@ -584,7 +583,9 @@ struct ThisDevicePane: View {
 
                 if self.deviceMigrationOwner.migrationChoicePending {
                     Section {
-                        LabeledContent { Text(AppStrings.ios_lookup_migration_pending_value()) } label: { Text(AppStrings.ios_lookup_migration_pending_row()) }
+                        if let answer = self.deviceMigrationOwner.migrationChoiceValue {
+                            LabeledContent(AppStrings.ios_lookup_migration_pending_row(), value: answer)
+                        }
                         Text(AppStrings.ios_lookup_migration_choice_title()).font(.headline)
                         Text(AppStrings.ios_lookup_migration_choice_body_fallback())
                         if self.deviceMigrationOwner.migrationDecisionState == .submitting {
@@ -604,9 +605,6 @@ struct ThisDevicePane: View {
                         } else if self.deviceMigrationOwner.migrationDecisionState == .refused {
                             Text(AppStrings.ios_lookup_migration_decision_refused_title()).font(.headline)
                             Text(AppStrings.ios_lookup_migration_decision_refused_body())
-                            Button(AppStrings.ios_lookup_migration_decision_refused_action()) {
-                                UserSettings.verboseErrors = true
-                            }
                         } else if self.deviceMigrationOwner.canChooseMigration {
                             Button(AppStrings.ios_lookup_migration_choice_new()) {
                                 guard let context = self.deviceMigrationOwner.migrationChoicePresentation() else { return }
@@ -627,7 +625,9 @@ struct ThisDevicePane: View {
                    self.deviceMigrationOwner.isFreshPairPendingVisible,
                    let offer = self.deviceMigrationOwner.freshPairOffer {
                     Section {
-                        LabeledContent { Text(AppStrings.ios_lookup_migration_pending_value()) } label: { Text(AppStrings.ios_lookup_migration_pending_row()) }
+                        if let answer = self.deviceMigrationOwner.replacementChoiceValue(offer) {
+                            LabeledContent(AppStrings.ios_lookup_migration_pending_row(), value: answer)
+                        }
                         Text(AppStrings.ios_lookup_migration_replace_offer_title()).font(.headline)
                         Text(AppStrings.ios_lookup_migration_replace_offer_body())
                         if offer.state == .submitting {
@@ -645,9 +645,6 @@ struct ThisDevicePane: View {
                             } else if offer.state == .refused {
                                 Text(AppStrings.ios_lookup_migration_decision_refused_title()).font(.headline)
                                 Text(AppStrings.ios_lookup_migration_decision_refused_body())
-                                Button(AppStrings.ios_lookup_migration_decision_refused_action()) {
-                                    UserSettings.verboseErrors = true
-                                }
                             }
                             Button(AppStrings.ios_lookup_migration_replace_offer_pick()) {
                                 self.deviceMigrationOwner.prepareReplacementSelection()

@@ -196,7 +196,7 @@ struct NotificationsPane: View {
             Text(NoticeCopy.localStatus(
                 historyLead: self.historyLead,
                 ownerEnabled: self.pushManager.ownerEnabled,
-                registration: self.pushManager.registrationState,
+                registration: self.pushManager.localRegistrationState,
                 isPad: self.isPad
             ))
             .foregroundStyle(.secondary)

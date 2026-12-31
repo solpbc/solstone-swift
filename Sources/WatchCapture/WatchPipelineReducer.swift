@@ -221,8 +221,7 @@ nonisolated struct WatchDiagnosticsExportRow: Equatable, Sendable {
 }
 
 nonisolated enum WatchPipelineReducer {
-    // 2× the 45s recording-status TTL → 90s trust boundary
-    static let watchClaimFreshnessWindow: TimeInterval = WatchRecordingStatus.defaultTTL * 2
+    static let watchClaimFreshnessWindow: TimeInterval = WatchRecordingStatus.defaultTTL
     static let relayStuckThreshold: TimeInterval = 600
     static let handoffStuckThreshold: TimeInterval = 600
     static let orphanStuckThreshold: TimeInterval = 1800

@@ -897,7 +897,7 @@ ios.calendar.resumehint = resumes calendar updates to your journal.
 
 ios.calendar.span.native = the last 30 days
 
-ios.calendar.spanfootnote = you'll see how many events there are before any come in.
+ios.calendar.spanfootnote = you'll see how many events before you bring them in.
 
 ios.calendar.spanheader = from before today
 
@@ -2002,8 +2002,6 @@ ios.screenshots.waitingforajournalupdate = waiting for a journal update. your sc
 ios.screenshots.whatsalreadyinyourjournal = what's already in your journal stays when you pause or turn this off.
 
 ios.screenshots.whilethisisonthe = while this is on, the solstone app takes in only the screenshots you take, and your journal keeps each one at the minute you took it.
-
-ios.screenshots.youllseehowmanyscreenshots = you'll see how many screenshots there are before any come in.
 
 ios.screenshots.youpausedthisscreenshotsyou = you paused this. screenshots you take while it's paused don't come in.
 
@@ -4922,3 +4920,11 @@ ios.app.onthisphonescopewaiting = anything waiting here goes into your journal b
 ios.location.deliverywaitingline = there's some waiting on this device.
 
 ios.app.watchsteadyglowsentence = a glow from your watch isn't in your journal yet.
+
+ios.glow.guide.mobile.body.micdenied = microphone access is off in ios settings, so a glow opens in typing mode. your camera is on while a glow is open, or both cameras if you chose that. what you share goes straight to your journal. glows also teach your journal your own face when the front camera is on.
+
+ios.glow.guide.mobile.body.micdeniedcamerasoff = microphone access is off in ios settings, so a glow opens in typing mode, and your cameras are off. what you share goes straight to your journal. glows also teach your journal your own face if you turn the front camera on.
+
+ios.glow.guide.mobile.body.typingonly = microphone and camera access are off, so a glow is for typing only. what you type goes straight to your journal.
+
+ios.pairing.move.needsnewpairing = this device needs a new pairing. get a link from your journal.

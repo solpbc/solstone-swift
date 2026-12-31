@@ -2639,3 +2639,5 @@ ios.folders.software.showall = { $count }개 모두 보기
 ios.folders.software.staysnote = 이미 내 저널에 있는 것은 그대로 남습니다.
 
 ios.folders.software.toggle = 소프트웨어 패키지 가져오기
+
+ios.pairing.move.needsnewpairing = 이 기기는 새로 페어링해야 합니다. 내 저널에서 링크를 받으세요.

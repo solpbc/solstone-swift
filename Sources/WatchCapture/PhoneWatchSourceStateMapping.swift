@@ -42,9 +42,8 @@ nonisolated enum PhoneWatchSourceLane: Equatable, Sendable {
 }
 
 nonisolated enum WatchRecordingStatus: Equatable, Sendable {
-    static let defaultTTL: TimeInterval = 45
-    // The receipt window is defaultTTL (45s) plus a 15s decay margin so a
-    // receipt landing just past the recording-status TTL does not flap.
+    static let defaultTTL: TimeInterval = 90
+    // Without a status, a receipt in the last minute still shows incoming work.
     static let receiptCorroborationTTL: TimeInterval = 60
 
     case noContext

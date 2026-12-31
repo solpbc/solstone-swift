@@ -232,6 +232,7 @@ final class DeviceMigrationOwnerModelTests: XCTestCase {
         await owner.connected(localPort: 7111)
         XCTAssertTrue(owner.migrationChoicePending)
         XCTAssertTrue(owner.canChooseMigration)
+        XCTAssertEqual(owner.migrationChoiceValue, AppStrings.ios_lookup_migration_pending_value())
 
         await owner.submitMigrationChoice(
             .sameDevice,
@@ -240,6 +241,7 @@ final class DeviceMigrationOwnerModelTests: XCTestCase {
         let identity = try DevicePairingIdentity.make(for: MigrationOwnerFixture.newPairing)
         let unknown = try XCTUnwrap(migration.loadPortable(for: identity).transaction)
         XCTAssertEqual(unknown.decisionState, .unknown)
+        XCTAssertEqual(owner.migrationChoiceValue, AppStrings.ios_lookup_migration_choice_same())
         XCTAssertTrue(confirmation.allowsSend(pairing: MigrationOwnerFixture.newPairing))
         XCTAssertTrue(owner.migrationChoicePending)
 
@@ -340,6 +342,10 @@ final class DeviceMigrationOwnerModelTests: XCTestCase {
         await owner.confirmFreshPairReplacement(presentedContext: presentation)
         XCTAssertEqual(owner.freshPairOffer?.state, .unknown)
 
+        let submitted = try XCTUnwrap(owner.freshPairOffer)
+        XCTAssertEqual(owner.replacementChoiceValue(submitted), "old phone")
+        let cold = DeviceMigrationOwnerModel(credentials: credentials, confirmation: confirmation, client: journal)
+        XCTAssertNil(cold.replacementChoiceValue(submitted))
         let heldRequest = owner.freshPairOffer?.requestBytes
         owner.keepBothFromFreshPairOffer()
         XCTAssertEqual(owner.freshPairOffer?.state, .unknown)
@@ -429,7 +435,11 @@ final class DeviceMigrationOwnerModelTests: XCTestCase {
         let presentation = try XCTUnwrap(owner.freshReplacementPresentation(targetCID: MigrationOwnerFixture.targetCID))
         await owner.confirmFreshPairReplacement(presentedContext: presentation)
         XCTAssertEqual(owner.freshPairOffer?.state, .refused)
+        XCTAssertEqual(owner.replacementChoiceValue(try XCTUnwrap(owner.freshPairOffer)), AppStrings.ios_lookup_migration_pending_value())
+        let revision = owner.ownerSurfaceRevision
         owner.keepBothFromFreshPairOffer()
+        XCTAssertGreaterThan(owner.ownerSurfaceRevision, revision)
+        XCTAssertFalse(owner.isFreshPairPendingVisible)
         let identity = try DevicePairingIdentity.make(for: MigrationOwnerFixture.newPairing)
         XCTAssertEqual(try migration.loadPortable(for: identity).replacementOffer?.state, .keptBoth)
         let bodies = await journal.recordedBodies()

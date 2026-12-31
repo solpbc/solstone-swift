@@ -44,6 +44,10 @@ pub extern "C" fn solstone_prepare_move(
     });
 }
 
+fn revoked_for(failure: keyed::MoveFailure, predecessor: [u8; 16]) -> bool {
+    matches!(failure, keyed::MoveFailure::Revoked(id) if id == predecessor)
+}
+
 impl Attempt {
     fn field(&self, index: u32, capacity: usize) -> Option<Zeroizing<Vec<u8>>> {
         let mut bytes = Zeroizing::new(vec![0; capacity]);
@@ -55,7 +59,7 @@ impl Attempt {
         Some(bytes)
     }
 
-    fn run(&self) -> Option<()> {
+    fn run(&self) -> Option<bool> {
         if self.context.is_null() {
             return None;
         }
@@ -86,7 +90,10 @@ impl Attempt {
             private_key: &pem,
         };
         super::ensure_apple_host_resolver();
-        let reply = keyed::resume_move(&attempt, || (self.current)(self.context) == 1).ok()?;
+        let reply = match keyed::resume_move(&attempt, || (self.current)(self.context) == 1) {
+            Ok(reply) => reply,
+            Err(failure) => return Some(revoked_for(failure, attempt.predecessor.id)),
+        };
         let wire = Zeroizing::new(reply.response.wire()?);
         let successor = reply.response.successor();
         let moved = Moved {
@@ -97,11 +104,28 @@ impl Attempt {
             move_key: span(&reply.parents.mig),
         };
         (self.receive)(self.context, &moved);
-        Some(())
+        Some(false)
     }
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn solstone_resume_move(attempt: Attempt) {
-    let _ = catch_unwind(AssertUnwindSafe(|| attempt.run()));
+pub extern "C" fn solstone_resume_move(attempt: Attempt) -> i32 {
+    i32::from(matches!(
+        catch_unwind(AssertUnwindSafe(|| attempt.run())),
+        Ok(Some(true))
+    ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{keyed::MoveFailure, revoked_for};
+
+    #[test]
+    fn only_a_verified_refusal_for_the_predecessor_calls_for_pairing_again() {
+        let id = [7; 16];
+        assert!(revoked_for(MoveFailure::Revoked(id), id));
+        assert!(!revoked_for(MoveFailure::Revoked([8; 16]), id));
+        assert!(!revoked_for(MoveFailure::Unavailable, id));
+        assert!(!revoked_for(MoveFailure::Uncertain, id));
+    }
 }

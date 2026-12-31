@@ -293,11 +293,19 @@ nonisolated enum DeviceMigrationPairingValidator {
         now: Date
     ) throws -> (origin: String?, enrollment: RelayEnrollment) {
         guard let access else { return (nil, .unavailable) }
+        // Rekey replays the original access verbatim. Validate its shape as for
+        // renewal, preserving the actual expiry for the normal refresh path.
+        let validationTime: Date
+        if let token = access.deviceToken, let claims = DeviceTokenClaims.parse(token), claims.expiresAt <= now {
+            validationTime = claims.expiresAt.addingTimeInterval(-1)
+        } else {
+            validationTime = now
+        }
         guard let envelope = try? JSONEncoder().encode(access),
               let status = try? RelayAccessValidation.decode(
                 envelope,
                 expectedInstanceID: instanceID,
-                now: now
+                now: validationTime
               ) else {
             throw DeviceMigrationControlError.invalidResponse
         }

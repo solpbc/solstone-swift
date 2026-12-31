@@ -2843,8 +2843,6 @@ ios.screenshots.whatsalreadyinyourjournal = สิ่งที่อยู่ใ
 
 ios.screenshots.whilethisisonthe = ขณะที่เปิดอยู่ แอป solstone รับเฉพาะภาพหน้าจอที่คุณถ่าย และ journal ของคุณเก็บแต่ละรูปตามนาทีที่คุณถ่าย
 
-ios.screenshots.youllseehowmanyscreenshots = คุณจะเห็นจำนวนภาพหน้าจอก่อนนำเข้า
-
 ios.screenshots.youpausedthisscreenshotsyou = คุณพักการรับภาพหน้าจอไว้ ภาพที่ถ่ายระหว่างพักจะไม่ถูกนำเข้า
 
 ios.services.connect = ยังไม่ได้จับคู่
@@ -4677,3 +4675,11 @@ ios.home.waitingtosyncatleast = { $count ->
 ios.app.onthisphonescopewaiting = สิ่งที่รออยู่ที่นี่จะเข้า journal ของคุณโดยอัตโนมัติ
 ios.location.deliverywaitingline = ยังมีรายการรออยู่บนอุปกรณ์นี้
 ios.app.watchsteadyglowsentence = มี glow จากนาฬิกาที่ยังไม่เข้า journal ของคุณ
+
+ios.glow.guide.mobile.body.micdenied = ปิดสิทธิ์เข้าถึงไมโครโฟนในการตั้งค่า ios จึงเปิด glow ในโหมดพิมพ์ กล้องเปิดอยู่ขณะเปิด glow โดยจะเปิดทั้งสองกล้องหากคุณเลือกไว้ สิ่งที่คุณแชร์จะเข้า journal ของคุณโดยตรง glow ยังสอนให้ journal รู้จักใบหน้าของคุณเมื่อเปิดกล้องหน้า
+
+ios.glow.guide.mobile.body.micdeniedcamerasoff = ปิดสิทธิ์เข้าถึงไมโครโฟนในการตั้งค่า ios จึงเปิด glow ในโหมดพิมพ์ และกล้องปิดอยู่ สิ่งที่คุณแชร์จะเข้า journal ของคุณโดยตรง glow ยังสอนให้ journal รู้จักใบหน้าของคุณหากคุณเปิดกล้องหน้า
+
+ios.glow.guide.mobile.body.typingonly = ปิดสิทธิ์เข้าถึงไมโครโฟนและกล้องอยู่ จึงใช้ glow สำหรับพิมพ์เท่านั้น สิ่งที่คุณพิมพ์จะเข้า journal ของคุณโดยตรง
+
+ios.pairing.move.needsnewpairing = อุปกรณ์นี้ต้องจับคู่ใหม่ รับลิงก์จาก journal ของคุณ

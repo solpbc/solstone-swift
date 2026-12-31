@@ -61180,43 +61180,43 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "du siehst zuerst, wie viele Ereignisse es gibt. erst danach werden sie übernommen."
+            "value": "du siehst, wie viele Ereignisse es sind, bevor du sie importierst."
           }
         },
         "en-US": {
           "stringUnit": {
             "state": "translated",
-            "value": "you'll see how many events there are before any come in."
+            "value": "you'll see how many events before you bring them in."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "vas a ver cuántos eventos hay antes de que entre alguno."
+            "value": "vas a ver cuántos eventos hay antes de importarlos."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "tu verras le nombre d’évènements avant qu’ils soient ajoutés."
+            "value": "tu verras combien il y a d’évènements avant de les importer."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "कोई भी इवेंट आने से पहले उनकी संख्या दिखेगी।"
+            "value": "इवेंट अपने जर्नल में शामिल करने से पहले आपको उनकी संख्या दिखेगी।"
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anda akan melihat jumlah acara sebelum ada yang dimasukkan."
+            "value": "Anda akan melihat jumlah acaranya sebelum memasukkannya."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "vedrai quanti eventi ci sono prima che ne venga importato uno."
+            "value": "vedrai quanti eventi ci sono prima di importarli."
           }
         },
         "ja": {
@@ -61234,25 +61234,25 @@
         "mr": {
           "stringUnit": {
             "state": "translated",
-            "value": "इव्हेंट जर्नलमध्ये येण्याआधी ते किती आहेत ते तुम्हाला दिसेल."
+            "value": "इव्हेंट जर्नलमध्ये आणण्याआधी ते किती आहेत ते तुम्हाला दिसेल."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "မထည့်သေးမီ အစီအစဉ် အရေအတွက်ကို မြင်ရမည်။"
+            "value": "မထည့်သွင်းမီ အစီအစဉ် အရေအတွက်ကို မြင်ရမည်။"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "você vê quantos eventos há antes de qualquer um deles entrar."
+            "value": "você vê quantos eventos há antes de importá-los."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "ఏవీ లోపలికి రాకముందే, ఈవెంట్‌లు ఎన్ని ఉన్నాయో మీరు చూస్తారు."
+            "value": "ఈవెంట్‌లను తీసుకువచ్చే ముందు, అవి ఎన్ని ఉన్నాయో మీరు చూస్తారు."
           }
         },
         "th": {
@@ -61264,13 +61264,13 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "bạn sẽ thấy có bao nhiêu sự kiện trước khi có sự kiện nào vào nhật ký."
+            "value": "bạn sẽ thấy có bao nhiêu sự kiện trước khi đưa chúng vào nhật ký."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在任何日程进来之前，你会先看到有多少项。"
+            "value": "导入日程之前，你会先看到有多少项。"
           }
         }
       }
@@ -103061,6 +103061,206 @@
         }
       }
     },
+    "m696f732e676c6f772e67756964652e6d6f62696c652e626f64792e6d696364656e696564": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "der Mikrofonzugriff ist in den iOS-Einstellungen aus, daher öffnet sich ein Glow im Tippmodus. je nach deiner Auswahl sind eine oder beide Kameras an, solange ein Glow offen ist. was du teilst, geht direkt in dein Journal. Glows bringen deinem Journal auch dein eigenes Gesicht bei, wenn die Frontkamera an ist."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone access is off in ios settings, so a glow opens in typing mode. your camera is on while a glow is open, or both cameras if you chose that. what you share goes straight to your journal. glows also teach your journal your own face when the front camera is on."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "el acceso al micrófono está desactivado en la configuración de ios, así que un glow se abre en el modo de escritura. tu cámara está activada mientras un glow está abierto, o ambas cámaras si así lo elegiste. lo que compartes va directo a tu diario. los glows también le enseñan a tu diario tu propio rostro cuando la cámara frontal está activada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "l’accès au microphone est désactivé dans les Réglages ios, donc une lueur s’ouvre en mode saisie. tant qu’une lueur est ouverte, l’une de tes caméras est activée, ou les deux si tu as choisi cette option. ce que tu partages va directement dans ton journal. les lueurs apprennent aussi à ton journal ton propre visage quand la caméra avant est activée."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS की सेटिंग्स में माइक्रोफ़ोन की अनुमति बंद है, इसलिए ग्लो टाइपिंग मोड में खुलता है। ग्लो खुला होने पर आपका कैमरा चालू रहता है। अगर आपने दोनों कैमरे चुने हैं, तो दोनों चालू रहते हैं। आप जो साझा करें, वह सीधे आपके जर्नल में जाता है। सामने का कैमरा चालू होने पर ग्लो आपके जर्नल को आपका अपना चेहरा भी सिखाता है।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "akses mikrofon nonaktif di Pengaturan ios, sehingga glow terbuka dalam mode mengetik. selama glow terbuka, satu atau kedua kamera Anda aktif sesuai pilihan Anda. apa yang Anda bagikan langsung masuk ke jurnal Anda. glow juga mengajarkan jurnal Anda mengenali wajah Anda sendiri saat kamera depan aktif."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "l'accesso al microfono è disattivato nelle Impostazioni di ios, quindi un glow si apre in modalità scrittura. mentre un glow è aperto, è attiva una fotocamera oppure sono attive entrambe, se hai scelto questa opzione. ciò che condividi va direttamente nel tuo diario. i glow insegnano anche al tuo diario il tuo volto quando la fotocamera anteriore è attiva."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iosの設定でマイクへのアクセスがオフになっているため、glowは文字入力モードで開きます。glowを開いている間はカメラがオンになります。両方のカメラを選んでいる場合は、両方がオンになります。共有したものは直接ジャーナルに入ります。前面カメラがオンのときは、自分の顔をジャーナルに教えることにもなります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ios 설정에서 마이크 접근이 꺼져 있어 glow가 입력 모드로 열립니다. glow가 열려 있는 동안 카메라가 켜져 있으며, 두 카메라를 선택했다면 모두 켜져 있습니다. 공유한 것은 곧바로 내 저널로 들어갑니다. 전면 카메라가 켜져 있으면 glow는 내 저널에 내 얼굴도 알려 줍니다."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ios सेटिंगमध्ये मायक्रोफोनचा ॲक्सेस बंद आहे, त्यामुळे ग्लो टाइपिंग मोडमध्ये उघडतो. ग्लो उघडा असताना तुमचा कॅमेरा चालू असतो, किंवा तुम्ही तसा पर्याय निवडला असल्यास दोन्ही कॅमेरे चालू असतात. तुम्ही जे शेअर करता ते थेट तुमच्या जर्नलमध्ये जाते. पुढचा कॅमेरा चालू असताना ग्लो तुमच्या जर्नलला तुमचा स्वतःचा चेहराही शिकवतात."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ios Settings တွင် မိုက်ခရိုဖုန်း ဝင်ရောက်အသုံးပြုခွင့် ပိတ်ထားသဖြင့် glow သည် စာရိုက်မုဒ်ဖြင့် ပွင့်လာသည်။ glow ဖွင့်ထားစဉ် သင့်ကင်မရာ ဖွင့်ထားပြီး ကင်မရာနှစ်ခုလုံးကို ရွေးထားလျှင် နှစ်ခုလုံး ဖွင့်ထားသည်။ မျှဝေသည့်အရာများသည် သင့်ဂျာနယ်ထဲသို့ တိုက်ရိုက် ရောက်သည်။ ရှေ့ကင်မရာ ဖွင့်သည့်အခါ glow များသည် သင့်ကိုယ်ပိုင် မျက်နှာကိုလည်း သင့်ဂျာနယ်အား သင်ပေးသည်။"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "o acesso ao microfone está desativado nos Ajustes, então um glow abre no modo de digitação. enquanto um glow está aberto, uma ou as duas câmeras ficam ativadas, conforme a sua escolha. o que você compartilha vai direto para o seu diário. os glows também ensinam o seu diário a reconhecer o seu próprio rosto quando a câmera frontal está ativada."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ios సెట్టింగ్‌లలో మైక్రోఫోన్ యాక్సెస్ ఆఫ్‌లో ఉంది, కాబట్టి గ్లో టైపింగ్ మోడ్‌లో తెరుచుకుంటుంది. గ్లో తెరిచి ఉన్నంత సేపు మీ కెమెరా ఆన్‌లో ఉంటుంది, మీరు అలా ఎంచుకుంటే రెండు కెమెరాలూ ఆన్‌లో ఉంటాయి. మీరు పంచుకునేది నేరుగా మీ జర్నల్‌కు వెళ్తుంది. ముందు కెమెరా ఆన్‌లో ఉన్నప్పుడు గ్లోలు మీ జర్నల్‌కు మీ సొంత ముఖాన్ని కూడా నేర్పుతాయి."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปิดสิทธิ์เข้าถึงไมโครโฟนในการตั้งค่า ios จึงเปิด glow ในโหมดพิมพ์ กล้องเปิดอยู่ขณะเปิด glow โดยจะเปิดทั้งสองกล้องหากคุณเลือกไว้ สิ่งที่คุณแชร์จะเข้า journal ของคุณโดยตรง glow ยังสอนให้ journal รู้จักใบหน้าของคุณเมื่อเปิดกล้องหน้า"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "quyền truy cập micrô đang tắt trong Cài đặt trên ios nên glow mở ở chế độ gõ. khi glow đang mở, một hoặc cả hai camera sẽ bật tùy theo lựa chọn của bạn. những gì bạn chia sẻ sẽ đi trực tiếp vào nhật ký của bạn. glow cũng dạy nhật ký nhận biết khuôn mặt của bạn khi bật camera trước."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "麦克风权限已在 iOS 的“设置”中关闭，因此 glow 会以打字模式打开。打开 glow 期间相机会开启。如果你选择了前置和后置相机，两者都会开启。你分享的内容会直接进入你的 journal。前置相机开启时，glow 也会教你的 journal 识别你自己的面容。"
+          }
+        }
+      }
+    },
+    "m696f732e676c6f772e67756964652e6d6f62696c652e626f64792e6d696364656e69656463616d657261736f6666": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "der Mikrofonzugriff ist in den iOS-Einstellungen aus, daher öffnet sich ein Glow im Tippmodus, und deine Kameras sind aus. was du teilst, geht direkt in dein Journal. Glows bringen deinem Journal auch dein eigenes Gesicht bei, wenn du die Frontkamera einschaltest."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone access is off in ios settings, so a glow opens in typing mode, and your cameras are off. what you share goes straight to your journal. glows also teach your journal your own face if you turn the front camera on."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "el acceso al micrófono está desactivado en la configuración de ios, así que un glow se abre en el modo de escritura, y tus cámaras están desactivadas. lo que compartes va directo a tu diario. los glows también le enseñan a tu diario tu propio rostro si activas la cámara frontal."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "l’accès au microphone est désactivé dans les Réglages ios, donc une lueur s’ouvre en mode saisie, et tes caméras sont désactivées. ce que tu partages va directement dans ton journal. les lueurs apprennent aussi à ton journal ton propre visage si tu actives la caméra avant."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS की सेटिंग्स में माइक्रोफ़ोन की अनुमति बंद है, इसलिए ग्लो टाइपिंग मोड में खुलता है, और आपके कैमरे बंद रहते हैं। आप जो साझा करें, वह सीधे आपके जर्नल में जाता है। सामने का कैमरा चालू करने पर ग्लो आपके जर्नल को आपका अपना चेहरा भी सिखाता है।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "akses mikrofon nonaktif di Pengaturan ios, sehingga glow terbuka dalam mode mengetik, dan kamera Anda nonaktif. apa yang Anda bagikan langsung masuk ke jurnal Anda. glow juga mengajarkan jurnal Anda mengenali wajah Anda sendiri jika Anda mengaktifkan kamera depan."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "l'accesso al microfono è disattivato nelle Impostazioni di ios, quindi un glow si apre in modalità scrittura, e le fotocamere sono disattivate. ciò che condividi va direttamente nel tuo diario. i glow insegnano anche al tuo diario il tuo volto se attivi la fotocamera anteriore."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iosの設定でマイクへのアクセスがオフになっているため、glowは文字入力モードで開き、カメラはオフです。共有したものは直接ジャーナルに入ります。前面カメラをオンにした場合は、自分の顔をジャーナルに教えることにもなります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ios 설정에서 마이크 접근이 꺼져 있어 glow가 입력 모드로 열리며, 카메라는 꺼져 있습니다. 공유한 것은 곧바로 내 저널로 들어갑니다. 전면 카메라를 켜면 glow는 내 저널에 내 얼굴도 알려 줍니다."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ios सेटिंगमध्ये मायक्रोफोनचा ॲक्सेस बंद आहे, त्यामुळे ग्लो टाइपिंग मोडमध्ये उघडतो, आणि तुमचे कॅमेरे बंद असतात. तुम्ही जे शेअर करता ते थेट तुमच्या जर्नलमध्ये जाते. तुम्ही पुढचा कॅमेरा चालू केल्यास ग्लो तुमच्या जर्नलला तुमचा स्वतःचा चेहराही शिकवतात."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ios Settings တွင် မိုက်ခရိုဖုန်း ဝင်ရောက်အသုံးပြုခွင့် ပိတ်ထားသဖြင့် glow သည် စာရိုက်မုဒ်ဖြင့် ပွင့်လာပြီး ကင်မရာများ ပိတ်ထားသည်။ မျှဝေသည့်အရာများသည် သင့်ဂျာနယ်ထဲသို့ တိုက်ရိုက် ရောက်သည်။ ရှေ့ကင်မရာကို ဖွင့်လျှင် glow များသည် သင့်ကိုယ်ပိုင် မျက်နှာကိုလည်း သင့်ဂျာနယ်အား သင်ပေးသည်။"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "o acesso ao microfone está desativado nos Ajustes, então um glow abre no modo de digitação, e as suas câmeras estão desativadas. o que você compartilha vai direto para o seu diário. os glows também ensinam o seu diário a reconhecer o seu próprio rosto se você ativar a câmera frontal."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ios సెట్టింగ్‌లలో మైక్రోఫోన్ యాక్సెస్ ఆఫ్‌లో ఉంది, కాబట్టి గ్లో టైపింగ్ మోడ్‌లో తెరుచుకుంటుంది, మీ కెమెరాలు ఆఫ్‌లో ఉంటాయి. మీరు పంచుకునేది నేరుగా మీ జర్నల్‌కు వెళ్తుంది. మీరు ముందు కెమెరాను ఆన్ చేస్తే గ్లోలు మీ జర్నల్‌కు మీ సొంత ముఖాన్ని కూడా నేర్పుతాయి."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปิดสิทธิ์เข้าถึงไมโครโฟนในการตั้งค่า ios จึงเปิด glow ในโหมดพิมพ์ และกล้องปิดอยู่ สิ่งที่คุณแชร์จะเข้า journal ของคุณโดยตรง glow ยังสอนให้ journal รู้จักใบหน้าของคุณหากคุณเปิดกล้องหน้า"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "quyền truy cập micrô đang tắt trong Cài đặt trên ios nên glow mở ở chế độ gõ, và các camera đang tắt. những gì bạn chia sẻ sẽ đi trực tiếp vào nhật ký của bạn. glow cũng dạy nhật ký nhận biết khuôn mặt của bạn nếu bạn bật camera trước."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "麦克风权限已在 iOS 的“设置”中关闭，因此 glow 会以打字模式打开，相机处于关闭状态。你分享的内容会直接进入你的 journal。打开前置相机时，glow 也会教你的 journal 识别你自己的面容。"
+          }
+        }
+      }
+    },
     "m696f732e676c6f772e67756964652e6d6f62696c652e626f64792e72656172": {
       "localizations": {
         "de": {
@@ -103157,6 +103357,106 @@
           "stringUnit": {
             "state": "translated",
             "value": "语音模式下麦克风会开启，打开 glow 期间后置相机也会开启。你分享的内容会直接进入你的 journal。glow 也会教你的 journal 识别你自己的声音，前置相机开启时也会教你的 journal 识别你的面容。"
+          }
+        }
+      }
+    },
+    "m696f732e676c6f772e67756964652e6d6f62696c652e626f64792e747970696e676f6e6c79": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofon- und Kamerazugriff sind aus, daher ist ein Glow nur zum Tippen da. was du tippst, geht direkt in dein Journal."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microphone and camera access are off, so a glow is for typing only. what you type goes straight to your journal."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "el acceso al micrófono y a la cámara está desactivado, así que un glow es solo para escribir. lo que escribes va directo a tu diario."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "l’accès au microphone et à la caméra est désactivé, donc une lueur sert uniquement à la saisie. ce que tu écris va directement dans ton journal."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "माइक्रोफ़ोन और कैमरे की अनुमति बंद है, इसलिए ग्लो में सिर्फ़ टाइप किया जा सकता है। आप जो टाइप करें, वह सीधे आपके जर्नल में जाता है।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "akses mikrofon dan kamera nonaktif, sehingga glow hanya untuk mengetik. apa yang Anda ketik langsung masuk ke jurnal Anda."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "l'accesso al microfono e alla fotocamera è disattivato, quindi un glow serve solo per scrivere. ciò che scrivi va direttamente nel tuo diario."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マイクとカメラへのアクセスがオフになっているため、glowでは文字入力のみ使えます。入力したものは直接ジャーナルに入ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "마이크와 카메라 접근이 꺼져 있어 glow에서는 입력만 할 수 있습니다. 입력한 것은 곧바로 내 저널로 들어갑니다."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मायक्रोफोन आणि कॅमेऱ्याचा ॲक्सेस बंद आहे, त्यामुळे ग्लोमध्ये फक्त टाइप करता येते. तुम्ही जे टाइप करता ते थेट तुमच्या जर्नलमध्ये जाते."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "မိုက်ခရိုဖုန်းနှင့် ကင်မရာ ဝင်ရောက်အသုံးပြုခွင့် ပိတ်ထားသဖြင့် glow တွင် စာရိုက်၍သာ ရသည်။ ရိုက်သည့်စာများသည် သင့်ဂျာနယ်ထဲသို့ တိုက်ရိုက် ရောက်သည်။"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "o acesso ao microfone e à câmera está desativado, então um glow é só para digitar. o que você digita vai direto para o seu diário."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "మైక్రోఫోన్, కెమెరా యాక్సెస్ ఆఫ్‌లో ఉంది, కాబట్టి గ్లోలో టైప్ మాత్రమే చేయవచ్చు. మీరు టైప్ చేసేది నేరుగా మీ జర్నల్‌కు వెళ్తుంది."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปิดสิทธิ์เข้าถึงไมโครโฟนและกล้องอยู่ จึงใช้ glow สำหรับพิมพ์เท่านั้น สิ่งที่คุณพิมพ์จะเข้า journal ของคุณโดยตรง"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "quyền truy cập micrô và camera đang tắt nên glow chỉ dùng để gõ. những gì bạn gõ sẽ đi trực tiếp vào nhật ký của bạn."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "麦克风和相机权限已关闭，因此 glow 仅限打字。你输入的内容会直接进入你的 journal。"
           }
         }
       }
@@ -199877,6 +200177,106 @@
         }
       }
     },
+    "m696f732e70616972696e672e6d6f76652e6e656564736e657770616972696e67": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dieses Gerät braucht eine neue Kopplung. hol dir einen Link aus deinem Journal."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this device needs a new pairing. get a link from your journal."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "este dispositivo necesita una nueva vinculación. obtén un enlace en tu diario."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cet appareil a besoin d’une nouvelle association. obtiens un lien dans ton journal."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस डिवाइस को नई जोड़ी चाहिए। अपने जर्नल से लिंक लें।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "perangkat ini memerlukan pemasangan baru. dapatkan tautan dari jurnal Anda."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "questo dispositivo ha bisogno di un nuovo abbinamento. ottieni un link dal tuo diario."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスは新しくペアリングする必要があります。ジャーナルからリンクを取得してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기는 새로 페어링해야 합니다. 내 저널에서 링크를 받으세요."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "या डिव्हाइसला नवीन पेअरिंगची गरज आहे. तुमच्या जर्नलमधून लिंक घ्या."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ဤစက်အတွက် တွဲချိတ်မှုအသစ် လိုအပ်သည်။ သင့်ဂျာနယ်မှ လင့်ခ် ရယူပါ။"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "este dispositivo precisa de um novo pareamento. pegue um link no seu diário."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ఈ పరికరానికి కొత్త పెయిరింగ్ అవసరం. మీ జర్నల్ నుండి లింక్ పొందండి."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "อุปกรณ์นี้ต้องจับคู่ใหม่ รับลิงก์จาก journal ของคุณ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "thiết bị này cần ghép nối lại. lấy liên kết từ nhật ký của bạn."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备需要重新配对。从你的 journal 获取链接。"
+          }
+        }
+      }
+    },
     "m696f732e70616972696e672e70616972696e67636f6e74656e74": {
       "localizations": {
         "de": {
@@ -232259,106 +232659,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "开启后，solstone 应用只收下你截取的截图。你的 journal 会把每张截图归在截取时的那一分钟。"
-          }
-        }
-      }
-    },
-    "m696f732e73637265656e73686f74732e796f756c6c736565686f776d616e7973637265656e73686f7473": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "du siehst vor dem Übernehmen, wie viele Bildschirmfotos es gibt."
-          }
-        },
-        "en-US": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "you'll see how many screenshots there are before any come in."
-          }
-        },
-        "es-419": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "verás cuántas capturas de pantalla hay antes de que entre alguna."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "tu verras le nombre de captures d’écran avant qu’elles soient importées."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "कोई भी स्क्रीनशॉट आने से पहले आपको उनकी गिनती दिखेगी।"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anda akan melihat jumlah tangkapan layar sebelum ada yang masuk."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "vedrai quanti screenshot ci sono prima che ne arrivi qualcuno."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "取り込む前に、スクリーンショットが何枚あるかを確認できます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "스크린샷이 들어오기 전에 몇 장이 있는지 볼 수 있습니다."
-          }
-        },
-        "mr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "कोणतेही स्क्रीनशॉट येण्याआधी ते किती आहेत ते तुम्हाला दिसेल."
-          }
-        },
-        "my": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "တစ်ပုံမျှ မရောက်မီ မျက်နှာပြင်ပုံ မည်မျှရှိသည်ကို မြင်ရမည်။"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "você vê quantas capturas de tela existem antes que alguma entre."
-          }
-        },
-        "te": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "స్క్రీన్‌షాట్‌లు చేరకముందే అవి ఎన్ని ఉన్నాయో మీరు చూస్తారు."
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "คุณจะเห็นจำนวนภาพหน้าจอก่อนนำเข้า"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "bạn sẽ thấy có bao nhiêu ảnh chụp màn hình trước khi có ảnh nào vào."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "导入前，你会先看到有多少张截图。"
           }
         }
       }

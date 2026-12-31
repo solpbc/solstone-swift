@@ -286,13 +286,16 @@ final class WatchGlowAudioRecorder {
     /// midnight (or `force == true`, e.g. at the 256-note ceiling). Safe to call before attaching a
     /// tapped note as well as during streaming voice.
     @discardableResult
-    func rollWindowIfNeeded(at now: Date? = nil, force: Bool = false) -> Bool {
+    func rollWindowIfNeeded(at now: Date? = nil, force: Bool = false, forTap: Bool = false) -> Bool {
         guard self.sessionID != nil, let windowOpenedDate else { return false }
         let currentDate = now ?? self.clock.now()
         let elapsedMs = Int(((self.monotonicSeconds() - self.windowStartMonotonic) * 1000).rounded(.down))
         let crossedMidnight = Self.dayKey(for: currentDate, timeZone: self.timeZone)
             != Self.dayKey(for: windowOpenedDate, timeZone: self.timeZone)
-        guard force || elapsedMs >= Self.rolloverCeilingMs || crossedMidnight else { return false }
+        // Crossing midnight alone doesn't make an accidental opening intentional.
+        // A tap does, and belongs on the day it was made.
+        let canSplit = forTap || self.currentWindowIndex > 0 || elapsedMs >= Self.minVoiceOnlyGlowMs
+        guard force || elapsedMs >= Self.rolloverCeilingMs || (crossedMidnight && canSplit) else { return false }
         self.performWindowRollover(at: currentDate)
         return true
     }
@@ -400,7 +403,8 @@ final class WatchGlowAudioRecorder {
         let totalSamples = self.totalWindowVoiceSamples + self.activeChunkSamples
         let hasNotes = !expectedNoteIDs.isEmpty
 
-        if !hasNotes && (rawDurationMs < Self.minVoiceOnlyGlowMs || totalSamples == 0) {
+        let accidental = self.currentWindowIndex == 0 && rawDurationMs < Self.minVoiceOnlyGlowMs
+        if !hasNotes && (accidental || totalSamples == 0) {
             self.discardActiveChunkFile()
             self.removeClips(self.emittedWindowClipIDs)
             self.resetSessionState()
@@ -413,7 +417,7 @@ final class WatchGlowAudioRecorder {
             self.discardActiveChunkFile()
         }
 
-        let finalDurationMs = min(Self.maxWindowMs, max(rawDurationMs, self.lastClipEndMs))
+        let finalDurationMs = self.sealedDuration(elapsedMs: rawDurationMs, hasNotes: hasNotes)
         let seal = WatchGlowSessionSeal(
             id: UUID().uuidString.lowercased(),
             sessionID: sessionID,
@@ -604,10 +608,9 @@ final class WatchGlowAudioRecorder {
 
     /// Whether a piece a crash left behind was more than an accidental glow.
     private static func isMeant(_ meta: ActiveStretchMeta, samples: Int, outbox: WatchGlowOutbox) -> Bool {
-        if meta.sampleOffset > 0 || samples >= Self.minVoiceOnlyGlowSamples { return true }
+        if meta.windowIndex > 0 || meta.sampleOffset > 0 || samples >= Self.minVoiceOnlyGlowSamples { return true }
         guard samples >= Self.minVoiceToTapStretchSamples else { return false }
-        return meta.windowIndex > 0
-            || meta.clipAtMs * 16 + samples >= Self.minVoiceOnlyGlowSamples
+        return meta.clipAtMs * 16 + samples >= Self.minVoiceOnlyGlowSamples
             || outbox.hasQueuedNote(forSessionID: meta.sessionID)
     }
 
@@ -747,6 +750,13 @@ final class WatchGlowAudioRecorder {
         self.activeChunkSamples = 0
     }
 
+    // Each voice-only window has to clear the journal's minimum independently.
+    // Keep the actual clip lengths and timestamps, including a fraction of a second.
+    private func sealedDuration(elapsedMs: Int, hasNotes: Bool) -> Int {
+        let minimum = hasNotes ? 0 : Self.minVoiceOnlyGlowMs
+        return min(Self.maxWindowMs, max(minimum, elapsedMs, self.lastClipEndMs))
+    }
+
     private func performWindowRollover(at now: Date) {
         guard let sessionID = self.sessionID, let openedAt = self.currentWindowOpenedAt else { return }
         if self.activeChunkSamples > 0 {
@@ -756,13 +766,7 @@ final class WatchGlowAudioRecorder {
         }
         let closingWindowIndex = self.currentWindowIndex
         let noteIDs = self.consumeWindowNoteIDs?(closingWindowIndex) ?? []
-        let durationMs = min(
-            Self.maxWindowMs,
-            max(
-                self.lastClipEndMs,
-                max(0, Int(((self.monotonicSeconds() - self.windowStartMonotonic) * 1000).rounded(.down)))
-            )
-        )
+        let durationMs = self.sealedDuration(elapsedMs: self.currentWindowElapsedMs(), hasNotes: !noteIDs.isEmpty)
         if !noteIDs.isEmpty || !self.emittedWindowClipIDs.isEmpty {
             let seal = WatchGlowSessionSeal(
                 id: UUID().uuidString.lowercased(),

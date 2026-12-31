@@ -397,6 +397,33 @@ nonisolated final class GlowGuideTests: XCTestCase {
 
     // MARK: - Copy-key wiring (no string literal pinning)
 
+    func testGuideReflectsBlockedInputsWithoutAssumingAPermissionAnswer() {
+        for pad in [true, false] {
+            for setting in GlowGuideCamera.allCases {
+                func guide(_ micDenied: Bool, _ camera: AVAuthorizationStatus) -> GlowGuideModel {
+                    GlowGuideModel(isPad: pad, supportsDualCamera: true, camera: setting,
+                                   microphoneDenied: micDenied, cameraAccess: camera)
+                }
+                XCTAssertEqual(guide(false, .notDetermined), guide(false, .authorized))
+                let muted = guide(true, .authorized)
+                XCTAssertTrue(muted.microphoneDenied)
+                XCTAssertEqual(muted.camera, setting)
+                XCTAssertEqual(muted.lead, setting == .off
+                    ? AppStrings.ios_glow_guide_mobile_body_micdeniedcamerasoff()
+                    : AppStrings.ios_glow_guide_mobile_body_micdenied())
+                for access in [AVAuthorizationStatus.denied, .restricted] {
+                    let blocked = guide(false, access)
+                    XCTAssertEqual(blocked.camera, .off)
+                    XCTAssertTrue(blocked.tiles.allSatisfy { $0.camera == .off })
+                    XCTAssertTrue(blocked.lead.contains(access == .restricted
+                        ? AppStrings.ios_glow_settings_cameras_restricted()
+                        : AppStrings.ios_glow_settings_cameras_denied()))
+                    XCTAssertEqual(guide(true, access).lead, AppStrings.ios_glow_guide_mobile_body_typingonly())
+                }
+            }
+        }
+    }
+
     func testCopyKeyWiringMatchesCatalogAccessorsAndResolvesDistinctValues() {
         let hexKeyPattern = try! NSRegularExpression(pattern: #"^m[0-9a-f]{8,}$"#)
         func assertResolved(_ value: String, file: StaticString = #filePath, line: UInt = #line) {

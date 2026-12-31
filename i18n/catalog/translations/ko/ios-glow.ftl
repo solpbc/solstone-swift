@@ -1928,8 +1928,6 @@ ios.screenshots.whatsalreadyinyourjournal = 이미 내 저널에 있는 것은 �
 
 ios.screenshots.whilethisisonthe = 이 소스가 켜져 있는 동안 solstone 앱은 직접 찍는 스크린샷만 받고, 내 저널은 각 스크린샷을 찍은 시각에 분 단위로 맞춰 보관합니다.
 
-ios.screenshots.youllseehowmanyscreenshots = 스크린샷이 들어오기 전에 몇 장이 있는지 볼 수 있습니다.
-
 ios.screenshots.youpausedthisscreenshotsyou = 직접 일시 중지했습니다. 일시 중지된 동안 찍는 스크린샷은 들어오지 않습니다.
 
 ios.services.connect = 페어링 없음
@@ -2617,3 +2615,9 @@ ios.home.waitingtosyncatleast = { $count ->
 ios.app.onthisphonescopewaiting = 여기서 대기 중인 것은 자동으로 내 저널에 들어갑니다.
 ios.location.deliverywaitingline = 이 기기에 대기 중인 항목이 있습니다.
 ios.app.watchsteadyglowsentence = 워치에서 온 glow 하나가 아직 내 저널에 없습니다.
+
+ios.glow.guide.mobile.body.micdenied = ios 설정에서 마이크 접근이 꺼져 있어 glow가 입력 모드로 열립니다. glow가 열려 있는 동안 카메라가 켜져 있으며, 두 카메라를 선택했다면 모두 켜져 있습니다. 공유한 것은 곧바로 내 저널로 들어갑니다. 전면 카메라가 켜져 있으면 glow는 내 저널에 내 얼굴도 알려 줍니다.
+
+ios.glow.guide.mobile.body.micdeniedcamerasoff = ios 설정에서 마이크 접근이 꺼져 있어 glow가 입력 모드로 열리며, 카메라는 꺼져 있습니다. 공유한 것은 곧바로 내 저널로 들어갑니다. 전면 카메라를 켜면 glow는 내 저널에 내 얼굴도 알려 줍니다.
+
+ios.glow.guide.mobile.body.typingonly = 마이크와 카메라 접근이 꺼져 있어 glow에서는 입력만 할 수 있습니다. 입력한 것은 곧바로 내 저널로 들어갑니다.

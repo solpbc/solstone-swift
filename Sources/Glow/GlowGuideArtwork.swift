@@ -588,9 +588,9 @@ enum GlowGuideArtwork {
         if isStatic {
             self.drawShell(&ctx, sh, p: p) { screen in
                 self.drawDaySky(&screen, rect: sh.rect, ripplePhase: 0, maxR: 0, p: p)
-                self.drawCameraPill(&screen, x: px, y: py, scaleX: baseScale, scaleY: baseScale, mode: .both, p: p)
+                self.drawCameraPill(&screen, x: px, y: py, scaleX: baseScale, scaleY: baseScale, mode: .both, frontOnTop: true, p: p)
             }
-            self.drawTouchDisc(&ctx, x: px, y: py, opacity: 0.9, scale: 0.96, ripplePhase: 0.3, onNight: false, p: p)
+            self.drawTouchDisc(&ctx, x: px, y: py + 15, opacity: 0.9, scale: 0.96, ripplePhase: 0.3, onNight: false, p: p)
             return
         }
 
@@ -600,11 +600,11 @@ enum GlowGuideArtwork {
         let pop2 = sin(T.inv(t, 0.53, 0.61) * Double.pi) * 0.08
         let sc = baseScale + pop1 + pop2
         let mode: GlowGuideCamera = (t < 0.20 || t >= 0.90) ? .front : (t < 0.54 ? .both : .rear)
-        let topFlash = sin(T.inv(t, 0.49, 0.55) * Double.pi) * 0.85
+        let bottomFlash = sin(T.inv(t, 0.49, 0.55) * Double.pi) * 0.85
 
         self.drawShell(&ctx, sh, p: p) { screen in
             self.drawDaySky(&screen, rect: sh.rect, ripplePhase: 0, maxR: 0, p: p)
-            self.drawCameraPill(&screen, x: px, y: py, scaleX: sc, scaleY: sc, mode: mode, topFlash: topFlash, p: p)
+            self.drawCameraPill(&screen, x: px, y: py, scaleX: sc, scaleY: sc, mode: mode, frontOnTop: true, bottomFlash: bottomFlash, p: p)
         }
 
         if tap1 > 0 && tap1 < 1 {
@@ -612,7 +612,7 @@ enum GlowGuideArtwork {
             self.drawTouchDisc(&ctx, x: px, y: py, opacity: op, scale: T.lerp(1.15, 0.86, op), ripplePhase: T.inv(t, 0.17, 0.24), onNight: false, p: p)
         } else if tap2 > 0 && tap2 < 1 {
             let op = sin(tap2 * Double.pi)
-            self.drawTouchDisc(&ctx, x: px, y: py - 15, opacity: op, scale: T.lerp(1.15, 0.86, op), ripplePhase: T.inv(t, 0.51, 0.58), onNight: false, p: p)
+            self.drawTouchDisc(&ctx, x: px, y: py + 15, opacity: op, scale: T.lerp(1.15, 0.86, op), ripplePhase: T.inv(t, 0.51, 0.58), onNight: false, p: p)
         }
     }
 
@@ -1043,7 +1043,8 @@ enum GlowGuideArtwork {
         scaleY: Double,
         mode: GlowGuideCamera,
         shadowOpacity: Double = 0,
-        topFlash: Double = 0,
+        frontOnTop: Bool = false,
+        bottomFlash: Double = 0,
         p: ArtworkPalette
     ) {
         var sub = ctx
@@ -1106,8 +1107,14 @@ enum GlowGuideArtwork {
             hills.closeSubpath()
             inner.fill(hills, with: .color(p.rearFg))
         case .both:
-            inner.fill(Path(CGRect(x: -w / 2, y: -h / 2, width: w, height: h / 2)), with: .color(p.rearBg))
-            self.drawCircle(&inner, cx: 5, cy: -14, r: 2.0, fill: p.rearSun)
+            var rear = inner
+            var front = inner
+            if frontOnTop {
+                rear.translateBy(x: 0, y: h / 2)
+                front.translateBy(x: 0, y: -h / 2)
+            }
+            rear.fill(Path(CGRect(x: -w / 2, y: -h / 2, width: w, height: h / 2)), with: .color(p.rearBg))
+            self.drawCircle(&rear, cx: 5, cy: -14, r: 2.0, fill: p.rearSun)
             var hills = Path()
             hills.move(to: CGPoint(x: -14, y: -1))
             hills.addLine(to: CGPoint(x: -4, y: -10))
@@ -1115,23 +1122,23 @@ enum GlowGuideArtwork {
             hills.addLine(to: CGPoint(x: 8, y: -7))
             hills.addLine(to: CGPoint(x: 14, y: -1))
             hills.closeSubpath()
-            inner.fill(hills, with: .color(p.rearFg))
-            inner.fill(Path(CGRect(x: -w / 2, y: 0, width: w, height: h / 2)), with: .color(p.frontBg))
-            self.drawCircle(&inner, cx: 0, cy: 7.5, r: 3.4, fill: p.frontFg)
+            rear.fill(hills, with: .color(p.rearFg))
+            front.fill(Path(CGRect(x: -w / 2, y: 0, width: w, height: h / 2)), with: .color(p.frontBg))
+            self.drawCircle(&front, cx: 0, cy: 7.5, r: 3.4, fill: p.frontFg)
             var shoulders = Path()
             shoulders.move(to: CGPoint(x: -7.8, y: 20))
             shoulders.addCurve(to: CGPoint(x: 0, y: 12.2), control1: CGPoint(x: -7.8, y: 14.5), control2: CGPoint(x: -4.2, y: 12.2))
             shoulders.addCurve(to: CGPoint(x: 7.8, y: 20), control1: CGPoint(x: 4.2, y: 12.2), control2: CGPoint(x: 7.8, y: 14.5))
             shoulders.closeSubpath()
-            inner.fill(shoulders, with: .color(p.frontFg))
+            front.fill(shoulders, with: .color(p.frontFg))
             self.drawLine(&inner, x1: -w / 2, y1: 0, x2: w / 2, y2: 0, color: p.pillRim, width: 1.1, cap: .butt)
         case .off:
             break
         }
 
-        if topFlash > 0.001 {
-            self.withOpacity(&inner, topFlash) { layer in
-                layer.fill(Path(CGRect(x: -w / 2, y: -h / 2, width: w, height: h / 2)), with: .color(Color(white: 1, opacity: 0.28)))
+        if bottomFlash > 0.001 {
+            self.withOpacity(&inner, bottomFlash) { layer in
+                layer.fill(Path(CGRect(x: -w / 2, y: 0, width: w, height: h / 2)), with: .color(Color(white: 1, opacity: 0.28)))
             }
         }
         sub.stroke(capsule, with: .color(p.pillRim), lineWidth: 1.4)

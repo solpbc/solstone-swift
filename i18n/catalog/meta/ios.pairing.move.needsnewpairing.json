@@ -1,0 +1,16 @@
+{
+  "description": "Moving to another device when the previous pairing has been removed.",
+  "context": "Pairing with the owner's journal. Keep the distinction between checking, connected, pending, and verified removal.",
+  "surfaces": [
+    "pairing"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 256,
+  "source_revision": "825d3e84c28cee96746915d2a4f591f092c349965dcf876a7c937f7de2fc14ce",
+  "risk": "routine",
+  "auto_merge": true
+}

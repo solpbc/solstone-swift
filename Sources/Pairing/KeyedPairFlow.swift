@@ -90,7 +90,7 @@ struct KeyedPairFlow: View {
     private typealias Snapshot = KeyedPairingSlot.Snapshot
     private enum Screen {
         case checking, entry, compare(KeyedComparison)
-        case pending(Snapshot), endedWithDiscard(Snapshot), accepted, mismatch, unknown, unreadable, ended
+        case pending(Snapshot), endedWithDiscard(Snapshot), revokedMove(Snapshot), accepted, mismatch, unknown, unreadable, ended
 
         var title: String {
             switch self {
@@ -102,6 +102,7 @@ struct KeyedPairFlow: View {
             case .mismatch: AppStrings.ios_pairing_approval_mismatch()
             case .unknown: AppStrings.ios_pairing_approval_unknown()
             case .unreadable: AppStrings.ios_pairing_approval_unreadable()
+            case .revokedMove: AppStrings.ios_pairing_move_needsnewpairing()
             case .ended, .endedWithDiscard: AppStrings.ios_pairing_approval_ended()
             }
         }
@@ -183,7 +184,7 @@ struct KeyedPairFlow: View {
                 .buttonStyle(BrandQuietButtonStyle())
                 .frame(minHeight: 44)
                 self.discardButton(snapshot)
-            case .endedWithDiscard(let snapshot):
+            case .endedWithDiscard(let snapshot), .revokedMove(let snapshot):
                 self.discardButton(snapshot)
             case .unknown, .unreadable, .mismatch, .ended:
                 Button(AppStrings.ios_home_taprecoveryretry()) { self.resume() }
@@ -297,6 +298,8 @@ struct KeyedPairFlow: View {
                     slot = try await KeyedConnection.runBlocking { KeyedPairingSlot(items: try PrivateKeyedItems()) }
                 }
                 result = try await action(slot)
+            } catch let refusal as KeyedPairingSlot.RevokedMove {
+                result = .revokedMove(refusal.target)
             } catch {
                 result = .unknown
             }
