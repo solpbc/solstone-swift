@@ -218,6 +218,9 @@ final class CalendarBackgroundRefresh {
     var foldersEngine: FoldersEngine? = nil
     var photos: PhotosRefreshOpportunity?
     var sync: BackgroundSyncOpportunity?
+    /// Runs what a new pairing still owes. The other runs bootstrap the queue, which does it there. Either way the
+    /// steps can start a connection of their own, once in a pairing, and it isn't closed when the run ends.
+    var finishOwedNewPairing: @MainActor () -> Void = {}
     /// Tests stand in for iOS's answer to registration; nil registers with iOS.
     private let registrationStandIn: (() -> Bool)?
     private let asyncSubmitter: AsyncSubmitter
@@ -529,6 +532,7 @@ final class CalendarBackgroundRefresh {
 
         let work = Task { @MainActor in
             if photosOnly {
+                self.finishOwedNewPairing()
                 let photoTask = Task { @MainActor in
                     await photos?.run(grant: photoGrant, allowLargeRescan: true) ?? true
                 }

@@ -213,15 +213,41 @@ final class AppConfig {
         self.pairingStorageUnavailable = true
     }
 
+    /// The pairing screen's own work on the keyed slot. It adopts the pairing itself, so nothing
+    /// else takes an approved slot up in the middle of it.
+    @ObservationIgnored private var keyedPairingWork = 0
+
+    func beginKeyedPairingWork() { self.keyedPairingWork += 1 }
+    func endKeyedPairingWork() { self.keyedPairingWork -= 1 }
+
+    /// Runs the new-pairing steps an app ending after the owner's approval left behind. Call it once the
+    /// sources have registered theirs; a try that fails is made again by `retrySettleIfNeeded`.
+    func finishOwedNewPairing() {
+        self.takesUpOwedNewPairing = true
+        guard self.isPaired, self.keyedPairingWork == 0 else { return }
+        self.glow.bindStoreIfNeeded(self.store)
+        do {
+            try self.store.finishOwedNewPairing()
+        } catch {
+            appConfigLog.error("new pairing steps still owed: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    @ObservationIgnored private var takesUpOwedNewPairing = false
+
     @discardableResult
     func retrySettleIfNeeded() -> Bool {
+        guard self.keyedPairingWork == 0 else { return false }
+        defer { if self.takesUpOwedNewPairing { self.finishOwedNewPairing() } }
         guard !self.journalSendConfirmed else { return false }
         do {
             let settleOutcome = try self.confirmationStore.settle(
                 loadPairing: { try self.store.reloadPairingFromKeychain() },
                 keyedFallback: { self.store.snapshot().pairing.flatMap { $0.isKeyed ? $0 : nil } },
                 onRestoreSnapshot: { [weak self] restored in
-                    self?.applyDerivedState(from: restored)
+                    guard let self, !self.isPaired || self.deviceID != restored.instanceID
+                        || self.clientCertFingerprintHex != Self.normalizedFingerprint(restored.fingerprint) else { return }
+                    self.applyDerivedState(from: restored)
                 }
             )
             if settleOutcome.isConfirmed {

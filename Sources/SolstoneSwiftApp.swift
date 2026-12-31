@@ -969,6 +969,7 @@ struct SolstoneSwiftApp: App {
         }
         // A cold launch can be a background refresh with no active scene.
         photosLibraryEngine.setForegroundActive(false)
+        calendarBackgroundRefresh.finishOwedNewPairing = { [weak appConfig] in appConfig?.finishOwedNewPairing() }
         calendarBackgroundRefresh.photos = PhotosRefreshOpportunity.make(
             tunnel: tunnel,
             wantsRefresh: {
@@ -2294,6 +2295,9 @@ struct SolstoneSwiftApp: App {
         diagnosticLog: DiagnosticLog,
         isAppActive: Bool
     ) async {
+        // Before any source starts and before anything is sent, so a new journal's first setup is
+        // what the sources start with.
+        appConfig.finishOwedNewPairing()
         await transferEngine.registerDeliveredHook(sourceKey: ObserverAudioTransferSource.mobileSegment) { [weak mobileSegmentUploader] manifest, _ in
             guard let segmentID = manifest.observerIngest?.segmentID else { return }
             try await MainActor.run {

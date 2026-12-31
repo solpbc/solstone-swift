@@ -380,6 +380,7 @@ nonisolated final class JournalSendConfirmationStore: @unchecked Sendable {
         }
         if alreadySettled {
             let pairing = try loadPairing()
+            if let pairing { onRestoreSnapshot?(pairing) }
             return SettleOutcome(isConfirmed: self.allowsSend(pairing: pairing), isGrandfathered: false)
         }
 

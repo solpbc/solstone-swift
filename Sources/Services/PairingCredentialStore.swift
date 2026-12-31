@@ -52,6 +52,10 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
         var migrationGenerationPending = false
         var pendingKeyedInvalidation: (lease: DeviceMigrationInvalidationLease, handle: Data)? = nil
         var lastPairingWasKeyedRevoked = false
+        /// The pairing whose new-pairing steps this process has run, and whether its slot says so.
+        var newPairingSteps: (handle: Data, recorded: Bool)? = nil
+        /// The pairing found to owe none, so the slot isn't read for it again.
+        var settledPairingHandle: Data? = nil
 
         mutating func setPairing(_ newPairing: StoredPairing?) {
             if let newPairing {
@@ -170,6 +174,7 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
     /// Runs once for each pairing the owner commits through the pair flow: a first pairing, a
     /// pairing after an unpair (the same journal included) and a replacement. A relaunch, a
     /// reconnect, a migration, a recovery and a test seed commit no new pairing and never run it.
+    /// An app that ends after the owner approves a pairing and before this runs, runs it on the next launch.
     /// It runs before the credential-replacement hooks, so what it saves lands before the tunnel
     /// is asked to reconnect.
     func registerOnNewPairing(_ hook: @escaping @MainActor @Sendable () -> Void) {
@@ -271,6 +276,7 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
     }
 
     func adoptKeyedPairing(_ snapshot: KeyedPairingSlot.Snapshot, isNewPairing: Bool) throws -> StoredPairing {
+        var owesSteps = false
         let projected: StoredPairing = try self.keychainQueue.sync {
             guard let slot = self.keyedSlot else {
                 throw KeyedStorageError.unavailable
@@ -292,8 +298,9 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
                 throw SPLKeychainError.encodingFailed
             }
             if isNewPairing {
-                if GlowFeature.enabled { try GlowOwner.rotate() }
-                try self.deletePushKeyClosure()
+                // A slot that doesn't say was approved before that was kept, and nothing ran for it yet.
+                owesSteps = try self.owesNewPairingSteps(handle: keyed.handle, in: slot) ?? true
+                if owesSteps { try self.dropPreviousPairingKeys() }
             }
             try self.keyedAdmissionLock.withLock {
                 try self.lock.withLock {
@@ -314,13 +321,68 @@ nonisolated final class PairingCredentialStore: @unchecked Sendable {
             return projected
         }
         // Fire hooks strictly outside keychainQueue.sync to prevent DispatchQueue.main.sync deadlock.
+        if owesSteps, let handle = projected.keyed?.handle { self.runNewPairingHooks(handle: handle) }
         if isNewPairing {
-            let newHooks = self.lock.withLock { self.onNewPairingHooks }
-            newHooks.forEach(self.runOnMain)
             let replaceHooks = self.lock.withLock { self.onCredentialReplacementHooks }
             replaceHooks.forEach(self.runOnMain)
         }
         return projected
+    }
+
+    /// Runs the new-pairing steps that an app ending after the owner's approval left behind.
+    /// Does nothing on any other launch: the slot says whether they are owed.
+    func finishOwedNewPairing() throws {
+        let owed: Data? = try self.keychainQueue.sync {
+            let (current, settled) = self.lock.withLock {
+                (self.state.pendingKeyedInvalidation == nil ? self.state.pairing?.keyed?.handle : nil,
+                 self.state.settledPairingHandle)
+            }
+            guard let slot = self.keyedSlot, let handle = current, handle != settled else { return nil }
+            guard try self.owesNewPairingSteps(handle: handle, in: slot) == true else {
+                let unrecorded = self.lock.withLock { self.state.newPairingSteps?.recorded == false }
+                if !unrecorded { self.lock.withLock { self.state.settledPairingHandle = handle } }
+                return nil
+            }
+            try self.dropPreviousPairingKeys()
+            return handle
+        }
+        guard let owed else { return }
+        self.runNewPairingHooks(handle: owed)
+        let replaceHooks = self.lock.withLock { self.onCredentialReplacementHooks }
+        replaceHooks.forEach(self.runOnMain)
+    }
+
+    /// Runs inside `keychainQueue`. Steps this process has run are not owed again, also when the slot
+    /// couldn't be told; this tells it now.
+    private func owesNewPairingSteps(handle: Data, in slot: KeyedPairingSlot) throws -> Bool? {
+        guard let ran = self.lock.withLock({ self.state.newPairingSteps }), ran.handle == handle else {
+            return try slot.owesNewPairingSteps(handle: handle)
+        }
+        if !ran.recorded { self.recordNewPairingSteps(handle: handle, in: slot) }
+        return false
+    }
+
+    private func dropPreviousPairingKeys() throws {
+        if GlowFeature.enabled { try GlowOwner.rotate() }
+        try self.deletePushKeyClosure()
+    }
+
+    /// Runs outside `keychainQueue`, like every hook.
+    private func runNewPairingHooks(handle: Data) {
+        self.lock.withLock { self.state.newPairingSteps = (handle, false) }
+        let hooks = self.lock.withLock { self.onNewPairingHooks }
+        hooks.forEach(self.runOnMain)
+        guard let slot = self.keyedSlot else { return }
+        self.keychainQueue.sync { self.recordNewPairingSteps(handle: handle, in: slot) }
+    }
+
+    private func recordNewPairingSteps(handle: Data, in slot: KeyedPairingSlot) {
+        do {
+            try slot.finishNewPairingSteps(handle: handle)
+            self.lock.withLock { self.state.newPairingSteps = (handle, true) }
+        } catch {
+            storeLog.error("new pairing steps ran, and the slot couldn't be told")
+        }
     }
 
     func refreshKeyedProjection(from snapshot: KeyedPairingSlot.Snapshot) {

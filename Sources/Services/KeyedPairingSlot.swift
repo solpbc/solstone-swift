@@ -96,6 +96,9 @@ nonisolated struct KeyedPairingSlot: Sendable {
         var ownerRemovalHandle: Data? = nil
         var movement: Movement? = nil
         var pairedAt: Date? = nil
+        /// Whether the steps a new pairing brings are still to run for this one. Nil in a slot approved
+        /// before this was kept, and in one that a move brought here.
+        var newPairingOwed: Bool? = nil
     }
 
     private struct Portable: Codable, Equatable, CustomReflectable {
@@ -317,9 +320,10 @@ nonisolated struct KeyedPairingSlot: Sendable {
     private func publish(
         _ phase: Phase, _ device: KeyedDevice?, peerID: UUID? = nil,
         retiring: KeyedBinding? = nil, creating: Bool = false, revision: UUID = UUID(),
-        pairedAt: Date? = nil
+        pairedAt: Date? = nil, newPairingOwed: Bool? = nil
     ) throws -> Local {
-        let local = Local(revision: revision, phase: phase, device: device, peerID: peerID, retiring: retiring, pairedAt: pairedAt)
+        let local = Local(revision: revision, phase: phase, device: device, peerID: peerID, retiring: retiring,
+                          pairedAt: pairedAt, newPairingOwed: newPairingOwed)
         try self.saveLocal(local, creating: creating)
         return local
     }
@@ -691,7 +695,8 @@ nonisolated struct KeyedPairingSlot: Sendable {
         return try self.guarded(expected, revoking: revoking) { local, peer in
             switch (local.phase, action) {
             case (.unconfirmed, .approve):
-                return try self.snapshot(self.publish(.approved, local.device, peerID: local.peerID, pairedAt: local.pairedAt), peer)
+                return try self.snapshot(self.publish(.approved, local.device, peerID: local.peerID,
+                                                      pairedAt: local.pairedAt, newPairingOwed: true), peer)
             case (.proving, .trafficOK):
                 guard let movement = local.movement else { throw KeyedStorageError.unavailable }
                 let intent = Local(revision: UUID(), phase: .promoting, device: local.device,
@@ -704,7 +709,8 @@ nonisolated struct KeyedPairingSlot: Sendable {
                 return try self.snapshot(self.removeLoaded(local, peer), nil)
             case (.approved, .trafficOK):
                 guard var peer else { throw KeyedStorageError.unavailable }
-                let confirmed = try self.publish(.confirmed, local.device, peerID: local.peerID, pairedAt: local.pairedAt)
+                let confirmed = try self.publish(.confirmed, local.device, peerID: local.peerID,
+                                                 pairedAt: local.pairedAt, newPairingOwed: local.newPairingOwed)
                 if !peer.eligible {
                     peer.eligible = true
                     try self.savePortable(peer)
@@ -716,6 +722,31 @@ nonisolated struct KeyedPairingSlot: Sendable {
             case (_, .remove) where revoking:
                 return try self.snapshot(self.removeLoaded(local, peer), nil)
             default: throw KeyedStorageError.unavailable
+            }
+        }
+    }
+
+    /// Whether the steps a new pairing brings are still to run. Nil when the slot doesn't say.
+    func owesNewPairingSteps(handle: Data) throws -> Bool? {
+        try self.guarded { local, _ in
+            guard local.device?.binding.handle == handle else { throw KeyedStorageError.unavailable }
+            return local.newPairingOwed
+        }
+    }
+
+    /// Records that they ran. The pairing itself is unchanged, so its revision is too.
+    func finishNewPairingSteps(handle: Data) throws {
+        try self.guarded { local, _ in
+            guard local.device?.binding.handle == handle else { throw KeyedStorageError.unavailable }
+            guard local.newPairingOwed != false, [.approved, .confirmed].contains(local.phase) else { return }
+            var finished = local
+            finished.newPairingOwed = false
+            do {
+                try self.saveLocal(finished)
+            } catch {
+                // Only the note failed to save. The pairing stands, so it goes on sending.
+                _ = try? self.load()
+                throw error
             }
         }
     }

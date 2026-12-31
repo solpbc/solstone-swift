@@ -180,7 +180,7 @@ final class GlowLibrary {
         }
     }
 
-    private func bindStoreIfNeeded(_ store: PairingCredentialStore) {
+    func bindStoreIfNeeded(_ store: PairingCredentialStore) {
         guard !self.bound else { return }
         self.bound = true
         store.registerOnNewPairing { [weak self] in self?.unlink() }

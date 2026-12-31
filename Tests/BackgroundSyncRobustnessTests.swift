@@ -894,6 +894,35 @@ nonisolated final class BackgroundSyncRobustnessTests: XCTestCase {
         XCTAssertFalse(gatedRun)
     }
 
+    /// A cold launch for photos alone loads no queue, so what a new pairing owes has to run here, before the
+    /// journal is reached.
+    @MainActor
+    func testAPhotosRunFinishesANewPairingBeforeItConnects() async throws {
+        let rig = try await CalendarDeliveryRig(capabilities: ["calendar_notes"])
+        var order: [String] = []
+        let refresh = CalendarBackgroundRefresh(
+            engine: rig.harness.engine, registrationStandIn: { true }, asyncSubmitter: { _ in }
+        )
+        refresh.finishOwedNewPairing = { order.append("new pairing") }
+        refresh.photos = PhotosRefreshOpportunity(
+            wantsRefresh: { true },
+            hasBacklog: { false },
+            connect: {
+                order.append("connect")
+                return true
+            },
+            deliver: {
+                order.append("photos")
+                return true
+            },
+            release: {}
+        )
+        refresh.register()
+        let ok = await refresh.runForTesting(photosOnly: true)
+        XCTAssertTrue(ok)
+        XCTAssertEqual(order, ["new pairing", "connect", "photos"])
+    }
+
     @MainActor
     func testSingleOwnerExpirationOrdersDisconnectAndAsyncRescheduleBeforeCompleteAcrossAllThreeHandlers() async throws {
         let rig = try await CalendarDeliveryRig(capabilities: ["calendar_notes"])

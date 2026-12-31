@@ -14,6 +14,7 @@ final class Phase2SlotItems: KeyedItems {
     struct Storage {
         var rows: [KeyedItem: Data] = [:]
         var beforeFailure: Int?
+        var failsReads = false
         var readCount = 0
         var deviceWriteCount = 0
         var removeCount = 0
@@ -40,8 +41,9 @@ final class Phase2SlotItems: KeyedItems {
     }
 
     func read(_ item: KeyedItem) throws -> Data? {
-        self.state.withLock { s in
+        try self.state.withLock { s in
             s.readCount += 1
+            if s.failsReads { throw KeyedStorageError.unavailable }
             return s.rows[item]
         }
     }
@@ -226,6 +228,12 @@ nonisolated final class KeyedPhase2Tests: XCTestCase {
         let approved = try slot.change(staged, .approve)
         let final = confirm ? try slot.change(approved, .trafficOK) : approved
         return (items, slot, final, device)
+    }
+
+    /// The owner approves another pairing on a slot whose last one was forgotten.
+    static func approveNext(on slot: KeyedPairingSlot) throws {
+        let staged = try slot.stage(Self.sampleDevice(handleByte: 0x16), moveKey: Self.moveKey, replacing: slot.current())
+        _ = try slot.change(staged, .approve)
     }
 
     // MARK: - 1. Frozen legacy JSON & legacy isolation

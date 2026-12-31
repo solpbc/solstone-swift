@@ -14,6 +14,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 - on iphone and ipad, "on this device" offered to drop calendar events and Obsidian notes that were waiting, but they went to your journal anyway. now it doesn't offer that for them.
 - on apple watch, if your watch couldn't save part of what you said in a glow, for example because its storage was full, that part was lost, up to a minute each time. now your watch keeps what it had taken in by then and tries to save it again.
 - on iphone and ipad, after seven and a half hours of audio, the lock screen said "audio ended" while audio was still on. now the lock screen card says "tap to see if audio is on", and the notification you get before that says "your lock screen card ends soon".
+- on iphone and ipad, if pairing a new journal was cut short, that journal might never get the calendar events, Obsidian notes, screenshots, photos and files from before you paired it, and home could say you had no journal until you reopened the app. now, for a journal you pair from this version on, the app finishes the job: your Obsidian notes go in by themselves, and the rest once you've set them up again.
 - on iphone, if you changed phones, or reinstalled the app, while your Garmin watch still had audio to send, some of it could be lost. now the app waits for the oldest audio instead of skipping past it.
 
 ## [2.0.53 (209)] - 2026-12-31

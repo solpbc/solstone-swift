@@ -284,6 +284,8 @@ struct KeyedPairFlow: View {
         guard self.work == nil else { return }
         self.screen = .checking
         self.work = Task { @MainActor in
+            self.config.beginKeyedPairingWork()
+            defer { self.config.endKeyedPairingWork() }
             let result: Screen
             do {
                 try Task.checkCancellation()
