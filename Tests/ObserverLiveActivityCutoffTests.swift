@@ -497,11 +497,13 @@ private final class FakeObserverLiveActivityWarningScheduler: ObserverLiveActivi
         self.authorized = isAuthorized
     }
 
+    @MainActor
     func isAuthorizedForAlerts() async -> Bool {
         self.duringAuthorization?()
         return self.authorized
     }
 
+    @MainActor
     func scheduleWarning(for cardID: String) async {
         self.warnings.append(cardID)
     }

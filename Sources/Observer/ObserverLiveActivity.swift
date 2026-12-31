@@ -107,7 +107,7 @@ nonisolated enum ObserverLiveActivityWarningNotification {
     }
 }
 
-struct SystemObserverLiveActivityPort: ObserverLiveActivityPort {
+nonisolated struct SystemObserverLiveActivityPort: ObserverLiveActivityPort, Sendable {
     private typealias Card = Activity<ObserverActivityAttributes>
 
     func request(
@@ -124,7 +124,8 @@ struct SystemObserverLiveActivityPort: ObserverLiveActivityPort {
         Card.activities.contains { $0.id == id && $0.activityState == .active }
     }
 
-    func end(
+    @concurrent
+    nonisolated func end(
         sessionID: String, cardID: String?, staleDate: Date,
         reason: ObserverActivityEndReason, closedWhileOn: Bool
     ) async -> Bool {
@@ -135,12 +136,13 @@ struct SystemObserverLiveActivityPort: ObserverLiveActivityPort {
         state.closedWhileOn = closedWhileOn ? true : nil
         let content = ActivityContent(state: state, staleDate: staleDate)
         // A warning may already have gone out when the owner swipes. Check again at the close.
-        guard !closedWhileOn || activity.activityState == .active else { return false }
+        if closedWhileOn, activity.activityState != .active { return false }
         await activity.end(content, dismissalPolicy: reason.dismissalPolicy)
         return true
     }
 
-    func endAll(staleDate: Date, reason: ObserverActivityEndReason) async {
+    @concurrent
+    nonisolated func endAll(staleDate: Date, reason: ObserverActivityEndReason) async {
         for activity in Activity<ObserverActivityAttributes>.activities {
             let content = ActivityContent(state: activity.content.state, staleDate: staleDate)
             await activity.end(content, dismissalPolicy: reason.dismissalPolicy)

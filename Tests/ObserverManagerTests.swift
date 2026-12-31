@@ -722,7 +722,7 @@ nonisolated final class ObserverManagerTests: XCTestCase {
     @MainActor
     func testRecoveryOnlyForwardsTheRunningSessionAndLeavesTheRecorderAlone() async throws {
         await self.manager.recoverLiveActivity()
-        await self.manager.startSession(mode: .meeting)
+        _ = await self.manager.startSession(mode: .meeting)
         let original = try XCTUnwrap(self.liveActivity.startCalls.first)
         await self.manager.recoverLiveActivity()
         await self.manager.recoverLiveActivity(warningID: "card")
