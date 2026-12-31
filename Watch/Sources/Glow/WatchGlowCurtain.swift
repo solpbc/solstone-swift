@@ -119,6 +119,8 @@ final class WatchGlowController {
     @ObservationIgnored private var closedInForeground = true
     @ObservationIgnored private var activeSessionID: String?
     @ObservationIgnored private var noteIDsByWindow: [Int: [String]] = [:]
+    @ObservationIgnored private var hasSavedNote = false
+    @ObservationIgnored private var saidStorageIsFull = false
     @ObservationIgnored private var lastNoteAtMsByWindow: [Int: Int] = [:]
     @ObservationIgnored private var onsetCounter = 0
     @ObservationIgnored private var lastTouchAt = 0.0
@@ -329,12 +331,13 @@ final class WatchGlowController {
         )
         do {
             try self.outbox.enqueueNote(envelope)
+            self.hasSavedNote = true
             self.noteIDsByWindow[windowIndex, default: []].append(noteID)
             self.lastNoteAtMsByWindow[windowIndex] = atMs
             return envelope
         } catch {
             watchGlowControllerLog.error("watch glow note enqueue failed: \(String(describing: error), privacy: .public)")
-            self.reportStorageError(error)
+            self.reportStorageError(error, lost: true)
             return nil
         }
     }
@@ -397,7 +400,14 @@ final class WatchGlowController {
         self.close(isForeground: true, animated: false)
     }
 
-    func reportStorageError(_ error: any Error) {
+    /// Tries again to queue what was said in an earlier glow and couldn't be saved.
+    func retryUnsavedVoice() {
+        self.recorder.retryUnsavedPieces()
+    }
+
+    /// `lost` is false when what couldn't be saved is kept and will be tried again. The owner hears
+    /// about that only when storage is full, which is theirs to fix, and once in a glow.
+    func reportStorageError(_ error: any Error, lost: Bool) {
         let nsError = error as NSError
         let isOutOfSpace = (nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileWriteOutOfSpaceError)
             || (nsError.domain == NSPOSIXErrorDomain && nsError.code == Int(ENOSPC))
@@ -405,9 +415,15 @@ final class WatchGlowController {
                 ($0.domain == NSPOSIXErrorDomain && $0.code == Int(ENOSPC))
                     || ($0.domain == NSCocoaErrorDomain && $0.code == NSFileWriteOutOfSpaceError)
             } == true
-        self.activeErrorMessage = isOutOfSpace
-            ? AppStrings.ios_glow_state_savefailed_storagefull()
-            : AppStrings.ios_glow_state_savefailed_generic()
+        if isOutOfSpace {
+            guard lost || !self.saidStorageIsFull else { return }
+            self.saidStorageIsFull = true
+            self.activeErrorMessage = self.hasSavedNote || self.recorder.hasSavedVoice
+                ? AppStrings.ios_glow_watch_state_savefailed_storagefull()
+                : AppStrings.ios_glow_state_savefailed_storagefull()
+        } else if lost {
+            self.activeErrorMessage = AppStrings.ios_glow_state_savefailed_generic()
+        }
     }
 
     /// The screen dims when the wrist drops, when a hand covers the watch, and when nobody has
@@ -472,6 +488,8 @@ final class WatchGlowController {
         let generation = self.openGeneration
         self.isSessionOpen = true
         self.closedInForeground = true
+        self.hasSavedNote = false
+        self.saidStorageIsFull = false
         self.noteIDsByWindow = [:]
         self.lastNoteAtMsByWindow = [:]
         self.micPillState = nil
@@ -494,8 +512,8 @@ final class WatchGlowController {
         self.recorder.onLevel = { [weak self] level in
             self?.handleAudioLevel(level)
         }
-        self.recorder.onStorageError = { [weak self] error in
-            self?.reportStorageError(error)
+        self.recorder.onStorageError = { [weak self] error, lost in
+            self?.reportStorageError(error, lost: lost)
         }
         self.recorder.onStateChanged = { [weak self] state in
             self?.handleRecorderStateChanged(state)

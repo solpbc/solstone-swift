@@ -226,6 +226,7 @@ nonisolated final class WatchPseudoLocaleTests: XCTestCase {
         scenarios.insert("state.watch_glow.errors")
         record("state.watch_glow.error.open_failed", AppStrings.ios_glow_state_openfailed())
         record("state.watch_glow.error.storage_full", AppStrings.ios_glow_state_savefailed_storagefull())
+        record("state.watch_glow.error.storage_full_kept", AppStrings.ios_glow_watch_state_savefailed_storagefull())
         record("state.watch_glow.error.save_generic", AppStrings.ios_glow_state_savefailed_generic())
 
         let guideView = VStack(alignment: .leading, spacing: 8) {

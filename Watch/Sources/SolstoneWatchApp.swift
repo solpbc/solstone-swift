@@ -238,7 +238,8 @@ struct SolstoneWatchApp: App {
         .background {
             WatchSceneLifecycleObserver(
                 sessionModel: self.sessionModel,
-                captureModel: self.captureModel
+                captureModel: self.captureModel,
+                glowController: self.glowController
             )
         }
         .onChange(of: self.sessionModel.journalVersion.glowScene, initial: true) { _, picked in
@@ -378,6 +379,7 @@ private struct WatchSceneLifecycleObserver: View {
     @Environment(\.scenePhase) private var scenePhase
     let sessionModel: WatchSessionModel
     let captureModel: WatchCaptureModel
+    let glowController: WatchGlowController
 
     var body: some View {
         Color.clear
@@ -394,6 +396,7 @@ private struct WatchSceneLifecycleObserver: View {
                 case .active:
                     self.captureModel.handleOwnerVisibleRaise()
                     self.sessionModel.handleForegroundActive()
+                    self.glowController.retryUnsavedVoice()
                 case .background:
                     self.captureModel.handleOwnerLeft()
                 default:

@@ -68,7 +68,10 @@ final class WatchGlowOutbox {
         self.drain()
     }
 
+    /// A clip already queued under this id is left as it is: the recorder tries a piece again when it
+    /// couldn't tell whether the last try got through.
     func enqueueVoice(meta: WatchGlowVoiceClipMeta, wavData: Data) throws {
+        guard !self.scanEntries().contains(where: { $0.id == meta.id }) else { return }
         let encoded = try WatchGlowVoiceClipCodec.encode(meta: meta, wavData: wavData)
         try self.writeQueuedItem(kind: WatchGlowRelayKind.voice, id: meta.id, data: encoded)
         self.drain()

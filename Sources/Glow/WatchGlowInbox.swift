@@ -30,6 +30,7 @@ final class WatchGlowInbox {
     private let session: any WatchConnectivitySession
     private let ageGate: AgeSignalGate
     private let clock: @Sendable () -> Date
+    private let flush: @Sendable (URL) throws -> Void
     private var ackedByID: [String: Date] = [:]
 
     init(
@@ -37,11 +38,13 @@ final class WatchGlowInbox {
         rootURL: URL? = nil,
         fileManager: FileManager = .default,
         ageGate: AgeSignalGate = .live,
-        clock: @escaping @Sendable () -> Date = Date.init
+        clock: @escaping @Sendable () -> Date = Date.init,
+        flush: @escaping @Sendable (URL) throws -> Void = { try FileFlush.flush($0) }
     ) throws {
         self.session = session
         self.ageGate = ageGate
         self.clock = clock
+        self.flush = flush
         self.rootURL = try rootURL
             ?? AppGroupContainer.rootURL(fileManager: fileManager)
                 .appendingPathComponent(Self.rootDirectoryName, isDirectory: true)
@@ -123,7 +126,12 @@ final class WatchGlowInbox {
         }
 
         do {
-            try self.persistAtomically(data: data, sessionID: sessionID, id: id, fileExtension: fileExtension)
+            let file = try self.persistAtomically(data: data, sessionID: sessionID, id: id, fileExtension: fileExtension)
+            // The watch deletes its only copy on the ACK, so this one has to outlast a power cut first.
+            // Without the ACK the watch sends it again.
+            for url in [file, file.deletingLastPathComponent(), self.pendingRootURL] {
+                try self.flush(url)
+            }
             self.recordACKed(id: id)
             self.sendACK(id: id)
             self.onItemReceived?(sessionID)
@@ -137,7 +145,7 @@ final class WatchGlowInbox {
         sessionID: String,
         id: String,
         fileExtension: String
-    ) throws {
+    ) throws -> URL {
         let manager = FileManager.default
         var root = self.rootURL
         try manager.createDirectory(at: root, withIntermediateDirectories: true)
@@ -152,7 +160,7 @@ final class WatchGlowInbox {
 
         let destination = sessionDir.appendingPathComponent("\(id).\(fileExtension)", isDirectory: false)
         if manager.fileExists(atPath: destination.path) {
-            return
+            return destination
         }
         let tempURL = incomingDir.appendingPathComponent("\(id).\(UUID().uuidString).tmp", isDirectory: false)
         try data.write(
@@ -164,10 +172,11 @@ final class WatchGlowInbox {
         } catch {
             try? manager.removeItem(at: tempURL)
             if manager.fileExists(atPath: destination.path) {
-                return
+                return destination
             }
             throw error
         }
+        return destination
     }
 
     private var ackLedgerURL: URL {

@@ -144,8 +144,9 @@ final class LiveWatchGlowAVAudioEngine: WatchGlowPCMInputEngine {
 ///
 /// Appends 16 kHz mono PCM_S16LE directly to disk, slices at <= 60 s (`960_000` samples), rolls
 /// long glows at 5-minute (`297_000 ms` rollover reserve) or local-midnight boundaries, resets
-/// `glw1samp` across tap mode, discards `< 1_000 ms` voice-to-tap stretches, drops `< 3_000 ms`
-/// no-tap accidental glows, and recovers abandoned `.pcm` files cleanly on launch.
+/// `glw1samp` across tap mode, discards `< 1_000 ms` voice-to-tap stretches, and drops `< 3_000 ms`
+/// no-tap accidental glows. A piece leaves the disk only once the outbox has it: one that couldn't
+/// be saved, or that a crash left behind, is tried again.
 @MainActor
 @Observable
 final class WatchGlowAudioRecorder {
@@ -165,12 +166,30 @@ final class WatchGlowAudioRecorder {
         let sampleOffset: Int
     }
 
+    private nonisolated enum PieceOutcome {
+        /// The outbox has it.
+        case queued
+        /// Still on disk, to be tried again.
+        case kept(any Error)
+        /// Gone: nothing in it, or nothing that could ever be sent.
+        case dropped
+    }
+
+    private static let metaSuffix = ".meta.json"
+    /// A piece the glow counts as said, whose save failed. Renaming needs no free space.
+    private static let keptSuffix = ".kept.json"
+
     private(set) var state: WatchGlowAudioState = .idle
     private(set) var currentWindowIndex = 0
     private(set) var currentWindowOpenedAt: String?
+    /// Whether anything said in this glow is in the outbox or kept for it.
+    @ObservationIgnored private(set) var hasSavedVoice = false
+    /// Kept pieces whose name couldn't be changed to say so.
+    @ObservationIgnored private var keptUnmarked: Set<String> = []
 
     @ObservationIgnored var onLevel: (@MainActor (WatchGlowAudioLevel) -> Void)?
-    @ObservationIgnored var onStorageError: (@MainActor (any Error) -> Void)?
+    /// `lost` is false when what couldn't be saved is kept and will be tried again.
+    @ObservationIgnored var onStorageError: (@MainActor (_ error: any Error, _ lost: Bool) -> Void)?
     @ObservationIgnored var onStateChanged: (@MainActor (WatchGlowAudioState) -> Void)?
     /// Called right before a 5-minute or local-midnight rollover emits a non-final seal, returning
     /// the note IDs already queued for the closing window so the seal lists them accurately.
@@ -198,12 +217,10 @@ final class WatchGlowAudioRecorder {
     @ObservationIgnored private var stretchIndex = 0
     @ObservationIgnored private var stretchSampleOffset = 0
     @ObservationIgnored private var currentStretchSamples = 0
-    @ObservationIgnored private var activeChunkPCMURL: URL?
     @ObservationIgnored private var activeChunkMetaURL: URL?
     @ObservationIgnored private var activeChunkHandle: FileHandle?
     @ObservationIgnored private var activeChunkSamples = 0
     @ObservationIgnored private var activeChunkAtMs = 0
-    @ObservationIgnored private var activeChunkSampleOffset = 0
     @ObservationIgnored private var activeStretchEmittedClipIDs: [String] = []
 
     @ObservationIgnored private var audioSessionActive = false
@@ -246,7 +263,9 @@ final class WatchGlowAudioRecorder {
     }
 
     func openSession(sessionID: String, openedAt: Date? = nil, timeZone: TimeZone = .current) {
+        if self.activeChunkSamples > 0 { self.flushActiveChunkToOutbox() }
         self.resetSessionState()
+        self.retryUnsavedPieces()
         let start = openedAt ?? self.clock.now()
         self.sessionID = sessionID.lowercased()
         self.timeZone = timeZone
@@ -383,9 +402,7 @@ final class WatchGlowAudioRecorder {
 
         if !hasNotes && (rawDurationMs < Self.minVoiceOnlyGlowMs || totalSamples == 0) {
             self.discardActiveChunkFile()
-            for clipID in self.emittedWindowClipIDs {
-                self.outbox.removeUnackedItem(id: clipID)
-            }
+            self.removeClips(self.emittedWindowClipIDs)
             self.resetSessionState()
             return nil
         }
@@ -412,10 +429,12 @@ final class WatchGlowAudioRecorder {
         do {
             try self.outbox.enqueueSeal(seal)
         } catch {
+            // The phone puts the window together without its seal after a wait, so nothing is lost.
             watchGlowAudioLog.error("watch glow final seal enqueue failed: \(String(describing: error), privacy: .public)")
-            self.onStorageError?(error)
+            self.onStorageError?(error, false)
         }
         self.resetSessionState()
+        self.retryUnsavedPieces()
         return seal
     }
 
@@ -450,77 +469,154 @@ final class WatchGlowAudioRecorder {
         }
     }
 
-    /// Recovers abandoned on-disk `.pcm` + `.meta.json` stretches left by a Watch crash.
+    /// Puts every piece still on disk into the outbox: one a crash left behind, or one whose save failed.
+    /// Safe to repeat, because a piece always makes the same clip ids.
     @discardableResult
     static func recoverAbandonedRecordings(
         activeRootURL: URL = URL.applicationSupportDirectory.appendingPathComponent("WatchGlowAudioActive", isDirectory: true),
         outbox: WatchGlowOutbox
     ) -> Int {
-        guard let urls = try? FileManager.default.contentsOfDirectory(
-            at: activeRootURL,
-            includingPropertiesForKeys: nil,
-            options: [.skipsHiddenFiles]
-        ) else { return 0 }
+        Self.recover(Self.pieces(in: activeRootURL), outbox: outbox)
+    }
 
-        var recoveredCount = 0
-        let metaURLs = urls.filter { $0.lastPathComponent.hasSuffix(".meta.json") }
-            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+    /// The same for a running app, leaving out the piece being written.
+    func retryUnsavedPieces() {
+        let pieces = Self.pieces(in: self.activeRootURL)
+            .filter { $0.lastPathComponent != self.activeChunkMetaURL?.lastPathComponent }
+        Self.recover(pieces, outbox: self.outbox, alsoKept: self.keptUnmarked)
+    }
 
+    @discardableResult
+    private static func recover(_ metaURLs: [URL], outbox: WatchGlowOutbox, alsoKept: Set<String> = []) -> Int {
+        var count = 0
         for metaURL in metaURLs {
-            let pcmURL = metaURL.deletingPathExtension().deletingPathExtension().appendingPathExtension("pcm")
-            defer {
-                try? FileManager.default.removeItem(at: metaURL)
-                try? FileManager.default.removeItem(at: pcmURL)
-            }
-            guard let metaData = try? Data(contentsOf: metaURL),
-                  let meta = try? JSONDecoder().decode(ActiveStretchMeta.self, from: metaData),
-                  WatchGlowRelayValidator.isValidLowercaseUUIDv4(meta.sessionID),
-                  WatchGlowRelayValidator.parseTimestamp(meta.openedAt) != nil,
-                  let rawPCM = try? Data(contentsOf: pcmURL)
-            else { continue }
-
-            // Trim stray trailing odd byte from partial-frame crash writes.
-            let evenLength = rawPCM.count & ~1
-            let totalSamples = evenLength / GlowWAVCodec.bytesPerSample
-            let hasNotes = outbox.hasQueuedNote(forSessionID: meta.sessionID)
-            let minSamples = hasNotes ? Self.minVoiceToTapStretchSamples : Self.minVoiceOnlyGlowSamples
-            guard totalSamples >= minSamples else { continue }
-
-            let trimmed = evenLength == rawPCM.count ? rawPCM : rawPCM.prefix(evenLength)
-            var sampleCursor = 0
-            var clipAtMs = max(0, meta.clipAtMs)
-            while sampleCursor < totalSamples {
-                let remaining = totalSamples - sampleCursor
-                let sliceSamples = min(remaining, GlowWAVCodec.maxSamplesPerClip)
-                let sliceDurationMs = max(1, (sliceSamples + 15) / 16)
-                guard clipAtMs + sliceDurationMs <= Self.maxWindowMs else { break }
-                let byteStart = sampleCursor * GlowWAVCodec.bytesPerSample
-                let byteEnd = byteStart + sliceSamples * GlowWAVCodec.bytesPerSample
-                let pcmSlice = trimmed.subdata(in: byteStart..<byteEnd)
-                let offset = meta.sampleOffset + sampleCursor
-                do {
-                    let wav = try GlowWAVCodec.encode(pcm: pcmSlice, sampleOffset: offset)
-                    let clipMeta = WatchGlowVoiceClipMeta(
-                        id: UUID().uuidString.lowercased(),
-                        sessionID: meta.sessionID,
-                        windowIndex: meta.windowIndex,
-                        openedAt: meta.openedAt,
-                        atMs: clipAtMs,
-                        sampleOffset: offset,
-                        durationMs: sliceDurationMs,
-                        byteCount: wav.count
-                    )
-                    try outbox.enqueueVoice(meta: clipMeta, wavData: wav)
-                    recoveredCount += 1
-                } catch {
-                    watchGlowAudioLog.error("watch glow recovery enqueue failed: \(String(describing: error), privacy: .public)")
-                    break
-                }
-                sampleCursor += sliceSamples
-                clipAtMs += sliceDurationMs
-            }
+            let isKept = metaURL.lastPathComponent.hasSuffix(Self.keptSuffix) || alsoKept.contains(Self.stem(ofPiece: metaURL))
+            if case .queued = Self.movePieceToOutbox(metaURL, outbox: outbox, dropsAccidental: !isKept) { count += 1 }
         }
-        return recoveredCount
+        return count
+    }
+
+    private static func pieces(in root: URL) -> [URL] {
+        let urls = (try? FileManager.default.contentsOfDirectory(
+            at: root, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]
+        )) ?? []
+        return urls
+            .filter { $0.lastPathComponent.hasSuffix(Self.metaSuffix) || $0.lastPathComponent.hasSuffix(Self.keptSuffix) }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+    }
+
+    private static func stem(ofPiece metaURL: URL) -> String {
+        metaURL.deletingPathExtension().deletingPathExtension().lastPathComponent
+    }
+
+    private static func pcmURL(ofPiece metaURL: URL) -> URL {
+        metaURL.deletingLastPathComponent().appendingPathComponent("\(Self.stem(ofPiece: metaURL)).pcm", isDirectory: false)
+    }
+
+    /// A piece's name is its own, so its clip has the same id however often it is tried.
+    private static func clipID(ofPiece metaURL: URL, slice: Int = 0) -> String {
+        WatchGlowRelayID.uuidv4(seed: "watch-glow-clip:\(Self.stem(ofPiece: metaURL)):\(slice)").uuidString.lowercased()
+    }
+
+    /// The audio first: details left without it are cleaned up later, audio left without them is not.
+    private static func deletePiece(_ metaURL: URL) {
+        do {
+            try FileManager.default.removeItem(at: Self.pcmURL(ofPiece: metaURL))
+        } catch CocoaError.fileNoSuchFile {
+        } catch {
+            return
+        }
+        try? FileManager.default.removeItem(at: metaURL)
+    }
+
+    /// Deletes the piece only when the outbox has it, or when there is nothing in it to send.
+    private static func movePieceToOutbox(
+        _ metaURL: URL,
+        outbox: WatchGlowOutbox,
+        dropsAccidental: Bool
+    ) -> PieceOutcome {
+        let rawPCM: Data
+        let meta: ActiveStretchMeta
+        do {
+            let metaData = try Data(contentsOf: metaURL)
+            guard let decoded = try? JSONDecoder().decode(ActiveStretchMeta.self, from: metaData),
+                  WatchGlowRelayValidator.isValidLowercaseUUIDv4(decoded.sessionID),
+                  WatchGlowRelayValidator.parseTimestamp(decoded.openedAt) != nil
+            else {
+                Self.deletePiece(metaURL)
+                return .dropped
+            }
+            meta = decoded
+            rawPCM = try Data(contentsOf: Self.pcmURL(ofPiece: metaURL))
+        } catch CocoaError.fileReadNoSuchFile {
+            Self.deletePiece(metaURL)
+            return .dropped
+        } catch {
+            watchGlowAudioLog.error("watch glow piece unreadable: \(String(describing: error), privacy: .public)")
+            return .kept(error)
+        }
+
+        // Trim stray trailing odd byte from partial-frame crash writes.
+        let pcm = rawPCM.prefix(rawPCM.count & ~1)
+        let totalSamples = pcm.count / GlowWAVCodec.bytesPerSample
+        guard totalSamples > 0, !dropsAccidental || Self.isMeant(meta, samples: totalSamples, outbox: outbox) else {
+            Self.deletePiece(metaURL)
+            return .dropped
+        }
+
+        var sampleCursor = 0
+        var slice = 0
+        var atMs = Self.clipAtMs(meta.clipAtMs, samples: totalSamples)
+        while sampleCursor < totalSamples {
+            let sliceSamples = min(totalSamples - sampleCursor, GlowWAVCodec.maxSamplesPerClip)
+            let sliceDurationMs = Self.durationMs(sliceSamples)
+            guard atMs + sliceDurationMs <= Self.maxWindowMs else { break }
+            let byteStart = sampleCursor * GlowWAVCodec.bytesPerSample
+            let byteEnd = byteStart + sliceSamples * GlowWAVCodec.bytesPerSample
+            let offset = meta.sampleOffset + sampleCursor
+            guard let wav = try? GlowWAVCodec.encode(pcm: pcm.subdata(in: byteStart..<byteEnd), sampleOffset: offset) else { break }
+            let clipMeta = WatchGlowVoiceClipMeta(
+                id: Self.clipID(ofPiece: metaURL, slice: slice),
+                sessionID: meta.sessionID,
+                windowIndex: meta.windowIndex,
+                openedAt: meta.openedAt,
+                atMs: atMs,
+                sampleOffset: offset,
+                durationMs: sliceDurationMs,
+                byteCount: wav.count
+            )
+            do {
+                try outbox.enqueueVoice(meta: clipMeta, wavData: wav)
+            } catch let error as WatchGlowRelayValidationError {
+                watchGlowAudioLog.error("watch glow clip refused: \(String(describing: error), privacy: .public)")
+                break
+            } catch {
+                watchGlowAudioLog.error("watch glow clip not saved: \(String(describing: error), privacy: .public)")
+                return .kept(error)
+            }
+            sampleCursor += sliceSamples
+            slice += 1
+            atMs += sliceDurationMs
+        }
+        Self.deletePiece(metaURL)
+        return slice > 0 ? .queued : .dropped
+    }
+
+    /// Whether a piece a crash left behind was more than an accidental glow.
+    private static func isMeant(_ meta: ActiveStretchMeta, samples: Int, outbox: WatchGlowOutbox) -> Bool {
+        if meta.sampleOffset > 0 || samples >= Self.minVoiceOnlyGlowSamples { return true }
+        guard samples >= Self.minVoiceToTapStretchSamples else { return false }
+        return meta.windowIndex > 0
+            || meta.clipAtMs * 16 + samples >= Self.minVoiceOnlyGlowSamples
+            || outbox.hasQueuedNote(forSessionID: meta.sessionID)
+    }
+
+    private static func durationMs(_ samples: Int) -> Int {
+        max(1, (samples + 15) / 16)
+    }
+
+    private static func clipAtMs(_ atMs: Int, samples: Int) -> Int {
+        min(max(0, atMs), max(0, Self.maxWindowMs - Self.durationMs(samples)))
     }
 
     private func appendToActiveChunk(_ pcm: Data, sampleCount: Int) throws {
@@ -547,7 +643,7 @@ final class WatchGlowAudioRecorder {
         let stem = "\(sessionID)-w\(self.currentWindowIndex)-s\(self.stretchIndex)"
         self.stretchIndex += 1
         let pcmURL = dir.appendingPathComponent("\(stem).pcm", isDirectory: false)
-        let metaURL = dir.appendingPathComponent("\(stem).meta.json", isDirectory: false)
+        let metaURL = dir.appendingPathComponent("\(stem)\(Self.metaSuffix)", isDirectory: false)
 
         let clockMs = max(0, Int(((self.monotonicSeconds() - self.windowStartMonotonic) * 1000).rounded(.down)))
         // Continuation slices (`stretchSampleOffset > 0`) MUST pin `atMs` exactly to `lastClipEndMs`
@@ -576,85 +672,77 @@ final class WatchGlowAudioRecorder {
         let handle = try FileHandle(forWritingTo: pcmURL)
         _ = try handle.seekToEnd()
 
-        self.activeChunkPCMURL = pcmURL
         self.activeChunkMetaURL = metaURL
         self.activeChunkHandle = handle
         self.activeChunkSamples = 0
         self.activeChunkAtMs = clipAtMs
-        self.activeChunkSampleOffset = self.stretchSampleOffset
     }
 
-    private func flushActiveChunkToOutbox() {
-        guard let sessionID = self.sessionID,
-              let openedAt = self.currentWindowOpenedAt,
-              let pcmURL = self.activeChunkPCMURL,
-              self.activeChunkSamples > 0
-        else {
+    /// Hands the piece being written to the outbox. One that couldn't be saved still counts as said: the
+    /// next piece follows on from it and the seal lists it, and it stays on disk to be tried again.
+    private func flushActiveChunkToOutbox(reportsFailure: Bool = true) {
+        guard self.sessionID != nil, let metaURL = self.activeChunkMetaURL, self.activeChunkSamples > 0 else {
             self.discardActiveChunkFile()
             return
         }
         try? self.activeChunkHandle?.synchronize()
         try? self.activeChunkHandle?.close()
-        self.activeChunkHandle = nil
+        // A write that failed part-way can have left more on disk than was counted.
+        let attributes = try? FileManager.default.attributesOfItem(atPath: Self.pcmURL(ofPiece: metaURL).path)
+        let onDisk = ((attributes?[.size] as? Int) ?? 0) / GlowWAVCodec.bytesPerSample
+        let samples = onDisk > 0 ? onDisk : self.activeChunkSamples
+        self.detachActiveChunk()
 
-        defer { self.discardActiveChunkFile() }
-
-        guard let rawPCM = try? Data(contentsOf: pcmURL) else { return }
-        let evenBytes = rawPCM.count & ~1
-        guard evenBytes > 0 else { return }
-        let pcm = evenBytes == rawPCM.count ? rawPCM : rawPCM.prefix(evenBytes)
-        let sampleCount = evenBytes / GlowWAVCodec.bytesPerSample
-        let durationMs = max(1, (sampleCount + 15) / 16)
-        let atMs = self.activeChunkSampleOffset > 0
-            ? self.lastClipEndMs
-            : max(self.activeChunkAtMs, self.lastClipEndMs)
-        let clampedAtMs = min(atMs, max(0, Self.maxWindowMs - durationMs))
-        guard clampedAtMs + durationMs <= Self.maxWindowMs else { return }
-
-        do {
-            let wav = try GlowWAVCodec.encode(pcm: pcm, sampleOffset: self.activeChunkSampleOffset)
-            let clipID = UUID().uuidString.lowercased()
-            let meta = WatchGlowVoiceClipMeta(
-                id: clipID,
-                sessionID: sessionID,
-                windowIndex: self.currentWindowIndex,
-                openedAt: openedAt,
-                atMs: clampedAtMs,
-                sampleOffset: self.activeChunkSampleOffset,
-                durationMs: durationMs,
-                byteCount: wav.count
-            )
-            try self.outbox.enqueueVoice(meta: meta, wavData: wav)
-            self.emittedWindowClipIDs.append(clipID)
-            self.activeStretchEmittedClipIDs.append(clipID)
-            self.totalWindowVoiceSamples += sampleCount
-            self.stretchSampleOffset += sampleCount
-            self.lastClipEndMs = clampedAtMs + durationMs
-        } catch {
-            watchGlowAudioLog.error("watch glow clip flush failed: \(String(describing: error), privacy: .public)")
-            self.onStorageError?(error)
+        let outcome = Self.movePieceToOutbox(metaURL, outbox: self.outbox, dropsAccidental: false)
+        if case .dropped = outcome {
+            if reportsFailure { self.onStorageError?(CocoaError(.fileWriteUnknown), true) }
+            return
+        }
+        let clipID = Self.clipID(ofPiece: metaURL)
+        self.emittedWindowClipIDs.append(clipID)
+        self.activeStretchEmittedClipIDs.append(clipID)
+        self.totalWindowVoiceSamples += samples
+        self.stretchSampleOffset += samples
+        self.lastClipEndMs = Self.clipAtMs(self.activeChunkAtMs, samples: samples) + Self.durationMs(samples)
+        self.hasSavedVoice = true
+        if case .kept(let error) = outcome {
+            let keptURL = metaURL.deletingLastPathComponent()
+                .appendingPathComponent("\(Self.stem(ofPiece: metaURL))\(Self.keptSuffix)", isDirectory: false)
+            do {
+                try FileManager.default.moveItem(at: metaURL, to: keptURL)
+            } catch {
+                self.keptUnmarked.insert(Self.stem(ofPiece: metaURL))
+                watchGlowAudioLog.error("watch glow kept piece not marked: \(String(describing: error), privacy: .public)")
+            }
+            if reportsFailure { self.onStorageError?(error, false) }
+        } else {
+            self.retryUnsavedPieces()
         }
     }
 
     private func discardCurrentStretch() {
         self.discardActiveChunkFile()
-        for clipID in self.activeStretchEmittedClipIDs {
-            self.outbox.removeUnackedItem(id: clipID)
-            self.emittedWindowClipIDs.removeAll { $0 == clipID }
-        }
+        self.removeClips(self.activeStretchEmittedClipIDs)
+        self.emittedWindowClipIDs.removeAll(where: self.activeStretchEmittedClipIDs.contains)
         self.activeStretchEmittedClipIDs = []
+    }
+
+    /// Takes back clips the owner meant to drop, queued or still kept here.
+    private func removeClips(_ clipIDs: [String]) {
+        for clipID in clipIDs { self.outbox.removeUnackedItem(id: clipID) }
+        for metaURL in Self.pieces(in: self.activeRootURL) where clipIDs.contains(Self.clipID(ofPiece: metaURL)) {
+            Self.deletePiece(metaURL)
+        }
     }
 
     private func discardActiveChunkFile() {
         try? self.activeChunkHandle?.close()
+        if let metaURL = self.activeChunkMetaURL { Self.deletePiece(metaURL) }
+        self.detachActiveChunk()
+    }
+
+    private func detachActiveChunk() {
         self.activeChunkHandle = nil
-        if let pcmURL = self.activeChunkPCMURL {
-            try? FileManager.default.removeItem(at: pcmURL)
-        }
-        if let metaURL = self.activeChunkMetaURL {
-            try? FileManager.default.removeItem(at: metaURL)
-        }
-        self.activeChunkPCMURL = nil
         self.activeChunkMetaURL = nil
         self.activeChunkSamples = 0
     }
@@ -692,7 +780,7 @@ final class WatchGlowAudioRecorder {
                 try self.outbox.enqueueSeal(seal)
             } catch {
                 watchGlowAudioLog.error("watch glow rollover seal enqueue failed: \(String(describing: error), privacy: .public)")
-                self.onStorageError?(error)
+                self.onStorageError?(error, false)
             }
         }
 
@@ -786,11 +874,12 @@ final class WatchGlowAudioRecorder {
         self.pcmEngine.stop()
         self.removeInterruptionObservers()
         self.deactivateAudioSession()
-        self.discardActiveChunkFile()
+        // What the piece took in before this is good.
+        self.flushActiveChunkToOutbox(reportsFailure: false)
         self.state = .lost
         self.onStateChanged?(.lost)
         watchGlowAudioLog.error("watch glow audio write failed: \(String(describing: error), privacy: .public)")
-        self.onStorageError?(error)
+        self.onStorageError?(error, !self.hasSavedVoice)
     }
 
     private func deactivateAudioSession() {
@@ -802,6 +891,7 @@ final class WatchGlowAudioRecorder {
     private func resetSessionState() {
         self.discardActiveChunkFile()
         self.sessionID = nil
+        self.hasSavedVoice = false
         self.currentWindowIndex = 0
         self.windowOpenedDate = nil
         self.currentWindowOpenedAt = nil

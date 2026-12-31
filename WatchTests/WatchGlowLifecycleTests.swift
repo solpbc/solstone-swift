@@ -524,11 +524,26 @@ nonisolated final class WatchGlowLifecycleTests: XCTestCase {
         XCTAssertEqual(controller.micPillState, .lost)
 
         // Storage errors distinguish ENOSPC / out-of-space from generic save failures.
-        controller.reportStorageError(NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC)))
+        let full = NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC))
+        controller.reportStorageError(full, lost: true)
         XCTAssertEqual(controller.activeErrorMessage, AppStrings.ios_glow_state_savefailed_storagefull())
 
-        controller.reportStorageError(CocoaError(.fileWriteUnknown))
+        controller.reportStorageError(CocoaError(.fileWriteUnknown), lost: true)
         XCTAssertEqual(controller.activeErrorMessage, AppStrings.ios_glow_state_savefailed_generic())
+
+        // What is kept is tried again without the owner, unless storage is full, and that is said once.
+        controller.activeErrorMessage = nil
+        controller.reportStorageError(CocoaError(.fileWriteUnknown), lost: false)
+        XCTAssertNil(controller.activeErrorMessage)
+        controller.reportStorageError(full, lost: false)
+        XCTAssertNil(controller.activeErrorMessage, "already said in this glow")
+        // Something said in this glow is saved, and the owner is told so.
+        let restarted = await recorder.startVoice()
+        XCTAssertEqual(restarted, .listening)
+        recorder.ingestPCMBuffer(Data(repeating: 0x11, count: 32_000 * 60), rms: 0.2)
+        XCTAssertTrue(recorder.hasSavedVoice)
+        controller.reportStorageError(full, lost: true)
+        XCTAssertEqual(controller.activeErrorMessage, AppStrings.ios_glow_watch_state_savefailed_storagefull())
 
         controller.reportOpenFailure()
         XCTAssertEqual(controller.activeErrorMessage, AppStrings.ios_glow_state_openfailed())

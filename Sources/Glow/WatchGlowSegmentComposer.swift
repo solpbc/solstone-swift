@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
-import CryptoKit
 import Foundation
 import os
 
@@ -79,14 +78,14 @@ actor WatchGlowSegmentComposer {
 
     /// Deterministic lowercase RFC 4122 UUIDv4 for a complete sealed watch window.
     nonisolated static func sealedWindowUUID(sessionID: String, windowIndex: Int) -> UUID {
-        Self.deterministicUUIDv4(seed: "watch-glow-window:\(sessionID.lowercased()):\(windowIndex)")
+        WatchGlowRelayID.uuidv4(seed: "watch-glow-window:\(sessionID.lowercased()):\(windowIndex)")
     }
 
     /// Distinct deterministic lowercase RFC 4122 UUIDv4 for an unsealed / partial timeout fallback,
     /// ensuring late-arriving items never collide with an earlier fallback upload.
     nonisolated static func fallbackWindowUUID(sessionID: String, windowIndex: Int, itemIDs: [String]) -> UUID {
         let sorted = itemIDs.map { $0.lowercased() }.sorted().joined(separator: ",")
-        return Self.deterministicUUIDv4(seed: "watch-glow-fallback:\(sessionID.lowercased()):\(windowIndex):\(sorted)")
+        return WatchGlowRelayID.uuidv4(seed: "watch-glow-fallback:\(sessionID.lowercased()):\(windowIndex):\(sorted)")
     }
 
     /// Normalizes a 24-byte `...Z` timestamp to the exact 29-byte `...+00:00` offset format required
@@ -96,18 +95,6 @@ actor WatchGlowSegmentComposer {
             return String(value.dropLast()) + "+00:00"
         }
         return value
-    }
-
-    nonisolated private static func deterministicUUIDv4(seed: String) -> UUID {
-        var bytes = Array(SHA256.hash(data: Data(seed.utf8)).prefix(16))
-        bytes[6] = (bytes[6] & 0x0F) | 0x40
-        bytes[8] = (bytes[8] & 0x3F) | 0x80
-        return UUID(uuid: (
-            bytes[0], bytes[1], bytes[2], bytes[3],
-            bytes[4], bytes[5], bytes[6], bytes[7],
-            bytes[8], bytes[9], bytes[10], bytes[11],
-            bytes[12], bytes[13], bytes[14], bytes[15]
-        ))
     }
 
     /// Removes abandoned per-attempt staging directories on launch before composing pending sessions.

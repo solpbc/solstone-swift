@@ -3,6 +3,7 @@
 
 @testable import solstone_swift
 import Foundation
+import os
 import XCTest
 
 nonisolated final class WatchGlowInboxAndCoexistenceTests: XCTestCase {
@@ -212,6 +213,47 @@ nonisolated final class WatchGlowInboxAndCoexistenceTests: XCTestCase {
     }
 
     // MARK: - WatchGlowInbox pre-activation routing, validation & negative twins
+
+    /// The watch deletes its only copy on the acknowledgement.
+    @MainActor
+    func testANoteIsAcknowledgedOnlyOnceItIsSafeOnThisDevice() async throws {
+        let root = try self.scratch()
+        let session = MockWatchConnectivitySession()
+        let failing = OSAllocatedUnfairLock<String?>(initialState: nil)
+        let flushed = OSAllocatedUnfairLock<[String]>(initialState: [])
+        let inbox = try WatchGlowInbox(
+            session: session,
+            rootURL: root.appendingPathComponent("inbox", isDirectory: true),
+            ageGate: AgeSignalGate(isEnabled: false, store: .appGroup),
+            flush: { url in
+                let name = url.lastPathComponent
+                if let bad = failing.withLock({ $0 }), name == bad { throw CocoaError(.fileWriteUnknown) }
+                flushed.withLock { $0.append(name) }
+            }
+        )
+        let note = self.validNoteEnvelope()
+        func deliver() async throws {
+            let url = root.appendingPathComponent("incoming-\(UUID().uuidString).bin")
+            try JSONEncoder().encode(note).write(to: url)
+            await inbox.receiveFile(url, metadata: [WatchGlowRelayKind.metadataKey: WatchGlowRelayKind.note, "id": note.id])
+        }
+        func acknowledged() -> [String] { session.transferredUserInfos.compactMap(WatchGlowACK.decodeID(from:)) }
+
+        // The file, then the folders that lead to it.
+        let pending = inbox.pendingDirectory(forSessionID: note.sessionID)
+        for name in ["\(note.id).note", pending.lastPathComponent, pending.deletingLastPathComponent().lastPathComponent] {
+            failing.withLock { $0 = name }
+            try await deliver()
+            XCTAssertEqual(acknowledged(), [], name)
+        }
+        failing.withLock { $0 = nil }
+        flushed.withLock { $0 = [] }
+        try await deliver()
+        XCTAssertEqual(acknowledged(), [note.id])
+        XCTAssertEqual(flushed.withLock { $0.first }, "\(note.id).note")
+        XCTAssertEqual(flushed.withLock { $0.count }, 3)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: pending.path), ["\(note.id).note"])
+    }
 
     @MainActor
     func testPreActivationPipelineRoutingValidationAgeGateAndIdempotency() async throws {
