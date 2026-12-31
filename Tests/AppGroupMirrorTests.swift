@@ -138,6 +138,60 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
     }
 
     @MainActor
+    func testWidgetKeepsTheCountThroughRelaunchButExpiresEveryLiveIndicator() async throws {
+        let now = Date(timeIntervalSince1970: 1_776_144_000)
+        let clock = AppGroupMirrorDateSource(now)
+        let mirror = self.makeMirror(dateSource: clock)
+        let pairing = AppGroupMirror.PairingSnapshot(journalName: "mark", isPaired: true, identity: "a")
+        self.assertSuccess(writeObserverWidgetSnapshot(
+            mirror: mirror, pairing: pairing, microphonePermission: .granted,
+            session: .live(mode: .meeting, startedAt: now),
+            sourceStates: [.observer: .active, .location: .active, .screencast: .active],
+            backlogCount: 12, awaitingMarkConfirmation: false, backlogKnown: false
+        ))
+        clock.value = now.addingTimeInterval(25)
+        self.assertSuccess(await mirror.refreshLiveHeartbeatOffMain())
+        clock.value = now.addingTimeInterval(85)
+        XCTAssertEqual(mirror.widgetSnapshot()?.sourceStates[.observer], .active)
+        clock.value = now.addingTimeInterval(86)
+        self.assertSuccess(mirror.writePairing(journalName: nil, identity: "a"))
+        XCTAssertNil(mirror.snapshot())
+        let widget = try XCTUnwrap(mirror.widgetSnapshot())
+        XCTAssertEqual(widget.pairing, pairing)
+        XCTAssertEqual(widget.session, .notLive)
+        XCTAssertTrue(widget.sourceStates.isEmpty)
+        XCTAssertEqual(widget.countedAt, now)
+        let expected = ObserverStatusPresentation.waiting(count: 12, minimum: true)
+        XCTAssertEqual(ObserverStatusPresentations.small(snapshot: widget, sourceKind: .observer), expected)
+        XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: widget), expected)
+        XCTAssertEqual(ObserverStatusPresentations.circular(snapshot: widget), expected)
+        clock.value = now.addingTimeInterval(86_400)
+        XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: mirror.widgetSnapshot()), expected)
+        clock.value = now.addingTimeInterval(86_401)
+        XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: mirror.widgetSnapshot()), .unavailable)
+        self.assertSuccess(mirror.clearPairing())
+        XCTAssertEqual(ObserverStatusPresentations.small(snapshot: mirror.widgetSnapshot(), sourceKind: .observer), .notPaired)
+    }
+
+    @MainActor
+    func testReturnRefreshesAnUnchangedOldCountButSkipsAFreshOne() throws {
+        let now = Date(timeIntervalSince1970: 1_776_144_000)
+        let clock = AppGroupMirrorDateSource(now)
+        let reloads = OSAllocatedUnfairLock(initialState: 0)
+        let mirror = self.makeMirror(dateSource: clock, reloadTimelines: { reloads.withLock { $0 += 1 } })
+        for age in [0, 45, 61] {
+            clock.value = now.addingTimeInterval(Double(age))
+            self.assertSuccess(writeObserverWidgetSnapshot(
+                mirror: mirror, pairing: self.pairedPairing, microphonePermission: .granted, session: .notLive,
+                sourceStates: [.observer: .off], backlogCount: 0, awaitingMarkConfirmation: false,
+                returningToApp: age != 0
+            ))
+            XCTAssertEqual(mirror.widgetSnapshot()?.countedAt, age == 61 ? clock.value : now)
+            XCTAssertEqual(reloads.withLock { $0 }, age == 61 ? 2 : 1)
+        }
+    }
+
+    @MainActor
     func testOnlyHomeCanPublishAMinimumEvenWithinOneHeartbeat() throws {
         let mirror = self.makeMirror()
         for count in [0, 1, 12] {

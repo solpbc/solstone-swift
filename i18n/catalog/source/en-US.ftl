@@ -4928,3 +4928,5 @@ ios.glow.guide.mobile.body.micdeniedcamerasoff = microphone access is off in ios
 ios.glow.guide.mobile.body.typingonly = microphone and camera access are off, so a glow is for typing only. what you type goes straight to your journal.
 
 ios.pairing.move.needsnewpairing = this device needs a new pairing. get a link from your journal.
+
+ios.widget.countasof = as of { $when }

@@ -151,7 +151,8 @@ func writeObserverWidgetSnapshot(
     awaitingMarkConfirmation: Bool,
     backlogKnown: Bool = true,
     hasPendingFolderFiles: Bool = false,
-    keepsGlow: Bool = false
+    keepsGlow: Bool = false,
+    returningToApp: Bool = false
 ) -> Result<Void, AppGroupMirror.StorageError> {
     mirror.updateSessionAndSources(
         pairing: pairing,
@@ -163,7 +164,8 @@ func writeObserverWidgetSnapshot(
         backlogKnown: backlogKnown,
         backlogMinimum: !backlogKnown,
         hasPendingFolderFiles: hasPendingFolderFiles,
-        keepsGlow: keepsGlow
+        keepsGlow: keepsGlow,
+        returningToApp: returningToApp
     )
 }
 
@@ -410,6 +412,7 @@ struct DayHomeView: View {
     var onJournalPillFrameChange: ((CGRect) -> Void)? = nil
 
     @Environment(AppConfig.self) private var appConfig
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(AppGroupMirror.self) private var appGroupMirror
     @Environment(ConnectionStallMonitor.self) private var connectionStallMonitor
     @Environment(TunnelManager.self) private var tunnelManager
@@ -663,20 +666,28 @@ struct DayHomeView: View {
             }
         }
         .task(id: self.appGroupSnapshotInputs(bundle: bundle)) {
-            guard self.safariSource?.hasLoaded != false else { return }
-            _ = writeObserverWidgetSnapshot(
-                mirror: self.appGroupMirror,
-                pairing: self.appGroupPairing,
-                microphonePermission: self.appGroupMicrophonePermission,
-                session: self.appGroupSessionState,
-                sourceStates: self.appGroupSourceStates(bundle: bundle),
-                backlogCount: self.backlogCount.knownCount,
-                awaitingMarkConfirmation: self.appConfig.awaitingMarkConfirmation,
-                backlogKnown: self.backlogCount.isKnown,
-                hasPendingFolderFiles: self.hasPendingFolderFiles,
-                keepsGlow: self.keepsGlow
-            )
+            self.writeWidgetSnapshot(bundle: bundle)
         }
+        .onChange(of: self.scenePhase) { _, phase in
+            if phase == .active { self.writeWidgetSnapshot(bundle: bundle, returningToApp: true) }
+        }
+    }
+
+    private func writeWidgetSnapshot(bundle: HomeSourceBundle, returningToApp: Bool = false) {
+        guard self.safariSource?.hasLoaded != false else { return }
+        _ = writeObserverWidgetSnapshot(
+            mirror: self.appGroupMirror,
+            pairing: self.appGroupPairing,
+            microphonePermission: self.appGroupMicrophonePermission,
+            session: self.appGroupSessionState,
+            sourceStates: self.appGroupSourceStates(bundle: bundle),
+            backlogCount: self.backlogCount.knownCount,
+            awaitingMarkConfirmation: self.appConfig.awaitingMarkConfirmation,
+            backlogKnown: self.backlogCount.isKnown,
+            hasPendingFolderFiles: self.hasPendingFolderFiles,
+            keepsGlow: self.keepsGlow,
+            returningToApp: returningToApp
+        )
     }
 }
 

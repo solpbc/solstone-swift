@@ -2621,3 +2621,5 @@ ios.glow.guide.mobile.body.micdenied = quyền truy cập micrô đang tắt tro
 ios.glow.guide.mobile.body.micdeniedcamerasoff = quyền truy cập micrô đang tắt trong Cài đặt trên ios nên glow mở ở chế độ gõ, và các camera đang tắt. những gì bạn chia sẻ sẽ đi trực tiếp vào nhật ký của bạn. glow cũng dạy nhật ký nhận biết khuôn mặt của bạn nếu bạn bật camera trước.
 
 ios.glow.guide.mobile.body.typingonly = quyền truy cập micrô và camera đang tắt nên glow chỉ dùng để gõ. những gì bạn gõ sẽ đi trực tiếp vào nhật ký của bạn.
+
+ios.widget.countasof = tính đến { $when }

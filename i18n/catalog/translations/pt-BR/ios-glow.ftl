@@ -2733,3 +2733,5 @@ ios.glow.guide.mobile.body.micdenied = o acesso ao microfone está desativado no
 ios.glow.guide.mobile.body.micdeniedcamerasoff = o acesso ao microfone está desativado nos Ajustes, então um glow abre no modo de digitação, e as suas câmeras estão desativadas. o que você compartilha vai direto para o seu diário. os glows também ensinam o seu diário a reconhecer o seu próprio rosto se você ativar a câmera frontal.
 
 ios.glow.guide.mobile.body.typingonly = o acesso ao microfone e à câmera está desativado, então um glow é só para digitar. o que você digita vai direto para o seu diário.
+
+ios.widget.countasof = atualizado: { $when }

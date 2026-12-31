@@ -4794,3 +4794,5 @@ ios.glow.guide.mobile.body.micdeniedcamerasoff = iOS की सेटिंग�
 ios.glow.guide.mobile.body.typingonly = माइक्रोफ़ोन और कैमरे की अनुमति बंद है, इसलिए ग्लो में सिर्फ़ टाइप किया जा सकता है। आप जो टाइप करें, वह सीधे आपके जर्नल में जाता है।
 
 ios.pairing.move.needsnewpairing = इस डिवाइस को नई जोड़ी चाहिए। अपने जर्नल से लिंक लें।
+
+ios.widget.countasof = { $when } की स्थिति

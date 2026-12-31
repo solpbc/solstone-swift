@@ -1,0 +1,21 @@
+{
+  "description": "When the waiting count was observed.",
+  "context": "The small and medium widgets display this below the count. VoiceOver reads it for the round widget. The argument is a local time today or a short date.",
+  "surfaces": [
+    "solstoneliveactivitywidget"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "when",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "8725613a187458c1223e3a4ea552c4ab463b3946fe7b2964a4da3c9ddb936ccf",
+  "risk": "routine",
+  "auto_merge": true
+}

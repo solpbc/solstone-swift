@@ -62,8 +62,12 @@ private struct ObserverStatusMediumView: View {
 
                 self.sourceStates
 
-                Text(self.entry.date, style: .relative)
-                    .font(.caption2)
+                if let age = self.entry.countAge(self.presentation) {
+                    Text(age)
+                        .font(.caption2)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
             }
 
             Spacer(minLength: 0)

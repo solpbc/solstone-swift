@@ -2618,3 +2618,5 @@ ios.glow.guide.mobile.body.micdenied = iosの設定でマイクへのアクセ�
 ios.glow.guide.mobile.body.micdeniedcamerasoff = iosの設定でマイクへのアクセスがオフになっているため、glowは文字入力モードで開き、カメラはオフです。共有したものは直接ジャーナルに入ります。前面カメラをオンにした場合は、自分の顔をジャーナルに教えることにもなります。
 
 ios.glow.guide.mobile.body.typingonly = マイクとカメラへのアクセスがオフになっているため、glowでは文字入力のみ使えます。入力したものは直接ジャーナルに入ります。
+
+ios.widget.countasof = { $when }時点

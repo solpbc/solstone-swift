@@ -4747,3 +4747,5 @@ ios.glow.guide.mobile.body.micdeniedcamerasoff = ios Settings တွင် မ�
 ios.glow.guide.mobile.body.typingonly = မိုက်ခရိုဖုန်းနှင့် ကင်မရာ ဝင်ရောက်အသုံးပြုခွင့် ပိတ်ထားသဖြင့် glow တွင် စာရိုက်၍သာ ရသည်။ ရိုက်သည့်စာများသည် သင့်ဂျာနယ်ထဲသို့ တိုက်ရိုက် ရောက်သည်။
 
 ios.pairing.move.needsnewpairing = ဤစက်အတွက် တွဲချိတ်မှုအသစ် လိုအပ်သည်။ သင့်ဂျာနယ်မှ လင့်ခ် ရယူပါ။
+
+ios.widget.countasof = { $when } အထိ

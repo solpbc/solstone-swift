@@ -4683,3 +4683,5 @@ ios.glow.guide.mobile.body.micdeniedcamerasoff = ปิดสิทธิ์เ�
 ios.glow.guide.mobile.body.typingonly = ปิดสิทธิ์เข้าถึงไมโครโฟนและกล้องอยู่ จึงใช้ glow สำหรับพิมพ์เท่านั้น สิ่งที่คุณพิมพ์จะเข้า journal ของคุณโดยตรง
 
 ios.pairing.move.needsnewpairing = อุปกรณ์นี้ต้องจับคู่ใหม่ รับลิงก์จาก journal ของคุณ
+
+ios.widget.countasof = ข้อมูล ณ { $when }

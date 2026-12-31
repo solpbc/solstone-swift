@@ -46,7 +46,8 @@ final class AppGroupMirror {
         var sourceStates: [SourceKind: SourceState]
         var backlogCount: Int
         var backlogKnown: Bool = true
-        // Only a fresh count from Home is a lower bound. Controls can carry an older count.
+        // Only Home measures this. A recording heartbeat or control can carry it forward.
+        var countedAt: Date? = nil
         var backlogMinimum: Bool = false
         var hasPendingFolderFiles: Bool = false
         var keepsGlow: Bool = false
@@ -92,6 +93,26 @@ final class AppGroupMirror {
         }
     }
 
+    /// Pairing changes are written explicitly. The last count is useful through
+    /// a night away, but a recording or source indicator needs a recent sample.
+    func widgetSnapshot() -> Snapshot? {
+        guard let stored = self.latestStoredSnapshot() else { return nil }
+        var snapshot = stored.snapshot
+        if !stored.isFresh {
+            snapshot.session = .notLive
+            snapshot.sourceStates = [:]
+        }
+        if let countedAt = snapshot.countedAt {
+            if self.now().timeIntervalSince(countedAt) <= 24 * 60 * 60 { return snapshot }
+        } else if stored.isFresh {
+            return snapshot
+        }
+        snapshot.backlogKnown = false
+        snapshot.backlogMinimum = false
+        snapshot.countedAt = nil
+        return snapshot
+    }
+
     /// Returns the stored snapshot together with its freshness verdict without discarding
     /// snapshots past `Snapshot.maximumAge`. Controls use this so an idle or closed app
     /// stays activatable while still treating any stale `.live` session as off.
@@ -132,11 +153,15 @@ final class AppGroupMirror {
         backlogKnown: Bool = true,
         backlogMinimum: Bool = false,
         hasPendingFolderFiles: Bool = false,
-        keepsGlow: Bool = false
+        keepsGlow: Bool = false,
+        carriedCount: Snapshot? = nil,
+        returningToApp: Bool = false
     ) -> Result<Void, StorageError> {
         let outcome: (result: Result<Void, StorageError>, shouldReload: Bool) = Self.ioLock.withLock {
             let now = self.now()
             let existing = Self.freshSnapshotOrDefaultLocked(rootURLProvider: self.rootURLProvider, now: now)
+            let countDue = carriedCount == nil && existing.isStoredSnapshot
+                && existing.snapshot.countedAt.map { now.timeIntervalSince($0) > Self.seconds(Snapshot.maximumAge) } != false
             let contentUnchanged = existing.isStoredSnapshot
                 && existing.snapshot.session == session
                 && existing.snapshot.sourceStates == sourceStates
@@ -148,7 +173,7 @@ final class AppGroupMirror {
                 && existing.snapshot.pairing == pairing
                 && existing.snapshot.microphonePermission == microphonePermission
                 && existing.snapshot.awaitingMarkConfirmation == awaitingMarkConfirmation
-            if contentUnchanged, Self.isWithinHeartbeatInterval(existing.snapshot, now: now) {
+            if contentUnchanged, !countDue, returningToApp || Self.isWithinHeartbeatInterval(existing.snapshot, now: now) {
                 return (.success(()), false)
             }
 
@@ -157,6 +182,7 @@ final class AppGroupMirror {
             snapshot.microphonePermission = microphonePermission
             snapshot.session = session
             snapshot.sourceStates = sourceStates
+            snapshot.countedAt = carriedCount == nil ? now : carriedCount?.countedAt
             snapshot.backlogCount = backlogCount
             snapshot.backlogKnown = backlogKnown
             snapshot.backlogMinimum = backlogMinimum
@@ -167,7 +193,7 @@ final class AppGroupMirror {
 
             switch Self.writeLocked(snapshot, rootURLProvider: self.rootURLProvider) {
             case .success:
-                return (.success(()), !contentUnchanged)
+                return (.success(()), !contentUnchanged || countDue)
             case .failure(let error):
                 return (.failure(error), false)
             }
@@ -232,6 +258,7 @@ nonisolated extension AppGroupMirror.Snapshot: Codable {
         case backlogCount
         case backlogKnown
         case backlogMinimum
+        case countedAt
         case hasPendingFolderFiles
         case keepsGlow
         case awaitingMarkConfirmation
@@ -246,6 +273,7 @@ nonisolated extension AppGroupMirror.Snapshot: Codable {
         self.session = try container.decode(AppGroupMirror.SessionState.self, forKey: .session)
         self.sourceStates = try container.decode([SourceKind: SourceState].self, forKey: .sourceStates)
         self.backlogCount = try container.decode(Int.self, forKey: .backlogCount)
+        self.countedAt = try container.decodeIfPresent(Date.self, forKey: .countedAt)
         self.backlogMinimum = try container.decodeIfPresent(Bool.self, forKey: .backlogMinimum) ?? false
         self.backlogKnown = try container.decodeIfPresent(Bool.self, forKey: .backlogKnown) ?? true
         self.hasPendingFolderFiles = try container.decodeIfPresent(Bool.self, forKey: .hasPendingFolderFiles) ?? false
@@ -265,6 +293,7 @@ nonisolated extension AppGroupMirror.Snapshot: Codable {
         try container.encode(self.sourceStates, forKey: .sourceStates)
         try container.encode(self.backlogCount, forKey: .backlogCount)
         try container.encode(self.backlogKnown, forKey: .backlogKnown)
+        try container.encodeIfPresent(self.countedAt, forKey: .countedAt)
         if self.backlogMinimum { try container.encode(true, forKey: .backlogMinimum) }
         try container.encode(self.hasPendingFolderFiles, forKey: .hasPendingFolderFiles)
         try container.encode(self.keepsGlow, forKey: .keepsGlow)

@@ -8,6 +8,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- on iphone and ipad, a widget could say "unavailable" a minute after you left the app. now it keeps the last count for up to a day. the small and medium widgets show when it was counted.
 - on iphone and ipad, a widget could keep asking you to confirm the mark after you disconnected your journal. now the app asks widgets to refresh as soon as you connect or disconnect a journal.
 - on ipad, closing your first window could leave the other one saying you were connected after your journal went offline. a new window could say you were connected directly when you were using the relay. now the windows show the same connection and how long it's been open.
 - on iphone and ipad, if you paused audio in the app, then turned it on and off in control center, the app could still say it was paused. now turning audio on ends the pause in every window.

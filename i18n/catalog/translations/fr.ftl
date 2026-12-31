@@ -4899,3 +4899,5 @@ ios.glow.guide.mobile.body.micdeniedcamerasoff = l’accès au microphone est d�
 ios.glow.guide.mobile.body.typingonly = l’accès au microphone et à la caméra est désactivé, donc une lueur sert uniquement à la saisie. ce que tu écris va directement dans ton journal.
 
 ios.pairing.move.needsnewpairing = cet appareil a besoin d’une nouvelle association. obtiens un lien dans ton journal.
+
+ios.widget.countasof = relevé : { $when }

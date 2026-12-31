@@ -4696,3 +4696,5 @@ ios.glow.guide.mobile.body.micdeniedcamerasoff = 麦克风权限已在 iOS 的�
 ios.glow.guide.mobile.body.typingonly = 麦克风和相机权限已关闭，因此 glow 仅限打字。你输入的内容会直接进入你的 journal。
 
 ios.pairing.move.needsnewpairing = 这台设备需要重新配对。从你的 journal 获取链接。
+
+ios.widget.countasof = 截至 { $when }

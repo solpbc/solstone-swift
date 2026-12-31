@@ -91,14 +91,7 @@ nonisolated enum ObserverStatusPresentations {
     }
 
     static func small(snapshot: AppGroupMirror.Snapshot?, sourceKind: SourceKind?) -> ObserverStatusPresentation {
-        guard let snapshot,
-              let sourceKind,
-              snapshot.sourceStates[sourceKind] != nil
-        else {
-            return .unavailable
-        }
-
-        guard sourceKind != .watch else {
+        guard let snapshot, let sourceKind, sourceKind != .watch else {
             return .unavailable
         }
 
@@ -106,6 +99,7 @@ nonisolated enum ObserverStatusPresentations {
             return snapshot.pairing.pendingKeyedMark == true ? .awaitingMarkConfirmation(count: 0) : .notPaired
         }
 
+        guard snapshot.sourceStates[sourceKind] != nil || snapshot.countedAt != nil else { return .unavailable }
         if snapshot.sourceStates[sourceKind] == .needsAttention {
             return .needsAttention
         }

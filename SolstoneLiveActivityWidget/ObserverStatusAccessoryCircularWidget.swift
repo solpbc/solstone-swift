@@ -43,10 +43,6 @@ private struct ObserverStatusAccessoryCircularView: View {
                     .accessibilityLabel(self.presentation.spokenCount ?? count)
                     .font(.headline.monospacedDigit())
                     .invalidatableContent()
-                Text(self.entry.date, style: .relative)
-                    .font(.caption2)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
             } else {
                 Text(self.presentation.label)
                     .font(.caption2)
@@ -57,8 +53,8 @@ private struct ObserverStatusAccessoryCircularView: View {
         }
         .padding(.vertical, 11)
         .padding(.horizontal, 7)
-        .accessibilityLabel(self.presentation.spokenCount.map {
-            AppStrings.joinedComma([self.presentation.label, $0])
-        } ?? self.presentation.label)
+        .accessibilityLabel(AppStrings.joinedComma([
+            self.presentation.label, self.presentation.spokenCount, self.entry.countAge(self.presentation)
+        ].compactMap { $0 }))
     }
 }

@@ -10,6 +10,33 @@ nonisolated struct ObserverStatusTimelineEntry: TimelineEntry, Sendable {
     let snapshot: AppGroupMirror.Snapshot?
     let sourceKind: SourceKind?
     let isPlaceholder: Bool
+
+    func countAge(_ presentation: ObserverStatusPresentation) -> String? {
+        guard let counted = snapshot?.countedAt else { return nil }
+        switch presentation {
+        case .caughtUp, .waitingToSync: break
+        default: guard presentation.count != nil else { return nil }
+        }
+        let when = Calendar.current.isDate(counted, inSameDayAs: date)
+            ? counted.formatted(date: .omitted, time: .shortened)
+            : counted.formatted(.dateTime.month(.abbreviated).day())
+        return AppStrings.ios_widget_countasof(when)
+    }
+
+    var timeline: Timeline<Self> {
+        let refresh = date.addingTimeInterval(30 * 60)
+        guard let snapshot, let counted = snapshot.countedAt,
+              let midnight = Calendar.current.dateInterval(of: .day, for: date)?.end,
+              midnight <= refresh, Calendar.current.isDate(counted, inSameDayAs: date)
+        else { return Timeline(entries: [self], policy: .after(refresh)) }
+
+        // Never predict a source's state across midnight. A new read can
+        // see a recording heartbeat without showing an expired indicator.
+        let live = snapshot.session != .notLive || snapshot.sourceStates.values.contains(.active)
+        if live { return Timeline(entries: [self], policy: .after(midnight)) }
+        let tomorrow = Self(date: midnight, snapshot: snapshot, sourceKind: sourceKind, isPlaceholder: false)
+        return Timeline(entries: [self, tomorrow], policy: .after(refresh))
+    }
 }
 
 nonisolated struct ObserverStatusSmallTimelineProvider: AppIntentTimelineProvider {
@@ -34,10 +61,8 @@ nonisolated struct ObserverStatusSmallTimelineProvider: AppIntentTimelineProvide
         in _: Context
     ) async -> Timeline<ObserverStatusTimelineEntry> {
         let entry = await ObserverStatusTimelineEntry.current(sourceKind: configuration.source.sourceKind)
-        return Timeline(entries: [entry], policy: .after(entry.date.addingTimeInterval(Self.refreshInterval)))
+        return entry.timeline
     }
-
-    private static let refreshInterval: TimeInterval = 30 * 60
 }
 
 nonisolated struct ObserverStatusStaticTimelineProvider: TimelineProvider {
@@ -65,16 +90,14 @@ nonisolated struct ObserverStatusStaticTimelineProvider: TimelineProvider {
     ) {
         Task {
             let entry = await ObserverStatusTimelineEntry.current(sourceKind: nil)
-            completion(Timeline(entries: [entry], policy: .after(entry.date.addingTimeInterval(Self.refreshInterval))))
+            completion(entry.timeline)
         }
     }
-
-    private static let refreshInterval: TimeInterval = 30 * 60
 }
 
 private extension ObserverStatusTimelineEntry {
     static func current(sourceKind: SourceKind?) async -> Self {
-        let snapshot = await MainActor.run { AppGroupMirror().snapshot() }
+        let snapshot = await MainActor.run { AppGroupMirror().widgetSnapshot() }
         return Self(date: Date(), snapshot: snapshot, sourceKind: sourceKind, isPlaceholder: false)
     }
 }

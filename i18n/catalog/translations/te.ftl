@@ -4803,3 +4803,5 @@ ios.glow.guide.mobile.body.micdeniedcamerasoff = ios సెట్టింగ్
 ios.glow.guide.mobile.body.typingonly = మైక్రోఫోన్, కెమెరా యాక్సెస్ ఆఫ్‌లో ఉంది, కాబట్టి గ్లోలో టైప్ మాత్రమే చేయవచ్చు. మీరు టైప్ చేసేది నేరుగా మీ జర్నల్‌కు వెళ్తుంది.
 
 ios.pairing.move.needsnewpairing = ఈ పరికరానికి కొత్త పెయిరింగ్ అవసరం. మీ జర్నల్ నుండి లింక్ పొందండి.
+
+ios.widget.countasof = { $when } నాటికి

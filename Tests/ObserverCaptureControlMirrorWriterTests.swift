@@ -231,6 +231,33 @@ nonisolated final class ObserverCaptureControlMirrorWriterTests: XCTestCase {
     }
 
     @MainActor
+    func testStartingAudioCarriesTheMinimumWithoutRenewingItsAge() throws {
+        let rootURL = self.rootURL!
+        let now = Date(timeIntervalSince1970: 1_776_144_000)
+        let clock = MirrorWriterDateSource(now)
+        let mirror = AppGroupMirror(rootURLProvider: { rootURL }, now: { clock.value }, reloadTimelines: {})
+        let pairing = AppGroupMirror.PairingSnapshot(journalName: "mark", isPaired: true, identity: "a")
+        try writeObserverWidgetSnapshot(
+            mirror: mirror, pairing: pairing, microphonePermission: .granted, session: .notLive,
+            sourceStates: [.location: .active], backlogCount: 5, awaitingMarkConfirmation: false,
+            backlogKnown: false, hasPendingFolderFiles: true, keepsGlow: true
+        ).get()
+        clock.value = now.addingTimeInterval(90)
+        try ObserverCaptureControlMirrorWriter.update(
+            session: .live(mode: .meeting, startedAt: clock.value), mirror: mirror,
+            controls: ObserverCaptureControlReloadSpy()
+        ).get()
+        let widget = try XCTUnwrap(mirror.widgetSnapshot())
+        XCTAssertEqual(widget.countedAt, now)
+        XCTAssertEqual(widget.sourceStates, [.observer: .active])
+        XCTAssertTrue(widget.keepsGlow)
+        XCTAssertTrue(widget.hasPendingFolderFiles)
+        XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: widget), .waiting(count: 5, minimum: true))
+        clock.value = now.addingTimeInterval(86_401)
+        XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: mirror.widgetSnapshot()), .unavailable)
+    }
+
+    @MainActor
     func testColdBootPairingWriteThenIntentStartNeverClaimsFalseZeroBacklog() throws {
         let rootURL = self.rootURL!
         let now = Date(timeIntervalSince1970: 1_776_144_000)

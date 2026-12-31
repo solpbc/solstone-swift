@@ -4608,6 +4608,7 @@ nonisolated enum AppStrings {
     static func ios_webtile_menu_reload_resource() -> LocalizedStringResource { resource("m696f732e77656274696c652e6d656e752e72656c6f6164") }
     static func ios_webtile_offline() -> String { render("m696f732e77656274696c652e6f66666c696e65", []) }
     static func ios_webtile_offline_resource() -> LocalizedStringResource { resource("m696f732e77656274696c652e6f66666c696e65") }
+    static func ios_widget_countasof(_ when: String) -> String { render("m696f732e7769646765742e636f756e7461736f66", [when]) }
     static func joinedComma(_ values: [String]) -> String {
         switch values.count {
         case 0: return ""

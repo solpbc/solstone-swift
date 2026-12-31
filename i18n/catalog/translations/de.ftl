@@ -4798,3 +4798,5 @@ ios.glow.guide.mobile.body.micdeniedcamerasoff = der Mikrofonzugriff ist in den 
 ios.glow.guide.mobile.body.typingonly = Mikrofon- und Kamerazugriff sind aus, daher ist ein Glow nur zum Tippen da. was du tippst, geht direkt in dein Journal.
 
 ios.pairing.move.needsnewpairing = dieses Gerät braucht eine neue Kopplung. hol dir einen Link aus deinem Journal.
+
+ios.widget.countasof = Stand { $when }

@@ -99,7 +99,7 @@ struct SolstoneLiveActivityWidget: Widget {
     }
 
     fileprivate static func backlogLabel() -> (visual: String, spoken: String)? {
-        guard let snapshot = AppGroupMirror().snapshot(), snapshot.backlogKnown || snapshot.backlogMinimum else {
+        guard let snapshot = AppGroupMirror().widgetSnapshot(), snapshot.backlogKnown || snapshot.backlogMinimum else {
             return (Self.unavailableLabel, Self.unavailableLabel)
         }
         let count = snapshot.backlogCount

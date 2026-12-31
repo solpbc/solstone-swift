@@ -75,11 +75,12 @@ private struct ObserverStatusSmallView: View {
                     .accessibilityLabel(self.presentation.spokenCount ?? count)
                     .font(.title.monospacedDigit().weight(.bold))
                     .invalidatableContent()
-                Text(self.entry.date, style: .relative)
+            }
+            if let age = self.entry.countAge(self.presentation) {
+                Text(age)
                     .font(.caption2)
-            } else {
-                Text(self.entry.date, style: .relative)
-                    .font(.caption2)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
         }
         .padding(16)

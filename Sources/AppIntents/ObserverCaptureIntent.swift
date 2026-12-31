@@ -99,7 +99,8 @@ enum ObserverCaptureControlMirrorWriter {
             sourceStates[.observer] = .off
         }
         let backlogCount = prior?.backlogCount ?? 0
-        let backlogKnown = priorIsFresh ? (prior?.backlogKnown ?? false) : false
+        let hasCount = priorIsFresh || prior?.countedAt != nil
+        let backlogKnown = hasCount && prior?.backlogKnown == true
         let awaitingMarkConfirmation = prior?.awaitingMarkConfirmation ?? false
         let result = mirror.updateSessionAndSources(
             pairing: pairing,
@@ -109,8 +110,10 @@ enum ObserverCaptureControlMirrorWriter {
             backlogCount: backlogCount,
             awaitingMarkConfirmation: awaitingMarkConfirmation,
             backlogKnown: backlogKnown,
-            hasPendingFolderFiles: priorIsFresh && prior?.hasPendingFolderFiles == true,
-            keepsGlow: priorIsFresh && prior?.keepsGlow == true
+            backlogMinimum: hasCount && prior?.backlogMinimum == true,
+            hasPendingFolderFiles: hasCount && prior?.hasPendingFolderFiles == true,
+            keepsGlow: hasCount && prior?.keepsGlow == true,
+            carriedCount: prior
         )
         controls.reloadControls(ofKind: observerCaptureControlKind)
         return result

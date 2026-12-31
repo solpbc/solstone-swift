@@ -2621,3 +2621,5 @@ ios.glow.guide.mobile.body.micdenied = ios 설정에서 마이크 접근이 꺼�
 ios.glow.guide.mobile.body.micdeniedcamerasoff = ios 설정에서 마이크 접근이 꺼져 있어 glow가 입력 모드로 열리며, 카메라는 꺼져 있습니다. 공유한 것은 곧바로 내 저널로 들어갑니다. 전면 카메라를 켜면 glow는 내 저널에 내 얼굴도 알려 줍니다.
 
 ios.glow.guide.mobile.body.typingonly = 마이크와 카메라 접근이 꺼져 있어 glow에서는 입력만 할 수 있습니다. 입력한 것은 곧바로 내 저널로 들어갑니다.
+
+ios.widget.countasof = { $when } 기준

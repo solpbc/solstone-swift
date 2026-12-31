@@ -2615,3 +2615,5 @@ ios.glow.guide.mobile.body.micdenied = akses mikrofon nonaktif di Pengaturan ios
 ios.glow.guide.mobile.body.micdeniedcamerasoff = akses mikrofon nonaktif di Pengaturan ios, sehingga glow terbuka dalam mode mengetik, dan kamera Anda nonaktif. apa yang Anda bagikan langsung masuk ke jurnal Anda. glow juga mengajarkan jurnal Anda mengenali wajah Anda sendiri jika Anda mengaktifkan kamera depan.
 
 ios.glow.guide.mobile.body.typingonly = akses mikrofon dan kamera nonaktif, sehingga glow hanya untuk mengetik. apa yang Anda ketik langsung masuk ke jurnal Anda.
+
+ios.widget.countasof = diperbarui { $when }

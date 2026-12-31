@@ -4899,3 +4899,5 @@ ios.glow.guide.mobile.body.micdeniedcamerasoff = el acceso al micrófono está d
 ios.glow.guide.mobile.body.typingonly = el acceso al micrófono y a la cámara está desactivado, así que un glow es solo para escribir. lo que escribes va directo a tu diario.
 
 ios.pairing.move.needsnewpairing = este dispositivo necesita una nueva vinculación. obtén un enlace en tu diario.
+
+ios.widget.countasof = actualizado: { $when }
