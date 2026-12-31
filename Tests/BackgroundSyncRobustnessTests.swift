@@ -1222,7 +1222,7 @@ nonisolated final class BackgroundSyncRobustnessTests: XCTestCase {
         let inventorySource = try StringCatalogTestSource.read(
             StringLiteralGrepSupport.worktreeRoot().appendingPathComponent("Sources/UploadReach.swift")
         )
-        XCTAssertTrue(dayHomeSource.contains("self.waiting.current"))
+        XCTAssertTrue(dayHomeSource.contains("var backlogCount: WatchAwareBacklog { self.waiting.current.backlog }"))
         XCTAssertTrue(inventorySource.contains("glowPending: glows.pending"))
         XCTAssertFalse(dayHomeSource.contains("+ (self.appConfig.glowSession?.waiting ?? 0)"))
     }
