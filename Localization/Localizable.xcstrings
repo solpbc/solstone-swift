@@ -172388,7 +172388,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "saved settings are incomplete."
+            "value": "保存した設定が不完全です。"
           }
         },
         "ko": {
@@ -172488,7 +172488,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "your saved location settings are missing a detail level. choose one to resume."
+            "value": "保存した位置情報の設定に詳細度がありません。再開するには、詳細度を選んでください。"
           }
         },
         "ko": {
@@ -173688,7 +173688,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+            "value": "位置情報の更新を一時停止しました。保存した詳細度がありません。再開するには、詳細度を選んでください。"
           }
         },
         "ko": {
@@ -173888,7 +173888,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "location updates stopped because your saved settings don't show whether you paused them."
+            "value": "保存した設定からは、一時停止したかどうかを確認できないため、位置情報の更新が停止しました。"
           }
         },
         "ko": {
@@ -285052,7 +285052,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "on your watch, check Settings, then Privacy & Security, then Microphone. if the switch is dimmed, check there on your iphone."
+            "value": "スマートウォッチで、「設定」、「プライバシーとセキュリティ」、「マイク」の順に開いて確認してください。スイッチが薄く表示されている場合は、iphoneの同じ場所で確認してください。"
           }
         },
         "ko": {

@@ -1833,6 +1833,10 @@ ios.location.fulllabel = 全体像
 
 ios.location.honestgap = ここに空白の時間があります。位置情報は利用できませんでした。
 
+ios.location.incomplete = 保存した設定が不完全です。
+
+ios.location.levelunknown = 保存した位置情報の設定に詳細度がありません。再開するには、詳細度を選んでください。
+
 ios.location.lightbody = 立ち寄った場所です。自宅、職場、イベントなど。
 
 ios.location.lightlabel = 場所のみ
@@ -1855,7 +1859,11 @@ ios.location.onitsway = 送信中
 
 ios.location.openiossettings = iosの設定を開く
 
+ios.location.pausedlevelunknown = 位置情報の更新を一時停止しました。保存した詳細度がありません。再開するには、詳細度を選んでください。
+
 ios.location.pauseslocationupdatestoyour = ジャーナルへの位置情報の更新を一時停止します。
+
+ios.location.pauseunknown = 保存した設定からは、一時停止したかどうかを確認できないため、位置情報の更新が停止しました。
 
 ios.location.preenrollmentvaluepaired = 1日を過ごした場所です。ジャーナルに残り、自分だけのものです。どこまで詳しくするかは、自由に選べます。
 

@@ -2590,6 +2590,8 @@ ios.watchelapsedduration.m = { $value0 }分
 
 ios.watchelapsedduration.s = { $value0 }秒
 
+ios.watchhomeview.microphonehelp = スマートウォッチで、「設定」、「プライバシーとセキュリティ」、「マイク」の順に開いて確認してください。スイッチが薄く表示されている場合は、iphoneの同じ場所で確認してください。
+
 ios.watchhomeview.turnsthesolstoneappon = 音声を開始します
 
 ios.glow.delete.action = 削除
