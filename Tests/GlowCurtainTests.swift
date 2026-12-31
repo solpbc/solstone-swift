@@ -183,6 +183,72 @@ nonisolated final class GlowCurtainTests: XCTestCase {
         return try GlowBundle(bytes: JSONSerialization.data(withJSONObject: payload))
     }
 
+    /// The settings page as it saves an edit: what the owner changed there, over what is on disk now.
+    @MainActor
+    private func page(_ base: GlowPreferences, on file: URL, edit: (inout GlowPreferences) -> Void) {
+        var edited = base
+        edit(&edited)
+        XCTAssertTrue(GlowPreferences.applying(changesFrom: base, to: edited, over: .load(from: file)).save(to: file))
+    }
+
+    @MainActor
+    func testTheSettingsPageKeepsACameraShutInAGlow() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("glow-prefs-\(UUID().uuidString).json")
+        self.addTeardownBlock { try? FileManager.default.removeItem(at: file) }
+        let opened = GlowPreferences()
+        XCTAssertFalse(opened.bubbleMuted)
+        var shut = opened
+        shut.bubbleMuted = true
+        XCTAssertTrue(shut.save(to: file))
+
+        self.page(opened, on: file) { $0.scene = .garden }
+        XCTAssertEqual(GlowPreferences.load(from: file).scene, .garden)
+        XCTAssertTrue(GlowPreferences.load(from: file).bubbleMuted)
+
+        // Picking a camera there is a choice to turn it on.
+        self.page(opened, on: file) { $0.cameraLayout = .rear }
+        XCTAssertFalse(GlowPreferences.load(from: file).bubbleMuted)
+        XCTAssertEqual(GlowPreferences.load(from: file).cameras, .rear)
+    }
+
+    @MainActor
+    func testAnOpenGlowKeepsACameraShutOnTheSettingsPage() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("glow-shut-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        self.addTeardownBlock { try? FileManager.default.removeItem(at: root) }
+        let (session, observer) = try self.makeSessionAndObserver(root: root)
+        let file = root.appendingPathComponent("prefs.json")
+        let opened = GlowPreferences()
+        XCTAssertTrue(opened.save(to: file))
+        let glow = GlowController(
+            session: session,
+            library: GlowLibrary(cache: GlowCache(directory: root.appendingPathComponent("cache", isDirectory: true))),
+            observer: observer,
+            initialTyping: false,
+            recordPermission: { .granted },
+            cameraAuthorizationStatus: { .denied },
+            sceneActiveOverride: { true },
+            stage: GlowStage(makeTransport: { _, scope, _, read in FakeGlowStageTransport(scope: scope, read: read) }),
+            preferencesFile: file,
+            draftRoot: root.appendingPathComponent("draft", isDirectory: true)
+        )
+        glow.enterActiveForTesting()
+
+        self.page(opened, on: file) { $0.bubbleMuted = true }
+        for place in [CGPoint(x: 0.25, y: 0.25), CGPoint(x: 0.75, y: 0.5)] {
+            glow.settings.location = place
+            glow.save()
+            XCTAssertTrue(GlowPreferences.load(from: file).bubbleMuted)
+            XCTAssertEqual(GlowPreferences.load(from: file).location, place)
+        }
+        glow.type(true)
+        XCTAssertEqual(GlowPreferences.load(from: file).lastMode, .keyboard)
+        XCTAssertTrue(GlowPreferences.load(from: file).bubbleMuted)
+        glow.end(reason: .dismantle)
+        await session.waitForFinish()
+        XCTAssertTrue(GlowPreferences.load(from: file).bubbleMuted)
+    }
+
     @MainActor
     private func makeSessionAndObserver(root: URL) throws -> (GlowSession, ObserverManager) {
         let isolationRoot = root.appendingPathComponent("iso", isDirectory: true)
@@ -1028,20 +1094,18 @@ nonisolated final class GlowCurtainTests: XCTestCase {
         XCTAssertTrue(saved.save(to: file))
         XCTAssertEqual(notifications, 0)
 
-        // mergingSettingsEdit preserves external lastMode, bubbleWidth, and location.
-        var edited = GlowPreferences()
+        // An edit on the settings page keeps the mode, pill width and place an open glow saved since.
+        let base = GlowPreferences()
+        var edited = base
         edited.scene = .garden
         edited.voiceSensitivity = 4.2
-        edited.bubbleMuted = true
-        edited.lastMode = nil
-        edited.bubbleWidth = nil
-        edited.location = nil
+        edited.bubbleMuted.toggle()
         var current = saved
         current.lastMode = .keyboard
-        let merged = GlowPreferences.mergingSettingsEdit(edited, over: current)
+        let merged = GlowPreferences.applying(changesFrom: base, to: edited, over: current)
         XCTAssertEqual(merged.scene, .garden)
         XCTAssertEqual(merged.voiceSensitivity, 4.2, accuracy: 0.001)
-        XCTAssertTrue(merged.bubbleMuted)
+        XCTAssertEqual(merged.bubbleMuted, edited.bubbleMuted)
         XCTAssertEqual(merged.lastMode, .keyboard)
         XCTAssertEqual(merged.bubbleWidth, 160)
         XCTAssertEqual(merged.location, CGPoint(x: 0.25, y: 0.75))

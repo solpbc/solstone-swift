@@ -44,13 +44,26 @@ struct GlowPreferences: Equatable, Codable {
 
     static let didChangeNotification = Notification.Name("GlowPreferencesDidChange")
 
-    /// Preserves fields that Settings never edits so concurrent session updates
-    /// (for example toggling mode or repositioning the camera pill on iPad) are not lost.
-    static func mergingSettingsEdit(_ edited: Self, over current: Self) -> Self {
-        var merged = edited
-        merged.lastMode = current.lastMode
-        merged.bubbleWidth = current.bubbleWidth
-        merged.location = current.location
+    /// Writes over `current` only what changed between `base` and `edited`. The settings page and an
+    /// open glow each hold a copy, and neither may put back what the other has saved since.
+    static func applying(changesFrom base: Self, to edited: Self, over current: Self) -> Self {
+        var merged = current
+        func take<Value: Equatable>(_ field: WritableKeyPath<Self, Value>) {
+            if edited[keyPath: field] != base[keyPath: field] { merged[keyPath: field] = edited[keyPath: field] }
+        }
+        take(\.scene)
+        take(\.sensitivity)
+        take(\.brightness)
+        take(\.keyboardPeak)
+        take(\.microphone)
+        take(\.bubbleWidth)
+        take(\.location)
+        take(\.lastMode)
+        // Off, or which camera, is one choice.
+        if edited.bubbleMuted != base.bubbleMuted || edited.cameraLayout != base.cameraLayout {
+            merged.bubbleMuted = edited.bubbleMuted
+            merged.cameraLayout = edited.cameraLayout
+        }
         return merged
     }
 

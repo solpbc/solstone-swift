@@ -84,6 +84,8 @@ final class GlowController: UIViewController, UITextViewDelegate {
     private var pendingPermissionAction: PendingPermissionAction?
     private var notice: UIHostingController<GlowNotice>?
     var settings: GlowPreferences
+    /// `settings` as last read or saved here, so a save writes only what this glow changed.
+    private var savedSettings: GlowPreferences
     var glowing = false, typing = false
     var backAvailable = false, faceAvailable = false
     var isFinished: Bool { self.finished }
@@ -147,7 +149,9 @@ final class GlowController: UIViewController, UITextViewDelegate {
         self.draftRoot = draftRoot
         self.isCurtainCleared = isCurtainCleared
         self.keyboardHideFallback = keyboardHideFallback
-        self.settings = GlowPreferences.load(from: preferencesFile)
+        let settings = GlowPreferences.load(from: preferencesFile)
+        self.settings = settings
+        self.savedSettings = settings
         self.initialTyping = initialTyping
         self.isShortcutLaunch = isShortcutLaunch
         self.recordPermission = recordPermission
@@ -177,7 +181,13 @@ final class GlowController: UIViewController, UITextViewDelegate {
     required init?(coder: NSCoder) { nil }
 
     func save(reportError: Bool = true) {
-        if !self.settings.save(to: self.preferencesFile), reportError {
+        let merged = GlowPreferences.applying(
+            changesFrom: self.savedSettings, to: self.settings, over: GlowPreferences.load(from: self.preferencesFile)
+        )
+        if merged.save(to: self.preferencesFile) {
+            // This glow's own copy, not the merged one: what the settings page changed is no change of this glow's.
+            self.savedSettings = self.settings
+        } else if reportError {
             self.session.issue = AppStrings.ios_glow_settings_savefailed()
         }
     }

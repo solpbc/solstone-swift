@@ -81,7 +81,9 @@ struct GlowSettings: View {
     @Environment(AppConfig.self) private var config
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(TunnelManager.self) private var tunnel
-    @State private var settings = GlowPreferences.load()
+    @State private var settings: GlowPreferences
+    /// What this page last read or saved, so an edit writes only what the owner changed here.
+    @State private var savedSettings: GlowPreferences
     @State private var guide = false
     @State private var saveFailed = false
     @State private var showingDiscardConfirm = false
@@ -90,6 +92,12 @@ struct GlowSettings: View {
 #if DEBUG
     @State private var visiblePreviews: Set<GlowScene> = []
 #endif
+
+    init() {
+        let settings = GlowPreferences.load()
+        self._settings = State(initialValue: settings)
+        self._savedSettings = State(initialValue: settings)
+    }
 
     var body: some View {
         PaneForm {
@@ -195,8 +203,18 @@ struct GlowSettings: View {
         .shellSurface()
         .navigationTitle(AppStrings.ios_glow_settings_title())
         .onChange(of: self.settings) { _, value in
-            let merged = GlowPreferences.mergingSettingsEdit(value, over: GlowPreferences.load())
+            guard value != self.savedSettings else { return }
+            let merged = GlowPreferences.applying(changesFrom: self.savedSettings, to: value, over: GlowPreferences.load())
             self.saveFailed = !merged.save()
+            guard !self.saveFailed else { return }
+            self.savedSettings = merged
+            self.settings = merged
+        }
+        .onReceive(NotificationCenter.default.publisher(for: GlowPreferences.didChangeNotification)) { _ in
+            // An open glow can change these too. An edit still to be saved stays as it is.
+            guard self.settings == self.savedSettings else { return }
+            self.savedSettings = GlowPreferences.load()
+            self.settings = self.savedSettings
         }
         .sheet(isPresented: self.$guide) {
             GlowGuide(context: .replay, controls: self.settings) { self.guide = false }
