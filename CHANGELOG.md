@@ -326,7 +326,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 ### Added
 
 - on iphone and ipad, the solstone app now appears in the share sheet for web pages and links. sharing a page from Safari brings its title, web address, and visible text (or selected text) into your journal, and sharing a link from another app brings the link and any title or accompanying text into your journal as text, without fetching the page.
-- on iphone and ipad, the solstone app adds shortcuts to "stop audio", "open your journal", "open a glow" (starts with voice, with a keyboard option in custom shortcuts), and "type a glow", alongside "start audio" and "start or stop audio". you can assign them to the action button on iphone, use them in the Shortcuts app, or ask Siri.
+- on iphone and ipad, the solstone app adds shortcuts to "stop audio", "open your journal", "open a glow" (starts with voice, with a keyboard option in custom shortcuts), and "type a glow". you can assign them to the action button on iphone, use them in the Shortcuts app, or ask Siri.
 - once your journal is updated, you can pair with it on a newer connection, confirming your journal's mark before pairing finishes. existing pairings keep working without changes.
 
 ### Changed
@@ -339,7 +339,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 - away from home, your iphone or ipad could run out of time trying to connect to your journal.
 - on iphone and ipad, images shared from some apps could fail to come through or arrive unreadable when those apps pass them in a packaged format instead of as plain image files. the solstone app now unpacks them so they go into your journal as readable images.
 - on iphone and ipad, tapping anywhere on a scene in glow settings switches to it, not only the name underneath.
-- on iphone and ipad, the "turn on audio" shortcut could fail to start audio, or could stop it if it was already on. it is replaced by "start audio", which starts audio and leaves it on if it's already running, and if you already added the old shortcut, pick "start audio" instead.
+- on iphone and ipad, the "turn on audio" shortcut could stop audio if it was already on. it is replaced by "start audio", which leaves audio on if it's already running, and if you already added the old shortcut, pick "start audio" instead.
 
 ## [2.0.38 (194)] - 2026-12-17
 
@@ -347,13 +347,12 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 - on iphone and ipad, photos now has a "turn off photos" button, including while your library is still being scanned. it stops photos, clears the photos waiting to go to your journal, and tells your journal to turn photos off, while photos already in your journal stay.
 - on apple watch, you can now start audio in solstone from the action button, control center, or a shortcut, and use it again to stop.
-- on iphone, you can now add a "start or stop audio" shortcut to the action button so one press starts audio and a second press stops it.
 
 ### Fixed
 
 - on apple watch, the app does less work between tapping start and turning on the microphone.
 - your apple watch could keep copies of recordings long after they reached your iphone. the watch now checks with your phone again and removes the copies your phone confirms it received.
-- on iphone and ipad, the control center audio control (and the action button on iphone) could stop working after solstone was closed for a minute, stayed unavailable until you paired a journal, or fell out of sync when audio started or stopped in the app or stopped on its own. it now starts and stops audio whether or not solstone is open or paired.
+- on iphone and ipad, the control center audio control (and the action button on iphone) stayed unavailable until you paired a journal, or fell out of sync when audio started or stopped in the app or stopped on its own.
 
 ## [2.0.37 (193)] - 2026-12-16
 
@@ -623,7 +622,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
-- on iphone and ipad, while audio is on, the connection to your journal now stays open after you lock the screen or leave the app, so audio keeps reaching your journal and your journal keeps showing this device as connected. starting audio from control center or with the screen locked also connects to your journal, and when audio stops in the background while connected, the last stretch of audio reaches your journal before the connection closes. before, locking the screen closed the connection until you opened the app again.
+- on iphone and ipad, while audio is on, the connection to your journal now stays open after you lock the screen or leave the app, so audio keeps reaching your journal and your journal keeps showing this device as connected. when audio stops in the background while connected, the last stretch of audio reaches your journal before the connection closes. before, locking the screen closed the connection until you opened the app again.
 - on iphone and ipad, if you delete a screenshot from Photos while it is waiting to sync, the solstone app now drops it and removes its waiting copy on this device. before, a waiting screenshot could still go into your journal later.
 
 ## [2.0.14 (170)] - 2026-11-25
