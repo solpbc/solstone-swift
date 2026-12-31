@@ -14,7 +14,6 @@ nonisolated enum ScreenshotsVocabulary {
     static let activeSubtextUnpaired = AppStrings.ios_screenshots_thescreenshotsyoutakewait()
     /// S7
     static let spanHeader = CalendarVocabulary.spanHeader
-    /// S9
     /// S11
     static let readyToSetUpSubline = AppStrings.ios_screenshots_choosehowfarbackto()
     /// S12

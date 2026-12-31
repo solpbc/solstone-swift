@@ -810,7 +810,10 @@ nonisolated enum NoticeCopy {
         case .failed:
             return AppStrings.ios_home_statustext()
         case .idle:
-            return open ? AppStrings.ios_home_statustext2() : AppStrings.ios_home_statustext3()
+            switch historyLead {
+            case .ready, .older, .locked, .denied: return AppStrings.ios_home_statustext2()
+            case .unknown, .unpaired, .offline: return AppStrings.ios_home_statustext3()
+            }
         }
     }
 

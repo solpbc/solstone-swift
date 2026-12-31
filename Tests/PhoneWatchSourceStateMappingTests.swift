@@ -428,7 +428,7 @@ nonisolated final class PhoneWatchSourceStateMappingTests: XCTestCase {
         XCTAssertEqual(
             watchRecordingStatus(
                 context: context,
-                now: Date(timeIntervalSince1970: 1_075),
+                now: Date(timeIntervalSince1970: 1_120),
                 lastReceivedAt: nil
             ),
             .idle

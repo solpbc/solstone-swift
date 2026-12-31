@@ -656,8 +656,9 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
             Self.input(
                 watchStatus: Self.context(
                     phase: .observing,
-                    asOf: Self.now.addingTimeInterval(-(WatchRecordingStatus.defaultTTL + 1)),
-                    startedAt: Self.now.addingTimeInterval(-60),
+                    // Recording expires at 90s. The queue claim is still fresh at that instant.
+                    asOf: Self.now.addingTimeInterval(-WatchRecordingStatus.defaultTTL),
+                    startedAt: Self.now.addingTimeInterval(-120),
                     audioTerminalReason: terminalReason,
                     audioTerminalDisposition: terminalDisposition
                 ),

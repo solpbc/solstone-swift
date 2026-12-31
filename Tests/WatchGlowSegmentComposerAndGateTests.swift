@@ -467,6 +467,78 @@ nonisolated final class WatchGlowSegmentComposerAndGateTests: XCTestCase {
         XCTAssertEqual(count, 2)
     }
 
+    func testOpeningClipArrivingAfterItsSealTimedOutStillBelongsToTheSplit() async throws {
+        let root = try self.scratch()
+        let (engine, _) = self.makeEngine(root: root)
+        try await engine.initialize()
+        let session = UUID().uuidString.lowercased()
+        let clip = UUID().uuidString.lowercased()
+        let opened = "2026-12-20T23:59:59.000-07:00"
+        let seal = WatchGlowSessionSeal(id: UUID().uuidString.lowercased(), sessionID: session,
+            windowIndex: 0, isFinal: false, openedAt: opened,
+            closedAt: "2026-12-21T00:00:00.000-07:00", durationMs: 1_000,
+            expectedNoteIDs: [], expectedClipIDs: [clip], hasVoice: true)
+        let file = try self.writePendingSeal(seal, root: root)
+        let later = Date().addingTimeInterval(301)
+        await WatchGlowSegmentComposer(rootURL: root, transferEngine: engine, clock: { later }).composeAllPending()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        let wav = try GlowWAVCodec.encode(pcm: Data(repeating: 0x55, count: 32_000), sampleOffset: 0)
+        let meta = WatchGlowVoiceClipMeta(id: clip, sessionID: session, windowIndex: 0, openedAt: opened,
+            atMs: 0, sampleOffset: 0, durationMs: 1_000, byteCount: wav.count)
+        _ = try self.writePendingVoice(meta: meta, wavData: wav, root: root)
+        await WatchGlowSegmentComposer(rootURL: root, transferEngine: engine, clock: { later }).composeAllPending()
+        let queued = await engine.queuedItems
+        XCTAssertEqual(Array(queued.keys), [WatchGlowSegmentComposer.fallbackWindowUUID(
+            sessionID: session, windowIndex: 0, itemIDs: [clip])])
+    }
+
+    func testSplitWaitsForDurableEvidenceWithoutBlockingAnotherGlow() async throws {
+        let root = try self.scratch()
+        let (engine, _) = self.makeEngine(root: root)
+        try await engine.initialize()
+        let session = UUID().uuidString.lowercased()
+        let opened = "2026-12-21T00:00:00.000-07:00"
+        let wav = try GlowWAVCodec.encode(pcm: Data(repeating: 0x55, count: 32_000), sampleOffset: 0)
+        func stage(_ id: String, _ index: Int, sealed: Bool) throws -> URL {
+            let clip = UUID().uuidString.lowercased()
+            let meta = WatchGlowVoiceClipMeta(id: clip, sessionID: id, windowIndex: index, openedAt: opened,
+                atMs: 0, sampleOffset: 0, durationMs: 1_000, byteCount: wav.count)
+            if sealed {
+                let seal = WatchGlowSessionSeal(id: UUID().uuidString.lowercased(), sessionID: id,
+                    windowIndex: index, isFinal: true, openedAt: opened,
+                    closedAt: "2026-12-21T00:00:03.000-07:00", durationMs: 3_000,
+                    expectedNoteIDs: [], expectedClipIDs: [clip], hasVoice: true)
+                _ = try self.writePendingSeal(seal, root: root)
+            }
+            return try self.writePendingVoice(meta: meta, wavData: wav, root: root)
+        }
+        let ledger = root.appendingPathComponent(WatchGlowSegmentComposer.composedLedgerFileName)
+        try FileManager.default.createDirectory(at: ledger, withIntermediateDirectories: true)
+        let first = try stage(session, 0, sealed: false)
+        let last = try stage(session, 1, sealed: true)
+        let unrelated = try stage(UUID().uuidString.lowercased(), 0, sealed: true)
+        let replay = try Data(contentsOf: unrelated)
+        let composer = WatchGlowSegmentComposer(rootURL: root, transferEngine: engine)
+        await composer.composeAllPending()
+        // The unrelated item was queued. Even without a writable ledger, a
+        // replay in the same process is recognized before the unsealed timeout.
+        try FileManager.default.createDirectory(at: unrelated.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try replay.write(to: unrelated)
+        await composer.composeAllPending()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: unrelated.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: first.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: last.path))
+        let before = await engine.queuedItems.count
+        XCTAssertEqual(before, 1)
+        try FileManager.default.removeItem(at: ledger)
+        await WatchGlowSegmentComposer(rootURL: root, transferEngine: engine).composeAllPending()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: last.path))
+        let later = WatchGlowSegmentComposer(rootURL: root, transferEngine: engine, clock: { Date().addingTimeInterval(301) })
+        await later.composeAllPending()
+        let after = await engine.queuedItems.count
+        XCTAssertEqual(after, 3)
+    }
+
     func testTimeoutFallbackThenLateClipAndSealDeliverWithoutConflictOrStall() async throws {
         let root = try self.scratch()
         let (engine, _) = self.makeEngine(root: root)

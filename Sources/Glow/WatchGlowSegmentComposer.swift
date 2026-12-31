@@ -198,6 +198,16 @@ actor WatchGlowSegmentComposer {
             return
         }
 
+        // A seal or a later window may leave the inbox before the first clip
+        // arrives. Save the split before removing even a duplicate or a lone seal.
+        let splitID = WatchGlowRelayID.uuidv4(seed: "watch-glow-split:\(key.sessionID)").uuidString.lowercased()
+        let knownSplit = self.composedByItemID[splitID] != nil
+        let hasMultipleWindows = knownSplit || scanned.allWindowIndices.count > 1
+            || key.windowIndex > 0 || sealFile?.seal.isFinal == false
+        if hasMultipleWindows && !knownSplit {
+            guard self.recordComposed(itemIDs: [splitID], requiresPersistence: true) else { return }
+        }
+
         // Remove any lingering duplicate pending files whose item IDs were already committed in an
         // earlier fallback or prior attempt.
         var uncomposedNotes: [PendingNoteFile] = []
@@ -257,11 +267,6 @@ actor WatchGlowSegmentComposer {
         }
 
         let isFallback = (sealFile == nil) || !readyBySeal || anyExpectedPreviouslyComposed
-        // A later window can finish and leave the inbox while an unsealed first
-        // window is still waiting. Remember the split in the same bounded replay ledger.
-        let splitID = WatchGlowRelayID.uuidv4(seed: "watch-glow-split:\(key.sessionID)").uuidString.lowercased()
-        let hasMultipleWindows = scanned.allWindowIndices.count > 1 || key.windowIndex > 0
-            || sealFile?.seal.isFinal == false || self.composedByItemID[splitID] != nil
 
         // 1. Sort and prepare voice clips with exact `glw1samp` continuation pinning and orphaned
         //    continuation recovery (`sampleOffset = 0`).
@@ -435,7 +440,7 @@ actor WatchGlowSegmentComposer {
             )
             // The transfer count takes over before the last local piece disappears.
             await self.transferEngine.flushStatusUpdate()
-            self.recordComposed(itemIDs: hasMultipleWindows ? composedItemIDs + [splitID] : composedItemIDs)
+            self.recordComposed(itemIDs: composedItemIDs)
             self.removeFiles(
                 notes: Array(deduplicatedNotes),
                 clips: uncomposedClips,
@@ -534,14 +539,16 @@ actor WatchGlowSegmentComposer {
         self.composedByItemID = loaded
     }
 
-    private func recordComposed(itemIDs: [String]) {
-        guard !itemIDs.isEmpty else { return }
+    @discardableResult
+    private func recordComposed(itemIDs: [String], requiresPersistence: Bool = false) -> Bool {
+        guard !itemIDs.isEmpty else { return true }
         let now = self.clock()
+        var updated = self.composedByItemID
         for id in itemIDs {
-            self.composedByItemID[id.lowercased()] = now
+            updated[id.lowercased()] = now
         }
         let cutoff = now.addingTimeInterval(-Self.composedLedgerRetentionSeconds)
-        var entries = self.composedByItemID
+        var entries = updated
             .filter { $0.value >= cutoff }
             .map { ComposedLedgerEntry(id: $0.key, composedAt: $0.value) }
         entries.sort {
@@ -551,15 +558,24 @@ actor WatchGlowSegmentComposer {
         if entries.count > Self.composedLedgerMaxEntries {
             entries = Array(entries.prefix(Self.composedLedgerMaxEntries))
         }
-        self.composedByItemID = Dictionary(uniqueKeysWithValues: entries.map { ($0.id, $0.composedAt) })
+        let indexed = Dictionary(uniqueKeysWithValues: entries.map { ($0.id, $0.composedAt) })
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
-        if let encoded = try? encoder.encode(entries) {
-            try? FileManager.default.createDirectory(at: self.rootURL, withIntermediateDirectories: true)
-            try? encoded.write(
+        do {
+            let encoded = try encoder.encode(entries)
+            try FileManager.default.createDirectory(at: self.rootURL, withIntermediateDirectories: true)
+            try encoded.write(
                 to: self.ledgerURL,
                 options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
             )
+        } catch {
+            // Already queued items still need replay protection in this process.
+            // A split alone must survive a relaunch before we can rely on it.
+            if !requiresPersistence { self.composedByItemID = indexed }
+            watchGlowComposerLog.error("could not save watch glow composition ledger")
+            return false
         }
+        self.composedByItemID = indexed
+        return true
     }
 }

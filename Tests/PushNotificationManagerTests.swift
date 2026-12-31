@@ -37,6 +37,16 @@ nonisolated final class PushNotificationManagerTests: XCTestCase {
     }
 
     @MainActor
+    func testWaitingForSystemTokenAfterOlderJournalAnswered() {
+        let responding = NoticeCopy.localStatus(historyLead: .ready(unread: nil), ownerEnabled: true,
+            registration: .registering, isPad: true)
+        for lead in [HistoryLead.older, .locked, .denied] {
+            XCTAssertEqual(NoticeCopy.localStatus(historyLead: lead, ownerEnabled: true,
+                registration: .idle, isPad: true), responding)
+        }
+    }
+
+    @MainActor
     func testRestoredRegistrationDoesNotTurnOnThisPhonesStatus() async {
         self.defaults.set("deadbeef", forKey: "push.lastRegisteredToken")
         self.defaults.set("development", forKey: "push.registeredEnvironment")
