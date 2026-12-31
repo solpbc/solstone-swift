@@ -153,7 +153,10 @@ private final class FakeTransport: WebTileTransport {
         return reply
     }
 
+    var dataClient: WebTileClient?
+
     func data(sessionId: String, body: Data) async throws -> WebTileHTTPReply {
+        if let dataClient { return try await dataClient.data(sessionId: sessionId, body: body) }
         dataSessions.append(sessionId)
         didRead?()
         await suspendData?()
@@ -1030,6 +1033,33 @@ struct WebTileOpenFlowTests {
     }
 }
 
+private nonisolated final class TilePortProtocol: URLProtocol, @unchecked Sendable {
+    // Each request is handed to the main-actor test driver to answer exactly once.
+    struct Call: @unchecked Sendable {
+        let loader: TilePortProtocol
+    }
+    @MainActor static var handle: (@MainActor (TilePortProtocol) -> Void)?
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        let call = Call(loader: self)
+        Task { @MainActor in TilePortProtocol.handle?(call.loader) }
+    }
+    override func stopLoading() {}
+
+    func answer(_ reply: WebTileHTTPReply?) {
+        guard let reply else {
+            client?.urlProtocol(self, didFailWithError: URLError(.networkConnectionLost))
+            return
+        }
+        let response = HTTPURLResponse(url: request.url!, statusCode: reply.status, httpVersion: nil, headerFields: nil)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: reply.body)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+}
+
 @Suite("Web Tile: an open session")
 @MainActor
 struct WebTileSessionTests {
@@ -1038,6 +1068,87 @@ struct WebTileSessionTests {
         let flow = WebTileOpenFlow(environment: environment, cache: nil)
         #expect(await flow.open(tileId: tileA, title: "", entry: .card) == .opened)
         return (flow, try #require(environment.presented.last))
+    }
+
+    @Test func aTileFollowsItsJournalAcrossPortsOnlyWhenReadyToSend() async throws {
+        let home = AuthenticatedHomeClient(sessionFactory: { _ in
+            let config = URLSessionConfiguration.ephemeral
+            config.protocolClasses = [TilePortProtocol.self]
+            return URLSession(configuration: config)
+        })
+        var route: (port: Int, identity: String)? = (8001, "first")
+        let client = WebTileClient(client: home, identity: "first") { route }
+        let ok = WebTileHTTPReply(status: 200, body: json(["tile_reply": ["id": "r1", "ok": true]]))
+        var ports = [Int]()
+        var blocked = [TilePortProtocol]()
+        let full = TestSignal()
+        var reply: WebTileHTTPReply? = ok
+        TilePortProtocol.handle = { call in
+            ports.append(call.request.url?.port ?? -1)
+            if ports.count <= 2 {
+                blocked.append(call)
+                if blocked.count == 2 { full.finish() }
+            } else {
+                call.answer(reply)
+            }
+        }
+        defer { TilePortProtocol.handle = nil }
+        let first = Task { try await client.data(sessionId: "ts_one", body: Data()) }
+        let second = Task { try await client.data(sessionId: "ts_one", body: Data()) }
+        await full.wait()
+        let entered = TestSignal()
+        let third = Task { @MainActor in
+            entered.finish()
+            return try await client.data(sessionId: "ts_one", body: Data())
+        }
+        // Both slots stay occupied until the third task suspends in acquire.
+        await entered.wait()
+        #expect(ports == [8001, 8001])
+        route = (8002, "first")
+        for call in blocked { call.answer(ok) }
+        _ = try await (first.value, second.value, third.value)
+        #expect(ports == [8001, 8001, 8002])
+
+        let environment = FakeEnvironment()
+        environment.fake.dataClient = client
+        let (flow, session) = try await open(environment)
+        defer { withExtendedLifetime(flow) {} }
+        ports.removeAll(keepingCapacity: true)
+        TilePortProtocol.handle = { call in
+            ports.append(call.request.url?.port ?? -1)
+            call.answer(reply)
+        }
+        reply = nil
+        var save = request
+        save["op"] = "store.put"
+        save["value"] = "sample"
+        let lost = try await session.relay(save)
+        #expect((lost["error"] as? [String: Any])?["code"] as? String == "temporary_failure")
+        #expect(ports == [8002])
+        #expect(environment.fake.openCalls == 1)
+
+        route = (8003, "first")
+        reply = journalError(404, "session_not_found")
+        environment.fake.opens = [opened("ts_two")]
+        environment.fake.openGate = {
+            route = (8004, "first")
+            reply = ok
+        }
+        let renewed = try await session.relay(request)
+        #expect(renewed["ok"] as? Bool == true)
+        #expect(session.sessionId == "ts_two")
+        #expect(ports == [8002, 8003, 8004])
+        route = (8005, "second")
+        await #expect(throws: URLError.self) { _ = try await client.data(sessionId: "ts_two", body: Data()) }
+        await client.closeSession(sessionId: "ts_two")
+        route = nil
+        await client.closeSession(sessionId: "ts_two")
+        route = (0, "first")
+        await client.closeSession(sessionId: "ts_two")
+        #expect(ports == [8002, 8003, 8004])
+        route = (8006, "first")
+        await client.closeSession(sessionId: "ts_two")
+        #expect(ports == [8002, 8003, 8004, 8006])
     }
 
     @Test func aRecordTheTileAsksForOpensNatively() async throws {

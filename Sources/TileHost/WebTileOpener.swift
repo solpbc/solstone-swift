@@ -392,7 +392,7 @@ final class WebTileOpener: WebTileOpenEnvironment {
 
     func transport() -> (any WebTileTransport)? {
         guard let pins = config?.tilePins, let route = pins.tileRoute else { return nil }
-        return WebTileClient(client: pins.client, port: route.port)
+        return WebTileClient(client: pins.client, identity: route.identity) { [weak pins] in pins?.tileRoute }
     }
 
     func pairingIdentity() -> String? {
@@ -550,14 +550,16 @@ final class WebTileClient: WebTileTransport {
     static let maxControlBytes = 64 * 1024
 
     let client: AuthenticatedHomeClient
-    let port: Int
+    private let identity: String
+    private let route: () -> (port: Int, identity: String)?
 
-    init(client: AuthenticatedHomeClient, port: Int) {
+    init(client: AuthenticatedHomeClient, identity: String, route: @escaping () -> (port: Int, identity: String)?) {
         self.client = client
-        self.port = port
+        self.identity = identity
+        self.route = route
     }
 
-    private func request(_ path: String, method: String, body: Data? = nil) throws -> URLRequest {
+    private func request(_ path: String, method: String, body: Data?, port: Int) throws -> URLRequest {
         guard (1...65535).contains(port),
               let url = URL(string: "http://127.0.0.1:\(port)\(path)"), url.host == "127.0.0.1"
         else { throw URLError(.badURL) }
@@ -590,10 +592,16 @@ final class WebTileClient: WebTileTransport {
         if waiting.isEmpty { inFlight -= 1 } else { waiting.removeFirst().resume() }
     }
 
-    private func run(_ request: URLRequest, maxBytes: Int, timeout: Duration = .seconds(30)) async throws -> WebTileHTTPReply {
+    private func run(
+        _ path: String, method: String, body: Data? = nil,
+        maxBytes: Int, timeout: Duration = .seconds(30)
+    ) async throws -> WebTileHTTPReply {
         await acquire()
         defer { release() }
         try Task.checkCancellation()
+        // The tunnel may have moved while this call waited for a slot.
+        guard let route = route(), route.identity == identity else { throw URLError(.notConnectedToInternet) }
+        let request = try request(path, method: method, body: body, port: route.port)
         do {
             let (data, status) = try await client.tilesRequest(request, timeout: timeout, maxBytes: maxBytes)
             return WebTileHTTPReply(status: status, body: data)
@@ -603,7 +611,7 @@ final class WebTileClient: WebTileTransport {
     }
 
     func freshState() async -> WebTilesState {
-        guard let reply = try? await run(request("/api/system/status", method: "GET"), maxBytes: Self.maxDescriptorBytes, timeout: .seconds(5)),
+        guard let reply = try? await run("/api/system/status", method: "GET", maxBytes: Self.maxDescriptorBytes, timeout: .seconds(5)),
               reply.status == 200, let status = TilesStatusReading.decode(reply.body) else { return .offline }
         switch status.availability {
         case .on, .unreadable: return .on(lockRevision: status.dashboardLockRevision)
@@ -613,28 +621,30 @@ final class WebTileClient: WebTileTransport {
 
     func package(tileId: String) async throws -> WebTileHTTPReply {
         guard WebTileID.isValid(tileId) else { throw URLError(.badURL) }
-        return try await run(request("/app/tiles/api/tiles/\(tileId)/package", method: "GET"), maxBytes: Self.maxDescriptorBytes)
+        return try await run("/app/tiles/api/tiles/\(tileId)/package", method: "GET", maxBytes: Self.maxDescriptorBytes)
     }
 
     func blob(cid: String) async throws -> Data {
         guard cid.utf8.allSatisfy({ (48...57).contains($0) || (97...122).contains($0) }), (2...128).contains(cid.utf8.count)
         else { throw URLError(.badURL) }
-        let reply = try await run(request("/app/tiles/api/blobs/\(cid)", method: "GET"), maxBytes: Self.maxBlobBytes, timeout: .seconds(60))
+        let reply = try await run("/app/tiles/api/blobs/\(cid)", method: "GET", maxBytes: Self.maxBlobBytes, timeout: .seconds(60))
         guard reply.status == 200 else { throw WebTileFailure.from(status: reply.status, body: reply.body) }
         return reply.body
     }
 
     func openSession(tileId: String) async throws -> WebTileHTTPReply {
         let body = try JSONSerialization.data(withJSONObject: ["tile_id": tileId])
-        return try await run(request("/app/tiles/api/sessions/open", method: "POST", body: body), maxBytes: Self.maxControlBytes)
+        return try await run("/app/tiles/api/sessions/open", method: "POST", body: body, maxBytes: Self.maxControlBytes)
     }
 
     func data(sessionId: String, body: Data) async throws -> WebTileHTTPReply {
-        try await run(request("/app/tiles/api/sessions/\(sessionId)/data", method: "POST", body: body), maxBytes: Self.maxDataReplyBytes)
+        try await run("/app/tiles/api/sessions/\(sessionId)/data", method: "POST", body: body, maxBytes: Self.maxDataReplyBytes)
     }
 
     func closeSession(sessionId: String) async {
-        guard let request = try? request("/app/tiles/api/sessions/\(sessionId)/close", method: "POST", body: Data("{}".utf8)) else { return }
-        _ = try? await run(request, maxBytes: Self.maxControlBytes, timeout: .seconds(5))
+        _ = try? await run(
+            "/app/tiles/api/sessions/\(sessionId)/close", method: "POST", body: Data("{}".utf8),
+            maxBytes: Self.maxControlBytes, timeout: .seconds(5)
+        )
     }
 }
