@@ -1904,6 +1904,8 @@ ios.share.plainreason5 = ပံ့ပိုးမထားသည့် ဖို
 
 ios.share.plainreasontoolarge = ဤစက်မှ ထည့်သွင်းရန် ကြီးလွန်းသည်
 
+ios.share.toomanyfiles = တစ်ကြိမ်လျှင် ဖိုင် { $limit } ခုသာ ထည့်နိုင်သဖြင့် ဤဖိုင် ကျန်ခဲ့သည်။ ထည့်ရန် ထပ်ရွေးပါ။
+
 ios.shareimportcoordinator.saved = သိမ်းပြီး
 
 ios.shelfpane.unpaired = တွဲဖြုတ်ထားသည်

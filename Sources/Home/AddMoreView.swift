@@ -857,7 +857,10 @@ struct AddMoreView: View {
                     self.intake = .idle
                 }
                 await drainGate?.requestDrain()
-                await transferHolder?.refreshActiveItems()
+                await transferHolder?.afterImport(didSaveAtLeastOne: results.contains {
+                    if case .success = $0 { return true }
+                    return false
+                })
             }
         case .failure:
             self.finishIntake(ShareImportFailure.unreadable.message)

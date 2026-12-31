@@ -240,8 +240,10 @@ final class JournalImportQueueIntake: JournalImportIntake {
         if !result.accepted.isEmpty {
             // The same drain a share wakes when the app comes forward; it runs whether or not the
             // journal stays open.
-            let drainGate = self.drainGate
-            Task { await drainGate.requestDrain() }
+            Task { [holder, drainGate] in
+                await drainGate.requestDrain()
+                await holder.afterImport(didSaveAtLeastOne: true)
+            }
         }
         return result
     }
@@ -417,14 +419,16 @@ nonisolated final class JournalDropStaging: @unchecked Sendable {
         maxFiles: Int,
         temporaryRoot: URL = FileManager.default.temporaryDirectory
     ) -> JournalDropStaging {
-        let capped = Array(providers.prefix(maxFiles))
         let directory = temporaryRoot.appendingPathComponent("journal-drop-\(token)", isDirectory: true)
-        let staging = JournalDropStaging(directory: directory, count: capped.count)
-        guard !capped.isEmpty else { return staging }
-
-        for (index, provider) in capped.enumerated() {
+        let staging = JournalDropStaging(directory: directory, count: providers.count)
+        let overLimit = AppStrings.ios_share_toomanyfiles(String(maxFiles))
+        for (index, provider) in providers.enumerated() {
             let suggestedName = provider.suggestedName
             let fallbackName = Self.sanitizedFilename(suggestedName) ?? "item \(index + 1)"
+            guard index < maxFiles else {
+                staging.finishSlot(index, entry: .refused(name: fallbackName, reason: overLimit))
+                continue
+            }
             guard let typeIdentifier = Self.contentType(for: provider.registeredTypeIdentifiers, suggestedName: suggestedName) else {
                 staging.finishSlot(index, entry: .refused(name: fallbackName, reason: ShareImportFailure.unsupported.message))
                 continue
@@ -1472,11 +1476,15 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
             return ["outcome": "cancelled"]
         }
         let chosen = Array(urls.prefix(Self.maxFiles))
-        let result = await intake.take(
+        var result = await intake.take(
             chosen.map { PickedFileItemProvider(url: $0) },
             names: chosen.map(\.lastPathComponent),
             handoff: handoff
         )
+        let overLimit = AppStrings.ios_share_toomanyfiles(String(Self.maxFiles))
+        for url in urls.dropFirst(Self.maxFiles) {
+            result.refused.append(.init(name: url.lastPathComponent, reason: overLimit))
+        }
         return self.handOver(result, id: message["id"] as? String)
     }
 

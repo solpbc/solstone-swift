@@ -1978,6 +1978,8 @@ ios.share.plainreason5 = jenis file tidak didukung
 
 ios.share.plainreasontoolarge = ukurannya terlalu besar untuk diimpor dari perangkat ini
 
+ios.share.toomanyfiles = hanya { $limit } file yang dapat diimpor sekaligus, jadi file ini tidak disertakan. pilih file ini lagi untuk menambahkannya.
+
 ios.share.savedcount = { $count ->
    *[other] { $count } tersimpan
 }

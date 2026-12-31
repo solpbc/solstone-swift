@@ -1904,6 +1904,8 @@ ios.share.plainreason5 = फ़ाइल का प्रकार समर्�
 
 ios.share.plainreasontoolarge = इस डिवाइस से इंपोर्ट करने के लिए यह बहुत बड़ा है
 
+ios.share.toomanyfiles = एक बार में केवल { $limit } फ़ाइलें इंपोर्ट की जा सकती हैं, इसलिए यह फ़ाइल छूट गई। इसे जोड़ने के लिए फिर से चुनें।
+
 ios.shareimportcoordinator.saved = सहेज लिया गया
 
 ios.shelfpane.unpaired = जोड़ी नहीं बनी है

@@ -2069,6 +2069,8 @@ ios.share.plainreason5 = unsupported file type
 
 ios.share.plainreasontoolarge = it's too large to import from this device
 
+ios.share.toomanyfiles = only { $limit } files can come in at a time, so this one was left out. choose it again to add it.
+
 ios.shareimportcoordinator.saved = saved
 
 ios.shelfpane.unpaired = unpaired

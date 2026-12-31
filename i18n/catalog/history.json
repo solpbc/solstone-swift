@@ -37891,6 +37891,26 @@
       }
     },
     {
+      "id": "ios.share.toomanyfiles",
+      "resource": "m696f732e73686172652e746f6f6d616e7966696c6573",
+      "namespace": "ios.share",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "limit",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.share.updatejournal",
       "resource": "m696f732e73686172652e7570646174656a6f75726e616c",
       "namespace": "ios.share",

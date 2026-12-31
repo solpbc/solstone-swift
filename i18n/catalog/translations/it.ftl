@@ -3304,6 +3304,8 @@ ios.pairing.localnetworkoff = l'accesso alla rete locale è disattivato per l'ap
 
 ios.share.plainreasontoolarge = troppo grande da importare da questo dispositivo
 
+ios.share.toomanyfiles = si possono aggiungere solo { $limit } file alla volta, quindi questo è rimasto fuori. sceglilo di nuovo per aggiungerlo.
+
 ios.app.importtilechecking = controllo del file
 
 ios.app.importtilepaused = in pausa

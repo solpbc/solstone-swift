@@ -2965,6 +2965,8 @@ ios.share.plainreason5 = nicht unterstützter Dateityp
 
 ios.share.plainreasontoolarge = das ist zu groß für den Import von diesem Gerät
 
+ios.share.toomanyfiles = es können nur { $limit } Dateien auf einmal übernommen werden, deshalb blieb diese außen vor. wähle sie noch einmal aus, um sie hinzuzufügen.
+
 ios.share.updatejournal = deine Notiz ist auf diesem Gerät gespeichert. aktualisiere dein Journal und versuch es dann noch einmal.
 
 ios.sharedsources.also = auch auf

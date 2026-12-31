@@ -1994,6 +1994,8 @@ ios.share.plainreason5 = loại tệp không được hỗ trợ
 
 ios.share.plainreasontoolarge = mục này quá lớn để nhập từ thiết bị này
 
+ios.share.toomanyfiles = mỗi lần chỉ nhập được { $limit } tệp nên tệp này đã bị bỏ qua. chọn lại tệp này để thêm.
+
 ios.share.savedcount = { $count ->
    *[other] { $count } mục đã lưu
 }

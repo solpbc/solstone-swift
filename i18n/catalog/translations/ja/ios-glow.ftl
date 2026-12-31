@@ -1984,6 +1984,8 @@ ios.share.plainreason5 = 対応していない種類のファイルです
 
 ios.share.plainreasontoolarge = このデバイスからインポートするには大きすぎます
 
+ios.share.toomanyfiles = 一度に追加できるファイルは{ $limit }個までのため、このファイルは追加されませんでした。追加するには、もう一度選んでください。
+
 ios.share.savedcount = { $count ->
        *[other] { $count }件を保存しました
     }

@@ -1896,6 +1896,8 @@ ios.share.plainreason5 = మద్దతు లేని ఫైల్ రకం
 
 ios.share.plainreasontoolarge = ఈ పరికరం నుండి దిగుమతి చేయడానికి ఇది మరీ పెద్దది
 
+ios.share.toomanyfiles = ఒకేసారి { $limit } ఫైళ్లను మాత్రమే చేర్చవచ్చు, కాబట్టి ఇది మిగిలిపోయింది. దీన్ని చేర్చడానికి మళ్ళీ ఎంచుకోండి.
+
 ios.shareimportcoordinator.saved = సేవ్ అయింది
 
 ios.shelfpane.unpaired = పెయిరింగ్ లేదు

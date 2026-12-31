@@ -22,6 +22,28 @@ nonisolated final class ShareImportStoreTests: XCTestCase {
     }
 
     @MainActor
+    func testRefreshSweepsOnlyAbandonedStaging() throws {
+        let writer = ShareImportStore(cacheRootURL: self.tempDirectory)
+        let abandoned = try writer.beginEnqueue()
+        let inUse = try writer.beginEnqueue()
+        let old = Date().addingTimeInterval(-90_000)
+        for handle in [abandoned, inUse] {
+            let nested = handle.stagingDirectoryURL.appendingPathComponent("note-convert-\(UUID())")
+            try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: false)
+            let raw = nested.appendingPathComponent("raw-0")
+            try Data([42]).write(to: raw)
+            let oldPaths = [nested, handle.stagingDirectoryURL] + (handle.itemID == abandoned.itemID ? [raw] : [])
+            for url in oldPaths {
+                try FileManager.default.setAttributes([.modificationDate: old], ofItemAtPath: url.path)
+            }
+        }
+        let reader = ShareImportStore(cacheRootURL: self.tempDirectory)
+        reader.refreshFromDisk()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: abandoned.stagingDirectoryURL.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: inUse.stagingDirectoryURL.path))
+    }
+
+    @MainActor
     func testDeliveredHookWritesLedgerReceiptFromManifestMetadataAndSuccessKind() throws {
         let now = Date(timeIntervalSince1970: 1_783_536_000)
         let store = ShareImportStore(cacheRootURL: self.tempDirectory, now: { now })

@@ -433,7 +433,28 @@ final class ResumableImportPresentationTests: XCTestCase {
             saveThenStart: TransferSaveThenStartState(phase: .savePending)
         )
         _ = try await engine.enqueue(manifest: manifest, payloads: ["file": Data(repeating: 0x2A, count: 64)])
-        await holder.refreshActiveItems()
+        var largeQueues = [Bool]()
+        holder.considerBackgroundSync = { largeQueues.append($0.hasLargeBackgroundImportCandidate) }
+        let file = dir.appendingPathComponent("small.txt")
+        try Data("sample".utf8).write(to: file)
+        var canDrain = false
+        var draining = false
+        let drainGate = ForegroundDrainGate {
+            draining = true
+            for _ in 0..<100 where !canDrain { try? await Task.sleep(for: .milliseconds(20)) }
+            XCTAssertTrue(canDrain, "the page reply waited for the drain")
+        }
+        let intake = JournalImportQueueIntake(holder: holder, drainGate: drainGate, deviceNounProvider: { "ipad" })
+        let reply = await intake.take([PickedFileItemProvider(url: file)], names: ["small.txt"],
+                                      handoff: ShareImportHandoff(area: "quick", context: "{}"))
+        XCTAssertEqual(reply.accepted.count, 1)
+        for _ in 0..<100 where !draining { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(draining)
+        XCTAssertTrue(largeQueues.isEmpty)
+        canDrain = true
+        for _ in 0..<100 where largeQueues.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        await holder.afterImport(didSaveAtLeastOne: false)
+        XCTAssertEqual(largeQueues, [true])
         XCTAssertTrue(holder.hasLargeBackgroundImportCandidate)
 
         let liveProgress = TransferResumableProgress(
@@ -447,10 +468,8 @@ final class ResumableImportPresentationTests: XCTestCase {
         mirror.apply(snapshot: snapshot)
 
         XCTAssertEqual(holder.advertisedResumableThresholdBytes, 16_777_216)
-        XCTAssertEqual(holder.onDeviceItems.first?.resumableProgress, liveProgress)
+        XCTAssertEqual(holder.onDeviceItems.first(where: { $0.id == itemID })?.resumableProgress, liveProgress)
 
-        let drainGate = ForegroundDrainGate(drive: {})
-        let intake = JournalImportQueueIntake(holder: holder, drainGate: drainGate, deviceNounProvider: { "ipad" })
         let hostState = await intake.state(of: itemID)
         XCTAssertEqual(
             hostState,

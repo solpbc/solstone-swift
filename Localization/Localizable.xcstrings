@@ -235831,6 +235831,106 @@
         }
       }
     },
+    "m696f732e73686172652e746f6f6d616e7966696c6573": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "es können nur ⁨%1$@⁩ Dateien auf einmal übernommen werden, deshalb blieb diese außen vor. wähle sie noch einmal aus, um sie hinzuzufügen."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "only %1$@ files can come in at a time, so this one was left out. choose it again to add it."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solo se pueden importar ⁨%1$@⁩ archivos a la vez, así que este quedó fuera. vuelve a elegirlo para agregarlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "seuls ⁨%1$@⁩ fichiers peuvent être ajoutés à la fois, celui-ci a donc été laissé de côté. choisis-le à nouveau pour l’ajouter."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "एक बार में केवल ⁨%1$@⁩ फ़ाइलें इंपोर्ट की जा सकती हैं, इसलिए यह फ़ाइल छूट गई। इसे जोड़ने के लिए फिर से चुनें।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hanya ⁨%1$@⁩ file yang dapat diimpor sekaligus, jadi file ini tidak disertakan. pilih file ini lagi untuk menambahkannya."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "si possono aggiungere solo ⁨%1$@⁩ file alla volta, quindi questo è rimasto fuori. sceglilo di nuovo per aggiungerlo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一度に追加できるファイルは⁨%1$@⁩個までのため、このファイルは追加されませんでした。追加するには、もう一度選んでください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "한 번에 파일 ⁨%1$@⁩개까지만 추가할 수 있어 이 파일은 빠졌습니다. 추가하려면 다시 선택하세요."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "एका वेळी फक्त ⁨%1$@⁩ फाइल इंपोर्ट करता येतात, त्यामुळे ही फाइल वगळली गेली. ती जोडण्यासाठी पुन्हा निवडा."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "တစ်ကြိမ်လျှင် ဖိုင် ⁨%1$@⁩ ခုသာ ထည့်နိုင်သဖြင့် ဤဖိုင် ကျန်ခဲ့သည်။ ထည့်ရန် ထပ်ရွေးပါ။"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "só ⁨%1$@⁩ arquivos podem entrar de cada vez, então este ficou de fora. escolha-o de novo para adicioná-lo."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ఒకేసారి ⁨%1$@⁩ ఫైళ్లను మాత్రమే చేర్చవచ్చు, కాబట్టి ఇది మిగిలిపోయింది. దీన్ని చేర్చడానికి మళ్ళీ ఎంచుకోండి."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "นำเข้าได้ครั้งละ ⁨%1$@⁩ ไฟล์เท่านั้น จึงข้ามไฟล์นี้ไป เลือกไฟล์นี้อีกครั้งเพื่อเพิ่ม"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mỗi lần chỉ nhập được ⁨%1$@⁩ tệp nên tệp này đã bị bỏ qua. chọn lại tệp này để thêm."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每次最多只能添加 ⁨%1$@⁩ 个文件，所以这次没有添加这个文件。要添加它，重新选择即可。"
+          }
+        }
+      }
+    },
     "m696f732e73686172652e7570646174656a6f75726e616c": {
       "localizations": {
         "de": {

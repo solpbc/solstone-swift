@@ -1904,6 +1904,8 @@ ios.share.plainreason5 = type de fichier non pris en charge
 
 ios.share.plainreasontoolarge = trop volumineux pour être importé depuis cet appareil
 
+ios.share.toomanyfiles = seuls { $limit } fichiers peuvent être ajoutés à la fois, celui-ci a donc été laissé de côté. choisis-le à nouveau pour l’ajouter.
+
 ios.shareimportcoordinator.saved = enregistré
 
 ios.shelfpane.unpaired = non associé

@@ -2897,6 +2897,8 @@ ios.share.plainreason5 = ไม่รองรับไฟล์ประเภ�
 
 ios.share.plainreasontoolarge = รายการใหญ่เกินกว่าจะนำเข้าจากอุปกรณ์นี้
 
+ios.share.toomanyfiles = นำเข้าได้ครั้งละ { $limit } ไฟล์เท่านั้น จึงข้ามไฟล์นี้ไป เลือกไฟล์นี้อีกครั้งเพื่อเพิ่ม
+
 ios.share.updatejournal = โน้ตของคุณบันทึกอยู่บนอุปกรณ์นี้ อัปเดต journal ของคุณ แล้วลองอีกครั้ง
 
 ios.sharedsources.also = มีบนอุปกรณ์อื่นด้วย

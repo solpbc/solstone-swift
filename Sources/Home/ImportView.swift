@@ -1194,23 +1194,10 @@ struct ImportView: View {
                 self.intake = .idle
             }
             await drainGate.requestDrain()
-            await self.shareTransferHolder.refreshActiveItems()
-            let didSaveAtLeastOne = results.contains {
+            await self.shareTransferHolder.afterImport(didSaveAtLeastOne: results.contains {
                 if case .success = $0 { return true }
                 return false
-            }
-            if ImportBackgroundSyncPolicy.shouldAutoSubmitOnImport(
-                didSaveAtLeastOne: didSaveAtLeastOne,
-                hasLargeImport: self.shareTransferHolder.hasLargeBackgroundImportCandidate,
-                importSendableBytes: self.shareTransferHolder.sendableQueuedBytes,
-                isPaired: self.appConfig.isPaired,
-                isConnected: self.tunnelManager.state.isConnected,
-                isStalled: self.connectionStallMonitor.isStalled,
-                isSustaining: self.isOtherBackgroundSustainerActive,
-                awaitingMarkConfirmation: self.appConfig.awaitingMarkConfirmation
-            ) {
-                self.finishSyncingCoordinator?.submitAutoForUserAction(includesImport: true)
-            }
+            })
         }
     }
 

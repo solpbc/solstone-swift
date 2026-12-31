@@ -3803,6 +3803,7 @@ nonisolated enum AppStrings {
     static func ios_share_plainreasontoolarge() -> String { render("m696f732e73686172652e706c61696e726561736f6e746f6f6c61726765", []) }
     static func ios_share_plainreasontoolarge_resource() -> LocalizedStringResource { resource("m696f732e73686172652e706c61696e726561736f6e746f6f6c61726765") }
     static func ios_share_savedcount(_ count: Int) -> String { render("m696f732e73686172652e7361766564636f756e74", [Int64(count), String(count)]) }
+    static func ios_share_toomanyfiles(_ limit: String) -> String { render("m696f732e73686172652e746f6f6d616e7966696c6573", [limit]) }
     static func ios_share_updatejournal() -> String { render("m696f732e73686172652e7570646174656a6f75726e616c", []) }
     static func ios_share_updatejournal_resource() -> LocalizedStringResource { resource("m696f732e73686172652e7570646174656a6f75726e616c") }
     static func ios_sharedsources_also() -> String { render("m696f732e736861726564736f75726365732e616c736f", []) }

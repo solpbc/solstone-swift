@@ -1326,6 +1326,24 @@ struct SolstoneSwiftApp: App {
         )
         exportBackgroundDownloadRef = exportBackgroundDownload
         journalExportTransferManager.backgroundCoordinator = exportBackgroundDownload
+        shareTransferHolder.considerBackgroundSync = { [weak finishSyncing, weak tunnel, weak appConfig,
+            weak connectionStallMonitor, weak observerManager, weak exportBackgroundDownload, weak locationManager] holder in
+            guard let appConfig, let tunnel, let connectionStallMonitor else { return }
+            if ImportBackgroundSyncPolicy.shouldAutoSubmitOnImport(
+                didSaveAtLeastOne: true,
+                hasLargeImport: holder.hasLargeBackgroundImportCandidate,
+                importSendableBytes: holder.sendableQueuedBytes,
+                isPaired: appConfig.isPaired,
+                isConnected: tunnel.state.isConnected,
+                isStalled: connectionStallMonitor.isStalled,
+                isSustaining: locationManager?.isSustainingBackground == true
+                    || observerManager?.isSustainingBackground == true
+                    || exportBackgroundDownload?.isSustainingBackground == true,
+                awaitingMarkConfirmation: appConfig.awaitingMarkConfirmation
+            ) {
+                finishSyncing?.submitAutoForUserAction(includesImport: true)
+            }
+        }
         let foregroundDrainGate = ForegroundDrainGate(drive: {
             await driveUploadDrain(
                 mobileSegment: mobileSegmentUploader,

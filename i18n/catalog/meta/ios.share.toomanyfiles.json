@@ -1,0 +1,21 @@
+{
+  "description": "Shown beside each file over the selection limit on the imports view.",
+  "context": "The limit is the maximum number of files in a single pick or drop.",
+  "surfaces": [
+    "shareimport"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "limit",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 150,
+  "source_revision": "73bdbdfe5ff8e475337790f9aa5e7c50ab43928f3910c26fbdc4b9db23fed5e6",
+  "risk": "routine",
+  "auto_merge": true
+}

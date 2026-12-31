@@ -180,6 +180,14 @@ final class ShareTransferHolder {
     let sourceKey: String
     private(set) var activeItems: [ShareImportActiveItem] = []
     private var reconcilePairingRefused = false
+    @ObservationIgnored var considerBackgroundSync: ((ShareTransferHolder) -> Void)?
+
+    /// After the drain has brought the pick into the engine, count the whole queue.
+    func afterImport(didSaveAtLeastOne: Bool) async {
+        await self.refreshActiveItems()
+        if didSaveAtLeastOne { self.considerBackgroundSync?(self) }
+    }
+
     @ObservationIgnored private var isReconciling = false
     @ObservationIgnored private var reconcilePendingAgain = false
 

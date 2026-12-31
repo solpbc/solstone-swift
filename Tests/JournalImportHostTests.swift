@@ -150,6 +150,62 @@ final class JournalImportHostTests: XCTestCase {
         XCTAssertEqual(reply["outcome"] as? String, "refused")
     }
 
+    func testPickerAndDropAccountForEveryExcessName() async throws {
+        let names = (1...365).map { "\(String(repeating: "n", count: 190))-\($0).txt" }
+        for dropping in [false, true] {
+            let intake = FakeImportIntake()
+            var presented: UIDocumentPickerViewController?
+            let reply: [String: Any]
+            if dropping {
+                intake.readDeliveredBytes = true
+                let (view, host) = try self.makeWebView(intake: intake)
+                defer { host.teardown(controller: view.configuration.userContentController) }
+                _ = try await self.send(["type": "host.ready"], to: host)
+                let providers = names.map { name in
+                    let provider = NSItemProvider()
+                    provider.suggestedName = "private/" + name
+                    return provider
+                }
+                let source = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".txt")
+                let bytes = Data("test".utf8)
+                try bytes.write(to: source)
+                defer { try? FileManager.default.removeItem(at: source) }
+                let overLimit = SyncFlag()
+                for index in [0, 64] {
+                    providers[index].registerFileRepresentation(
+                        forTypeIdentifier: UTType.plainText.identifier, fileOptions: [], visibility: .all
+                    ) { completion in
+                        if index == 64 { overLimit.set() }
+                        completion(source, false, nil)
+                        return nil
+                    }
+                }
+                var pick = self.pickCase
+                pick["drop"] = try XCTUnwrap(host.offerDrop(providers))
+                reply = try await self.send(pick, to: host)
+                XCTAssertEqual(intake.deliveredPayloads, [bytes])
+                XCTAssertEqual(try Data(contentsOf: source), bytes)
+                XCTAssertFalse(overLimit.isSet)
+            } else {
+                let host = try self.makeHost(intake) { presented = $0 as? UIDocumentPickerViewController; return true }
+                let packet = try self.packet(self.pickCase)
+                let pending = Task { try await host.handle(packet: packet).get() }
+                for _ in 0..<100 where presented == nil { await Task.yield() }
+                let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+                host.documentPicker(try XCTUnwrap(presented), didPickDocumentsAt: names.map { root.appendingPathComponent($0) })
+                reply = try self.object(try await pending.value)
+                XCTAssertEqual(intake.issued.count, 64)
+            }
+            let refused = try XCTUnwrap(reply["refused"] as? [[String: String]])
+            XCTAssertEqual(refused.count, dropping ? names.count - 1 : names.count - 64)
+            XCTAssertEqual(refused.last?["name"], names.last)
+            let overflow = refused.suffix(301)
+            XCTAssertEqual(overflow.compactMap { $0["name"] }, Array(names.dropFirst(64)))
+            XCTAssertTrue(overflow.allSatisfy { $0["reason"] == AppStrings.ios_share_toomanyfiles("64") })
+            XCTAssertTrue(refused.allSatisfy { $0["reason"]?.isEmpty == false && $0["name"]?.contains("/") == false })
+        }
+    }
+
     func testPickedFilesQueueWithTheirNamesAreaAndWholeContext() async throws {
         let intake = FakeImportIntake()
         var presented: UIDocumentPickerViewController?

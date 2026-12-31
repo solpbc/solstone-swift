@@ -1986,6 +1986,8 @@ ios.share.plainreason5 = 지원하지 않는 파일 유형
 
 ios.share.plainreasontoolarge = 너무 커서 이 기기에서 가져올 수 없음
 
+ios.share.toomanyfiles = 한 번에 파일 { $limit }개까지만 추가할 수 있어 이 파일은 빠졌습니다. 추가하려면 다시 선택하세요.
+
 ios.share.savedcount = { $count ->
    *[other] { $count }개 저장됨
 }

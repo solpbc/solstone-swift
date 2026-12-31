@@ -8,6 +8,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- on iphone and ipad, when you picked or dropped more than 64 files at once in the imports view, the app left the rest out without telling you. now it lists each file it left out. if you leave the app during a large import from that view or from "add more", the app now asks for more time so your files can keep going into your journal.
 - on iphone and ipad, the app could say "all caught up" while it still had a recording to check or a glow from your watch waiting to go to your journal. now, if the app can only count some of what's waiting, you'll see a number like "3+". if sync couldn't start when you opened the app, the app tries again on its own.
 
 - on iphone and ipad, if you turned the camera off during a glow and then changed a glow setting, the camera could come back on in your next glow. now it stays off until you turn it on. a glow setting you change while a glow is open is now kept too.

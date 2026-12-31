@@ -1904,6 +1904,8 @@ ios.share.plainreason5 = 不支持的文件类型
 
 ios.share.plainreasontoolarge = 它太大，无法从这台设备导入
 
+ios.share.toomanyfiles = 每次最多只能添加 { $limit } 个文件，所以这次没有添加这个文件。要添加它，重新选择即可。
+
 ios.shareimportcoordinator.saved = 已保存
 
 ios.shelfpane.unpaired = 已解除配对

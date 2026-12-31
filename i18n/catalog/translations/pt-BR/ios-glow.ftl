@@ -2018,6 +2018,8 @@ ios.share.plainreason5 = tipo de arquivo não aceito
 
 ios.share.plainreasontoolarge = é grande demais para importar deste dispositivo
 
+ios.share.toomanyfiles = só { $limit } arquivos podem entrar de cada vez, então este ficou de fora. escolha-o de novo para adicioná-lo.
+
 ios.share.updatejournal = a sua nota está salva neste dispositivo. atualize o seu diário e tente novamente.
 
 ios.shareimportcoordinator.saved = salvo

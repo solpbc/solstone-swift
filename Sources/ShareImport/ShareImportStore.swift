@@ -249,9 +249,30 @@ final class ShareImportStore {
         self.refreshCounts()
     }
 
+    /// The share extension may still be writing inside an old directory. Leave anything
+    /// we cannot account for, including links and an incomplete directory listing.
+    private func sweepStaging() {
+        let cutoff = self.now().addingTimeInterval(-86_400)
+        func abandoned(_ url: URL) throws -> Bool {
+            let values = try url.resourceValues(forKeys: [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey, .contentModificationDateKey])
+            guard values.isSymbolicLink == false, let modified = values.contentModificationDate, modified <= cutoff else { return false }
+            if values.isDirectory == true {
+                let entries = try self.fileManager.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)
+                return try entries.allSatisfy(abandoned)
+            }
+            return values.isRegularFile == true
+        }
+
+        guard let folders = try? self.itemDirectories(status: .staging) else { return }
+        for folder in folders where UUID(uuidString: folder.lastPathComponent) != nil {
+            if (try? abandoned(folder)) == true { try? self.fileManager.removeItem(at: folder) }
+        }
+    }
+
     func refreshFromDisk() {
         do {
             try self.ensureRootDirectories()
+            self.sweepStaging()
             let ledger = try self.loadLedger()
             for status in [ItemStatus.pending, .failed] {
                 let directories = try self.itemDirectories(status: status)

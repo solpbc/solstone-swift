@@ -2042,6 +2042,8 @@ ios.share.plainreason5 = सपोर्ट नसलेला फाइल प�
 
 ios.share.plainreasontoolarge = या डिव्हाइसवरून इंपोर्ट करण्यासाठी हे खूप मोठे आहे
 
+ios.share.toomanyfiles = एका वेळी फक्त { $limit } फाइल इंपोर्ट करता येतात, त्यामुळे ही फाइल वगळली गेली. ती जोडण्यासाठी पुन्हा निवडा.
+
 ios.share.savedcount = { $count ->
     [one] सेव्ह केलेले: { $count }
    *[other] सेव्ह केलेले: { $count }
