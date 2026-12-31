@@ -63,6 +63,47 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
     }
 
     @MainActor
+    func testPairingReloadsOnlyOnSuccessfulTransitionsEvenAcrossLaunches() throws {
+        let now = Date(timeIntervalSince1970: 1_776_144_000)
+        let clock = AppGroupMirrorDateSource(now)
+        let reloads = OSAllocatedUnfairLock(initialState: 0)
+        let mirror = self.makeMirror(dateSource: clock, reloadTimelines: { reloads.withLock { $0 += 1 } })
+        self.assertSuccess(mirror.writePairing(journalName: "mark", identity: "a"))
+        XCTAssertEqual(reloads.withLock { $0 }, 1)
+        let pairing = try XCTUnwrap(mirror.snapshot()?.pairing)
+        self.assertSuccess(mirror.updateSessionAndSources(
+            pairing: pairing, microphonePermission: .granted, session: .live(mode: .meeting, startedAt: now),
+            sourceStates: [.observer: .active], backlogCount: 7, awaitingMarkConfirmation: false
+        ))
+        clock.value = now.addingTimeInterval(59)
+        self.assertSuccess(mirror.writePairing(journalName: nil, identity: "a"))
+        XCTAssertEqual(mirror.snapshot()?.pairing.journalName, "mark")
+        clock.value = now.addingTimeInterval(61)
+        self.assertSuccess(mirror.writePairing(journalName: nil, identity: "a"))
+        XCTAssertEqual(mirror.latestStoredSnapshot()?.isFresh, false)
+        XCTAssertEqual(reloads.withLock { $0 }, 2)
+        self.assertSuccess(mirror.writePairing(journalName: nil, identity: "b"))
+        let replacement = try XCTUnwrap(mirror.snapshot())
+        XCTAssertEqual(replacement.session, .notLive)
+        XCTAssertNil(replacement.pairing.journalName)
+        XCTAssertFalse(replacement.backlogKnown)
+        XCTAssertEqual(replacement.backlogCount, 0)
+        XCTAssertEqual(reloads.withLock { $0 }, 3)
+        self.assertSuccess(mirror.writeUnpaired(pendingKeyedMark: true))
+        self.assertSuccess(mirror.writeUnpaired(pendingKeyedMark: true))
+        self.assertSuccess(mirror.clearPairing())
+        self.assertSuccess(mirror.clearPairing())
+        XCTAssertEqual(reloads.withLock { $0 }, 5)
+        let failed = AppGroupMirror(
+            rootURLProvider: { throw AppGroupMirror.StorageError.containerUnavailable },
+            reloadTimelines: { XCTFail("failed write requested a reload") }
+        )
+        guard case .failure = failed.writePairing(journalName: nil, identity: "a") else {
+            return XCTFail("expected a failed write")
+        }
+    }
+
+    @MainActor
     func testPairingWriteAndClearRemainEndToEnd() {
         let mirror = self.makeMirror()
 

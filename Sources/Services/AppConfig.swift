@@ -566,7 +566,7 @@ final class AppConfig {
         self.clientCertFingerprintHex = Self.normalizedFingerprint(pairing.fingerprint)
         self.pairedAt = pairing.pairedAt
         self.loopbackPort = firstEndpoint?.port
-        self.appGroupMirror.writePairing(journalName: nil)
+        self.appGroupMirror.writePairing(journalName: nil, identity: self.journalVersion.identity)
     }
 
     private static func normalizedFingerprint(_ fingerprint: String) -> String {

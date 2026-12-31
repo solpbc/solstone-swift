@@ -17,6 +17,8 @@ final class AppGroupMirror {
         let isPaired: Bool
         // An interrupted comparison is not a pairing. Older snapshots omit this field.
         var pendingKeyedMark: Bool? = nil
+        // Opaque, stable across launches. The displayed mark can be absent on launch.
+        var identity: String? = nil
     }
 
     nonisolated enum MicrophonePermissionSnapshot: Codable, Equatable, Sendable {
@@ -103,11 +105,8 @@ final class AppGroupMirror {
     }
 
     @discardableResult
-    func writePairing(journalName: String?) -> Result<Void, StorageError> {
-        self.write { snapshot, now in
-            snapshot.pairing = PairingSnapshot(journalName: journalName, isPaired: true)
-            snapshot.writtenAt = now
-        }
+    func writePairing(journalName: String?, identity: String? = nil) -> Result<Void, StorageError> {
+        self.writePairingState(PairingSnapshot(journalName: journalName, isPaired: true, identity: identity))
     }
 
     @discardableResult
@@ -117,13 +116,9 @@ final class AppGroupMirror {
 
     @discardableResult
     func writeUnpaired(pendingKeyedMark: Bool) -> Result<Void, StorageError> {
-        self.write { snapshot, now in
-            snapshot.pairing = PairingSnapshot(
-                journalName: nil, isPaired: false, pendingKeyedMark: pendingKeyedMark ? true : nil
-            )
-            snapshot.awaitingMarkConfirmation = false
-            snapshot.writtenAt = now
-        }
+        self.writePairingState(PairingSnapshot(
+            journalName: nil, isPaired: false, pendingKeyedMark: pendingKeyedMark ? true : nil
+        ))
     }
 
     @discardableResult
@@ -278,13 +273,38 @@ nonisolated extension AppGroupMirror.Snapshot: Codable {
 }
 
 private extension AppGroupMirror {
-    func write(_ update: (inout Snapshot, Date) -> Void) -> Result<Void, StorageError> {
-        Self.ioLock.withLockUnchecked {
+    func writePairingState(_ pairing: PairingSnapshot) -> Result<Void, StorageError> {
+        let outcome: (result: Result<Void, StorageError>, reload: Bool) = Self.ioLock.withLock {
             let now = self.now()
-            var snapshot = Self.freshSnapshotOrDefaultLocked(rootURLProvider: self.rootURLProvider, now: now).snapshot
-            update(&snapshot, now)
-            return Self.writeLocked(snapshot, rootURLProvider: self.rootURLProvider)
+            let stored = Self.readStoredSnapshotLocked(rootURLProvider: self.rootURLProvider)
+            let previous = stored?.pairing
+            let changed = previous?.isPaired != pairing.isPaired
+                || previous?.pendingKeyedMark != pairing.pendingKeyedMark
+                || previous?.identity != pairing.identity
+            let staleUnknown = pairing.isPaired && pairing.identity == nil
+                && stored.map { !Self.isFresh($0, now: now) } == true
+            if !changed, !staleUnknown, pairing.journalName == nil || pairing.journalName == previous?.journalName {
+                return (.success(()), false)
+            }
+            // Pairing alone is not evidence that any source is still active.
+            // A new journal must not inherit the old one's waiting count.
+            var snapshot = Self.defaultSnapshot(writtenAt: now)
+            if let stored, Self.isFresh(stored, now: now) {
+                if !changed || !stored.pairing.isPaired {
+                    snapshot = stored
+                } else {
+                    snapshot.writtenAt = stored.writtenAt
+                    snapshot.session = stored.session
+                    snapshot.sourceStates = stored.sourceStates
+                    snapshot.microphonePermission = stored.microphonePermission
+                }
+            }
+            snapshot.pairing = pairing
+            if !pairing.isPaired { snapshot.awaitingMarkConfirmation = false }
+            return (Self.writeLocked(snapshot, rootURLProvider: self.rootURLProvider), changed)
         }
+        if outcome.reload, case .success = outcome.result { self.reloadTimelines() }
+        return outcome.result
     }
 }
 

@@ -779,7 +779,8 @@ private extension DayHomeView {
         }
         return AppGroupMirror.PairingSnapshot(
             journalName: name,
-            isPaired: self.appConfig.isPaired
+            isPaired: self.appConfig.isPaired,
+            identity: self.appConfig.isPaired ? self.appConfig.journalVersion.identity : nil
         )
     }
 

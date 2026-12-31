@@ -70,7 +70,7 @@ nonisolated final class AppConfigTests: XCTestCase {
         XCTAssertEqual(self.pairingState.load(), pairing)
         XCTAssertEqual(
             self.mirror().snapshot()?.pairing,
-            AppGroupMirror.PairingSnapshot(journalName: nil, isPaired: true)
+            AppGroupMirror.PairingSnapshot(journalName: nil, isPaired: true, identity: config.journalVersion.identity)
         )
     }
 
@@ -116,7 +116,7 @@ nonisolated final class AppConfigTests: XCTestCase {
         XCTAssertNil(config.currentSessionKey())
         XCTAssertEqual(
             self.mirror().snapshot()?.pairing,
-            AppGroupMirror.PairingSnapshot(journalName: nil, isPaired: true)
+            AppGroupMirror.PairingSnapshot(journalName: nil, isPaired: true, identity: config.journalVersion.identity)
         )
     }
 
