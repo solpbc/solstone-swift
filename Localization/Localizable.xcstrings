@@ -173346,7 +173346,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "saved settings are incomplete."
+            "value": "gespeicherte Einstellungen sind unvollständig."
           }
         },
         "en-US": {
@@ -173358,31 +173358,31 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "saved settings are incomplete."
+            "value": "configuración guardada incompleta."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "saved settings are incomplete."
+            "value": "paramètres enregistrés incomplets."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "saved settings are incomplete."
+            "value": "सहेजी गई सेटिंग्स अधूरी हैं।"
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "saved settings are incomplete."
+            "value": "pengaturan tersimpan tidak lengkap."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "saved settings are incomplete."
+            "value": "impostazioni salvate incomplete."
           }
         },
         "ja": {
@@ -173400,43 +173400,43 @@
         "mr": {
           "stringUnit": {
             "state": "translated",
-            "value": "saved settings are incomplete."
+            "value": "सेव्ह केलेल्या सेटिंग्ज अपूर्ण आहेत."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "saved settings are incomplete."
+            "value": "သိမ်းထားသည့် ဆက်တင် မပြည့်စုံပါ။"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "saved settings are incomplete."
+            "value": "configurações salvas incompletas."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "saved settings are incomplete."
+            "value": "సేవ్ చేసిన సెట్టింగ్‌లు అసంపూర్తిగా ఉన్నాయి."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "saved settings are incomplete."
+            "value": "การตั้งค่าที่บันทึกไว้ไม่ครบ"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "saved settings are incomplete."
+            "value": "cài đặt đã lưu chưa đầy đủ."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "saved settings are incomplete."
+            "value": "已保存的设置不完整。"
           }
         }
       }
@@ -173446,7 +173446,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "your saved location settings are missing a detail level. choose one to resume."
+            "value": "in deinen gespeicherten Standorteinstellungen fehlt der Detailgrad. wähle einen, um fortzufahren."
           }
         },
         "en-US": {
@@ -173458,31 +173458,31 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "your saved location settings are missing a detail level. choose one to resume."
+            "value": "a tu configuración de ubicación guardada le falta un nivel de detalle. elige uno para reanudar."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "your saved location settings are missing a detail level. choose one to resume."
+            "value": "un niveau de détail manque dans tes paramètres de localisation enregistrés. choisis-en un pour reprendre."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "your saved location settings are missing a detail level. choose one to resume."
+            "value": "आपकी सहेजी गई स्थान सेटिंग्स में विवरण का स्तर मौजूद नहीं है। फिर शुरू करने के लिए एक चुनें।"
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "your saved location settings are missing a detail level. choose one to resume."
+            "value": "pengaturan lokasi tersimpan Anda tidak memiliki tingkat detail. pilih satu untuk melanjutkan."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "your saved location settings are missing a detail level. choose one to resume."
+            "value": "impostazioni posizione salvate senza livello di dettaglio. scegline uno per riprendere."
           }
         },
         "ja": {
@@ -173500,43 +173500,43 @@
         "mr": {
           "stringUnit": {
             "state": "translated",
-            "value": "your saved location settings are missing a detail level. choose one to resume."
+            "value": "तुमच्या सेव्ह केलेल्या स्थान सेटिंग्जमध्ये तपशिलाची पातळी नाही. पुन्हा सुरू करण्यासाठी एक निवडा."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "your saved location settings are missing a detail level. choose one to resume."
+            "value": "သိမ်းထားသည့် တည်နေရာ ဆက်တင်များတွင် အသေးစိတ်အဆင့် မပါပါ။ ဆက်လုပ်ရန် တစ်ခု ရွေးပါ။"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "your saved location settings are missing a detail level. choose one to resume."
+            "value": "suas configurações de localização salvas estão sem nível de detalhe. escolha um para retomar."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "your saved location settings are missing a detail level. choose one to resume."
+            "value": "మీ సేవ్ చేసిన లొకేషన్ సెట్టింగ్‌లలో వివరాల స్థాయి లేదు. కొనసాగించడానికి ఒకదాన్ని ఎంచుకోండి."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "your saved location settings are missing a detail level. choose one to resume."
+            "value": "การตั้งค่าตำแหน่งที่บันทึกไว้ขาดระดับรายละเอียด เลือกหนึ่งระดับเพื่อทำต่อ"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "your saved location settings are missing a detail level. choose one to resume."
+            "value": "cài đặt vị trí đã lưu đang thiếu mức chi tiết. chọn một mức để tiếp tục."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "your saved location settings are missing a detail level. choose one to resume."
+            "value": "已保存的位置设置缺少详细程度。选择一个即可继续。"
           }
         }
       }
@@ -174646,7 +174646,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+            "value": "du hast die Ortung pausiert. der gespeicherte Detailgrad fehlt. wähle einen, um fortzufahren."
           }
         },
         "en-US": {
@@ -174658,31 +174658,31 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+            "value": "pausaste las actualizaciones de ubicación. falta tu nivel de detalle guardado. elige uno para reanudar."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+            "value": "tu as mis en pause les mises à jour de localisation. le niveau de détail enregistré manque. choisis-en un pour reprendre."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+            "value": "आपने स्थान अपडेट रोक दिए हैं। विवरण का सहेजा गया स्तर मौजूद नहीं है। फिर शुरू करने के लिए एक चुनें।"
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+            "value": "Anda menjeda pembaruan lokasi. tingkat detail tersimpan Anda tidak ada. pilih satu untuk melanjutkan."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+            "value": "hai messo in pausa gli aggiornamenti della posizione. manca il livello di dettaglio salvato. scegline uno per riprendere."
           }
         },
         "ja": {
@@ -174700,43 +174700,43 @@
         "mr": {
           "stringUnit": {
             "state": "translated",
-            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+            "value": "तुम्ही स्थान अपडेट पॉज केले आहेत. सेव्ह केलेली तपशिलाची पातळी नाही. पुन्हा सुरू करण्यासाठी एक निवडा."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+            "value": "တည်နေရာ အပ်ဒိတ်များကို ခဏရပ်ထားသည်။ သိမ်းထားသည့် အသေးစိတ်အဆင့် မရှိပါ။ ဆက်လုပ်ရန် တစ်ခု ရွေးပါ။"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+            "value": "você pausou as atualizações de localização. o nível de detalhe salvo está faltando. escolha um para retomar."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+            "value": "మీరు లొకేషన్ అప్‌డేట్‌లను పాజ్ చేశారు. సేవ్ చేసిన వివరాల స్థాయి లేదు. కొనసాగించడానికి ఒకదాన్ని ఎంచుకోండి."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+            "value": "คุณพักการอัปเดตตำแหน่งอยู่ ระดับรายละเอียดที่บันทึกไว้หายไป เลือกหนึ่งระดับเพื่อทำต่อ"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+            "value": "bạn đã tạm dừng cập nhật vị trí. thiếu mức chi tiết đã lưu. chọn một mức để tiếp tục."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "you paused location updates. your saved detail level is missing. choose one to resume."
+            "value": "你已暂停位置更新，且已保存的详细程度缺失。选择一个即可继续。"
           }
         }
       }
@@ -174846,7 +174846,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "location updates stopped because your saved settings don't show whether you paused them."
+            "value": "die Ortung wurde gestoppt, weil deine gespeicherten Einstellungen nicht zeigen, ob du die Ortung pausiert hast."
           }
         },
         "en-US": {
@@ -174858,31 +174858,31 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "location updates stopped because your saved settings don't show whether you paused them."
+            "value": "se detuvieron las actualizaciones de ubicación porque tu configuración guardada no indica si las pausaste."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "location updates stopped because your saved settings don't show whether you paused them."
+            "value": "les mises à jour de localisation se sont arrêtées, car tes paramètres enregistrés n’indiquent pas si tu les as mises en pause."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "location updates stopped because your saved settings don't show whether you paused them."
+            "value": "स्थान अपडेट रुक गए हैं क्योंकि सहेजी गई सेटिंग्स से यह पता नहीं चलता कि आपने उन्हें रोका है या नहीं।"
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "location updates stopped because your saved settings don't show whether you paused them."
+            "value": "pembaruan lokasi berhenti karena pengaturan tersimpan Anda tidak menunjukkan apakah Anda menjedanya."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "location updates stopped because your saved settings don't show whether you paused them."
+            "value": "aggiornamenti della posizione fermi perché le impostazioni salvate non indicano se li hai messi in pausa."
           }
         },
         "ja": {
@@ -174900,43 +174900,43 @@
         "mr": {
           "stringUnit": {
             "state": "translated",
-            "value": "location updates stopped because your saved settings don't show whether you paused them."
+            "value": "तुम्ही स्थान अपडेट पॉज केले आहेत की नाही हे सेव्ह केलेल्या सेटिंग्जमध्ये दिसत नसल्याने ते थांबले आहेत."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "location updates stopped because your saved settings don't show whether you paused them."
+            "value": "ခဏရပ်ထားခြင်း ရှိမရှိ သိမ်းထားသည့် ဆက်တင်များတွင် မပြသဖြင့် တည်နေရာ အပ်ဒိတ်များ ရပ်သွားသည်။"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "location updates stopped because your saved settings don't show whether you paused them."
+            "value": "as atualizações de localização pararam porque suas configurações salvas não mostram se você as pausou."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "location updates stopped because your saved settings don't show whether you paused them."
+            "value": "మీరు లొకేషన్ అప్‌డేట్‌లను పాజ్ చేశారో లేదో సేవ్ చేసిన సెట్టింగ్‌లలో లేదు, కాబట్టి అవి ఆగిపోయాయి."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "location updates stopped because your saved settings don't show whether you paused them."
+            "value": "การอัปเดตตำแหน่งหยุดลง เพราะการตั้งค่าที่บันทึกไว้ไม่ระบุว่าคุณพักไว้หรือไม่"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "location updates stopped because your saved settings don't show whether you paused them."
+            "value": "cập nhật vị trí đã dừng vì cài đặt đã lưu không cho biết bạn đã tạm dừng hay chưa."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "location updates stopped because your saved settings don't show whether you paused them."
+            "value": "因为已保存的设置未显示你是否已暂停，所以位置更新已停止。"
           }
         }
       }
@@ -286010,7 +286010,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "on your watch, check Settings, then Privacy & Security, then Microphone. if the switch is dimmed, check there on your iphone."
+            "value": "prüfe auf deiner Uhr \"Einstellungen\", dann \"Datenschutz & Sicherheit\", dann \"Mikrofon\". ist der Schalter ausgegraut, prüfe das dort auf deinem iPhone."
           }
         },
         "en-US": {
@@ -286022,31 +286022,31 @@
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "on your watch, check Settings, then Privacy & Security, then Microphone. if the switch is dimmed, check there on your iphone."
+            "value": "en tu reloj, revisa Configuración, luego Privacidad y seguridad y luego Micrófono. si el interruptor está atenuado, revísalo ahí en tu iphone."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "on your watch, check Settings, then Privacy & Security, then Microphone. if the switch is dimmed, check there on your iphone."
+            "value": "sur ta montre, vérifie Réglages, puis Confidentialité et sécurité, puis Microphone. si l’interrupteur est grisé, vérifie au même endroit sur ton iphone."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "on your watch, check Settings, then Privacy & Security, then Microphone. if the switch is dimmed, check there on your iphone."
+            "value": "अपनी घड़ी पर सेटिंग्ज़, फिर गोपनीयता और सुरक्षा, फिर माइक्रोफ़ोन जाँचें। अगर स्विच हल्का दिखे, तो अपने iphone पर वही जगह जाँचें।"
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "on your watch, check Settings, then Privacy & Security, then Microphone. if the switch is dimmed, check there on your iphone."
+            "value": "di jam tangan Anda, periksa Pengaturan, lalu Privasi & Keamanan, lalu Mikrofon. jika sakelarnya redup, periksa bagian itu di iphone Anda."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "on your watch, check Settings, then Privacy & Security, then Microphone. if the switch is dimmed, check there on your iphone."
+            "value": "sull'orologio, controlla Impostazioni, poi Privacy e sicurezza, poi Microfono. se l'interruttore è in grigio, controlla lì sul tuo iphone."
           }
         },
         "ja": {
@@ -286064,43 +286064,43 @@
         "mr": {
           "stringUnit": {
             "state": "translated",
-            "value": "on your watch, check Settings, then Privacy & Security, then Microphone. if the switch is dimmed, check there on your iphone."
+            "value": "तुमच्या वॉचवर सेटिंग, नंतर गोपनीयता व सुरक्षा, नंतर मायक्रोफोन तपासा. स्विच अंधुक दिसत असल्यास, तुमच्या iphone वर तिथेच तपासा."
           }
         },
         "my": {
           "stringUnit": {
             "state": "translated",
-            "value": "on your watch, check Settings, then Privacy & Security, then Microphone. if the switch is dimmed, check there on your iphone."
+            "value": "လက်ပတ်နာရီတွင် Settings၊ ထို့နောက် Privacy & Security၊ ထို့နောက် Microphone ကို စစ်ဆေးပါ။ အဖွင့်အပိတ်ခလုတ် မှိန်နေပါက iphone ပေါ်ရှိ ထိုနေရာတွင် စစ်ဆေးပါ။"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "on your watch, check Settings, then Privacy & Security, then Microphone. if the switch is dimmed, check there on your iphone."
+            "value": "no seu relógio, verifique Ajustes, depois Privacidade e Segurança e depois Microfone. se o interruptor estiver esmaecido, verifique lá no seu iphone."
           }
         },
         "te": {
           "stringUnit": {
             "state": "translated",
-            "value": "on your watch, check Settings, then Privacy & Security, then Microphone. if the switch is dimmed, check there on your iphone."
+            "value": "మీ వాచ్‌లో Settings, ఆపై Privacy & Security, ఆపై Microphone సరిచూడండి. స్విచ్ మసకగా ఉంటే, మీ iphone లో అక్కడ సరిచూడండి."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "on your watch, check Settings, then Privacy & Security, then Microphone. if the switch is dimmed, check there on your iphone."
+            "value": "บนนาฬิกา ตรวจสอบที่ \"การตั้งค่า\" › \"ความเป็นส่วนตัวและความปลอดภัย\" › \"ไมโครโฟน\" หากสวิตช์เป็นสีจาง ให้ตรวจสอบตรงนั้นบน iphone ของคุณ"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "on your watch, check Settings, then Privacy & Security, then Microphone. if the switch is dimmed, check there on your iphone."
+            "value": "trên đồng hồ của bạn, kiểm tra Cài đặt, rồi Quyền riêng tư & Bảo mật, rồi Micrô. nếu công tắc bị mờ, kiểm tra mục đó trên iphone của bạn."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "on your watch, check Settings, then Privacy & Security, then Microphone. if the switch is dimmed, check there on your iphone."
+            "value": "在手表上依次检查“设置”、“隐私与安全性”和“麦克风”。如果开关呈灰色，到 iphone 上的同一位置检查。"
           }
         }
       }

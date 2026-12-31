@@ -4775,6 +4775,6 @@ ios.location.levelunknown = in deinen gespeicherten Standorteinstellungen fehlt 
 
 ios.location.pausedlevelunknown = du hast die Ortung pausiert. der gespeicherte Detailgrad fehlt. wähle einen, um fortzufahren.
 
-ios.location.pauseunknown = die Ortung wurde gestoppt, weil deine gespeicherten Einstellungen nicht zeigen, ob du sie pausiert hast.
+ios.location.pauseunknown = die Ortung wurde gestoppt, weil deine gespeicherten Einstellungen nicht zeigen, ob du die Ortung pausiert hast.
 
 ios.watchhomeview.microphonehelp = prüfe auf deiner Uhr "Einstellungen", dann "Datenschutz & Sicherheit", dann "Mikrofon". ist der Schalter ausgegraut, prüfe das dort auf deinem iPhone.
