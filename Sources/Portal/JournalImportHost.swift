@@ -649,6 +649,13 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
     private var backStateSequence: UInt64 = 0
     private var backCloseEpoch: UInt64 = 0
     private var policyDocument: String?
+    private var mayShowNoteAsset = false
+    private var noteAsset: URL?
+    private var idleTask: Task<Void, Never>?
+    private var assetTouch: TouchDownWatcher?
+    private var assetScroll: UIPanGestureRecognizer?
+    var assetIdle = WebTileIdleWatch()
+    var returnForPIN: (() -> Void)?
     private var dashboardSequence = 0
     private var navigationGeneration = 0
     private var screenLockPending = false
@@ -1075,6 +1082,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
 
     func teardown(controller: WKUserContentController?) {
         self.isTornDown = true
+        self.endNoteAsset()
         self.backNavigationStarted()
         dismissPanelCover()
         controller?.removeScriptMessageHandler(forName: Self.handlerName, contentWorld: .page)
@@ -1110,8 +1118,13 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
         }
     }
 
-    func dashboardNavigationStarted() {
+    func dashboardNavigationStarted(fromPage: Bool = false) {
         guard let dashboard, dashboard.activeHost === self else { return }
+        let container = self.webView?.superview as? JournalWebContainer
+        self.mayShowNoteAsset = fromPage && dashboard.admitted && !dashboard.waitingForPage
+            && self.webView?.window != nil && container?.isCovered == false
+            && container?.isBehindCover == false && container?.isUnderPage == false
+            && self.webView?.url.flatMap(JournalWebNavigationPolicy.authority(for:)) == self.origin
         dashboardSequence += 1
         navigationGeneration += 1
         dashboard.invalidatePrompt()
@@ -1119,8 +1132,29 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
         dashboard.waitingForPage = true
     }
 
+    /// Until commit a failed navigation can still leave the previous file on screen.
+    func dashboardDocumentCommitted(noteAsset url: URL?) {
+        self.endNoteAsset()
+        guard let dashboard, dashboard.activeHost === self else { return }
+        // A return to the foreground during a slow navigation may have asked the old
+        // document about its lock again. No answer from it can admit the replacement.
+        self.dashboardSequence += 1
+        dashboard.waitingForPage = true
+        guard let url, self.mayShowNoteAsset, dashboard.admitted, JournalWebNavigationPolicy.authority(for: url) == self.origin,
+              self.webView?.url == url else { return }
+        self.policyDocument = nil
+        self.noteAsset = url
+    }
+
     func dashboardNavigationFinished() {
-        guard let dashboard, dashboard.activeHost === self, let webView else { return }
+        self.mayShowNoteAsset = false
+        guard !self.isTornDown, let dashboard, dashboard.activeHost === self, let webView else { return }
+        if let noteAsset {
+            guard noteAsset == webView.url, dashboard.admitted else { return }
+            self.watchNoteAsset()
+            dashboard.waitingForPage = false
+            return
+        }
         let sequence = dashboardSequence
         let script = "[window.solDashboardLock?.deviceUnlockVersion === 1, window.solstoneDashboardDocument || '']"
         webView.evaluateJavaScript(script) { [weak self] result, _ in
@@ -1134,6 +1168,57 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
                 self.sendDashboardState()
             }
         }
+    }
+
+    private func endNoteAsset() {
+        self.noteAsset = nil
+        self.idleTask?.cancel()
+        self.idleTask = nil
+        if let assetTouch { assetTouch.view?.removeGestureRecognizer(assetTouch) }
+        if let assetScroll { assetScroll.view?.removeGestureRecognizer(assetScroll) }
+        self.assetTouch = nil
+        self.assetScroll = nil
+    }
+
+    private func watchNoteAsset() {
+        guard let webView, self.noteAsset != nil, self.dashboard?.admitted == true else { return }
+        if self.idleTask != nil { return self.checkAssetIdle() }
+        if self.assetTouch == nil {
+            let touch = TouchDownWatcher { [weak self] _ in self?.assetUsed() }
+            webView.addGestureRecognizer(touch)
+            self.assetTouch = touch
+            // Trackpad and wheel events carry no touches. Leave all gestures to WebKit too.
+            let scroll = UIPanGestureRecognizer(target: self, action: #selector(assetUsed))
+            scroll.allowedTouchTypes = []
+            scroll.allowedScrollTypesMask = .all
+            scroll.cancelsTouchesInView = false
+            scroll.delegate = self
+            webView.addGestureRecognizer(scroll)
+            self.assetScroll = scroll
+        }
+        self.assetIdle.input()
+        self.idleTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled, let self else { return }
+                self.checkAssetIdle()
+            }
+        }
+    }
+
+    func checkAssetIdle() {
+        guard self.noteAsset != nil, let dashboard, dashboard.activeHost === self, dashboard.admitted,
+              self.assetIdle.expired(lockRevision: nil, deviceLockOn: dashboard.enabled, policySeconds: dashboard.interval)
+        else { return }
+        dashboard.revoke()
+        WebTileOpener.shared.dashboardLocked(by: dashboard, inScene: self.webView?.sceneID)
+    }
+
+    @objc func assetUsed() {
+        self.checkAssetIdle()
+        guard self.noteAsset != nil, let dashboard, dashboard.admitted, dashboard.activeHost === self,
+              !dashboard.waitingForPage else { return }
+        self.assetIdle.input()
     }
 
     /// A UIKit picker or JavaScript alert sits above SwiftUI's journal cover.
@@ -1170,6 +1255,8 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
 
     /// The page's document is gone with its process: same posture as the acknowledgement at navigation start.
     func dashboardProcessTerminated() {
+        self.mayShowNoteAsset = false
+        self.endNoteAsset()
         self.continuity?.documentEnded()
         self.backNavigationStarted()
         guard let dashboard, dashboard.activeHost === self else { return }
@@ -1179,6 +1266,16 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
 
     private func sendDashboardState() {
         guard !isTornDown, let dashboard, dashboard.activeHost === self, let webView else { return }
+        if !dashboard.admitted {
+            self.mayShowNoteAsset = false
+            self.idleTask?.cancel()
+            self.idleTask = nil
+        }
+        if self.noteAsset != nil {
+            if dashboard.pinHandoffPending { self.returnForPIN?() }
+            else if !dashboard.waitingForPage { self.watchNoteAsset() }
+            return
+        }
         guard let document = policyDocument else {
             // No current page runs the lock script, so nothing can take the handoff: drop the cover at once.
             dashboard.pinHandoffAcknowledged()
@@ -1212,6 +1309,7 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
     /// the owner works in it. This never unlocks: a locked page ignores it, and so does one that
     /// has no `deviceActivity`.
     func tileUsed(at now: ContinuousClock.Instant = .now) {
+        if self.noteAsset != nil { return self.assetUsed() }
         guard !isTornDown, let dashboard, dashboard.activeHost === self, dashboard.admitted,
               let webView, let document = policyDocument else { return }
         if let lastTileUse, now - lastTileUse < .milliseconds(500) { return }
@@ -1792,4 +1890,10 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
         else { return "{}" }
         return text
     }
+}
+
+extension JournalImportHost: UIGestureRecognizerDelegate {
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
+    ) -> Bool { gestureRecognizer === self.assetScroll }
 }

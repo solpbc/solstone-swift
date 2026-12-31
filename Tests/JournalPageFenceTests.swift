@@ -2325,6 +2325,18 @@ nonisolated final class FenceServer: @unchecked Sendable {
             connection.send(content: Data(head.utf8), completion: .contentProcessed { _ in })
             return
         }
+        if path.hasPrefix("/app/import/api/note-asset/") || path == "/silent" {
+            let pdf = path.hasSuffix("/1")
+            let page = path == "/silent"
+            let type = page ? "text/html" : pdf ? "application/pdf" : "image/png"
+            let body = page ? Data("<html>silent</html>".utf8) : pdf ? Data(Self.pdf.utf8)
+                : Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=")!
+            let head = "HTTP/1.1 200 OK\r\nContent-Type: \(type)\r\nContent-Disposition: inline; filename*=UTF-8''sample\r\nContent-Security-Policy: default-src 'none'; sandbox\r\nX-Content-Type-Options: nosniff\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
+            self.queue.asyncAfter(deadline: .now() + (page ? 0.8 : 0)) {
+                connection.send(content: Data(head.utf8) + body, completion: .contentProcessed { _ in connection.cancel() })
+            }
+            return
+        }
         let isPage = path == "/" || path.hasPrefix("/app/")
         if isPage, self.isOutOfReach {
             let reply = "HTTP/1.1 502 Bad Gateway\r\nContent-Type: text/plain\r\nContent-Length: 19\r\nConnection: close\r\n\r\njournal unreachable"

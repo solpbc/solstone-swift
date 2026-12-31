@@ -237,6 +237,7 @@ struct JournalWebView: UIViewRepresentable {
             coordinator.handleNoticeSelection(selection, visibleID: visibleID, in: webView)
         }
         coordinator.importHost = importHost
+        importHost?.returnForPIN = { [weak coordinator] in coordinator?.keeper?.loadForPIN() }
         coordinator.lastTilesAvailable = self.tilesAvailable
         coordinator.needsTilesRecheck = self.needsTilesRecheck
         coordinator.onTilesRouteVisit = self.onTilesRouteVisit
@@ -397,6 +398,7 @@ struct JournalWebView: UIViewRepresentable {
         @MainActor private var openedFiles: Set<URL> = []
         /// What the journal has just answered with. A download never becomes the document.
         @MainActor private var nextDocument: JournalPreparation.Answer?
+        @MainActor private var dashboardNavigation: WKNavigation?
         /// Whether the connection an unseen page was meant for is still the one in use.
         @MainActor var isStillCurrent: @MainActor () -> Bool = { true }
         @MainActor var noticeScript: String?
@@ -997,7 +999,10 @@ struct JournalWebView: UIViewRepresentable {
         nonisolated func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
             Task { @MainActor in
                 NoticeJournalSurface.clearConfirmedVisibleNoticeID(for: webView)
-                self.importHost?.dashboardNavigationStarted()
+                self.dashboardNavigation = navigation
+                self.importHost?.dashboardNavigationStarted(
+                    fromPage: self.documentIsPage && self.documentTakesPart != nil && !self.isOutOfSight
+                )
                 self.importHost?.continuityNavigationStarted()
                 self.importHost?.backNavigationStarted()
                 self.nextDocument = nil
@@ -1020,6 +1025,10 @@ struct JournalWebView: UIViewRepresentable {
                 self.existingSession?.didCommit(navigation: navigation)
                 self.importHost?.backNavigationStarted()
                 self.arrivedNavigationToken = self.latestLoad?.navigationToken
+                let file = self.nextDocument?.sandboxedNoteAsset
+                self.importHost?.dashboardDocumentCommitted(
+                    noteAsset: navigation != nil && navigation === self.dashboardNavigation ? file : nil
+                )
                 self.documentArrived(in: webView)
                 self.keeper?.pageReplaced(in: webView)
                 self.importHost?.syncTilesAvailability()
@@ -1060,7 +1069,10 @@ struct JournalWebView: UIViewRepresentable {
         nonisolated func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             Task { @MainActor in
                 self.existingSession?.didFinish(navigation: navigation)
-                self.importHost?.dashboardNavigationFinished()
+                if navigation === self.dashboardNavigation {
+                    self.importHost?.dashboardNavigationFinished()
+                    self.dashboardNavigation = nil
+                }
                 self.importHost?.continuityNavigationFinished()
                 self.importHost?.refreshBackState()
                 self.importHost?.syncTilesAvailability()
@@ -1077,7 +1089,10 @@ struct JournalWebView: UIViewRepresentable {
         ) {
             Task { @MainActor in
                 self.existingSession?.didFail(navigation: navigation, error: error)
-                self.importHost?.dashboardNavigationFinished()
+                if navigation === self.dashboardNavigation {
+                    self.importHost?.dashboardNavigationFinished()
+                    self.dashboardNavigation = nil
+                }
                 self.importHost?.continuityNavigationFinished()
                 self.importHost?.refreshBackState()
                 self.noteNoticePageFailed(error)
@@ -1091,6 +1106,10 @@ struct JournalWebView: UIViewRepresentable {
         ) {
             Task { @MainActor in
                 self.existingSession?.didFail(navigation: navigation, error: error)
+                if navigation === self.dashboardNavigation {
+                    self.dashboardNavigation = nil
+                    if self.documentIsFile { self.importHost?.dashboardDocumentCommitted(noteAsset: nil) }
+                }
                 self.noteNoticePageFailed(error)
             }
         }

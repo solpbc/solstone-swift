@@ -673,7 +673,7 @@ final class JournalPageKeeper {
     /// its pages locked, so it is loaded once more, still covered, and asked in the same way. A file
     /// never has a lock, and a page may not either. What is loaded then is the page the journal was
     /// opened on.
-    private func loadForPIN() {
+    func loadForPIN() {
         journalWebLog.notice("older journal page doesn't have the PIN it needs, loading it once more")
         self.hasStartedOver = self.isLoadedForPIN || self.page?.coordinator.documentIsFile == true
         self.isLoadedForPIN = true

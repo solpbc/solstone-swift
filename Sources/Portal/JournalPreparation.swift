@@ -79,6 +79,7 @@ struct JournalPreparation {
         let isPage: Bool
         /// It says that it knows how to wait. An older one would run as if the owner were looking.
         let hasMarker: Bool
+        let sandboxedNoteAsset: URL?
 
         nonisolated init(_ response: URLResponse) {
             let http = response as? HTTPURLResponse
@@ -92,6 +93,16 @@ struct JournalPreparation {
             self.status = http?.statusCode ?? 0
             self.isPage = type.first?.lowercased() == "text/html"
             self.hasMarker = values == [JournalPreparation.marker.value]
+            // Only the journal's inline, script-free note response can stand in for a lock reply.
+            if let http, http.statusCode == 200, let url = http.url,
+               url.path.hasPrefix("/app/import/api/note-asset/"), url.pathComponents.count == 8,
+               ["image/png", "image/jpeg", "image/gif", "image/webp", "application/pdf"].contains(type.first?.lowercased() ?? ""),
+               http.value(forHTTPHeaderField: "Content-Security-Policy") == "default-src 'none'; sandbox",
+               http.value(forHTTPHeaderField: "Content-Disposition")?.split(separator: ";").first == "inline" {
+                self.sandboxedNoteAsset = url
+            } else {
+                self.sandboxedNoteAsset = nil
+            }
         }
 
         /// Something the journal has and that isn't one of its pages. The link's own word that it

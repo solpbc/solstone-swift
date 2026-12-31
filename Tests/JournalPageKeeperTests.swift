@@ -2978,6 +2978,155 @@ final class JournalPageKeeperTests: XCTestCase {
         XCTAssertEqual(back, "/app/search/,not sent,1,3,900")
     }
 
+    func testOnlyAnUnlockedNoteCanShowItsSandboxedAttachment() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let preference = DashboardLockPreference(directory: directory, capability: { (true, nil) }) { _ in true }
+        await preference.setEnabled(true)
+        for path in ["/silent", "/app/import/api/note-asset/20261223/120000/0", "/app/import/api/note-asset/20261223/120000/1"] {
+            let admission = DashboardAdmission(preference: preference)
+            let stage = try await self.stage(keeper: JournalPageKeeper(keepsPages: true, makeAdmission: { admission }))
+            defer { stage.end() }
+            await admission.unlock()
+            let (webView, _) = try await self.readyPage(on: stage)
+            try await self.waitUntil { admission.admitted && !admission.waitingForPage && Self.isTouched(webView, in: stage.window) }
+            let host = try XCTUnwrap(admission.activeHost)
+            var clock = Date()
+            host.assetIdle = WebTileIdleWatch(now: { clock })
+            _ = try await webView.callAsyncJavaScript("""
+                window.solDashboardLock = { deviceUnlockVersion: 1, deviceState() {}, deviceScreenLocked() {} };
+                await solstoneJournalHost.send({ type: 'dashboardLock.policy', id: 'p', version: 1, pinEnabled: true, timeoutSeconds: 300 });
+                """, contentWorld: .page)
+            XCTAssertTrue(admission.pinEnabled)
+            if path == "/silent" {
+                _ = try await webView.evaluateJavaScript("location.href = '/silent'; 0")
+                try await self.waitUntil { admission.waitingForPage && stage.server.loads(of: path) == 1 }
+                XCTAssertTrue(webView.isLoading)
+                admission.handleScenePhase(.active)
+                try await self.waitUntil { webView.url?.path == path && !webView.isLoading }
+                XCTAssertEqual(webView.url?.path, path)
+                try await self.waitUntil { admission.waitingForPage && !Self.isTouched(webView, in: stage.window) }
+                XCTAssertTrue(admission.waitingForPage, "the old page answered for the silent page")
+                XCTAssertFalse(Self.isTouched(webView, in: stage.window))
+                continue
+            }
+            try await self.openFile(path, in: webView)
+            try await self.waitUntil { !admission.waitingForPage && Self.isTouched(webView, in: stage.window) }
+            XCTAssertFalse(admission.waitingForPage, path)
+            XCTAssertTrue(Self.isTouched(webView, in: stage.window))
+            XCTAssertFalse(stage.keeper.isCovered)
+            XCTAssertTrue(webView.gestureRecognizers?.contains { $0 is TouchDownWatcher } == true)
+            let scroll = webView.gestureRecognizers?.compactMap { $0 as? UIPanGestureRecognizer }
+                .first { $0.allowedScrollTypesMask == .all && $0.allowedTouchTypes.isEmpty }
+            XCTAssertNotNil(scroll)
+            admission.applyPolicy(pinEnabled: true, timeoutSeconds: 0)
+            clock.addTimeInterval(59)
+            host.assetUsed()
+            clock.addTimeInterval(59)
+            host.tileUsed()
+            clock.addTimeInterval(59)
+            host.checkAssetIdle()
+            XCTAssertTrue(admission.admitted)
+            clock.addTimeInterval(1)
+            host.checkAssetIdle()
+            XCTAssertTrue(admission.covered)
+            try await self.waitUntil { webView.window == nil }
+            XCTAssertNil(webView.window)
+            await admission.unlock()
+            XCTAssertTrue(admission.admitted)
+            admission.applyPolicy(pinEnabled: true, timeoutSeconds: 300)
+            clock.addTimeInterval(299)
+            host.checkAssetIdle()
+            XCTAssertTrue(admission.admitted)
+            clock.addTimeInterval(1)
+            host.checkAssetIdle()
+            XCTAssertTrue(admission.covered)
+            await admission.unlock()
+            admission.away(at: clock)
+            admission.returned(at: clock.addingTimeInterval(300))
+            XCTAssertTrue(admission.covered)
+            await admission.unlock()
+            admission.deviceLocked()
+            try await self.waitUntil { webView.window == nil }
+            XCTAssertTrue(admission.covered)
+            await admission.unlock()
+            try await self.waitUntil { Self.isTouched(webView, in: stage.window) }
+            let container = try XCTUnwrap(webView.superview as? JournalWebContainer)
+            try await self.leaveAndReturn(container) { stage.server.lock = .off }
+            try await self.waitUntil { !container.isCovered }
+            XCTAssertFalse(container.isCovered)
+            stage.keeper.reloadToken += 1
+            try await self.waitUntil { webView.url?.path == "/" && !admission.waitingForPage }
+            XCTAssertEqual(webView.url?.path, "/")
+            XCTAssertFalse(admission.waitingForPage)
+            XCTAssertEqual(stage.server.loads(of: path), 1)
+        }
+    }
+
+    func testAnAnsweredDashboardRemainsAdmittedAfterALateLoadFailure() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let preference = DashboardLockPreference(directory: directory, capability: { (true, nil) }) { _ in true }
+        await preference.setEnabled(true)
+        let admission = DashboardAdmission(preference: preference)
+        let stage = try await self.stage(keeper: JournalPageKeeper(keepsPages: true, makeAdmission: { admission }))
+        defer { stage.end() }
+        await admission.unlock()
+        let (webView, _) = try await self.readyPage(on: stage)
+        let coordinator = try XCTUnwrap(stage.keeper.page?.coordinator)
+        try await self.waitUntil { !admission.waitingForPage && Self.isTouched(webView, in: stage.window) }
+        _ = try await webView.callAsyncJavaScript("""
+            window.solDashboardLock = { deviceUnlockVersion: 1, deviceState() {}, deviceScreenLocked() {} };
+            await solstoneJournalHost.send({ type: 'dashboardLock.policy', id: 'p', version: 1, pinEnabled: true, timeoutSeconds: 300 });
+            """, contentWorld: .page)
+        XCTAssertTrue(admission.pinEnabled)
+        XCTAssertFalse(admission.waitingForPage)
+        coordinator.webView(webView, didFail: nil, withError: URLError(.networkConnectionLost))
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertTrue(admission.admitted)
+        XCTAssertFalse(admission.waitingForPage)
+    }
+
+    func testNoteAssetNeedsAnExactResponseAndAnUninterruptedUnlock() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var passcode = true
+        let preference = DashboardLockPreference(directory: directory, capability: { (passcode, nil) }) { _ in true }
+        await preference.setEnabled(true)
+        let admission = DashboardAdmission(preference: preference)
+        let stage = try await self.stage(keeper: JournalPageKeeper(keepsPages: true, makeAdmission: { admission }))
+        defer { stage.end() }
+        await admission.unlock()
+        let (webView, _) = try await self.readyPage(on: stage)
+        try await self.waitUntil { !admission.waitingForPage && Self.isTouched(webView, in: stage.window) }
+        let host = try XCTUnwrap(admission.activeHost)
+        let path = "/app/import/api/note-asset/20261223/120000/0"
+        let url = try XCTUnwrap(URL(string: path, relativeTo: webView.url)?.absoluteURL)
+        func answer(_ asset: URL, type: String = "image/png", policy: String = "default-src 'none'; sandbox") throws -> URL? {
+            let response = try XCTUnwrap(HTTPURLResponse(url: asset, statusCode: 200, httpVersion: nil, headerFields: [
+                "Content-Type": type, "Content-Disposition": "inline", "Content-Security-Policy": policy,
+            ]))
+            return JournalPreparation.Answer(response).sandboxedNoteAsset
+        }
+        XCTAssertEqual(try answer(url), url)
+        XCTAssertNil(try answer(url, policy: "default-src 'none'"))
+        XCTAssertNil(try answer(url, type: "text/html"))
+        XCTAssertNil(try answer(url, type: "image/svg+xml"))
+        XCTAssertNil(try answer(url.deletingLastPathComponent()))
+        try await self.openFile(path, in: webView)
+        try await self.waitUntil { !admission.waitingForPage }
+        XCTAssertFalse(admission.waitingForPage)
+        host.dashboardNavigationStarted()
+        host.dashboardNavigationFinished() // A cancelled load leaves the image in place.
+        XCTAssertFalse(admission.waitingForPage)
+        admission.applyPolicy(pinEnabled: true, timeoutSeconds: 60)
+        passcode = false
+        admission.handleScenePhase(.active)
+        try await self.waitUntil { webView.url?.path == "/" }
+        XCTAssertEqual(webView.url?.path, "/")
+        XCTAssertEqual(stage.server.loads(of: path), 1)
+    }
+
     private func openFile(_ path: String = "/file.txt", in webView: WKWebView) async throws {
         _ = try await webView.evaluateJavaScript("location.href = '\(path)'; 0")
         try await self.waitUntil { webView.url?.path == path && !webView.isLoading }
