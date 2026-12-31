@@ -43,6 +43,13 @@ final class ObserverLiveActivityCutoffTests: XCTestCase {
         XCTAssertEqual(endCalls.first?.contentState.mode, ObserverMode.meeting.rawValue)
         XCTAssertEqual(endCalls.first?.staleDate, clock.now())
         XCTAssertEqual(endCalls.first?.contentState.closedWhileOn, true, "audio went on, so the card can't say it ended")
+
+        guard let warning = scheduler.warnings.first else { return XCTFail("Missing warning") }
+        await activity.recover(sessionID: sessionID, warningID: warning)
+        XCTAssertEqual(port.requests.count, 2)
+        XCTAssertEqual(port.liveIDs.count, 1)
+        XCTAssertFalse(port.liveIDs.contains(warning))
+        await activity.endAll()
     }
 
     /// iOS must not call the card over in the moment before our own last content arrives, and its limit is eight hours.
@@ -210,7 +217,6 @@ final class ObserverLiveActivityCutoffTests: XCTestCase {
             XCTAssertTrue(port.liveIDs.isEmpty)
             port.enabled = true
             await activity.recover(sessionID: session, warningID: nil)
-            await activity.recover(sessionID: session, warningID: first.id)
             let new = try XCTUnwrap(port.requests.last)
             XCTAssertEqual(port.requests.count, 2)
             XCTAssertEqual(port.liveIDs, [new.id])
@@ -218,6 +224,9 @@ final class ObserverLiveActivityCutoffTests: XCTestCase {
             XCTAssertEqual(new.contentState, first.contentState)
             XCTAssertEqual(ObserverActivityPresentation(state: new.contentState, isStale: false), .live)
             XCTAssertGreaterThan(try XCTUnwrap(new.staleDate), clock.now())
+            await activity.recover(sessionID: session, warningID: first.id)
+            XCTAssertEqual(port.liveIDs, [new.id])
+            XCTAssertEqual(port.requests.count, 2)
             await self.waitForSleeper(in: clock)
             clock.advance(by: 26_100)
             await self.waitForSleeper(in: clock)
@@ -288,8 +297,9 @@ final class ObserverLiveActivityCutoffTests: XCTestCase {
         await activity.endAll()
     }
 
-    func testOpenAndWarningJoinAnInFlightCutoffUnlessStopped() async throws {
-        for stop in [false, true] {
+    func testOpenAndWarningOnlyRestoreTheSameActiveSessionAfterAnInFlightCutoff() async throws {
+        enum DuringClose: CaseIterable { case running, stopping, stopped, cleanup, replaced }
+        for change in DuringClose.allCases {
             let clock = MockObserverClock(now: Self.startDate)
             let port = FakeObserverLiveActivityPort()
             let scheduler = FakeObserverLiveActivityWarningScheduler(isAuthorized: true)
@@ -304,16 +314,26 @@ final class ObserverLiveActivityCutoffTests: XCTestCase {
             let id = try XCTUnwrap(scheduler.warnings.first)
             clock.advance(by: 3)
             await self.waitForCutoff(in: port)
-            let open = Task { await activity.recover(sessionID: session, warningID: nil) }
-            let tap = Task { await activity.recover(sessionID: session, warningID: id) }
+            let next = UUID()
+            var active = true
+            let open = Task { await activity.recover(sessionID: session, warningID: nil) { active } }
+            let tap = Task { await activity.recover(sessionID: session, warningID: id) { active } }
             await self.drainTasks()
             XCTAssertEqual(port.requests.count, 1)
-            if stop { await activity.end(sessionID: session, reason: .owner) }
+            switch change {
+            case .running: break
+            case .stopping: active = false
+            case .stopped: await activity.end(sessionID: session, reason: .owner)
+            case .cleanup: await activity.endAll()
+            case .replaced: await activity.start(mode: .meeting, sessionID: next, startedAt: clock.now())
+            }
             release.finish()
             await open.value
             await tap.value
-            XCTAssertEqual(port.requests.count, stop ? 1 : 2)
-            XCTAssertEqual(port.liveIDs.count, stop ? 0 : 1)
+            let expected = change == .running ? session : (change == .replaced ? next : nil)
+            XCTAssertEqual(port.requests.count, expected == nil ? 1 : 2)
+            let live = port.requests.filter { port.liveIDs.contains($0.id) }
+            XCTAssertEqual(live.map(\.sessionID), [expected?.uuidString].compactMap { $0 })
             await activity.endAll()
         }
     }
