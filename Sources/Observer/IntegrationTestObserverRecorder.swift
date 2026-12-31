@@ -16,7 +16,7 @@ final class IntegrationTestObserverRecorder: ObserverRecording {
     private let permissionGranted: Bool
     private var currentURL: URL?
     private var currentStartedAt: Date?
-    private var didActivateSession = false
+    private var ownsSession = false
 
     init(
         session: any ObserverAudioSession = AVAudioSession.sharedInstance(),
@@ -30,13 +30,13 @@ final class IntegrationTestObserverRecorder: ObserverRecording {
         self.permissionGranted
     }
 
-    func start(url: URL, segmentID _: UUID, sessionID _: UUID, mode _: ObserverMode) async throws -> ObserverRecordingStartResult {
-        self.didActivateSession = try ObserverAudioActivator.ensureActiveRecordSession(self.session)
+    func start(url: URL, segmentID _: UUID, sessionID _: UUID, mode _: ObserverMode) async throws {
+        try ObserverAudioActivator.activate(self.session)
+        self.ownsSession = true
 
         try Self.writePlaceholderFile(to: url)
         self.currentURL = url
         self.currentStartedAt = Date()
-        return ObserverRecordingStartResult(didActivateSession: self.didActivateSession)
     }
 
     func rotate(to url: URL, segmentID _: UUID, sessionID _: UUID) async throws -> ObserverRecordedChunk? {
@@ -49,10 +49,10 @@ final class IntegrationTestObserverRecorder: ObserverRecording {
 
     func stop() async throws -> ObserverRecordedChunk? {
         let finalized = self.finalizeCurrentChunk()
-        if self.didActivateSession {
+        if self.ownsSession {
             try? self.session.setActive(false, options: [])
         }
-        self.didActivateSession = false
+        self.ownsSession = false
         self.currentURL = nil
         self.currentStartedAt = nil
         return finalized

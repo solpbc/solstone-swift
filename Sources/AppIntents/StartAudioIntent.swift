@@ -4,7 +4,7 @@
 import AppIntents
 import Foundation
 
-struct StartAudioIntent: AppIntent, AudioRecordingIntent, LiveActivityIntent {
+struct StartAudioIntent: AppIntent, LiveActivityIntent {
     static var title: LocalizedStringResource {
         LocalizedStringResource("m696f732e696e74656e74732e7374617274617564696f", table: "Localizable")
     }

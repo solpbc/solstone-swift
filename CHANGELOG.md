@@ -11,12 +11,15 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 - on iphone and ipad, if you turned the camera off during a glow and then changed a glow setting, the camera could come back on in your next glow. now it stays off until you turn it on. a glow setting you change while a glow is open is now kept too.
 - on iphone and ipad, the diagnostics you copy or share could include the name of one of your folders or files. now they leave those names out.
 - on iphone and ipad, if you dropped something from "on this device" and left the screen or closed the app within a few seconds, it wasn't dropped, and it went to your journal. it could also go while you still had time to undo. now it waits until that time is up, then it's dropped, even if you've left. if you're still on that screen and it had already reached your journal, the app tells you.
+- on iphone and ipad, if you turned audio on while playing a recording in the app, pausing the recording or leaving its page cut the microphone off, and what was said after that was lost. it was easiest to run into on ipad, where the audio switch stays beside the recording. now the recording you're playing pauses when you turn audio on or open a glow in voice mode.
 - on iphone and ipad, audio, location and a screen recording from the same few minutes are dropped together. now the app tells you what else goes before you drop one.
 - on iphone and ipad, "on this device" offered to drop calendar events and Obsidian notes that were waiting, but they went to your journal anyway. now it doesn't offer that for them.
 - on apple watch, if your watch couldn't save part of what you said in a glow, for example because its storage was full, that part was lost, up to a minute each time. now your watch keeps what it had taken in by then and tries to save it again.
 - on iphone and ipad, after seven and a half hours of audio, the lock screen said "audio ended" while audio was still on. now the lock screen card says "tap to see if audio is on", and the notification you get before that says "your lock screen card ends soon".
 - on iphone and ipad, if pairing a new journal was cut short, that journal might never get the calendar events, Obsidian notes, screenshots, photos and files from before you paired it, and home could say you had no journal until you reopened the app. now, for a journal you pair from this version on, the app finishes the job: your Obsidian notes go in by themselves, and the rest once you've set them up again.
 - on iphone, if you changed phones, or reinstalled the app, while your Garmin watch still had audio to send, some of it could be lost. now the app waits for the oldest audio instead of skipping past it.
+- on iphone and ipad, turning audio on from Control Center, Shortcuts or the Action button on iphone didn't work unless the app was already on screen. now the app opens first, and then audio comes on.
+- on iphone and ipad, turning audio off from Control Center, Shortcuts or the Action button on iphone could close the app. now the app stays open.
 
 ## [2.0.53 (209)] - 2026-12-31
 

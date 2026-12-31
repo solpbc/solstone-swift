@@ -145,37 +145,53 @@ nonisolated final class ObserverRecorderTests: XCTestCase {
         XCTAssertEqual(events.withLock { $0 }, [1, 2, 1])
     }
 
+    /// The first recording leaves the shared session's category at `.record`. That says nothing
+    /// about who has it on, so every recording that turned the session on turns it off again.
     @MainActor
-    func testEnsureActiveRecordSessionActivatesFromColdCategory() throws {
+    func testEveryRecordingReleasesTheSessionItTurnedOn() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ObserverRecorderSession-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let engine = AVAudioEngine()
         let spy = SpyAudioSession(category: .soloAmbient)
+        let recorder = LiveObserverRecorder(
+            engine: engine,
+            captureNode: engine.mainMixerNode,
+            session: spy,
+            journalEventsDirectory: directory.appendingPathComponent("events", isDirectory: true)
+        )
+        func start(_ name: String) async throws {
+            try await recorder.start(
+                url: directory.appendingPathComponent(name, isDirectory: true).appendingPathComponent("audio.m4a"),
+                segmentID: UUID(),
+                sessionID: UUID(),
+                mode: .meeting
+            )
+        }
 
-        let didActivate = try ObserverAudioActivator.ensureActiveRecordSession(spy)
-
-        XCTAssertTrue(didActivate)
-        XCTAssertEqual(spy.setCategoryCalls, [.record])
+        // iOS refuses the first start, which leaves the category behind too.
+        spy.refusesActivation = true
+        do {
+            try await start("refused")
+            XCTFail("the refused start must fail")
+        } catch {}
         XCTAssertEqual(spy.setActiveCalls, [true])
-    }
+        _ = try await recorder.stop()
+        XCTAssertEqual(spy.setActiveCalls, [true], "a session that never came on isn't released")
+        spy.refusesActivation = false
 
-    @MainActor
-    func testEnsureActiveRecordSessionReusesActivePlayAndRecordSession() throws {
-        let spy = SpyAudioSession(category: .playAndRecord)
+        for name in ["first", "second"] {
+            // Playing a clip in between leaves the category at `.record` with the wrong mode.
+            try await start(name)
+            XCTAssertEqual(spy.category, .record)
+            XCTAssertEqual(spy.mode, .measurement, name)
+            _ = try await recorder.stop()
+            try spy.setCategory(.record, mode: .default, options: [])
+        }
+        XCTAssertEqual(spy.setActiveCalls, [true, true, false, true, false])
 
-        let didActivate = try ObserverAudioActivator.ensureActiveRecordSession(spy)
-
-        XCTAssertFalse(didActivate)
-        XCTAssertTrue(spy.setCategoryCalls.isEmpty)
-        XCTAssertEqual(spy.setActiveCalls, [true])
-    }
-
-    @MainActor
-    func testEnsureActiveRecordSessionReusesRecordSession() throws {
-        let spy = SpyAudioSession(category: .record)
-
-        let didActivate = try ObserverAudioActivator.ensureActiveRecordSession(spy)
-
-        XCTAssertFalse(didActivate)
-        XCTAssertTrue(spy.setCategoryCalls.isEmpty)
-        XCTAssertEqual(spy.setActiveCalls, [true])
+        _ = try await recorder.stop()
+        XCTAssertEqual(spy.setActiveCalls, [true, true, false, true, false], "a stop with nothing recording releases nothing")
     }
 
     // An interruption pauses the engine. A segment rotation inside it hands the segment
@@ -269,7 +285,7 @@ nonisolated final class ObserverRecorderTests: XCTestCase {
             set { self.live.onPhoneAudioFault = newValue }
         }
         func requestPermission() async -> Bool { true }
-        func start(url: URL, segmentID: UUID, sessionID: UUID, mode: ObserverMode) async throws -> ObserverRecordingStartResult {
+        func start(url: URL, segmentID: UUID, sessionID: UUID, mode: ObserverMode) async throws {
             try await self.live.start(url: url, segmentID: segmentID, sessionID: sessionID, mode: mode)
         }
         func rotate(to url: URL, segmentID: UUID, sessionID: UUID) async throws -> ObserverRecordedChunk? {
@@ -1057,8 +1073,9 @@ nonisolated final class ObserverRecorderTests: XCTestCase {
 @MainActor
 private final class SpyAudioSession: ObserverAudioSession {
     var categoryValue: AVAudioSession.Category
-    private(set) var setCategoryCalls: [AVAudioSession.Category] = []
+    private(set) var mode: AVAudioSession.Mode = .default
     private(set) var setActiveCalls: [Bool] = []
+    var refusesActivation = false
 
     init(category: AVAudioSession.Category) {
         self.categoryValue = category
@@ -1070,14 +1087,15 @@ private final class SpyAudioSession: ObserverAudioSession {
 
     func setCategory(
         _ category: AVAudioSession.Category,
-        mode _: AVAudioSession.Mode,
+        mode: AVAudioSession.Mode,
         options _: AVAudioSession.CategoryOptions
     ) throws {
-        self.setCategoryCalls.append(category)
         self.categoryValue = category
+        self.mode = mode
     }
 
     func setActive(_ active: Bool, options _: AVAudioSession.SetActiveOptions) throws {
         self.setActiveCalls.append(active)
+        if active, self.refusesActivation { throw NSError(domain: NSOSStatusErrorDomain, code: AVAudioSession.ErrorCode.cannotInterruptOthers.rawValue) }
     }
 }

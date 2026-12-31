@@ -10,13 +10,12 @@ import os
 protocol ObserverSessionControlling: AnyObject, Sendable {
     /// True when capture is starting or actively recording (`startCaptureSession` is a no-op).
     var isCaptureActive: Bool { get }
-    /// True while a stop teardown is in flight (`toggleCaptureSession` awaits stop; `startCaptureSession` awaits stop and starts anew).
+    /// True while a stop teardown is in flight (`startCaptureSession` waits for it and then starts anew).
     var isCaptureStopping: Bool { get }
     var currentMirrorSession: AppGroupMirror.SessionState { get }
     func currentMicrophonePermission() -> AppGroupMirror.MicrophonePermissionSnapshot
     func startCaptureSession(mode: ObserverMode) async -> Bool
     func stopCaptureSession() async -> Bool
-    func toggleCaptureSession() async -> Bool
 }
 
 let observerCaptureControlKind = "SolstoneObserverCaptureControl"
@@ -118,6 +117,25 @@ enum ObserverCaptureControlMirrorWriter {
     }
 }
 
+/// What the owner reads when a start from Shortcuts or the Action button fails. Control Center shows no words
+/// for an error, only its button staying off.
+nonisolated enum AudioStartError: Error, Equatable, CustomLocalizedStringResourceConvertible, Sendable {
+    case microphoneNotAllowed
+    case appNotOpened
+    case notStarted
+
+    var localizedStringResource: LocalizedStringResource {
+        switch self {
+        case .microphoneNotAllowed:
+            AppStrings.ios_intents_text2_resource()
+        case .appNotOpened:
+            AppStrings.ios_intents_text3_resource()
+        case .notStarted:
+            AppStrings.ios_observer_startsession_resource()
+        }
+    }
+}
+
 private let observerCaptureIntentLog = Logger(subsystem: "app.solstone.swift", category: "app-intents")
 
 @MainActor
@@ -131,8 +149,8 @@ enum ObserverCaptureIntentExecution {
         mirror: AppGroupMirror = AppGroupMirror(),
         controls: any ObserverCaptureControlReloading = ObserverCaptureControlCenterReloader()
     ) async throws {
-        if value, !controller.isCaptureActive {
-            try await self.ensureStartCanProceed(
+        if value {
+            try await self.start(
                 controller: controller,
                 isForeground: isForeground,
                 canContinueInForeground: canContinueInForeground,
@@ -140,19 +158,8 @@ enum ObserverCaptureIntentExecution {
                 mirror: mirror,
                 controls: controls
             )
-        }
-
-        let didChangeSession: Bool
-        if value {
-            didChangeSession = await controller.startCaptureSession(mode: .meeting)
         } else {
-            didChangeSession = await controller.stopCaptureSession()
-        }
-
-        self.syncMirror(controller: controller, mirror: mirror, controls: controls)
-
-        guard didChangeSession else {
-            throw AppIntentError.Unrecoverable.notAllowed
+            try await self.stop(controller: controller, mirror: mirror, controls: controls)
         }
     }
 
@@ -164,8 +171,11 @@ enum ObserverCaptureIntentExecution {
         mirror: AppGroupMirror = AppGroupMirror(),
         controls: any ObserverCaptureControlReloading = ObserverCaptureControlCenterReloader()
     ) async throws {
-        if !controller.isCaptureActive, !controller.isCaptureStopping {
-            try await self.ensureStartCanProceed(
+        // Decided once. Opening the app takes a moment, and audio that came on meanwhile stays on.
+        if controller.isCaptureActive || controller.isCaptureStopping {
+            try await self.stop(controller: controller, mirror: mirror, controls: controls)
+        } else {
+            try await self.start(
                 controller: controller,
                 isForeground: isForeground,
                 canContinueInForeground: canContinueInForeground,
@@ -174,16 +184,10 @@ enum ObserverCaptureIntentExecution {
                 controls: controls
             )
         }
-
-        let didComplete = await controller.toggleCaptureSession()
-        self.syncMirror(controller: controller, mirror: mirror, controls: controls)
-
-        guard didComplete else {
-            throw AppIntentError.Unrecoverable.notAllowed
-        }
     }
 
-    private static func ensureStartCanProceed(
+    /// iOS refuses the microphone to an app in the background, so a start opens the app first.
+    private static func start(
         controller: any ObserverSessionControlling,
         isForeground: Bool,
         canContinueInForeground: Bool,
@@ -191,18 +195,47 @@ enum ObserverCaptureIntentExecution {
         mirror: AppGroupMirror,
         controls: any ObserverCaptureControlReloading
     ) async throws {
-        let permission = controller.currentMicrophonePermission()
-        guard permission != .granted, !isForeground else { return }
-        guard canContinueInForeground else {
-            self.syncMirror(controller: controller, mirror: mirror, controls: controls)
+        var isInFront = isForeground
+        if !isForeground, !controller.isCaptureActive {
+            if canContinueInForeground {
+                do {
+                    try await continueInForeground()
+                    isInFront = true
+                } catch {
+                    observerCaptureIntentLog.error("audio start could not open the app: \(String(describing: error), privacy: .public)")
+                    self.syncMirror(controller: controller, mirror: mirror, controls: controls)
+                    throw self.startError(controller, isInFront: false)
+                }
+            } else if controller.currentMicrophonePermission() != .granted {
+                // iOS can only ask for the microphone in the app.
+                self.syncMirror(controller: controller, mirror: mirror, controls: controls)
+                throw self.startError(controller, isInFront: false)
+            }
+            // Otherwise the app may already be in front, and the start itself finds out.
+        }
+
+        let didStart = await controller.startCaptureSession(mode: .meeting)
+        self.syncMirror(controller: controller, mirror: mirror, controls: controls)
+        guard didStart else {
+            throw self.startError(controller, isInFront: isInFront)
+        }
+    }
+
+    private static func stop(
+        controller: any ObserverSessionControlling,
+        mirror: AppGroupMirror,
+        controls: any ObserverCaptureControlReloading
+    ) async throws {
+        let didStop = await controller.stopCaptureSession()
+        self.syncMirror(controller: controller, mirror: mirror, controls: controls)
+        guard didStop else {
             throw AppIntentError.Unrecoverable.notAllowed
         }
-        do {
-            try await continueInForeground()
-        } catch {
-            self.syncMirror(controller: controller, mirror: mirror, controls: controls)
-            throw error
-        }
+    }
+
+    private static func startError(_ controller: any ObserverSessionControlling, isInFront: Bool) -> AudioStartError {
+        if controller.currentMicrophonePermission() == .denied { return .microphoneNotAllowed }
+        return isInFront ? .notStarted : .appNotOpened
     }
 
     private static func syncMirror(
@@ -223,7 +256,10 @@ enum ObserverCaptureIntentExecution {
     }
 }
 
-struct ObserverCaptureIntent: AppIntent, SetValueIntent, AudioRecordingIntent, LiveActivityIntent {
+/// ⛔ None of the intents that start or stop audio is an `AudioRecordingIntent`. iOS ends the app when one
+/// of those finishes with audio on and no Live Activity, and an owner can turn those off or swipe one away.
+/// `LiveActivityIntent` is what runs them in the app.
+struct ObserverCaptureIntent: AppIntent, SetValueIntent, LiveActivityIntent {
     static var title: LocalizedStringResource { LocalizedStringResource("m696f732e6170702e617564696f", table: "Localizable") }
     static var isDiscoverable: Bool { false }
     static var supportedModes: IntentModes { [.background, .foreground(.dynamic)] }

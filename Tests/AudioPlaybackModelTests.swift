@@ -193,6 +193,88 @@ nonisolated final class AudioPlaybackModelTests: XCTestCase {
         ])
         XCTAssertEqual(session.categoryCalls, [.playback, .soloAmbient])
     }
+
+    // Leaving the page of a clip that was playing turned off the session of the recording that had
+    // started meanwhile, and everything said after that was lost.
+    @MainActor
+    func testAClipNeverTurnsOffTheSessionARecordingTook() throws {
+        let ways: [(String, (AudioPlaybackModel, MockAudioPlayer) -> Void)] = [
+            ("paused", { model, _ in model.pause() }),
+            ("page closed", { model, _ in model.stopForDisappear() }),
+            ("reached its end", { model, player in
+                player.currentTime = 10
+                model.refreshFromPlayer()
+            }),
+        ]
+        for (way, end) in ways {
+            let player = MockAudioPlayer(currentTime: 0, duration: 10)
+            let session = MockObserverAudioSession(category: .soloAmbient)
+            let model = AudioPlaybackModel(player: player, session: session, ticks: { AsyncStream { $0.finish() } })
+            try model.play()
+
+            try ObserverAudioActivator.activate(session)
+            XCTAssertFalse(model.isPlaying, way)
+            XCTAssertFalse(player.isPlaying, way)
+            let calls = session.activeCalls
+            // Music must not be told to come back just as the microphone is taken.
+            XCTAssertEqual(calls, [true, false, true].map { ActiveCall(active: $0, options: []) }, way)
+
+            end(model, player)
+            XCTAssertEqual(session.activeCalls, calls, way)
+            XCTAssertEqual(session.category, .record, way)
+        }
+    }
+
+    // On iPad two windows can each have a clip open.
+    @MainActor
+    func testOnlyOneClipPlaysSoNoneIsLeftHoldingTheSession() throws {
+        let session = MockObserverAudioSession(category: .soloAmbient)
+        let models = (0..<2).map { _ in
+            AudioPlaybackModel(player: MockAudioPlayer(currentTime: 0, duration: 10), session: session, ticks: { AsyncStream { $0.finish() } })
+        }
+        try models[0].play()
+        try models[1].play()
+        XCTAssertEqual(models.map(\.isPlaying), [false, true])
+
+        try ObserverAudioActivator.activate(session)
+        XCTAssertEqual(models.map(\.isPlaying), [false, false])
+        let calls = session.activeCalls
+        models.forEach { $0.stopForDisappear() }
+        XCTAssertEqual(session.activeCalls, calls)
+        XCTAssertEqual(session.category, .record)
+    }
+
+    @MainActor
+    func testAClipGivesWayToAGlowOnlyOnceItListens() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("AudioPlaybackGlow-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        for startsTyping in [true, false] {
+            let player = MockAudioPlayer(currentTime: 0, duration: 10)
+            let session = MockObserverAudioSession(category: .soloAmbient)
+            let model = AudioPlaybackModel(player: player, session: session, ticks: { AsyncStream { $0.finish() } })
+            try model.play()
+
+            let glow = GlowCapture(
+                rear: AVCaptureVideoPreviewLayer(), front: AVCaptureVideoPreviewLayer(), microphone: nil, draftRoot: root,
+                level: { _ in }, available: { _, _, _ in }, audible: {}, unavailable: { _ in }, failure: { _ in }
+            )
+            glow.start(front: true, split: false, muted: true, typing: startsTyping)
+            if startsTyping {
+                XCTAssertTrue(model.isPlaying, "a typed glow takes no microphone")
+                glow.edit("", typing: false)
+            }
+            XCTAssertFalse(model.isPlaying)
+            XCTAssertFalse(player.isPlaying)
+            let calls = session.activeCalls
+            XCTAssertEqual(calls, [true, false].map { ActiveCall(active: $0, options: []) })
+
+            model.stopForDisappear()
+            XCTAssertEqual(session.activeCalls, calls)
+            _ = try await glow.finish()
+        }
+    }
 }
 
 @MainActor

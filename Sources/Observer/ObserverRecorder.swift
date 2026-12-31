@@ -66,10 +66,6 @@ nonisolated struct ObserverRecordedChunk: Sendable {
     let duration: TimeInterval
 }
 
-struct ObserverRecordingStartResult: Sendable {
-    let didActivateSession: Bool
-}
-
 @MainActor
 protocol ObserverRecording: AnyObject {
     var onMeter: (@Sendable (Float, TimeInterval) -> Void)? { get set }
@@ -78,7 +74,7 @@ protocol ObserverRecording: AnyObject {
     var onPhoneAudioFault: (@Sendable (PhoneAudioWriterFault) -> Void)? { get set }
 
     func requestPermission() async -> Bool
-    func start(url: URL, segmentID: UUID, sessionID: UUID, mode: ObserverMode) async throws -> ObserverRecordingStartResult
+    func start(url: URL, segmentID: UUID, sessionID: UUID, mode: ObserverMode) async throws
     func rotate(to url: URL, segmentID: UUID, sessionID: UUID) async throws -> ObserverRecordedChunk?
     func stop() async throws -> ObserverRecordedChunk?
     func pause() async
@@ -96,28 +92,17 @@ protocol ObserverAudioSession: AnyObject {
 extension AVAudioSession: ObserverAudioSession {}
 
 enum ObserverAudioActivator {
-    /// Ensures a record-capable, active session before tapping.
-    /// Returns true when THIS call established the record session (caller owns
-    /// deactivation in stop()); false when it reused an existing record-capable
-    /// session (e.g. an in-progress voice call) — which must never be torn down.
+    /// Takes the microphone for a recording. From here on the recording owns the session and releases it when it stops.
+    ///
+    /// ⛔ Never decide who owns it from the category. Ours is still set after a stop, so the next
+    /// recording would take its own session for somebody else's and never release it.
     @MainActor
-    static func ensureActiveRecordSession(_ session: ObserverAudioSession) throws -> Bool {
-        let category = session.category
-        let alreadyRecordCapable = (category == .playAndRecord || category == .record)
-        if !alreadyRecordCapable {
-            try session.setCategory(.record, mode: .measurement, options: [])
-        }
+    static func activate(_ session: ObserverAudioSession) throws {
+        PlayingClip.giveWay()
+        // On every start: a clip that was played puts `.record` back with another mode.
+        try session.setCategory(.record, mode: .measurement, options: [])
         try session.setActive(true, options: [])
-        if alreadyRecordCapable {
-            if category == .playAndRecord {
-                observerLog.info("observer: reused active voice session")
-            } else {
-                observerLog.info("observer: reused active audio session")
-            }
-            return false
-        }
-        observerLog.info("observer: activated standalone session")
-        return true
+        observerLog.info("observer: activated audio session")
     }
 }
 
@@ -147,7 +132,7 @@ final class LiveObserverRecorder: NSObject, ObserverRecording {
     /// True between pause() and the next resume, restart, start or stop. An interruption
     /// pauses the engine, and only the end of that interruption may start it again.
     private var isPaused = false
-    private var didActivateSession = false
+    private var ownsSession = false
     /// The start or segment change in progress. Everything else waits for it, so each clip is finished once.
     private var change: Task<ObserverRecordedChunk?, any Error>?
     /// The stop in progress. A segment change that comes meanwhile takes its clip.
@@ -199,7 +184,7 @@ final class LiveObserverRecorder: NSObject, ObserverRecording {
         }
     }
 
-    func start(url: URL, segmentID: UUID, sessionID: UUID, mode _: ObserverMode) async throws -> ObserverRecordingStartResult {
+    func start(url: URL, segmentID: UUID, sessionID: UUID, mode _: ObserverMode) async throws {
         await self.finishChange()
         guard self.writer == nil else { throw ObserverError.unavailable(reason: AppStrings.ios_observer_audioinputunavailable()) }
         self.isOpen = true
@@ -212,7 +197,6 @@ final class LiveObserverRecorder: NSObject, ObserverRecording {
             self.isOpen = false
             throw error
         }
-        return ObserverRecordingStartResult(didActivateSession: self.didActivateSession)
     }
 
     private func performStart(url: URL, segmentID: UUID, sessionID: UUID) async throws {
@@ -220,7 +204,8 @@ final class LiveObserverRecorder: NSObject, ObserverRecording {
             _ = await workerTask.result
         }
 
-        self.didActivateSession = try ObserverAudioActivator.ensureActiveRecordSession(self.session)
+        try ObserverAudioActivator.activate(self.session)
+        self.ownsSession = true
         guard let format = Self.validatedTapFormat(self.recordingFormat),
               Self.isValidRecordingFormat(format)
         else {
@@ -414,10 +399,7 @@ final class LiveObserverRecorder: NSObject, ObserverRecording {
             if let segmentID { PhoneAudioWriterLease.release(segmentID) }
         }
 
-        if self.didActivateSession {
-            try? self.session.setActive(false, options: [])
-        }
-        self.didActivateSession = false
+        self.deactivateOwnedSession()
 
         if let stopError {
             throw stopError
@@ -500,8 +482,8 @@ private extension LiveObserverRecorder {
     }
 
     func deactivateOwnedSession() {
-        if self.didActivateSession { try? self.session.setActive(false, options: []) }
-        self.didActivateSession = false
+        if self.ownsSession { try? self.session.setActive(false, options: []) }
+        self.ownsSession = false
     }
 
     func installTap(format: AVAudioFormat) throws {

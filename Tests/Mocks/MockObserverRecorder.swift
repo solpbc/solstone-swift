@@ -19,7 +19,6 @@ final class MockObserverRecorder: ObserverRecording {
     var pauseCallCount = 0
     var resumeCallCount = 0
     var restartCallCount = 0
-    var didActivateSession = true
     var startError: (any Error)?
     var rotateError: (any Error)?
     var stopError: (any Error)?
@@ -45,7 +44,7 @@ final class MockObserverRecorder: ObserverRecording {
         return self.permissionGranted
     }
 
-    func start(url: URL, segmentID: UUID, sessionID: UUID, mode: ObserverMode) async throws -> ObserverRecordingStartResult {
+    func start(url: URL, segmentID: UUID, sessionID: UUID, mode: ObserverMode) async throws {
         self.startCallCount += 1
         self.lastStartURL = url
         self.lastStartSegmentID = segmentID
@@ -54,7 +53,6 @@ final class MockObserverRecorder: ObserverRecording {
         await self.onStartCall?(segmentID, sessionID)
         if let startError { throw startError }
         try Data("audio".utf8).write(to: url)
-        return ObserverRecordingStartResult(didActivateSession: self.didActivateSession)
     }
 
     func rotate(to url: URL, segmentID: UUID, sessionID: UUID) async throws -> ObserverRecordedChunk? {

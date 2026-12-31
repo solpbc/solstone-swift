@@ -4,7 +4,7 @@
 import AppIntents
 import Foundation
 
-struct ToggleObserverCaptureIntent: AppIntent, AudioRecordingIntent, LiveActivityIntent {
+struct ToggleObserverCaptureIntent: AppIntent, LiveActivityIntent {
     static var title: LocalizedStringResource {
         LocalizedStringResource("m696f732e696e74656e74732e73746172746f7273746f70617564696f", table: "Localizable")
     }

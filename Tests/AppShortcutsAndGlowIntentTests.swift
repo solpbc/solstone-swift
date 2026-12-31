@@ -25,7 +25,6 @@ private final class ShortcutTestObserverController: ObserverSessionControlling {
     var permission: AppGroupMirror.MicrophonePermissionSnapshot = .granted
     private(set) var startCalls = 0
     private(set) var stopCalls = 0
-    private(set) var toggleCalls = 0
 
     func currentMicrophonePermission() -> AppGroupMirror.MicrophonePermissionSnapshot { self.permission }
 
@@ -41,14 +40,6 @@ private final class ShortcutTestObserverController: ObserverSessionControlling {
         self.isCaptureActive = false
         self.currentMirrorSession = .notLive
         return true
-    }
-
-    func toggleCaptureSession() async -> Bool {
-        self.toggleCalls += 1
-        if self.isCaptureActive {
-            return await self.stopCaptureSession()
-        }
-        return await self.startCaptureSession(mode: .meeting)
     }
 }
 
@@ -238,6 +229,13 @@ nonisolated final class AppShortcutsAndGlowIntentTests: XCTestCase {
         XCTAssertTrue(StartAudioIntent.targetValue)
         XCTAssertFalse(StopAudioIntent.targetValue)
 
+        // iOS ends the app when an AudioRecordingIntent finishes with audio on and no Live Activity,
+        // which an owner can turn off. LiveActivityIntent is what runs these in the app.
+        for intent in [ObserverCaptureIntent(), StartAudioIntent(), ToggleObserverCaptureIntent()] as [any AppIntent] {
+            XCTAssertFalse(intent is any AudioRecordingIntent, "\(type(of: intent))")
+            XCTAssertTrue(intent is any LiveActivityIntent, "\(type(of: intent))")
+        }
+
         let mirrorRoot = self.tempDirectory.appendingPathComponent("mirror", isDirectory: true)
         try FileManager.default.createDirectory(at: mirrorRoot, withIntermediateDirectories: true)
         let mirror = AppGroupMirror(rootURLProvider: { mirrorRoot }, reloadTimelines: {})
@@ -248,7 +246,7 @@ nonisolated final class AppShortcutsAndGlowIntentTests: XCTestCase {
             controller: controller,
             isForeground: false,
             canContinueInForeground: false,
-            continueInForeground: { XCTFail("granted mic should not continue in foreground") },
+            continueInForeground: { XCTFail("must not open the app when iOS says it can't") },
             mirror: mirror,
             controls: controls
         )

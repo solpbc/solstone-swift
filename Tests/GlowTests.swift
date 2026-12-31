@@ -788,13 +788,13 @@ nonisolated final class GlowTests: XCTestCase {
             draftRoot: try self.scratch(),
             level: { _ in }, available: { _, _, _ in }, audible: {}, unavailable: { _ in }, failure: { _ in }
         )
-        typingCapture.start(front: true, split: false, muted: true, typing: true)
+        await typingCapture.start(front: true, split: false, muted: true, typing: true)
         XCTAssertFalse(typingCapture.isVoiceOpen)
         XCTAssertFalse(typingCapture.hasAudioEngine)
         XCTAssertEqual(typingCapture.audioStartAttemptCount, 0)
 
         // Switching from typing to voice opens voice admission and attempts audio start once.
-        typingCapture.edit("", typing: false)
+        await typingCapture.edit("", typing: false)
         XCTAssertTrue(typingCapture.isVoiceOpen)
         _ = try await typingCapture.finish()
         XCTAssertEqual(typingCapture.audioStartAttemptCount, 1)
@@ -806,7 +806,7 @@ nonisolated final class GlowTests: XCTestCase {
             draftRoot: try self.scratch(),
             level: { _ in }, available: { _, _, _ in }, audible: {}, unavailable: { _ in }, failure: { _ in }
         )
-        voiceCapture.start(front: true, split: false, muted: true, typing: false)
+        await voiceCapture.start(front: true, split: false, muted: true, typing: false)
         XCTAssertTrue(voiceCapture.isVoiceOpen)
         _ = try await voiceCapture.finish()
         XCTAssertEqual(voiceCapture.audioStartAttemptCount, 1)

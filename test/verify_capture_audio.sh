@@ -113,10 +113,14 @@ mkdir -p "$SCREENSHOT_DIR"
 
 log "simulator=$SIM_UDID targetSessionDuration=${TARGET_SESSION_DURATION}s toleranceSeconds=${TOLERANCE_SECONDS}s minimumExpectedBytes=$MINIMUM_EXPECTED_BYTES"
 axe tap --udid "$SIM_UDID" --id "$CONTROL_IDENTIFIER" --tap-style simulator --post-delay 0
+# A start opens the app over Control Center, and audio comes on once it is in front.
+sleep 2
+session_started=$((SECONDS - 1))
+open_control_center
 wait_for_control_value "On" 8
 xcrun simctl io "$SIM_UDID" screenshot "$SCREENSHOT_DIR/session-on.png" >/dev/null
 
-sleep "$TARGET_SESSION_DURATION"
+sleep $((TARGET_SESSION_DURATION - (SECONDS - session_started)))
 
 axe tap --udid "$SIM_UDID" --id "$CONTROL_IDENTIFIER" --tap-style simulator --post-delay 0
 wait_for_control_value "Off" 8

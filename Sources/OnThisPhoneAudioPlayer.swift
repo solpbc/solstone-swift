@@ -57,6 +57,21 @@ final class AVAudioPlayerAdapter: NSObject, AudioPlaying {
     }
 }
 
+/// The clip that is playing. There is one at most, whichever window it is in.
+///
+/// Whoever takes the microphone calls `giveWay()` first, before it touches the audio session.
+/// The clip then lets go of the session while it is still the clip's. ⛔ Without this the clip turns
+/// the session off when it ends or its page closes, and a recording or a glow goes on without sound.
+@MainActor
+enum PlayingClip {
+    fileprivate static weak var model: AudioPlaybackModel?
+
+    static func giveWay() {
+        self.model?.giveWay()
+        self.model = nil
+    }
+}
+
 typealias AudioPlaybackTickProvider = @MainActor @Sendable () -> AsyncStream<Void>
 
 @MainActor
@@ -134,6 +149,8 @@ final class AudioPlaybackModel {
             self.seek(to: 0)
         }
 
+        // A clip in another window would keep its claim on the session, out of reach of a later start.
+        PlayingClip.giveWay()
         do {
             if self.savedCategory == nil {
                 self.savedCategory = self.session.category
@@ -142,6 +159,7 @@ final class AudioPlaybackModel {
             try self.session.setActive(true, options: [])
             try self.player.play()
             self.isPlaying = true
+            PlayingClip.model = self
             self.refreshFromPlayer()
             self.startTicks()
         } catch {
@@ -154,13 +172,23 @@ final class AudioPlaybackModel {
     }
 
     func pause() {
+        self.pause(tellingOthers: true)
+    }
+
+    /// ⛔ Other apps aren't told they may play again. The microphone is taken next, and music that
+    /// comes back would interrupt it.
+    fileprivate func giveWay() {
+        self.pause(tellingOthers: false)
+    }
+
+    private func pause(tellingOthers: Bool) {
         if self.isPlaying {
             self.player.pause()
         }
         self.isPlaying = false
         self.stopTicks()
         self.refreshPositionOnly()
-        self.restoreSessionIfNeeded()
+        self.restoreSessionIfNeeded(tellingOthers: tellingOthers)
     }
 
     func stopForDisappear() {
@@ -221,9 +249,9 @@ private extension AudioPlaybackModel {
         return min(lowerBounded, self.duration)
     }
 
-    func restoreSessionIfNeeded() {
+    func restoreSessionIfNeeded(tellingOthers: Bool = true) {
         guard let savedCategory else { return }
-        try? self.session.setActive(false, options: .notifyOthersOnDeactivation)
+        try? self.session.setActive(false, options: tellingOthers ? .notifyOthersOnDeactivation : [])
         try? self.session.setCategory(savedCategory, mode: .default, options: [])
         self.savedCategory = nil
     }

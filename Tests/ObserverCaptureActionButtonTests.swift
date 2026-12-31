@@ -24,12 +24,10 @@ private final class StubObserverSessionController: ObserverSessionControlling {
     var permission: AppGroupMirror.MicrophonePermissionSnapshot = .granted
     var startResult = true
     var stopResult = true
-    var toggleResult = true
     var startedAt = Date(timeIntervalSince1970: 1_776_144_500)
 
     private(set) var startCalls = 0
     private(set) var stopCalls = 0
-    private(set) var toggleCalls = 0
 
     func currentMicrophonePermission() -> AppGroupMirror.MicrophonePermissionSnapshot {
         self.permission
@@ -55,20 +53,10 @@ private final class StubObserverSessionController: ObserverSessionControlling {
         return self.stopResult
     }
 
-    func toggleCaptureSession() async -> Bool {
-        self.toggleCalls += 1
-        if !self.toggleResult {
-            return false
-        }
-        if self.isCaptureActive || self.isCaptureStopping {
-            self.isCaptureStopping = false
-            self.isCaptureActive = false
-            self.currentMirrorSession = .notLive
-        } else {
-            self.isCaptureActive = true
-            self.currentMirrorSession = .live(mode: .meeting, startedAt: self.startedAt)
-        }
-        return true
+    /// Audio comes on some other way: a second press, or the switch in the app.
+    func audioCameOn() {
+        self.isCaptureActive = true
+        self.currentMirrorSession = .live(mode: .meeting, startedAt: self.startedAt)
     }
 }
 
@@ -180,7 +168,7 @@ nonisolated final class ObserverCaptureActionButtonTests: XCTestCase {
 
         var concurrentToggleCompleted = false
         let concurrentToggle = Task { @MainActor in
-            let ok = await manager.toggleCaptureSession()
+            let ok = await self.press(manager)
             concurrentToggleCompleted = true
             return ok
         }
@@ -314,13 +302,13 @@ nonisolated final class ObserverCaptureActionButtonTests: XCTestCase {
         )
 
         // 1st press starts.
-        let firstToggle = await manager.toggleCaptureSession()
+        let firstToggle = await self.press(manager)
         XCTAssertTrue(firstToggle)
         XCTAssertTrue(manager.isCaptureActive)
         if case .active = manager.state {} else { XCTFail("expected .active") }
 
         // 2nd press stops.
-        let secondToggle = await manager.toggleCaptureSession()
+        let secondToggle = await self.press(manager)
         XCTAssertTrue(secondToggle)
         XCTAssertFalse(manager.isCaptureActive)
         XCTAssertEqual(manager.state, .idle)
@@ -334,7 +322,7 @@ nonisolated final class ObserverCaptureActionButtonTests: XCTestCase {
             await Task.yield()
         }
         XCTAssertEqual(manager.state, .starting)
-        let cancelToggle = await manager.toggleCaptureSession()
+        let cancelToggle = await self.press(manager)
         XCTAssertTrue(cancelToggle)
         XCTAssertEqual(manager.state, .idle)
         _ = await startTask.value
@@ -343,8 +331,12 @@ nonisolated final class ObserverCaptureActionButtonTests: XCTestCase {
         // Glow hold refuses start.
         let heldForGlow = await manager.holdForGlow()
         XCTAssertTrue(heldForGlow)
-        let refusedDuringGlow = await manager.toggleCaptureSession()
+        let refusedDuringGlow = await self.press(manager)
         XCTAssertFalse(refusedDuringGlow)
+        let stopsBefore = recorder.stopCallCount
+        let stoppedDuringGlow = await manager.stopCaptureSession()
+        XCTAssertTrue(stoppedDuringGlow)
+        XCTAssertEqual(recorder.stopCallCount, stopsBefore, "the microphone is the glow's, so a stop leaves it alone")
         await manager.releaseGlow()
 
         // Age gate refusal refuses start.
@@ -361,8 +353,33 @@ nonisolated final class ObserverCaptureActionButtonTests: XCTestCase {
             defaults: defaults,
             ageGate: AgeSignalGate(isEnabled: true, store: ageStore)
         )
-        let refusedByAgeGate = await gatedManager.toggleCaptureSession()
+        let refusedByAgeGate = await self.press(gatedManager)
         XCTAssertFalse(refusedByAgeGate)
+    }
+
+    /// "start or stop audio" with solstone in front. False when it was refused.
+    @MainActor
+    private func press(_ controller: any ObserverSessionControlling) async -> Bool {
+        let root = self.tempDirectory.appendingPathComponent("press-mirror", isDirectory: true)
+        try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        do {
+            try await ObserverCaptureIntentExecution.performToggle(
+                controller: controller,
+                isForeground: true,
+                canContinueInForeground: true,
+                continueInForeground: {},
+                mirror: AppGroupMirror(rootURLProvider: { root }, reloadTimelines: {}),
+                controls: ActionButtonControlReloadSpy()
+            )
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    /// What iOS shows the owner for an intent's error.
+    private func words(_ error: any Error) -> String? {
+        (error as? any CustomLocalizedStringResourceConvertible).map { String(localized: $0.localizedStringResource) }
     }
 
     @MainActor
@@ -385,7 +402,7 @@ nonisolated final class ObserverCaptureActionButtonTests: XCTestCase {
             controls: controls
         )
         XCTAssertEqual(foregroundCalls.withLock { $0 }, 1)
-        XCTAssertEqual(controller.toggleCalls, 1)
+        XCTAssertEqual(controller.startCalls, 1)
         XCTAssertEqual(mirror.snapshot()?.session, .live(mode: .meeting, startedAt: controller.startedAt))
         XCTAssertEqual(controls.kinds.count, 1)
 
@@ -399,13 +416,14 @@ nonisolated final class ObserverCaptureActionButtonTests: XCTestCase {
             controls: controls
         )
         XCTAssertEqual(foregroundCalls.withLock { $0 }, 1)
-        XCTAssertEqual(controller.toggleCalls, 2)
+        XCTAssertEqual(controller.startCalls, 1)
+        XCTAssertEqual(controller.stopCalls, 1)
         XCTAssertEqual(mirror.snapshot()?.session, .notLive)
         XCTAssertEqual(controls.kinds.count, 2)
 
-        // 3. When continueInForeground throws, start does NOT run, mirror syncs permission, controls reload, and error propagates.
+        // 3. The app can't be opened: no start, the mirror and controls are synced, and the owner is told to open it.
         let failingController = StubObserverSessionController()
-        failingController.permission = .denied
+        failingController.permission = .undetermined
         do {
             try await ObserverCaptureIntentExecution.performSetValue(
                 true,
@@ -416,16 +434,17 @@ nonisolated final class ObserverCaptureActionButtonTests: XCTestCase {
                 mirror: mirror,
                 controls: controls
             )
-            XCTFail("expected foreground cancellation error to propagate")
-        } catch let error as ActionButtonTestError {
-            XCTAssertEqual(error, .foregroundCancelled)
+            XCTFail("expected a failed opening to throw")
+        } catch {
+            XCTAssertEqual(self.words(error), AppStrings.ios_intents_text3())
         }
         XCTAssertEqual(failingController.startCalls, 0)
         XCTAssertEqual(mirror.snapshot()?.session, .notLive)
-        XCTAssertEqual(mirror.snapshot()?.microphonePermission, .denied)
+        XCTAssertEqual(mirror.snapshot()?.microphonePermission, .undetermined)
         XCTAssertEqual(controls.kinds.count, 3)
 
-        // 4. Background + permission denied + canContinueInForeground == false -> fails cleanly without calling start.
+        // 4. Microphone denied and the app can't be opened: no start, and the owner is told about the microphone.
+        failingController.permission = .denied
         do {
             try await ObserverCaptureIntentExecution.performToggle(
                 controller: failingController,
@@ -435,25 +454,31 @@ nonisolated final class ObserverCaptureActionButtonTests: XCTestCase {
                 mirror: mirror,
                 controls: controls
             )
-            XCTFail("expected notAllowed when permission not granted and cannot continue in foreground")
+            XCTFail("expected a denied microphone to throw")
         } catch {
-            // expected AppIntentError.Unrecoverable.notAllowed
+            XCTAssertEqual(self.words(error), AppStrings.ios_intents_text2())
         }
-        XCTAssertEqual(failingController.toggleCalls, 0)
+        XCTAssertEqual(failingController.startCalls, 0)
+        XCTAssertEqual(mirror.snapshot()?.microphonePermission, .denied)
         XCTAssertEqual(controls.kinds.count, 4)
 
-        // 5. Granted permission in background skips continueInForeground and uses real activeSession.startedAt.
+        // 5. iOS refuses the microphone to an app in the background, so a start opens the app even with the microphone allowed.
         let grantedController = StubObserverSessionController()
-        grantedController.permission = .granted
+        let grantedForegroundCalls = OSAllocatedUnfairLock(initialState: 0)
         try await ObserverCaptureIntentExecution.performSetValue(
             true,
             controller: grantedController,
             isForeground: false,
             canContinueInForeground: true,
-            continueInForeground: { XCTFail("must not invoke continueInForeground when mic already granted") },
+            continueInForeground: {
+                let startsBeforeOpening = await grantedController.startCalls
+                XCTAssertEqual(startsBeforeOpening, 0, "the app opens before the start")
+                grantedForegroundCalls.withLock { $0 += 1 }
+            },
             mirror: mirror,
             controls: controls
         )
+        XCTAssertEqual(grantedForegroundCalls.withLock { $0 }, 1)
         XCTAssertEqual(grantedController.startCalls, 1)
         XCTAssertEqual(mirror.snapshot()?.session, .live(mode: .meeting, startedAt: grantedController.startedAt))
 
@@ -468,7 +493,7 @@ nonisolated final class ObserverCaptureActionButtonTests: XCTestCase {
             mirror: mirror,
             controls: controls
         )
-        XCTAssertEqual(foregroundController.toggleCalls, 1)
+        XCTAssertEqual(foregroundController.startCalls, 1)
         XCTAssertEqual(mirror.snapshot()?.session, .live(mode: .meeting, startedAt: foregroundController.startedAt))
 
         // 6. Refusal from controller still syncs mirror + reloads controls and throws.
@@ -488,7 +513,7 @@ nonisolated final class ObserverCaptureActionButtonTests: XCTestCase {
             )
             XCTFail("expected refusal to throw")
         } catch {
-            // expected
+            XCTAssertEqual(self.words(error), AppStrings.ios_observer_startsession())
         }
         XCTAssertEqual(controls.kinds.count, controlsBeforeRefusal + 1)
         XCTAssertEqual(mirror.snapshot()?.session, .notLive)
@@ -543,7 +568,8 @@ nonisolated final class ObserverCaptureActionButtonTests: XCTestCase {
             mirror: mirror,
             controls: controls
         )
-        XCTAssertEqual(stoppingToggleController.toggleCalls, 1)
+        XCTAssertEqual(stoppingToggleController.stopCalls, 1)
+        XCTAssertEqual(stoppingToggleController.startCalls, 0)
         XCTAssertEqual(mirror.snapshot()?.session, .notLive)
 
         // 10. performSetValue(false) stops when active, is idempotent when idle, skips continueInForeground, and throws on stop refusal.
@@ -599,5 +625,90 @@ nonisolated final class ObserverCaptureActionButtonTests: XCTestCase {
         }
         XCTAssertEqual(controls.kinds.count, controlsBeforeStop + 3)
         XCTAssertEqual(mirror.snapshot()?.session, .live(mode: .meeting, startedAt: stopController.startedAt))
+    }
+
+    /// Opening the app takes a moment. Whatever turned audio on meanwhile, this press wanted it on.
+    @MainActor
+    func testAPressThatStartsNeverStopsAudioThatCameOnWhileTheAppOpened() async throws {
+        let mirrorRoot = self.tempDirectory.appendingPathComponent("race-mirror", isDirectory: true)
+        try FileManager.default.createDirectory(at: mirrorRoot, withIntermediateDirectories: true)
+        let controller = StubObserverSessionController()
+
+        try await ObserverCaptureIntentExecution.performToggle(
+            controller: controller,
+            isForeground: false,
+            canContinueInForeground: true,
+            continueInForeground: { await controller.audioCameOn() },
+            mirror: AppGroupMirror(rootURLProvider: { mirrorRoot }, reloadTimelines: {}),
+            controls: ActionButtonControlReloadSpy()
+        )
+
+        XCTAssertTrue(controller.isCaptureActive)
+        XCTAssertEqual(controller.stopCalls, 0)
+    }
+
+    /// iOS can say the app can't be opened while it is already in front. With the microphone
+    /// allowed, only the start itself can tell.
+    @MainActor
+    func testAStartIsStillTriedWhenTheAppCannotBeOpened() async throws {
+        let mirrorRoot = self.tempDirectory.appendingPathComponent("cannot-open-mirror", isDirectory: true)
+        try FileManager.default.createDirectory(at: mirrorRoot, withIntermediateDirectories: true)
+        let mirror = AppGroupMirror(rootURLProvider: { mirrorRoot }, reloadTimelines: {})
+        let controller = StubObserverSessionController()
+        func press() async throws {
+            try await ObserverCaptureIntentExecution.performToggle(
+                controller: controller,
+                isForeground: false,
+                canContinueInForeground: false,
+                continueInForeground: { XCTFail("must not invoke continueInForeground when unavailable") },
+                mirror: mirror,
+                controls: ActionButtonControlReloadSpy()
+            )
+        }
+
+        controller.startResult = false
+        do {
+            try await press()
+            XCTFail("expected the refused start to throw")
+        } catch {
+            XCTAssertEqual(self.words(error), AppStrings.ios_intents_text3())
+        }
+        XCTAssertEqual(controller.startCalls, 1)
+
+        controller.startResult = true
+        try await press()
+        XCTAssertEqual(controller.startCalls, 2)
+        XCTAssertTrue(controller.isCaptureActive)
+    }
+
+    /// The app opened and audio still didn't start. "open the solstone app" would be no help there.
+    @MainActor
+    func testAStartRefusedInTheOpenAppSaysWhatToDoNext() async throws {
+        let mirrorRoot = self.tempDirectory.appendingPathComponent("refused-mirror", isDirectory: true)
+        try FileManager.default.createDirectory(at: mirrorRoot, withIntermediateDirectories: true)
+        let cases: [(AppGroupMirror.MicrophonePermissionSnapshot, String)] = [
+            (.denied, AppStrings.ios_intents_text2()),
+            (.granted, AppStrings.ios_observer_startsession()),
+        ]
+        for (permission, words) in cases {
+            let controller = StubObserverSessionController()
+            controller.permission = permission
+            controller.startResult = false
+            do {
+                try await ObserverCaptureIntentExecution.performSetValue(
+                    true,
+                    controller: controller,
+                    isForeground: false,
+                    canContinueInForeground: true,
+                    continueInForeground: {},
+                    mirror: AppGroupMirror(rootURLProvider: { mirrorRoot }, reloadTimelines: {}),
+                    controls: ActionButtonControlReloadSpy()
+                )
+                XCTFail("expected a refused start to throw")
+            } catch {
+                XCTAssertEqual(self.words(error), words)
+            }
+            XCTAssertEqual(controller.startCalls, 1)
+        }
     }
 }

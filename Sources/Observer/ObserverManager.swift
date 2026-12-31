@@ -295,7 +295,7 @@ final class ObserverManager {
             }
             self.startingSegmentID = segmentID
 
-            _ = try await self.recorder.start(url: chunkURL, segmentID: segmentID, sessionID: sessionID, mode: mode)
+            try await self.recorder.start(url: chunkURL, segmentID: segmentID, sessionID: sessionID, mode: mode)
             guard self.isCurrentStart(startGeneration) else {
                 if case .error(let error) = self.state {
                     return .refused(.error(error))
@@ -529,13 +529,6 @@ extension ObserverManager: ObserverSessionControlling {
         case .refused:
             false
         }
-    }
-
-    func toggleCaptureSession() async -> Bool {
-        if self.isCaptureActive || self.isCaptureStopping {
-            return await self.stopCaptureSession()
-        }
-        return await self.startCaptureSession(mode: .meeting)
     }
 }
 

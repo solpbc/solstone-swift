@@ -64,7 +64,9 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
 
     private static var now: Double { CMClockGetTime(CMClockGetHostTimeClock()).seconds }
 
+    @MainActor
     func start(front: Bool, split: Bool, muted: Bool, typing: Bool = false) {
+        if !typing { PlayingClip.giveWay() }
         let start = Self.now
         let date = Date()
         self.lock.withLock {
@@ -116,7 +118,9 @@ nonisolated final class GlowCapture: NSObject, AVCaptureVideoDataOutputSampleBuf
         }
     }
 
+    @MainActor
     func edit(_ text: String, typing: Bool) {
+        if !typing { PlayingClip.giveWay() }
         self.lock.withLock {
             guard self.open else { return }
             let now = Self.now

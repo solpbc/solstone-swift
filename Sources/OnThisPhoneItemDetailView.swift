@@ -97,7 +97,7 @@ private extension OnThisPhoneItemDetailView {
             if let rawFileURL = self.item.rawFileURL {
                 OnThisPhoneAudioPlayerView(
                     url: rawFileURL,
-                    isObserverActive: self.isObserverActive,
+                    isObserverActive: self.observerManager.isCaptureActive || self.observerManager.isCaptureStopping,
                     gateHint: SourceVocabulary.audioPlaybackObserverActiveHint
                 )
             }
@@ -310,13 +310,6 @@ private extension OnThisPhoneItemDetailView {
         } message: {
             Text(SourceVocabulary.onThisPhoneDropConfirmMessage(sendState: self.item.sendState, others: self.dropOthers))
         }
-    }
-
-    var isObserverActive: Bool {
-        if case .active = self.observerManager.state {
-            return true
-        }
-        return false
     }
 }
 
