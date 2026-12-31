@@ -277,7 +277,8 @@ nonisolated final class MobileSegmentOwnerSurfaceTests: XCTestCase {
             transferEngine: harness.transferEngine,
             mobileSegmentUploader: harness.mobileSegmentUploader
         ))
-        commit()
+        let outcome = await commit()
+        XCTAssertEqual(outcome, .removed)
 
         XCTAssertTrue(FileManager.default.fileExists(atPath: harness.store.segmentDirectoryURL(.pending, segmentID: pendingSegmentID).path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: harness.store.segmentDirectoryURL(.failed, segmentID: failedSegmentID).path))
@@ -286,6 +287,81 @@ nonisolated final class MobileSegmentOwnerSurfaceTests: XCTestCase {
         XCTAssertTrue(harness.mobileSegmentUploader.onThisPhoneSnapshot(for: .screencast).loadedItems.isEmpty)
         XCTAssertEqual(harness.mobileSegmentUploader.pendingCount, 1)
         XCTAssertEqual(harness.mobileSegmentUploader.failedCount, 0)
+    }
+
+    /// The app closed inside the time to undo, before the stretch had moved into the queue.
+    @MainActor
+    func testAStretchWhoseDropTheAppClosedOnIsGoneAtTheNextLaunch() async throws {
+        let before = self.makeHarness()
+        try await before.transferEngine.start()
+        let (waiting, failed, neighbor) = (UUID(), UUID(), UUID())
+        try self.writeMixedBundle(store: before.store, segmentID: waiting, lifecycle: .pending)
+        try self.writeMixedBundle(store: before.store, segmentID: failed, lifecycle: .failed)
+        try self.writeMixedBundle(store: before.store, segmentID: neighbor, lifecycle: .pending)
+        for id in [waiting, failed] { await before.transferEngine.holdForDrop(itemID: id) }
+
+        let after = self.makeHarness()
+        try await after.transferEngine.initialize()
+        await after.mobileSegmentUploader.resumeFromDisk()
+
+        XCTAssertNil(after.store.findDirectory(segmentID: waiting))
+        XCTAssertNil(after.store.findDirectory(segmentID: failed))
+        let queued = await after.transferEngine.itemSnapshots().map(\.manifest.itemID)
+        XCTAssertEqual(queued, [neighbor])
+    }
+
+    /// The stretch moves from its own folder into the queue while the owner can still undo.
+    @MainActor
+    func testAStretchThatMovesIntoTheQueueWhileItsDropCanBeUndoneIsGone() async throws {
+        let harness = self.makeHarness()
+        try await harness.transferEngine.start()
+        let id = UUID()
+        try self.writeMixedBundle(store: harness.store, segmentID: id, lifecycle: .pending)
+        let item = OnThisPhoneDropControllerTests.item(id: "mobile-segment:\(id.uuidString):audio", sourceKind: .audio)
+        let commit = try XCTUnwrap(makeDropCommit(
+            for: item,
+            share: harness.shareHolder,
+            transferEngine: harness.transferEngine,
+            mobileSegmentUploader: harness.mobileSegmentUploader
+        ))
+        await harness.transferEngine.holdForDrop(itemID: try XCTUnwrap(item.dropID))
+        await harness.mobileSegmentUploader.resumeFromDisk()
+        var queued = await harness.transferEngine.itemSnapshots().map(\.manifest.itemID)
+        XCTAssertEqual(queued, [id])
+
+        let outcome = await commit()
+
+        XCTAssertEqual(outcome, .removed)
+        queued = await harness.transferEngine.itemSnapshots().map(\.manifest.itemID)
+        XCTAssertEqual(queued, [])
+        XCTAssertNil(harness.store.findDirectory(segmentID: id))
+    }
+
+    /// Recorded is enough for the owner: it is never sent, and what couldn't be deleted now goes later.
+    @MainActor
+    func testADroppedStretchWhoseFilesCannotBeDeletedYetGoesLater() async throws {
+        let harness = self.makeHarness()
+        try await harness.transferEngine.start()
+        let id = UUID()
+        try self.writeMixedBundle(store: harness.store, segmentID: id, lifecycle: .failed)
+        let item = try XCTUnwrap(harness.mobileSegmentUploader.onThisPhoneSnapshot(for: .audio).loadedItems.first)
+        let commit = try XCTUnwrap(makeDropCommit(
+            for: item,
+            share: harness.shareHolder,
+            transferEngine: harness.transferEngine,
+            mobileSegmentUploader: harness.mobileSegmentUploader
+        ))
+        let parent = harness.store.segmentDirectoryURL(.failed, segmentID: id).deletingLastPathComponent()
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: parent.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: parent.path) }
+
+        let outcome = await commit()
+
+        XCTAssertEqual(outcome, .removed)
+        XCTAssertNotNil(harness.store.findDirectory(segmentID: id))
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: parent.path)
+        await harness.mobileSegmentUploader.resumeFromDisk()
+        XCTAssertNil(harness.store.findDirectory(segmentID: id))
     }
 
     @MainActor

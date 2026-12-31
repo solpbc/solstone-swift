@@ -273,7 +273,7 @@ nonisolated final class OnThisPhoneAggregatorTests: XCTestCase {
             sendState: .savedOnThisPhone
         )
         let location = Self.item(
-            id: "location:20260603-110000_300",
+            id: "mobile-segment:00000000-0000-0000-0000-000000000002:location",
             sourceKind: .location,
             itemTime: Date(timeIntervalSince1970: 30),
             sendState: .needsAttention
@@ -295,7 +295,7 @@ nonisolated final class OnThisPhoneAggregatorTests: XCTestCase {
             items: [share, location, audio]
         )
 
-        let filtered = snapshot.filteringOutPending([location.id])
+        let filtered = snapshot.filteringOutPending([try XCTUnwrap(location.dropID)])
 
         XCTAssertEqual(filtered.items.map(\.id), [share.id, audio.id])
         XCTAssertEqual(try self.count(for: .audio, in: filtered), 1)
@@ -318,7 +318,7 @@ nonisolated final class OnThisPhoneAggregatorTests: XCTestCase {
             OnThisPhoneSourceSnapshot(sourceKind: .share, result: .loaded(items: [])),
         ])
 
-        XCTAssertEqual(snapshot.filteringOutPending(["missing"]), snapshot)
+        XCTAssertEqual(snapshot.filteringOutPending([UUID()]), snapshot)
     }
 
     @MainActor
@@ -448,12 +448,42 @@ nonisolated final class OnThisPhoneAggregatorTests: XCTestCase {
             itemTime: Date(timeIntervalSince1970: 1_780_480_800)
         )
 
-        XCTAssertEqual(audio.dropDescriptor, SourceVocabulary.onThisPhoneDropAudioDescriptor(duration: audioDurationText))
-        XCTAssertEqual(location.dropDescriptor, SourceVocabulary.onThisPhoneDropLocationDescriptor(count: 2))
-        XCTAssertEqual(share.dropDescriptor, share.filename)
+        XCTAssertEqual(audio.dropDescriptor(kinds: [.audio]), SourceVocabulary.onThisPhoneDropAudioDescriptor(duration: audioDurationText))
+        XCTAssertEqual(location.dropDescriptor(kinds: [.location]), SourceVocabulary.onThisPhoneDropLocationDescriptor(count: 2))
+        XCTAssertEqual(share.dropDescriptor(kinds: [.share]), share.filename)
     }
 
-    func testDropDescriptorUsesParseFailureFallbacks() {
+    /// One stretch is dropped whole, whichever of its rows the owner picked, and moves into the queue under other row ids.
+    @MainActor
+    func testADropNamesEveryKindThatGoesWithIt() throws {
+        let stretch = UUID()
+        let time = Date(timeIntervalSince1970: 1_780_480_800)
+        let audio = Self.item(id: "mobile-segment:\(stretch.uuidString):audio", sourceKind: .audio, itemTime: time)
+        let location = Self.item(
+            id: OnThisPhoneItemID.mobileSegmentTransferIDString(itemID: stretch, facet: .location), sourceKind: .location, itemTime: time
+        )
+        let screen = Self.item(id: "mobile-segment:\(stretch.uuidString):screencast", sourceKind: .screencast, itemTime: time)
+        let alone = Self.item(id: "mobile-segment:\(UUID().uuidString):audio", sourceKind: .audio, itemTime: time)
+        let share = Self.item(id: UUID().uuidString, sourceKind: .share, itemTime: time)
+        let items = [audio, location, screen, alone, share]
+
+        for row in [audio, location, screen] {
+            XCTAssertEqual(row.dropKinds(among: items), [.audio, .location, .screencast])
+        }
+        XCTAssertEqual(alone.dropKinds(among: items), [.audio])
+        XCTAssertEqual(share.dropKinds(among: items), [.share])
+
+        let all = audio.dropDescriptor(kinds: [.audio, .location, .screencast])
+        XCTAssertTrue(all.contains(SourceVocabulary.onThisPhoneDropKinds([.audio, .location, .screencast])))
+        XCTAssertTrue(all.contains(audio.rowTimestampText))
+        let plain = SourceVocabulary.onThisPhoneDropConfirmMessage(sendState: .savedOnThisPhone)
+        XCTAssertEqual(SourceVocabulary.onThisPhoneDropConfirmMessage(sendState: .savedOnThisPhone, others: []), plain)
+        let asked = SourceVocabulary.onThisPhoneDropConfirmMessage(sendState: .savedOnThisPhone, others: [.location, .screencast])
+        XCTAssertTrue(asked.hasPrefix(plain))
+        XCTAssertTrue(asked.contains(SourceVocabulary.onThisPhoneDropKinds([.location, .screencast])))
+    }
+
+    func testDropDescriptorUsesParseFailureFallbacks() throws {
         let audio = Self.item(
             id: "audio:not-a-uuid:chunk",
             sourceKind: .audio,
@@ -470,9 +500,12 @@ nonisolated final class OnThisPhoneAggregatorTests: XCTestCase {
             itemTime: Date(timeIntervalSince1970: 1_780_480_800)
         )
 
-        XCTAssertEqual(audio.dropDescriptor, audio.filename)
-        XCTAssertEqual(location.dropDescriptor, location.filename)
-        XCTAssertEqual(share.dropDescriptor, share.filename)
+        // The file names are the app's own, so the owner has never seen them.
+        XCTAssertFalse(audio.dropDescriptor(kinds: [.audio]).contains(try XCTUnwrap(audio.filename)))
+        XCTAssertTrue(audio.dropDescriptor(kinds: [.audio]).contains(audio.rowTimestampText))
+        XCTAssertFalse(location.dropDescriptor(kinds: [.location]).contains(try XCTUnwrap(location.filename)))
+        XCTAssertTrue(location.dropDescriptor(kinds: [.location]).contains(location.rowTimestampText))
+        XCTAssertEqual(share.dropDescriptor(kinds: [.share]), share.filename)
     }
 
     func testOnThisPhoneItemIDParsing() throws {

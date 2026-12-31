@@ -3,10 +3,15 @@
 
 @testable import solstone_swift
 import Foundation
+import os
 import XCTest
 
 @MainActor
 final class OnThisPhoneDropControllerTests: XCTestCase {
+    private static let one = UUID()
+    private static let first = UUID()
+    private static let second = UUID()
+
     func testRequestDropCommitsOnceAfterTimerFires() async {
         let sleeper = TestSleeper()
         let probe = CommitProbe()
@@ -14,21 +19,23 @@ final class OnThisPhoneDropControllerTests: XCTestCase {
             try await sleeper.sleep(for: duration)
         })
 
-        controller.requestDrop(itemID: "one", descriptor: "first") {
+        controller.requestDrop(id: Self.one, descriptor: "first") {
             probe.record("one")
+            return .removed
         }
         await sleeper.waitForPending(1)
 
         XCTAssertEqual(probe.count, 0)
-        XCTAssertEqual(controller.pendingIDs, Set(["one"]))
-        XCTAssertEqual(controller.surfaced?.id, "one")
+        XCTAssertEqual(controller.hiddenIDs, [Self.one])
+        XCTAssertEqual(controller.surfaced?.id, Self.one)
 
         sleeper.fireNext()
         await probe.waitForCount(1)
 
         XCTAssertEqual(probe.ids, ["one"])
-        XCTAssertEqual(controller.pendingIDs, [])
+        XCTAssertEqual(controller.hiddenIDs, [Self.one], "the list still holds its row until it is read again")
         XCTAssertNil(controller.surfaced)
+        XCTAssertNil(controller.notice)
 
         sleeper.fireNext()
         await Task.yield()
@@ -42,13 +49,14 @@ final class OnThisPhoneDropControllerTests: XCTestCase {
             try await sleeper.sleep(for: duration)
         })
 
-        controller.requestDrop(itemID: "one", descriptor: "first") {
+        controller.requestDrop(id: Self.one, descriptor: "first") {
             probe.record("one")
+            return .removed
         }
         await sleeper.waitForPending(1)
 
-        controller.undo(itemID: "one")
-        XCTAssertEqual(controller.pendingIDs, [])
+        controller.undo(id: Self.one)
+        XCTAssertEqual(controller.hiddenIDs, [])
         XCTAssertNil(controller.surfaced)
 
         sleeper.fireNext()
@@ -63,20 +71,22 @@ final class OnThisPhoneDropControllerTests: XCTestCase {
             try await sleeper.sleep(for: duration)
         })
 
-        controller.requestDrop(itemID: "first", descriptor: "first") {
+        controller.requestDrop(id: Self.first, descriptor: "first") {
             probe.record("first")
+            return .removed
         }
         await sleeper.waitForPending(1)
 
-        controller.requestDrop(itemID: "second", descriptor: "second") {
+        controller.requestDrop(id: Self.second, descriptor: "second") {
             probe.record("second")
+            return .removed
         }
         await sleeper.waitForPending(2)
-        XCTAssertEqual(controller.surfaced?.id, "second")
+        XCTAssertEqual(controller.surfaced?.id, Self.second)
 
-        controller.undo(itemID: "second")
-        XCTAssertEqual(controller.surfaced?.id, "first")
-        XCTAssertEqual(controller.pendingIDs, Set(["first"]))
+        controller.undo(id: Self.second)
+        XCTAssertEqual(controller.surfaced?.id, Self.first)
+        XCTAssertEqual(controller.hiddenIDs, [Self.first])
 
         sleeper.fire(at: 0)
         await probe.waitForCount(1)
@@ -94,25 +104,27 @@ final class OnThisPhoneDropControllerTests: XCTestCase {
             try await sleeper.sleep(for: duration)
         })
 
-        controller.requestDrop(itemID: "first", descriptor: "first") {
+        controller.requestDrop(id: Self.first, descriptor: "first") {
             probe.record("first")
+            return .removed
         }
-        controller.requestDrop(itemID: "second", descriptor: "second") {
+        controller.requestDrop(id: Self.second, descriptor: "second") {
             probe.record("second")
+            return .removed
         }
         await sleeper.waitForPending(2)
-        XCTAssertEqual(controller.surfaced?.id, "second")
+        XCTAssertEqual(controller.surfaced?.id, Self.second)
 
         sleeper.fire(at: 0)
         await probe.waitForCount(1)
         XCTAssertEqual(probe.ids, ["first"])
-        XCTAssertEqual(controller.pendingIDs, Set(["second"]))
-        XCTAssertEqual(controller.surfaced?.id, "second")
+        XCTAssertEqual(controller.hiddenIDs, [Self.first, Self.second])
+        XCTAssertEqual(controller.surfaced?.id, Self.second)
 
         sleeper.fireNext()
         await probe.waitForCount(2)
         XCTAssertEqual(probe.ids, ["first", "second"])
-        XCTAssertEqual(controller.pendingIDs, [])
+        XCTAssertNil(controller.surfaced)
     }
 
     func testDuplicateUnfinishedIDIsIgnored() async {
@@ -122,13 +134,15 @@ final class OnThisPhoneDropControllerTests: XCTestCase {
             try await sleeper.sleep(for: duration)
         })
 
-        controller.requestDrop(itemID: "one", descriptor: "first") {
+        controller.requestDrop(id: Self.one, descriptor: "first") {
             probe.record("first")
+            return .removed
         }
         await sleeper.waitForPending(1)
 
-        controller.requestDrop(itemID: "one", descriptor: "second") {
+        controller.requestDrop(id: Self.one, descriptor: "second") {
             probe.record("second")
+            return .removed
         }
         await Task.yield()
         XCTAssertEqual(sleeper.pendingCount, 1)
@@ -140,25 +154,168 @@ final class OnThisPhoneDropControllerTests: XCTestCase {
         XCTAssertEqual(probe.count, 1)
     }
 
-    func testCancelAllClearsPendingAndCancelsTimers() async {
+    func testADropGoesOnWhenNothingHoldsItsControllerAnyMore() async {
         let sleeper = TestSleeper()
         let probe = CommitProbe()
-        let controller = OnThisPhoneDropController(window: .seconds(5), sleep: { duration in
+        var controller: OnThisPhoneDropController? = OnThisPhoneDropController(window: .seconds(5), sleep: { duration in
             try await sleeper.sleep(for: duration)
         })
-
-        controller.requestDrop(itemID: "one", descriptor: "first") {
+        controller?.requestDrop(id: Self.one, descriptor: "first") {
             probe.record("one")
+            return .removed
         }
         await sleeper.waitForPending(1)
 
-        controller.cancelAll()
-        XCTAssertEqual(controller.pendingIDs, [])
-        XCTAssertNil(controller.surfaced)
-
+        controller = nil
         sleeper.fireNext()
-        await Task.yield()
-        XCTAssertEqual(probe.count, 0)
+        await probe.waitForCount(1)
+
+        XCTAssertEqual(probe.ids, ["one"])
+    }
+
+    /// An undo right after the request must not overtake it, or the item would stay held.
+    func testTheStepsOfOneItemRunInOrder() async {
+        let sleeper = TestSleeper()
+        let probe = CommitProbe()
+        let holding = TestSleeper()
+        let controller = OnThisPhoneDropController(window: .seconds(5), sleep: { duration in
+            try await sleeper.sleep(for: duration)
+        })
+        func request() {
+            controller.requestDrop(
+                id: Self.one,
+                descriptor: "first",
+                hold: {
+                    probe.record("hold")
+                    try? await holding.sleep(for: .zero)
+                },
+                release: { probe.record("release") },
+                commit: {
+                    probe.record("commit")
+                    return .removed
+                }
+            )
+        }
+
+        request()
+        await holding.waitForPending(1)
+        controller.undo(id: Self.one)
+        XCTAssertEqual(controller.hiddenIDs, [], "the row is back at once")
+        request()
+        XCTAssertEqual(probe.ids, ["hold"])
+
+        holding.fireNext()
+        await holding.waitForPending(1)
+        XCTAssertEqual(probe.ids, ["hold", "release", "hold"])
+        holding.fireNext()
+        await sleeper.waitForPending(1)
+        sleeper.fireNext()
+        await probe.waitForCount(4)
+
+        XCTAssertEqual(probe.ids, ["hold", "release", "hold", "commit"])
+    }
+
+    /// Holding an item can outlast the time to undo its drop, so an undo can still come after that.
+    func testAnUndoAfterItsTimeEndedStillTakesTheDropBack() async {
+        for asksAgain in [false, true] {
+            let sleeper = TestSleeper(), holding = TestSleeper()
+            let probe = CommitProbe()
+            let controller = OnThisPhoneDropController(window: .seconds(5), sleep: { duration in
+                try await sleeper.sleep(for: duration)
+            })
+            controller.requestDrop(
+                id: Self.one,
+                descriptor: "first",
+                hold: { try? await holding.sleep(for: .zero) },
+                release: { probe.record("release") },
+                commit: {
+                    probe.record("commit")
+                    return .removed
+                }
+            )
+            await holding.waitForPending(1)
+            await sleeper.waitForPending(1)
+            sleeper.fireNext()
+            controller.undo(id: Self.one)
+            if asksAgain {
+                controller.requestDrop(
+                    id: Self.one,
+                    descriptor: "first",
+                    release: { probe.record("second release") },
+                    commit: {
+                        probe.record("second commit")
+                        return .removed
+                    }
+                )
+                await sleeper.waitForPending(1)
+            }
+
+            holding.fireNext()
+            await probe.waitForCount(1)
+            XCTAssertEqual(probe.ids, ["release"])
+            guard asksAgain else { continue }
+            sleeper.fireNext()
+            await probe.waitForCount(2)
+            XCTAssertEqual(probe.ids, ["release", "second commit"], "the new drop has its own time")
+        }
+    }
+
+    func testADropThatDidNotGoAsAskedSaysSo() async throws {
+        for outcome in [OwnerDropOutcome.failed, .alreadyInJournal] {
+            let sleeper = TestSleeper()
+            let controller = OnThisPhoneDropController(window: .seconds(5), sleep: { duration in
+                try await sleeper.sleep(for: duration)
+            })
+            controller.requestDrop(id: Self.one, descriptor: "note.txt") { outcome }
+            await sleeper.waitForPending(1)
+            XCTAssertNil(controller.notice)
+
+            sleeper.fireNext()
+            for _ in 0..<1000 where controller.notice == nil { await Task.yield() }
+            let notice = try XCTUnwrap(controller.notice)
+            XCTAssertEqual(notice.outcome, outcome)
+            XCTAssertEqual(notice.descriptor, "note.txt")
+            XCTAssertEqual(controller.hiddenIDs, outcome == .failed ? [] : [Self.one], "\(outcome)")
+            XCTAssertEqual(sleeper.pendingCount, 0, "the owner may be elsewhere, so it waits for the page")
+
+            // The page went away before the notice's time was up, and came back.
+            let cutShort = Task { await controller.noticeShown(notice.id) }
+            await sleeper.waitForPending(1)
+            cutShort.cancel()
+            await cutShort.value
+            XCTAssertEqual(controller.notice, notice)
+            let shown = Task { await controller.noticeShown(notice.id) }
+            await sleeper.waitForPending(1)
+            sleeper.fireNext()
+            await shown.value
+            XCTAssertNil(controller.notice)
+        }
+    }
+
+    func testEachDropThatDidNotGoAsAskedIsShownInTurn() async throws {
+        let sleeper = TestSleeper()
+        let controller = OnThisPhoneDropController(window: .seconds(5), sleep: { duration in
+            try await sleeper.sleep(for: duration)
+        })
+        controller.requestDrop(id: Self.first, descriptor: "first") { .failed }
+        await sleeper.waitForPending(1)
+        controller.requestDrop(id: Self.second, descriptor: "second") { .alreadyInJournal }
+        await sleeper.waitForPending(2)
+        sleeper.fire(at: 0)
+        for _ in 0..<1000 where controller.notice == nil { await Task.yield() }
+        sleeper.fireNext()
+        for _ in 0..<200 { await Task.yield() }
+
+        for descriptor in ["first", "second"] {
+            for _ in 0..<1000 where controller.notice == nil { await Task.yield() }
+            let notice = try XCTUnwrap(controller.notice)
+            XCTAssertEqual(notice.descriptor, descriptor)
+            let shown = Task { await controller.noticeShown(notice.id) }
+            await sleeper.waitForPending(1)
+            sleeper.fireNext()
+            await shown.value
+        }
+        XCTAssertNil(controller.notice)
     }
 
     func testMakeDropCommitReturnsClosureForValidIDsAndNilForInvalidIDs() throws {
@@ -202,6 +359,18 @@ final class OnThisPhoneDropControllerTests: XCTestCase {
             transferEngine: transferHarness.engine,
             mobileSegmentUploader: mobileSegmentUploader
         ))
+        for item in [
+            Self.item(id: OnThisPhoneItemID.calendarTransferIDString(itemID: transferID), sourceKind: .calendar),
+            Self.item(id: OnThisPhoneItemID.obsidianTransferIDString(itemID: transferID), sourceKind: .obsidian),
+        ] {
+            XCTAssertNil(item.dropID, "\(item.sourceKind)")
+            XCTAssertNil(makeDropCommit(
+                for: item,
+                share: shareHolder,
+                transferEngine: transferHarness.engine,
+                mobileSegmentUploader: mobileSegmentUploader
+            ))
+        }
         XCTAssertNil(makeDropCommit(
             for: Self.item(id: "audio:not-a-uuid:chunk", sourceKind: .audio),
             share: shareHolder,
@@ -280,73 +449,14 @@ final class OnThisPhoneDropControllerTests: XCTestCase {
             transferEngine: transferHarness.engine,
             mobileSegmentUploader: mobileSegmentUploader
         ))
-        commit()
-        try await Task.sleep(for: .milliseconds(50))
+        let outcome = await commit()
 
+        XCTAssertEqual(outcome, .removed)
         let snapshot = await transferHarness.engine.itemSnapshot(itemID: transferItemID)
         XCTAssertNil(snapshot)
     }
 
-    func testShareDropControllerDropsInFlightShareItem() async throws {
-        TransferURLProtocol.reset()
-        defer { TransferURLProtocol.reset() }
-        let gate = DispatchSemaphore(value: 0)
-        TransferURLProtocol.handler = { request, _ in
-            _ = gate.wait(timeout: .now() + .seconds(5))
-            return (
-                transferTestResponse(for: request, statusCode: 400),
-                Data(#"{"reason_code":"invalid_operation_for_state","kind":"already_imported"}"#.utf8)
-            )
-        }
-        let root = FileManager.default.temporaryDirectory
-            .appendingPathComponent("OnThisPhoneShareDropInFlightTests-\(UUID().uuidString)", isDirectory: true)
-        defer {
-            gate.signal()
-            try? FileManager.default.removeItem(at: root)
-        }
-        let transferHarness = makeTransferCutoverHarness(
-            rootURL: root.appendingPathComponent(TransferSpool.rootDirectoryName, isDirectory: true),
-            sessionConfiguration: makeTransferTestURLSessionConfiguration(),
-            endpointResolver: TransferEndpointResolverStub(.available(TransferResolvedEndpoint(baseURL: URL(string: "http://127.0.0.1:7071")!))),
-            bodyBuilder: TransferCutoverDispatchTests.shareBodyBuilder
-        )
-        let shareHolder = Self.shareHolder(root: root, transferEngine: transferHarness.engine, mirror: transferHarness.mirror)
-        try await transferHarness.engine.start()
-        let itemID = try await transferHarness.engine.enqueue(
-            manifest: TransferCutoverDispatchTests.shareManifest(itemID: UUID(), index: 1),
-            payloads: ["text": Data("share drop".utf8)]
-        )
-        try await transferTestWaitFor("share in flight") {
-            await transferHarness.engine.snapshot().counters.inFlightCount == 1
-        }
-        let sleeper = TestSleeper()
-        let controller = OnThisPhoneDropController(window: .seconds(5), sleep: { duration in
-            try await sleeper.sleep(for: duration)
-        })
-        let commit = try XCTUnwrap(makeDropCommit(
-            for: Self.item(id: itemID.uuidString.lowercased(), sourceKind: .share),
-            share: shareHolder,
-            transferEngine: transferHarness.engine,
-            mobileSegmentUploader: Self.mobileSegmentUploader(root: root)
-        ))
-
-        controller.requestDrop(itemID: itemID.uuidString.lowercased(), descriptor: "share") {
-            commit()
-        }
-        await sleeper.waitForPending(1)
-        sleeper.fireNext()
-
-        try await transferTestWaitFor("share dropped") {
-            await transferHarness.engine.itemSnapshot(itemID: itemID) == nil
-        }
-        let snapshot = await transferHarness.engine.snapshot()
-        XCTAssertEqual(snapshot.counters.queuedCount, 0)
-        XCTAssertEqual(snapshot.counters.inFlightCount, 0)
-        XCTAssertEqual(snapshot.counters.deliveredCount, 0)
-        XCTAssertEqual(snapshot.counters.attentionCount, 0)
-    }
-
-    func testShareDropControllerIgnoresLateCompletionAfterDrop() async throws {
+    func testAShareDroppedAtOnceIgnoresItsLateAnswer() async throws {
         TransferURLProtocol.reset()
         defer { TransferURLProtocol.reset() }
         let gate = DispatchSemaphore(value: 0)
@@ -378,25 +488,10 @@ final class OnThisPhoneDropControllerTests: XCTestCase {
         try await transferTestWaitFor("share in flight") {
             await transferHarness.engine.snapshot().counters.inFlightCount == 1
         }
-        let sleeper = TestSleeper()
-        let controller = OnThisPhoneDropController(window: .seconds(5), sleep: { duration in
-            try await sleeper.sleep(for: duration)
-        })
-        let commit = try XCTUnwrap(makeDropCommit(
-            for: Self.item(id: itemID.uuidString.lowercased(), sourceKind: .share),
-            share: shareHolder,
-            transferEngine: transferHarness.engine,
-            mobileSegmentUploader: Self.mobileSegmentUploader(root: root)
-        ))
-
-        controller.requestDrop(itemID: itemID.uuidString.lowercased(), descriptor: "share") {
-            commit()
-        }
-        await sleeper.waitForPending(1)
-        sleeper.fireNext()
-        try await transferTestWaitFor("share removed before late completion") {
-            await transferHarness.engine.itemSnapshot(itemID: itemID) == nil
-        }
+        // Import's own page drops at once, without waiting for the answer.
+        await shareHolder.dropShare(itemID: itemID)
+        let dropped = await transferHarness.engine.itemSnapshot(itemID: itemID)
+        XCTAssertNil(dropped)
         gate.signal()
         try await Task.sleep(for: .milliseconds(100))
         await shareHolder.dropShare(itemID: itemID)
@@ -411,7 +506,7 @@ final class OnThisPhoneDropControllerTests: XCTestCase {
         XCTAssertEqual(snapshot.sources[ObserverAudioTransferSource.share]?.deliveredCount ?? 0, 0)
     }
 
-    func testMobileSegmentStoreDropCommitRemovesFailedDirectory() throws {
+    func testMobileSegmentStoreDropCommitRemovesFailedDirectory() async throws {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("OnThisPhoneMobileStoreDropTests-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -427,8 +522,9 @@ final class OnThisPhoneDropControllerTests: XCTestCase {
             transferEngine: transferHarness.engine,
             mobileSegmentUploader: mobileSegmentUploader
         ))
-        commit()
+        let outcome = await commit()
 
+        XCTAssertEqual(outcome, .removed)
         XCTAssertFalse(FileManager.default.fileExists(atPath: failedDirectory.path))
     }
 
@@ -568,9 +664,9 @@ final class OnThisPhoneDropControllerTests: XCTestCase {
             mobileSegmentUploader: mobileSegmentUploader,
             removeWatchStaging: pipeline.watchUploaderHolder.removeStaging
         ))
-        commit()
-        try await Task.sleep(for: .milliseconds(50))
+        let outcome = await commit()
 
+        XCTAssertEqual(outcome, .removed)
         XCTAssertFalse(FileManager.default.fileExists(atPath: stagedDirectory.path))
         XCTAssertEqual(pipeline.watchSegmentLedger.lifetimeReceived, 1)
         XCTAssertEqual(pipeline.watchSegmentLedger.lifetimeHanded, 0)
@@ -596,11 +692,13 @@ final class OnThisPhoneDropControllerTests: XCTestCase {
         XCTAssertNil(droppedEntry.droppedAt)
     }
 
-    static func item(id: String, sourceKind: OnThisPhoneSourceKind) -> OnThisPhoneItem {
+    static func item(
+        id: String, sourceKind: OnThisPhoneSourceKind, sendState: OnThisPhoneSendState = .savedOnThisPhone
+    ) -> OnThisPhoneItem {
         OnThisPhoneItem(
             id: id,
             sourceKind: sourceKind,
-            sendState: .savedOnThisPhone,
+            sendState: sendState,
             contentType: "application/octet-stream",
             filename: "item.bin",
             bytes: nil,
@@ -756,25 +854,44 @@ final class OnThisPhoneDropControllerTests: XCTestCase {
 
 }
 
-@MainActor
-private final class TestSleeper: @unchecked Sendable {
-    private var continuations: [CheckedContinuation<Void, Error>] = []
-
-    var pendingCount: Int {
-        self.continuations.count
+/// Sleeps until told to go on, and like the real one ends at once when its task is cancelled.
+private nonisolated final class TestSleeper: Sendable {
+    private struct State {
+        var waiting: [(id: UUID, continuation: CheckedContinuation<Void, any Error>)] = []
+        var cancelled: Set<UUID> = []
     }
 
-    func sleep(for duration: Duration) async throws {
-        _ = duration
-        try Task.checkCancellation()
-        try await withCheckedThrowingContinuation { continuation in
-            self.continuations.append(continuation)
+    private let state = OSAllocatedUnfairLock(uncheckedState: State())
+
+    var pendingCount: Int {
+        self.state.withLockUnchecked { $0.waiting.count }
+    }
+
+    func sleep(for _: Duration) async throws {
+        let id = UUID()
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+                let isCancelled = self.state.withLockUnchecked { state in
+                    if state.cancelled.remove(id) != nil { return true }
+                    state.waiting.append((id, continuation))
+                    return false
+                }
+                if isCancelled { continuation.resume(throwing: CancellationError()) }
+            }
+        } onCancel: {
+            let waiting = self.state.withLockUnchecked { state -> CheckedContinuation<Void, any Error>? in
+                guard let index = state.waiting.firstIndex(where: { $0.id == id }) else {
+                    state.cancelled.insert(id)
+                    return nil
+                }
+                return state.waiting.remove(at: index).continuation
+            }
+            waiting?.resume(throwing: CancellationError())
         }
-        try Task.checkCancellation()
     }
 
     func waitForPending(_ count: Int) async {
-        while self.continuations.count < count {
+        while self.pendingCount < count {
             await Task.yield()
         }
     }
@@ -784,9 +901,10 @@ private final class TestSleeper: @unchecked Sendable {
     }
 
     func fire(at index: Int) {
-        guard self.continuations.indices.contains(index) else { return }
-        let continuation = self.continuations.remove(at: index)
-        continuation.resume()
+        let waiting = self.state.withLockUnchecked { state in
+            state.waiting.indices.contains(index) ? state.waiting.remove(at: index).continuation : nil
+        }
+        waiting?.resume()
     }
 }
 

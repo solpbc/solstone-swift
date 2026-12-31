@@ -18,11 +18,8 @@ final class TransferRemovalTests: XCTestCase {
             var markOf: UUID?
             var markListing = false
             var queuedManifests = false
+            var askedDeletes = false
         }
-
-        private let tries = OSAllocatedUnfairLock(initialState: 0)
-        /// How many marks the app has tried to write.
-        var markTries: Int { self.tries.withLock { $0 } }
 
         private let real = FoundationTransferFileSystem()
         private let box = OSAllocatedUnfairLock(initialState: Faults())
@@ -42,7 +39,6 @@ final class TransferRemovalTests: XCTestCase {
         func write(_ data: Data, to url: URL, options: Data.WritingOptions) throws {
             let faults = self.faults
             let isMark = url.deletingLastPathComponent().lastPathComponent == TransferSpool.removedDirectoryName
-            if isMark { self.tries.withLock { $0 += 1 } }
             if isMark, faults.marks || faults.markOf.map({ url.lastPathComponent.hasPrefix($0.uuidString) }) ?? false {
                 throw CocoaError(.fileWriteOutOfSpace)
             }
@@ -66,7 +62,12 @@ final class TransferRemovalTests: XCTestCase {
             try self.real.flush(url)
         }
 
-        func removeItem(at url: URL) throws { try self.real.removeItem(at: url) }
+        func removeItem(at url: URL) throws {
+            if self.faults.askedDeletes, url.deletingLastPathComponent().lastPathComponent == TransferSpool.askedDirectoryName {
+                throw CocoaError(.fileWriteNoPermission)
+            }
+            try self.real.removeItem(at: url)
+        }
         func replaceItem(at original: URL, withItemAt new: URL) throws { try self.real.replaceItem(at: original, withItemAt: new) }
         func data(contentsOf url: URL) throws -> Data { try self.real.data(contentsOf: url) }
         func byteCount(at url: URL) throws -> Int { try self.real.byteCount(at: url) }
@@ -880,17 +881,73 @@ final class TransferRemovalTests: XCTestCase {
             removeWatchStaging: { removedStaging.ids.append($0) }
         ))
         self.files.faults.marks = true
-        let tries = self.files.markTries
-        commit()
-        try await transferTestWaitFor("the removal was tried", condition: { [files = self.files] in files.markTries > tries })
-        // The queue answers this after the attempt, and the page hears of the attempt before the next line runs.
+        let failed = await commit()
+        XCTAssertEqual(failed, .failed)
         let stays = await harness.engine.itemSnapshot(itemID: id)
         XCTAssertNotNil(stays)
-        for _ in 0..<20 { await Task.yield() }
         XCTAssertEqual(removedStaging.ids, [])
         self.files.faults = .init()
-        commit()
-        try await transferTestWaitFor("the staged copy goes", condition: { await removedStaging.ids == [session] })
+        let removed = await commit()
+        XCTAssertEqual(removed, .removed)
+        XCTAssertEqual(removedStaging.ids, [session])
+    }
+
+    /// The owner is told, and nothing stays held for a drop that didn't happen.
+    func testADropThatCannotBeRecordedLetsTheItemGoOn() async throws {
+        let id = UUID()
+        let engine = try await self.launch()
+        try await self.handOver(id, source: ObserverAudioTransferSource.share, to: engine)
+        await engine.holdForDrop(itemID: id)
+        self.files.faults.marks = true
+
+        let outcome = await engine.commitDrop(itemID: id)
+
+        XCTAssertEqual(outcome, .failed)
+        let held = await engine.heldForDropIDs
+        XCTAssertEqual(held, [])
+        let asked = try await engine.spool.askedDrops()
+        XCTAssertEqual(asked, [])
+        let left = await self.ids(engine)
+        XCTAssertEqual(left, [id])
+        self.files.faults = .init()
+        let next = try await self.launch()
+        let leftNext = await self.ids(next)
+        XCTAssertEqual(leftNext, [id], "nor does the next launch finish it")
+    }
+
+    func testAnUndoWhoseRecordCannotBeDeletedStillHoldsAtTheNextLaunch() async throws {
+        let id = UUID()
+        let engine = try await self.launch()
+        try await self.handOver(id, source: ObserverAudioTransferSource.share, to: engine)
+        await engine.holdForDrop(itemID: id)
+        self.files.faults.askedDeletes = true
+        await engine.releaseDrop(itemID: id)
+
+        let next = try await self.launch()
+        let left = await self.ids(next)
+        XCTAssertEqual(left, [id])
+    }
+
+    /// The app ended in the middle of a drop, and the next launch can't record the removal either.
+    func testADropOneLaunchCannotFinishIsFinishedByTheNext() async throws {
+        let id = UUID()
+        var engine = try await self.launch()
+        try await self.handOver(id, source: ObserverAudioTransferSource.share, to: engine)
+        await engine.holdForDrop(itemID: id)
+
+        self.files.faults.marks = true
+        engine = try await self.launch()
+        var left = await self.ids(engine)
+        XCTAssertEqual(left, [id])
+        let held = await engine.heldForDropIDs
+        XCTAssertEqual(held, [], "nothing stays held")
+
+        self.files.faults = .init()
+        engine = try await self.launch()
+        left = await self.ids(engine)
+        XCTAssertEqual(left, [])
+        let asked = try await engine.spool.askedDrops()
+        XCTAssertEqual(asked, [])
     }
 
     @MainActor

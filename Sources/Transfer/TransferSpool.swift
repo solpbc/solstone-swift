@@ -190,6 +190,7 @@ nonisolated struct TransferSpool: Sendable {
     static let deleteSinkDirectoryName = "delete-sink"
     static let salvageDirectoryName = "salvage"
     static let removedDirectoryName = "removed"
+    static let askedDirectoryName = "asked"
     static let manifestFilename = "manifest.json"
     static let bodyUploadFilename = "body.upload"
     static let followedPairingFilename = "followed-pairing"
@@ -1024,6 +1025,39 @@ nonisolated struct TransferSpool: Sendable {
     private func mark(_ id: UUID, _ mark: RemovalMark, content: Data = Data()) throws {
         try self.fileSystem.createDirectory(at: self.removedDirectoryURL, withIntermediateDirectories: true)
         try self.fileSystem.write(content, to: self.markURL(id, mark), options: .atomic)
+    }
+
+    private func askedURL(_ id: UUID) -> URL {
+        self.rootURL.appendingPathComponent(Self.askedDirectoryName, isDirectory: true)
+            .appendingPathComponent(id.uuidString, isDirectory: false)
+    }
+
+    /// The owner asked to drop this and can still undo it. Not a removal: nothing is taken out, and only the
+    /// next launch reads it, to finish a drop the app ended in the middle of.
+    func recordAskedDrop(_ id: UUID) throws {
+        let url = self.askedURL(id)
+        try self.fileSystem.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try self.fileSystem.write(Data("asked".utf8), to: url, options: .atomic)
+    }
+
+    /// One that can't be deleted is emptied instead, which counts as not asked.
+    func clearAskedDrop(_ id: UUID) {
+        let url = self.askedURL(id)
+        guard self.fileSystem.fileExists(atPath: url.path) else { return }
+        do {
+            try self.fileSystem.removeItem(at: url)
+        } catch {
+            try? self.fileSystem.write(Data(), to: url, options: [])
+        }
+    }
+
+    func askedDrops() throws -> Set<UUID> {
+        let directory = self.askedURL(UUID()).deletingLastPathComponent()
+        guard self.fileSystem.fileExists(atPath: directory.path) else { return [] }
+        return Set(try self.fileSystem.contentsOfDirectory(at: directory).compactMap { url in
+            guard let size = try? self.fileSystem.byteCount(at: url), size > 0 else { return nil }
+            return UUID(uuidString: url.lastPathComponent)
+        })
     }
 
     private func moveToDeleteSink(_ directoryURL: URL) throws {

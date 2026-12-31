@@ -4,22 +4,45 @@
 import Foundation
 import Observation
 
+/// The owner's drops, from the tap to the last moment they can be undone and until they are done. It lives as
+/// long as the app, so leaving the page doesn't end a drop.
 @MainActor
 @Observable
 final class OnThisPhoneDropController {
     struct Entry: Identifiable {
-        let id: String
+        let id: UUID
         let descriptor: String
-        let commit: @MainActor () -> Void
-        var task: Task<Void, Never>?
-        var isFinished = false
+        fileprivate let window: Task<Void, any Error>
+        fileprivate var isCommitting = false
+    }
+
+    /// A drop that didn't end as asked.
+    struct Notice: Identifiable, Equatable {
+        let id: UUID
+        let outcome: OwnerDropOutcome
+        let descriptor: String
+
+        var text: String {
+            switch self.outcome {
+            case .alreadyInJournal: AppStrings.ios_app_onthisphonedropalreadyinjournal(self.descriptor)
+            case .failed, .removed: AppStrings.ios_app_onthisphonedropfailed(self.descriptor)
+            }
+        }
     }
 
     @ObservationIgnored private var entries: [Entry] = []
+    /// The last thing under way for an item, its undo included.
+    @ObservationIgnored private var work: [UUID: Task<Void, Never>] = [:]
+    @ObservationIgnored private var removedIDs: Set<UUID> = []
     @ObservationIgnored private let window: Duration
     @ObservationIgnored private let sleep: @Sendable (Duration) async throws -> Void
-    private(set) var pendingIDs: Set<String> = []
+    /// The drops whose rows stay hidden: under way, or done in this run.
+    private(set) var hiddenIDs: Set<UUID> = []
+    /// The newest drop that can still be undone.
     private(set) var surfaced: Entry?
+    /// Each waits until the page has shown it, since a drop can end while the owner is elsewhere.
+    private var notices: [Notice] = []
+    var notice: Notice? { self.notices.first }
 
     init(
         window: Duration = .seconds(5),
@@ -29,83 +52,73 @@ final class OnThisPhoneDropController {
         self.sleep = sleep
     }
 
-    deinit {
-        MainActor.assumeIsolated {
-            for entry in self.entries {
-                entry.task?.cancel()
-            }
-        }
-    }
-
+    /// `hold` keeps the item from being sent while it can be undone, and `release` lets it go on after an undo.
+    /// The two and `commit` run in order for one item, so an undo can't overtake the request it takes back.
     func requestDrop(
-        itemID: String,
+        id: UUID,
         descriptor: String,
-        commit: @escaping @MainActor () -> Void
+        hold: @escaping @MainActor () async -> Void = {},
+        release: @escaping @MainActor () async -> Void = {},
+        commit: @escaping @MainActor () async -> OwnerDropOutcome
     ) {
-        guard !self.entries.contains(where: { $0.id == itemID && !$0.isFinished }) else {
-            return
+        guard !self.entries.contains(where: { $0.id == id }) else { return }
+        let duration = self.window, sleep = self.sleep
+        let window = Task { try await sleep(duration) }
+        self.entries.append(Entry(id: id, descriptor: descriptor, window: window))
+        self.refreshDerivedState()
+        let earlier = self.work[id]
+        self.work[id] = Task {
+            await earlier?.value
+            await hold()
+            guard case .success = await window.result, self.beginCommit(id, of: window) else {
+                await release()
+                return
+            }
+            self.finish(id, descriptor: descriptor, outcome: await commit())
         }
+    }
 
-        self.entries.append(Entry(id: itemID, descriptor: descriptor, commit: commit))
-        let index = self.entries.index(before: self.entries.endIndex)
-        self.entries[index].task = self.makeTimerTask(itemID: itemID)
+    func undo(id: UUID) {
+        guard let index = self.entries.firstIndex(where: { $0.id == id && !$0.isCommitting }) else { return }
+        self.entries.remove(at: index).window.cancel()
         self.refreshDerivedState()
     }
 
-    func undo(itemID: String) {
-        guard let index = self.entries.firstIndex(where: { $0.id == itemID && !$0.isFinished }) else {
-            return
-        }
-        self.entries[index].isFinished = true
-        self.entries[index].task?.cancel()
-        self.entries.remove(at: index)
-        self.refreshDerivedState()
-    }
-
-    func cancelAll() {
-        for index in self.entries.indices {
-            self.entries[index].isFinished = true
-            self.entries[index].task?.cancel()
-        }
-        self.entries.removeAll()
-        self.refreshDerivedState()
+    /// The page is showing this one, so its time runs. A page that goes away before then shows it again later.
+    func noticeShown(_ id: UUID) async {
+        do { try await self.sleep(self.window) } catch { return }
+        self.notices.removeAll { $0.id == id }
     }
 }
 
 private extension OnThisPhoneDropController {
-    func makeTimerTask(itemID: String) -> Task<Void, Never> {
-        let window = self.window
-        let sleep = self.sleep
-        return Task { @MainActor [weak self] in
-            do {
-                try await sleep(window)
-            } catch {
-                return
-            }
-            guard !Task.isCancelled else { return }
-            self?.commitEntry(itemID: itemID)
-        }
+    /// `false` when the owner undid this drop, also in the moment its window ended.
+    func beginCommit(_ id: UUID, of window: Task<Void, any Error>) -> Bool {
+        guard let index = self.entries.firstIndex(where: { $0.id == id && $0.window == window }) else { return false }
+        self.entries[index].isCommitting = true
+        self.refreshDerivedState()
+        return true
     }
 
-    func commitEntry(itemID: String) {
-        guard let index = self.entries.firstIndex(where: { $0.id == itemID && !$0.isFinished }) else {
-            return
+    func finish(_ id: UUID, descriptor: String, outcome: OwnerDropOutcome) {
+        self.entries.removeAll { $0.id == id }
+        if outcome == .failed {
+            self.removedIDs.remove(id)
+        } else {
+            self.removedIDs.insert(id)
         }
-
-        self.entries[index].isFinished = true
-        self.entries[index].task = nil
-        let commit = self.entries[index].commit
-        commit()
-        self.entries.remove(at: index)
         self.refreshDerivedState()
+        guard outcome != .removed else { return }
+        self.notices.append(Notice(id: UUID(), outcome: outcome, descriptor: descriptor))
     }
 
     func refreshDerivedState() {
-        self.pendingIDs = Set(self.entries.filter { !$0.isFinished }.map(\.id))
-        self.surfaced = self.entries.last { !$0.isFinished }
+        self.hiddenIDs = self.removedIDs.union(self.entries.map(\.id))
+        self.surfaced = self.entries.last { !$0.isCommitting }
     }
 }
 
+/// What ends a drop of `item` once it can't be undone any more. Nil for an item that can't be dropped.
 @MainActor
 func makeDropCommit(
     for item: OnThisPhoneItem,
@@ -113,43 +126,30 @@ func makeDropCommit(
     transferEngine: TransferEngine,
     mobileSegmentUploader: MobileSegmentUploader,
     removeWatchStaging: (@MainActor @Sendable (UUID) -> Void)? = nil
-) -> (@MainActor () -> Void)? {
-    guard let itemID = OnThisPhoneItemID(sourceKind: item.sourceKind, id: item.id) else {
+) -> (@MainActor () async -> OwnerDropOutcome)? {
+    guard let itemID = OnThisPhoneItemID(sourceKind: item.sourceKind, id: item.id), let dropID = itemID.dropID else {
         return nil
     }
-
-    switch itemID {
-    case .share(let id):
-        return {
-            Task { @MainActor in
-                await share.dropShare(itemID: id)
-            }
+    let wasInJournal = item.sendState == .inYourJournal
+    return {
+        let outcome: OwnerDropOutcome
+        switch itemID {
+        case .share:
+            outcome = await share.commitDrop(itemID: dropID)
+        case .mobileSegment, .mobileSegmentTransfer:
+            // A stretch can have moved from its own folder into the queue since the owner asked.
+            outcome = await transferEngine.commitDrop(itemID: dropID)
+            if outcome != .failed { mobileSegmentUploader.dropSegment(segmentID: dropID) }
+        case .transfer(_, let source):
+            let segmentID = await transferEngine.itemSnapshot(itemID: dropID)?.manifest.observerIngest?.sessionID
+            outcome = await transferEngine.commitDrop(itemID: dropID)
+            // What the journal took is cleared as delivered, not as dropped.
+            if outcome == .removed, source == .watch, let segmentID { removeWatchStaging?(segmentID) }
+        case .calendarTransfer, .obsidianTransfer:
+            return .failed
         }
-    case .mobileSegment(let segmentID, _):
-        return {
-            mobileSegmentUploader.dropSegment(segmentID: segmentID)
-        }
-    case .mobileSegmentTransfer(let itemID, _):
-        return {
-            Task { @MainActor in
-                await transferEngine.drop(itemID: itemID)
-            }
-        }
-    case .transfer(let itemID, let source):
-        return {
-            Task { @MainActor in
-                let snapshot = await transferEngine.itemSnapshot(itemID: itemID)
-                guard await transferEngine.drop(itemID: itemID), source == .watch,
-                      let segmentID = snapshot?.manifest.observerIngest?.sessionID
-                else {
-                    return
-                }
-                removeWatchStaging?(segmentID)
-            }
-        }
-    case .calendarTransfer, .obsidianTransfer:
-        // Not removed one by one. They wait until the journal has them, or their calendar is switched off.
-        return nil
+        // The row already said it was in the journal, so that is no news.
+        return outcome == .alreadyInJournal && wasInJournal ? .removed : outcome
     }
 }
 

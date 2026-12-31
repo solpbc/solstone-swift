@@ -448,6 +448,16 @@ final class ShareTransferHolder {
         await self.refreshActiveItems()
     }
 
+    /// The end of a drop the owner could undo until now.
+    func commitDrop(itemID: UUID) async -> OwnerDropOutcome {
+        let outcome = await self.transferEngine.commitDrop(itemID: itemID)
+        if outcome != .failed {
+            self.store.dropItem(itemID: itemID)
+        }
+        await self.refreshActiveItems()
+        return outcome
+    }
+
     /// `false` when the item is still held after the attempt.
     @discardableResult
     func retryShare(itemID: UUID) async -> Bool {

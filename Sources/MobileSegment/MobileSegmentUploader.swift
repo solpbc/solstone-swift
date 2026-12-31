@@ -895,6 +895,7 @@ final class MobileSegmentUploader {
                 return
             }
             self.sweepStaleTransferEnqueueTemps()
+            await self.clearSegmentsRemovedByOwner()
             try self.retireDeliveredResidue()
             await self.retireTransferOwnedResidue()
             try await self.reconcileActiveSegments(pruneJournalEvents: false)
@@ -2887,6 +2888,19 @@ private extension MobileSegmentUploader {
             let directory = self.store.segmentDirectoryURL(lifecycle, segmentID: segmentID)
             let captureAt = (try? self.store.readManifest(in: directory))?.startedAt
             try self.removeSegmentDirectory(directory, segmentID: segmentID, captureAt: captureAt, now: self.clock.now())
+        }
+    }
+
+    /// The owner dropped these and their own copy is still here: the app ended first, or it couldn't be deleted.
+    private func clearSegmentsRemovedByOwner() async {
+        guard let transferEngine else { return }
+        for lifecycle in [MobileSegmentLifecycle.pending, .failed] {
+            for directory in (try? self.store.list(lifecycle)) ?? [] {
+                guard let segmentID = UUID(uuidString: directory.lastPathComponent),
+                      await transferEngine.isRemovedByOwner(segmentID)
+                else { continue }
+                self.dropSegment(segmentID: segmentID)
+            }
         }
     }
 

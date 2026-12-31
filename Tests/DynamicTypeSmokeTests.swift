@@ -306,6 +306,7 @@ nonisolated final class DynamicTypeSmokeTests: XCTestCase {
         }
         let onThisPhoneView = NavigationStack {
             OnThisPhoneView()
+                .environment(OnThisPhoneDropController())
                 .environment(appConfig)
                 .environment(shareImportStore)
                 .environment(shareTransferHolder)

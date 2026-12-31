@@ -819,6 +819,27 @@ extension SourceVocabulary {
         }
     }
 
+    /// The question before a drop. `others` are the kinds that go with the row the owner picked.
+    nonisolated static func onThisPhoneDropConfirmMessage(sendState: OnThisPhoneSendState, others: [OnThisPhoneSourceKind]) -> String {
+        let message = Self.onThisPhoneDropConfirmMessage(sendState: sendState)
+        guard !others.isEmpty else { return message }
+        return message + "\n\n" + AppStrings.ios_app_onthisphonedropalso(Self.onThisPhoneDropKinds(others))
+    }
+
+    /// The parts of one stretch, named together.
+    nonisolated static func onThisPhoneDropKinds(_ kinds: [OnThisPhoneSourceKind]) -> String {
+        switch (kinds.contains(.audio), kinds.contains(.location), kinds.contains(.screencast)) {
+        case (true, true, true): AppStrings.ios_app_onthisphonedropitems_all()
+        case (true, true, false): AppStrings.ios_app_onthisphonedropitems_audiolocation()
+        case (true, false, true): AppStrings.ios_app_onthisphonedropitems_audioscreen()
+        case (false, true, true): AppStrings.ios_app_onthisphonedropitems_locationscreen()
+        case (true, false, false): AppStrings.ios_app_audio()
+        case (false, true, false): AppStrings.ios_location_sourcedisplayname()
+        case (false, false, true): AppStrings.ios_app_onthisphonedropscreencastdescriptor()
+        case (false, false, false): Self.notProvided
+        }
+    }
+
     nonisolated static func onThisPhoneSourceName(for sourceKind: OnThisPhoneSourceKind) -> String {
         switch sourceKind {
         case .audio:

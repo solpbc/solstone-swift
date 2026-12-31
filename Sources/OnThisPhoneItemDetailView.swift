@@ -12,6 +12,7 @@ struct OnThisPhoneItemDetailView: View {
     @Environment(PendingJournalOpenState.self) private var pendingJournalOpen: PendingJournalOpenState?
 
     private let openedItem: OnThisPhoneItem
+    private let dropOthers: [OnThisPhoneSourceKind]
     let onRequestRetry: @MainActor (OnThisPhoneItem) async -> Bool
     let onRequestDrop: @MainActor (OnThisPhoneItem) -> Void
     @State private var followedItem: OnThisPhoneItem?
@@ -23,10 +24,12 @@ struct OnThisPhoneItemDetailView: View {
 
     init(
         item: OnThisPhoneItem,
+        dropOthers: [OnThisPhoneSourceKind] = [],
         onRequestRetry: @escaping @MainActor (OnThisPhoneItem) async -> Bool,
         onRequestDrop: @escaping @MainActor (OnThisPhoneItem) -> Void
     ) {
         self.openedItem = item
+        self.dropOthers = dropOthers
         self.onRequestRetry = onRequestRetry
         self.onRequestDrop = onRequestDrop
     }
@@ -251,7 +254,9 @@ private extension OnThisPhoneItemDetailView {
                         .accessibilityIdentifier("onThisPhone.retry.failed")
                 }
             }
-            self.dropButton
+            if self.item.dropID != nil {
+                self.dropButton
+            }
         }
     }
 
@@ -303,7 +308,7 @@ private extension OnThisPhoneItemDetailView {
             Button(SourceVocabulary.cancel, role: .cancel) {}
                 .accessibilityIdentifier("onThisPhone.drop.cancel")
         } message: {
-            Text(SourceVocabulary.onThisPhoneDropConfirmMessage(sendState: self.item.sendState))
+            Text(SourceVocabulary.onThisPhoneDropConfirmMessage(sendState: self.item.sendState, others: self.dropOthers))
         }
     }
 

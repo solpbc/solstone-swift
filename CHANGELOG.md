@@ -8,6 +8,9 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- on iphone and ipad, if you dropped something from "on this device" and left the screen or closed the app within a few seconds, it wasn't dropped, and it went to your journal. it could also go while you still had time to undo. now it waits until that time is up, then it's dropped, even if you've left. if you're still on that screen and it had already reached your journal, the app tells you.
+- on iphone and ipad, audio, location and a screen recording from the same few minutes are dropped together. now the app tells you what else goes before you drop one.
+- on iphone and ipad, "on this device" offered to drop calendar events and Obsidian notes that were waiting, but they went to your journal anyway. now it doesn't offer that for them.
 - on iphone, if you changed phones, or reinstalled the app, while your Garmin watch still had audio to send, some of it could be lost. now the app waits for the oldest audio instead of skipping past it.
 
 ## [2.0.53 (209)] - 2026-12-31

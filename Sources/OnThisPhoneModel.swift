@@ -234,6 +234,19 @@ nonisolated struct OnThisPhoneItem: Identifiable, Sendable, Equatable {
         self.importPreviewKind = importPreviewKind
     }
 
+    /// What a drop of this row removes. Rows of one stretch share it, and so do a stretch before and after it
+    /// moves into the queue. Nil for a row that can't be dropped.
+    var dropID: UUID? {
+        OnThisPhoneItemID(sourceKind: self.sourceKind, id: self.id)?.dropID
+    }
+
+    /// The kinds a drop of this row takes, its own included, in the order they are named.
+    func dropKinds(among items: [OnThisPhoneItem]) -> [OnThisPhoneSourceKind] {
+        guard let dropID = self.dropID else { return [self.sourceKind] }
+        let kinds = Set(items.filter { $0.dropID == dropID }.map(\.sourceKind)).union([self.sourceKind])
+        return [OnThisPhoneSourceKind.audio, .location, .screencast, .share].filter { kinds.contains($0) }
+    }
+
     var hasLocalRaw: Bool {
         self.rawFileURL != nil
     }
@@ -263,50 +276,26 @@ nonisolated struct OnThisPhoneItem: Identifiable, Sendable, Equatable {
         }
     }
 
-    var dropDescriptor: String {
-        guard let itemID = OnThisPhoneItemID(sourceKind: self.sourceKind, id: self.id) else {
+    /// What the notices call a drop that takes `kinds`.
+    func dropDescriptor(kinds: [OnThisPhoneSourceKind]) -> String {
+        if kinds.count > 1 { return self.withTime(SourceVocabulary.onThisPhoneDropKinds(kinds)) }
+        switch self.sourceKind {
+        case .audio:
+            return Self.formattedDuration(self.audioDurationS).map(SourceVocabulary.onThisPhoneDropAudioDescriptor(duration:))
+                ?? self.withTime(SourceVocabulary.onThisPhoneDropKinds([.audio]))
+        case .location:
+            return self.locationFixCount.map(SourceVocabulary.onThisPhoneDropLocationDescriptor(count:))
+                ?? self.withTime(SourceVocabulary.onThisPhoneDropKinds([.location]))
+        case .screencast:
+            return SourceVocabulary.onThisPhoneDropScreencastDescriptor
+        case .share, .calendar, .obsidian:
             return self.filename ?? SourceVocabulary.notProvided
         }
+    }
 
-        switch itemID {
-        case .mobileSegment(segmentID: _, facet: let facet):
-            switch facet {
-            case .audio:
-                guard let duration = Self.formattedDuration(self.audioDurationS) else {
-                    return self.filename ?? SourceVocabulary.notProvided
-                }
-                return SourceVocabulary.onThisPhoneDropAudioDescriptor(duration: duration)
-            case .location:
-                guard let locationFixCount else {
-                    return self.filename ?? SourceVocabulary.notProvided
-                }
-                return SourceVocabulary.onThisPhoneDropLocationDescriptor(count: locationFixCount)
-            case .screencast:
-                return SourceVocabulary.onThisPhoneDropScreencastDescriptor
-            }
-        case .transfer:
-            guard let duration = Self.formattedDuration(self.audioDurationS) else {
-                return self.filename ?? SourceVocabulary.notProvided
-            }
-            return SourceVocabulary.onThisPhoneDropAudioDescriptor(duration: duration)
-        case .mobileSegmentTransfer(itemID: _, facet: let facet):
-            switch facet {
-            case .audio:
-                guard let duration = Self.formattedDuration(self.audioDurationS) else {
-                    return self.filename ?? SourceVocabulary.notProvided
-                }
-                return SourceVocabulary.onThisPhoneDropAudioDescriptor(duration: duration)
-            case .location:
-                guard let locationFixCount else {
-                    return self.filename ?? SourceVocabulary.notProvided
-                }
-                return SourceVocabulary.onThisPhoneDropLocationDescriptor(count: locationFixCount)
-            case .screencast:
-                return SourceVocabulary.onThisPhoneDropScreencastDescriptor
-            }
-        case .share, .calendarTransfer, .obsidianTransfer:
-            return self.filename ?? SourceVocabulary.notProvided
-        }
+    private func withTime(_ name: String) -> String {
+        let time = self.rowTimestampText
+        return time.isEmpty ? name : AppStrings.ios_frame_onthisphonemodel_n230(name, time)
     }
 
     var voiceOverText: String {
@@ -407,11 +396,11 @@ nonisolated struct OnThisPhoneAggregateSnapshot: Equatable, Sendable {
     let sources: [OnThisPhoneSourceSnapshot]
     let items: [OnThisPhoneItem]
 
-    func filteringOutPending(_ pendingIDs: Set<String>) -> OnThisPhoneAggregateSnapshot {
+    func filteringOutPending(_ pendingIDs: Set<UUID>) -> OnThisPhoneAggregateSnapshot {
         guard !pendingIDs.isEmpty else { return self }
 
         func isPending(_ item: OnThisPhoneItem) -> Bool {
-            pendingIDs.contains(item.id) || item.dropGroupID.map { pendingIDs.contains($0) } == true
+            item.dropID.map { pendingIDs.contains($0) } == true
         }
 
         let filteredSources = self.sources.map { source in
@@ -525,6 +514,17 @@ nonisolated enum OnThisPhoneItemID: Equatable, Sendable {
                 return
             }
             return nil
+        }
+    }
+
+    /// Calendar events and Obsidian notes aren't removed one by one. They wait until the journal has them, or their
+    /// source is switched off.
+    var dropID: UUID? {
+        switch self {
+        case .share(let id), .mobileSegment(let id, _), .transfer(let id, _), .mobileSegmentTransfer(let id, _):
+            id
+        case .calendarTransfer, .obsidianTransfer:
+            nil
         }
     }
 

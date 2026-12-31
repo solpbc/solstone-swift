@@ -122,6 +122,8 @@ struct OnThisPhoneMomentsView: View {
     @Environment(ConnectionStallMonitor.self) private var connectionStallMonitor
     @Environment(FinishSyncingCoordinator.self) private var finishSyncingCoordinator
     @Environment(LocationManager.self) private var locationManager
+    @Environment(OnThisPhoneDropController.self) private var dropController
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(ExportBackgroundDownloadCoordinator.self) private var exportBackgroundDownloadCoordinator: ExportBackgroundDownloadCoordinator?
     @Environment(GarminWatchManager.self) private var garminWatchManager: GarminWatchManager?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -130,7 +132,6 @@ struct OnThisPhoneMomentsView: View {
     @AppStorage(AudioStorageKey.magicMomentFirstSeen) private var magicMomentFirstSeen = false
     let onTurnOnSource: () -> Void
     @State private var aggregate: OnThisPhoneAggregateSnapshot?
-    @State private var dropController = OnThisPhoneDropController()
     @State private var showingConnectJournal = false
     @State private var backlogNudgeDismissed = UserSettings.onThisPhoneBacklogNudgeDismissed
     @State private var magicMomentItem: OnThisPhoneItem?
@@ -219,7 +220,11 @@ struct OnThisPhoneMomentsView: View {
             .frame(maxWidth: .infinity)
         }
             .overlay(alignment: .bottom) {
-                self.dropSnackbar
+                VStack(spacing: 8) {
+                    self.dropNotice
+                    self.dropSnackbar
+                }
+                .padding()
             }
             .confirmationDialog(
                 SourceVocabulary.onThisPhoneDropConfirmTitle,
@@ -234,9 +239,10 @@ struct OnThisPhoneMomentsView: View {
 
                 Button(SourceVocabulary.cancel, role: .cancel) {}
             } message: { item in
-                Text(SourceVocabulary.onThisPhoneDropConfirmMessage(sendState: item.sendState))
+                Text(SourceVocabulary.onThisPhoneDropConfirmMessage(sendState: item.sendState, others: self.dropOthers(of: item, among: self.aggregate?.items ?? [])))
             }
             .animation(self.reduceMotion ? nil : .snappy(duration: 0.2), value: self.dropController.surfaced?.id)
+            .animation(self.reduceMotion ? nil : .snappy(duration: 0.2), value: self.dropController.notice?.id)
             .accessibilityIdentifier("onThisPhone.surface")
             .onAppear {
                 self.backlogNudgeDismissed = UserSettings.onThisPhoneBacklogNudgeDismissed
@@ -304,7 +310,7 @@ private extension OnThisPhoneMomentsView {
     }
 
     var displayAggregate: OnThisPhoneAggregateSnapshot? {
-        self.aggregate?.filteringOutPending(self.dropController.pendingIDs)
+        self.aggregate?.filteringOutPending(self.dropController.hiddenIDs)
     }
 
     var isPresentingSwipeDropConfirm: Binding<Bool> {
@@ -618,28 +624,33 @@ private extension OnThisPhoneMomentsView {
         .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
+    /// The kinds that go with `item` when it is dropped, its own left out.
+    func dropOthers(of item: OnThisPhoneItem, among items: [OnThisPhoneItem]) -> [OnThisPhoneSourceKind] {
+        item.dropKinds(among: items).filter { $0 != item.sourceKind }
+    }
+
     @ViewBuilder
-    var dropSnackbar: some View {
-        if let surfaced = self.dropController.surfaced {
-            let snackbarText = SourceVocabulary.onThisPhoneDropSnackbar(descriptor: surfaced.descriptor)
-            HStack(spacing: 12) {
-                Text(snackbarText)
+    var dropNotice: some View {
+        if let notice = self.dropController.notice {
+            self.dropBar {
+                Text(notice.text)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
-                    .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("onThisPhone.drop.snackbar")
-
+                    .accessibilityIdentifier("onThisPhone.drop.notice")
                 Spacer(minLength: 0)
-
-                Button(SourceVocabulary.undo) {
-                    self.dropController.undo(itemID: surfaced.id)
-                }
-                .buttonStyle(BrandProminentButtonStyle())
-                .controlSize(.regular)
-                .frame(minWidth: 44, minHeight: 44)
-                .accessibilityIdentifier("onThisPhone.drop.undo")
             }
+            // Its time runs only while the app is on screen.
+            .task(id: self.scenePhase == .active ? notice.id : nil) {
+                guard self.scenePhase == .active else { return }
+                AccessibilityNotification.Announcement(notice.text).post()
+                await self.dropController.noticeShown(notice.id)
+            }
+        }
+    }
+
+    func dropBar(@ViewBuilder content: () -> some View) -> some View {
+        HStack(spacing: 12, content: content)
             .padding(12)
             .paneColumn()
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -647,9 +658,31 @@ private extension OnThisPhoneMomentsView {
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .stroke(Color.secondary.opacity(0.25), lineWidth: 1)
             }
-            .padding()
             .transition(self.reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder
+    var dropSnackbar: some View {
+        if let surfaced = self.dropController.surfaced {
+            let snackbarText = SourceVocabulary.onThisPhoneDropSnackbar(descriptor: surfaced.descriptor)
+            self.dropBar {
+                Text(snackbarText)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("onThisPhone.drop.snackbar")
+
+                Spacer(minLength: 0)
+
+                Button(SourceVocabulary.undo) {
+                    self.dropController.undo(id: surfaced.id)
+                }
+                .buttonStyle(BrandProminentButtonStyle())
+                .controlSize(.regular)
+                .frame(minWidth: 44, minHeight: 44)
+                .accessibilityIdentifier("onThisPhone.drop.undo")
+            }
         }
     }
 
@@ -741,6 +774,7 @@ private extension OnThisPhoneMomentsView {
                         ForEach(group.facets) { item in
                             SwipeToDropRow(
                                 item: item,
+                                dropOthers: self.dropOthers(of: item, among: group.facets),
                                 openRowID: self.$openRowID,
                                 onRequestRetry: { item in await self.requestRetry(item) },
                                 onRequestDrop: { item in self.requestDrop(item) },
@@ -790,7 +824,7 @@ private extension OnThisPhoneMomentsView {
     }
 
     private func requestDrop(_ item: OnThisPhoneItem) {
-        guard let commit = makeDropCommit(
+        guard let dropID = item.dropID, let commit = makeDropCommit(
             for: item,
             share: self.shareTransferHolder,
             transferEngine: self.mobileSegmentTransferHolder.transferEngine,
@@ -799,9 +833,12 @@ private extension OnThisPhoneMomentsView {
         ) else {
             return
         }
+        let transferEngine = self.mobileSegmentTransferHolder.transferEngine
         self.dropController.requestDrop(
-            itemID: item.dropGroupID ?? item.id,
-            descriptor: item.dropDescriptor,
+            id: dropID,
+            descriptor: item.dropDescriptor(kinds: item.dropKinds(among: self.aggregate?.items ?? [])),
+            hold: { await transferEngine.holdForDrop(itemID: dropID) },
+            release: { await transferEngine.releaseDrop(itemID: dropID) },
             commit: commit
         )
     }
@@ -876,6 +913,7 @@ private extension OnThisPhoneMomentsView {
 
 private struct SwipeToDropRow: View {
     let item: OnThisPhoneItem
+    let dropOthers: [OnThisPhoneSourceKind]
     @Binding var openRowID: String?
     let onRequestRetry: @MainActor (OnThisPhoneItem) async -> Bool
     let onRequestDrop: @MainActor (OnThisPhoneItem) -> Void
@@ -894,7 +932,9 @@ private struct SwipeToDropRow: View {
 
     var body: some View {
         ZStack(alignment: .trailing) {
-            self.dropActionButton
+            if self.canDrop {
+                self.dropActionButton
+            }
             self.foregroundCard
         }
         .onChange(of: self.openRowID) { _, newValue in
@@ -904,6 +944,8 @@ private struct SwipeToDropRow: View {
 }
 
 private extension SwipeToDropRow {
+    var canDrop: Bool { self.item.dropID != nil }
+
     var dropActionButton: some View {
         Button {
             self.promptDrop()
@@ -931,7 +973,7 @@ private extension SwipeToDropRow {
 
     var foregroundCard: some View {
         NavigationLink {
-            OnThisPhoneItemDetailView(item: self.item, onRequestRetry: { item in
+            OnThisPhoneItemDetailView(item: self.item, dropOthers: self.dropOthers, onRequestRetry: { item in
                 await self.onRequestRetry(item)
             }) { item in
                 self.onRequestDrop(item)
@@ -939,9 +981,11 @@ private extension SwipeToDropRow {
             .shellSurface(tint: .cardLink)
         } label: {
             OnThisPhoneRow(item: self.item)
-                .simultaneousGesture(self.dragGesture)
-                .accessibilityAction(named: Text(SourceVocabulary.onThisPhoneDropFromPhone)) {
-                    self.promptDrop()
+                .simultaneousGesture(self.dragGesture, isEnabled: self.canDrop)
+                .accessibilityActions {
+                    if self.canDrop {
+                        Button(SourceVocabulary.onThisPhoneDropFromPhone) { self.promptDrop() }
+                    }
                 }
         }
         .buttonStyle(.plain)

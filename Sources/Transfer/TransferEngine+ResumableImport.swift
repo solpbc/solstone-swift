@@ -307,6 +307,7 @@ extension TransferEngine {
                 return false
             }
             if await self.holdAttachedNoteIfNeeded(item: currentItem, phase: .save, endpoint: endpoint) { return true }
+            if self.isRefusedForDrop(itemID: itemID, sourceKey: sourceKey) { return true }
             let runToken = UUID()
             let task = Task { [weak self] in
                 guard let self else { return }
@@ -1159,6 +1160,7 @@ extension TransferEngine {
         } else {
             self.inFlight.remove(itemID)
             self.counters.inFlightCount = self.inFlight.count
+            self.attemptEnded(itemID: itemID)
         }
         self.scheduleWork()
     }
@@ -1480,6 +1482,7 @@ extension TransferEngine {
         _ = self.removeQueuedItem(id: itemID)
         self.counters.queuedCount -= 1
         self.counters.deliveredCount += 1
+        if successKind != .removedInJournal { self.noteInJournal(itemID) }
         let deliveredAt = self.clock.wallNow()
         // Wire bytes were already counted on each confirmed chunk ACK.
         self.noteDelivered(bytes: 0, sourceKey: item.manifest.sourceKey, at: deliveredAt)

@@ -68,6 +68,7 @@ struct SolstoneSwiftApp: App {
     @State private var pendingObserverCommand = PendingObserverCommandState()
     @State private var pendingJournalOpen = PendingJournalOpenState()
     @State private var pendingGlowOpen: PendingGlowOpenState
+    @State private var onThisPhoneDrops = OnThisPhoneDropController()
     @State private var pendingSocialJoin: PendingSocialJoinState
     @State private var pairingHandoff = PairingHandoffState()
     @State private var finishSyncingCoordinator: FinishSyncingCoordinator
@@ -1821,6 +1822,7 @@ struct SolstoneSwiftApp: App {
             .environment(self.pendingObserverCommand)
             .environment(self.pendingJournalOpen)
             .environment(self.pendingGlowOpen)
+            .environment(self.onThisPhoneDrops)
             .environment(self.pendingSocialJoin)
             .environment(self.pairingHandoff)
             .environment(self.diagnosticLog)

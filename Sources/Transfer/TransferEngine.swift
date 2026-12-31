@@ -283,6 +283,11 @@ actor TransferEngine {
     private var inFlightAttemptTokenByItemID: [UUID: UUID] = [:]
     private var inFlightBytesSentByItemID: [UUID: Int64] = [:]
     var droppedItemIDs: Set<UUID> = []
+    /// Items the owner has asked to drop and can still take back. None of them is sent.
+    private(set) var heldForDropIDs: Set<UUID> = []
+    /// What the journal has taken since this launch.
+    private var deliveredItemIDs: Set<UUID> = []
+    private var attemptWaiters: [UUID: [CheckedContinuation<Void, Never>]] = [:]
     private var conflictedItemIDs: Set<UUID> = []
     var attemptCountByItemID: [UUID: Int] = [:]
     var firstAttemptAtByItemID: [UUID: Date] = [:]
@@ -514,6 +519,7 @@ actor TransferEngine {
         self.scheduleStatusUpdate(summary: "queued")
         self.followedPairingIdentity = self.spool.followedPairing()
         self.initializedForLaunch = true
+        self.finishDropsAskedBefore()
         self.followPairingIfChanged()
     }
 
@@ -1313,6 +1319,7 @@ actor TransferEngine {
         self.attentionItems.removeValue(forKey: itemID)
         self.counters.attentionCount -= 1
         self.counters.deliveredCount += 1
+        self.noteInJournal(itemID)
         let deliveredAt = self.clock.wallNow()
         self.updateSourceState(current.manifest.sourceKey) { state in
             state.counters.attentionCount -= 1
@@ -1489,6 +1496,77 @@ actor TransferEngine {
             )
             return false
         }
+    }
+
+    /// The owner asked to drop an item and can still undo it. Nothing of it is sent from here on, except an
+    /// upload already under way. The next launch finishes the drop if the app ends first.
+    func holdForDrop(itemID: UUID) {
+        self.heldForDropIDs.insert(itemID)
+        do {
+            try self.spool.recordAskedDrop(itemID)
+        } catch {
+            transferLog.error(
+                "transfer drop not kept for the next launch \(itemID.uuidString, privacy: .public) \(String(describing: error), privacy: .public)"
+            )
+        }
+    }
+
+    /// The owner took the drop back.
+    func releaseDrop(itemID: UUID) {
+        self.endDrop(itemID)
+        self.scheduleWork()
+    }
+
+    /// Drops an item for good. An upload under way can still put it in the journal, so its answer comes first.
+    func commitDrop(itemID: UUID) async -> OwnerDropOutcome {
+        while self.inFlight.contains(itemID), self.resumableUploadTasks[itemID] == nil {
+            await withCheckedContinuation { self.attemptWaiters[itemID, default: []].append($0) }
+        }
+        defer {
+            self.endDrop(itemID)
+            self.scheduleWork()
+        }
+        if self.deliveredItemIDs.contains(itemID), self.queuedItems[itemID] == nil, self.attentionItems[itemID] == nil {
+            return .alreadyInJournal
+        }
+        return self.removeForOwner(itemID: itemID) ? .removed : .failed
+    }
+
+    /// Finishes the drops an earlier launch ended in the middle of, before anything is sent. One that can't be
+    /// recorded now doesn't hold its item, and the next launch tries it again.
+    private func finishDropsAskedBefore() {
+        do {
+            for itemID in try self.spool.askedDrops().subtracting(self.heldForDropIDs) {
+                if self.removeForOwner(itemID: itemID) { self.spool.clearAskedDrop(itemID) }
+            }
+        } catch {
+            transferLog.error("transfer drops asked before not read \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// A drop asked for it has nothing left to finish, so the next launch doesn't record a removal for it.
+    func noteInJournal(_ itemID: UUID) {
+        self.deliveredItemIDs.insert(itemID)
+        self.spool.clearAskedDrop(itemID)
+    }
+
+    private func endDrop(_ itemID: UUID) {
+        self.heldForDropIDs.remove(itemID)
+        self.spool.clearAskedDrop(itemID)
+    }
+
+    /// `true`, with the attempt taken back, when the owner has asked to drop this item since it was chosen.
+    func isRefusedForDrop(itemID: UUID, sourceKey: String) -> Bool {
+        guard self.heldForDropIDs.contains(itemID) else { return false }
+        self.takeBackAttempt(itemID)
+        self.clearInFlight(itemID: itemID, sourceKey: sourceKey)
+        self.scheduleStatusUpdate(summary: "held")
+        self.scheduleWork()
+        return true
+    }
+
+    func attemptEnded(itemID: UUID) {
+        for waiter in self.attemptWaiters.removeValue(forKey: itemID) ?? [] { waiter.resume() }
     }
 
     /// Whether the queue on disk holds something this launch did not load, or can't be listed. A launch before the
@@ -1922,6 +2000,7 @@ actor TransferEngine {
         for item in self.queuedItems.values {
             let itemID = item.manifest.itemID
             guard !self.droppedItemIDs.contains(itemID),
+                  !self.heldForDropIDs.contains(itemID),
                   !self.conflictedItemIDs.contains(itemID),
                   !self.authHeldSources.contains(item.manifest.sourceKey)
             else {
@@ -2182,6 +2261,7 @@ actor TransferEngine {
             return
         }
         if await self.holdAttachedNoteIfNeeded(item: bodyItem, phase: phase, endpoint: endpoint) { return }
+        if self.isRefusedForDrop(itemID: itemID, sourceKey: item.manifest.sourceKey) { return }
         let attemptToken = UUID()
         self.inFlightAttemptTokenByItemID[itemID] = attemptToken
         self.inFlightBytesSentByItemID.removeValue(forKey: itemID)
@@ -2193,6 +2273,7 @@ actor TransferEngine {
         Task<Void, Never> {
             if phase != .observerIngest {
                 let current = await self.endpointResolver.isCurrent(endpoint)
+                if self.isRefusedForDrop(itemID: itemID, sourceKey: item.manifest.sourceKey) { return }
                 guard current, !self.paused, self.inFlight.contains(itemID), self.importStillCurrent(itemID, phase: phase, pairing: pairing, endpoint: endpoint) else {
                     self.clearInFlight(itemID: itemID, sourceKey: item.manifest.sourceKey)
                     self.scheduleWork()
@@ -2437,6 +2518,7 @@ actor TransferEngine {
             _ = self.removeQueuedItem(id: itemID)
             self.counters.queuedCount -= 1
             self.counters.deliveredCount += 1
+            if successKind != .removedInJournal { self.noteInJournal(itemID) }
             let deliveredBytes = self.deliveredByteCount(for: item)
             let deliveredAt = self.clock.wallNow()
             self.noteDelivered(bytes: deliveredBytes, sourceKey: item.manifest.sourceKey, at: deliveredAt)
@@ -2934,6 +3016,7 @@ extension TransferEngine {
         self.inFlightSourceKeys.removeValue(forKey: itemID)
         self.inFlightAttemptTokenByItemID.removeValue(forKey: itemID)
         self.inFlightBytesSentByItemID.removeValue(forKey: itemID)
+        defer { self.attemptEnded(itemID: itemID) }
         guard self.inFlight.remove(itemID) != nil else {
             self.counters.inFlightCount = self.inFlight.count
             return
