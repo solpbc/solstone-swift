@@ -21,6 +21,8 @@ final class ConnectionSyncModelTests: XCTestCase {
         let task = model.startParked()
         XCTAssertFalse(model.isJournalReachableNow)
         await Self.drain { samples > 1 }
+        // Move past the launch grace while the timer is still parked.
+        clock.advance(by: 1)
         box.inputs = Self.inputs(tunnelState: .error(.muxTeardown), reconnectCountdown: 1)
         await Self.drain { model.status == .reconnecting }
         XCTAssertEqual(model.status, .reconnecting)
