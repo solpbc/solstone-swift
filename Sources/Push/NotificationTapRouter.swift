@@ -227,7 +227,9 @@ final class NotificationTapRouter: NSObject, UNUserNotificationCenterDelegate, @
         case "screencast-unconfirmed": Self.screencastUnconfirmedCategoryIdentifier
         default: kind
         }
-        let route = Self.route(categoryId: categoryId, userInfo: [:], isPaired: self.isPaired())
+        let userInfo = kind == "observer-activity-rearm"
+            ? ObserverLiveActivityWarningNotification.request(for: "debug").content.userInfo : [:]
+        let route = Self.route(categoryId: categoryId, userInfo: userInfo, isPaired: self.isPaired())
         log.info("routed to \(route.logLabel, privacy: .public)")
         self.onRoute(route)
     }

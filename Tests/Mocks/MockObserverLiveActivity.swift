@@ -9,6 +9,7 @@ final class MockObserverLiveActivity: ObserverLiveActivitying {
     var startDelay: Duration?
     var startCalls: [(ObserverMode, UUID, Date)] = []
     var endCalls: [(sessionID: UUID, reason: ObserverActivityEndReason)] = []
+    var recoverCalls: [(UUID, String?)] = []
     var endAllCallCount = 0
     var onEndCall: (() async -> Void)?
 
@@ -17,6 +18,10 @@ final class MockObserverLiveActivity: ObserverLiveActivitying {
         if let startDelay {
             try? await Task.sleep(for: startDelay)
         }
+    }
+
+    func recover(sessionID: UUID, warningID: String?, stillActive: () -> Bool) async {
+        if stillActive() { self.recoverCalls.append((sessionID, warningID)) }
     }
 
     func end(sessionID: UUID, reason: ObserverActivityEndReason) async {

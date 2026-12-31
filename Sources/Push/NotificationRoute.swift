@@ -6,7 +6,7 @@ import Foundation
 nonisolated enum NotificationRoute: Sendable, Equatable {
     case today
     case sources
-    case observerActivityRearm
+    case observerActivityRearm(cardID: String)
     case screencast
     case journal(path: String)
 

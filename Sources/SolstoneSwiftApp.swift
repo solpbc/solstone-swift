@@ -2177,6 +2177,7 @@ struct SolstoneSwiftApp: App {
         }
         switch newPhase {
         case .active:
+            Task { await self.observerManager.recoverLiveActivity() }
             Task { await self.locationManager.holdIncompleteChoice() }
             self.finishSyncingCoordinator.refreshAvailability()
             self.mobileSegmentUploader.scheduleRefreshCounts()

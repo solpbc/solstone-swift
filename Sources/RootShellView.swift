@@ -445,6 +445,9 @@ struct RootShellView: View {
             // The window may have changed while the app was away.
             self.reshape()
             guard phase == .active else { return }
+            if let route = self.pendingRoute.route, case .observerActivityRearm = route {
+                self.apply(route)
+            }
             self.noticeOpenAttempts = [:]
             self.refreshNoticePairing()
             self.pendingRoute.recheckHeldOpen()
@@ -2047,7 +2050,8 @@ struct RootShellView: View {
                 self.pendingJournalHandoff = .sources
                 self.dismissSheetForJournalHandoff(sheet)
             }
-        case .observerActivityRearm:
+        case .observerActivityRearm(let cardID):
+            guard self.scenePhase == .active else { return }
             self.pendingJournalHandoff = nil
             self.showingSources = false
             self.showingJournalLives = false
@@ -2056,7 +2060,7 @@ struct RootShellView: View {
             self.noticeLimitation = nil
             self.pendingRoute.route = nil
             Task { @MainActor in
-                await self.observerManager.rearmLiveActivity()
+                await self.observerManager.recoverLiveActivity(warningID: cardID)
             }
         case .screencast:
             self.pendingJournalHandoff = nil

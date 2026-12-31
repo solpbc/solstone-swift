@@ -720,30 +720,23 @@ nonisolated final class ObserverManagerTests: XCTestCase {
     }
 
     @MainActor
-    func testRearmLiveActivityStartsFreshActivityForActiveSession() async {
+    func testRecoveryOnlyForwardsTheRunningSessionAndLeavesTheRecorderAlone() async throws {
+        await self.manager.recoverLiveActivity()
         await self.manager.startSession(mode: .meeting)
-        guard let original = self.liveActivity.startCalls.first else {
-            return XCTFail("Expected initial live activity start")
-        }
+        let original = try XCTUnwrap(self.liveActivity.startCalls.first)
+        await self.manager.recoverLiveActivity()
+        await self.manager.recoverLiveActivity(warningID: "card")
+        XCTAssertEqual(self.liveActivity.recoverCalls.map(\.0), [original.1, original.1])
+        XCTAssertEqual(self.liveActivity.recoverCalls.map(\.1), [nil, "card"])
+        XCTAssertEqual(self.liveActivity.startCalls.count, 1)
+        XCTAssertEqual(self.recorder.startCallCount, 1)
+        XCTAssertEqual(self.recorder.stopCallCount, 0)
 
-        await self.manager.rearmLiveActivity()
-
-        XCTAssertEqual(self.liveActivity.startCalls.count, 2)
-        XCTAssertEqual(self.liveActivity.startCalls.last?.0, .meeting)
-        XCTAssertEqual(self.liveActivity.startCalls.last?.1, original.1)
-        XCTAssertEqual(self.liveActivity.startCalls.last?.2, original.2)
-    }
-
-    @MainActor
-    func testRearmLiveActivityIsNoOpOutsideAnActiveSession() async {
-        await self.manager.rearmLiveActivity()
-        XCTAssertTrue(self.liveActivity.startCalls.isEmpty)
-
-        self.recorder.permissionGranted = false
-        await self.manager.startSession(mode: .meeting)
-        await self.manager.rearmLiveActivity()
-
-        XCTAssertTrue(self.liveActivity.startCalls.isEmpty)
+        _ = await self.manager.stopSession()
+        await self.manager.recoverLiveActivity(warningID: "card")
+        await self.manager.recoverLiveActivity()
+        XCTAssertEqual(self.liveActivity.recoverCalls.count, 2)
+        XCTAssertEqual(self.recorder.startCallCount, 1)
     }
 
     @MainActor

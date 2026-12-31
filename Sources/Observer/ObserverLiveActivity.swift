@@ -71,71 +71,73 @@ nonisolated enum ObserverActivityEndReason: Equatable, Sendable {
     }
 }
 
-nonisolated protocol ObserverLiveActivityPort: Sendable {
+@MainActor
+protocol ObserverLiveActivityPort {
     func request(
         attributes: ObserverActivityAttributes,
         content: ActivityContent<ObserverActivityAttributes.ContentState>
-    ) async throws
-    func content(
-        sessionID: String
-    ) async -> ActivityContent<ObserverActivityAttributes.ContentState>?
-    /// `false` once the owner has swiped the card away.
-    func isShowing(sessionID: String) async -> Bool
+    ) throws -> String
+    func isLive(_ id: String) -> Bool
+    @discardableResult
     func end(
-        sessionID: String,
-        content: ActivityContent<ObserverActivityAttributes.ContentState>,
-        reason: ObserverActivityEndReason
-    ) async
+        sessionID: String, cardID: String?, staleDate: Date,
+        reason: ObserverActivityEndReason, closedWhileOn: Bool
+    ) async -> Bool
     func endAll(staleDate: Date, reason: ObserverActivityEndReason) async
 }
 
 nonisolated protocol ObserverLiveActivityWarningScheduling: Sendable {
     func isAuthorizedForAlerts() async -> Bool
-    func scheduleWarning(for sessionID: UUID) async
+    func scheduleWarning(for cardID: String) async
 }
 
 nonisolated enum ObserverLiveActivityWarningNotification {
     static let categoryIdentifier = "SOLSTONE_OBSERVER_ACTIVITY_REARM"
+    static let cardKey = "observerActivityID"
 
-    static func identifier(for sessionID: UUID) -> String {
-        "observer-live-activity-warning-\(sessionID.uuidString)"
+    static func request(for cardID: String) -> UNNotificationRequest {
+        let content = UNMutableNotificationContent()
+        content.title = AppStrings.ios_observer_title()
+        content.body = AppStrings.ios_observer_body()
+        content.categoryIdentifier = Self.categoryIdentifier
+        content.userInfo = [Self.cardKey: cardID]
+        return UNNotificationRequest(
+            identifier: "observer-live-activity-warning-\(cardID)", content: content, trigger: nil
+        )
     }
 }
 
-actor SystemObserverLiveActivityPort: ObserverLiveActivityPort {
+struct SystemObserverLiveActivityPort: ObserverLiveActivityPort {
+    private typealias Card = Activity<ObserverActivityAttributes>
+
     func request(
         attributes: ObserverActivityAttributes,
         content: ActivityContent<ObserverActivityAttributes.ContentState>
-    ) async throws {
+    ) throws -> String {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else {
             throw ObserverLiveActivityPortError.unavailable
         }
-        _ = try Activity.request(attributes: attributes, content: content)
+        return try Card.request(attributes: attributes, content: content).id
     }
 
-    func content(
-        sessionID: String
-    ) async -> ActivityContent<ObserverActivityAttributes.ContentState>? {
-        Activity<ObserverActivityAttributes>.activities.first(where: {
-            $0.attributes.sessionID == sessionID
-        })?.content
-    }
-
-    func isShowing(sessionID: String) async -> Bool {
-        Activity<ObserverActivityAttributes>.activities.contains {
-            $0.attributes.sessionID == sessionID && $0.activityState != .dismissed
-        }
+    func isLive(_ id: String) -> Bool {
+        Card.activities.contains { $0.id == id && $0.activityState == .active }
     }
 
     func end(
-        sessionID: String,
-        content: ActivityContent<ObserverActivityAttributes.ContentState>,
-        reason: ObserverActivityEndReason
-    ) async {
-        guard let activity = Activity<ObserverActivityAttributes>.activities.first(where: {
-            $0.attributes.sessionID == sessionID
-        }) else { return }
+        sessionID: String, cardID: String?, staleDate: Date,
+        reason: ObserverActivityEndReason, closedWhileOn: Bool
+    ) async -> Bool {
+        guard let activity = Card.activities.first(where: {
+            $0.attributes.sessionID == sessionID && (cardID == nil || $0.id == cardID)
+        }) else { return false }
+        var state = activity.content.state
+        state.closedWhileOn = closedWhileOn ? true : nil
+        let content = ActivityContent(state: state, staleDate: staleDate)
+        // A warning may already have gone out when the owner swipes. Check again at the close.
+        guard !closedWhileOn || activity.activityState == .active else { return false }
         await activity.end(content, dismissalPolicy: reason.dismissalPolicy)
+        return true
     }
 
     func endAll(staleDate: Date, reason: ObserverActivityEndReason) async {
@@ -152,7 +154,11 @@ actor SystemObserverLiveActivityWarningScheduler: ObserverLiveActivityWarningSch
 
     func isAuthorizedForAlerts() async -> Bool {
         let settings = await self.center.notificationSettings()
-        return switch settings.authorizationStatus {
+        return Self.allowsWarning(settings.authorizationStatus)
+    }
+
+    nonisolated static func allowsWarning(_ status: UNAuthorizationStatus) -> Bool {
+        switch status {
         case .authorized, .ephemeral, .provisional:
             true
         case .denied, .notDetermined:
@@ -162,17 +168,8 @@ actor SystemObserverLiveActivityWarningScheduler: ObserverLiveActivityWarningSch
         }
     }
 
-    func scheduleWarning(for sessionID: UUID) async {
-        let content = UNMutableNotificationContent()
-        content.title = AppStrings.ios_observer_title()
-        content.body = AppStrings.ios_observer_body()
-        content.categoryIdentifier = ObserverLiveActivityWarningNotification.categoryIdentifier
-        let request = UNNotificationRequest(
-            identifier: ObserverLiveActivityWarningNotification.identifier(for: sessionID),
-            content: content,
-            trigger: nil
-        )
-
+    func scheduleWarning(for cardID: String) async {
+        let request = ObserverLiveActivityWarningNotification.request(for: cardID)
         do {
             try await self.center.add(request)
         } catch {
@@ -185,17 +182,23 @@ private enum ObserverLiveActivityPortError: Error {
     case unavailable
 }
 
+@MainActor
 protocol ObserverLiveActivitying: AnyObject {
     func start(mode: ObserverMode, sessionID: UUID, startedAt: Date) async
+    func recover(sessionID: UUID, warningID: String?, stillActive: () -> Bool) async
     func end(sessionID: UUID, reason: ObserverActivityEndReason) async
     func endAll() async
 }
 
-actor ObserverLiveActivity: ObserverLiveActivitying {
-    private struct TrackedActivity {
-        let contentState: ObserverActivityAttributes.ContentState
-        let generation: UUID
-        let cutoffTask: Task<Void, Never>
+@MainActor
+final class ObserverLiveActivity: ObserverLiveActivitying {
+    private struct Card {
+        let id: String
+        let state: ObserverActivityAttributes.ContentState
+        let timer: Task<Void, Never>
+        // A foreground event can arrive during end(). Join that same close, even if the
+        // system later removes the closed card from its list.
+        var cutoff: Task<Bool, Never>?
     }
 
     private let log = Logger(subsystem: "app.solstone.swift", category: "liveactivity")
@@ -203,7 +206,8 @@ actor ObserverLiveActivity: ObserverLiveActivitying {
     private let policy: ObserverLiveActivityCutoffPolicy
     private let port: any ObserverLiveActivityPort
     private let warningScheduler: any ObserverLiveActivityWarningScheduling
-    private var trackedActivities: [UUID: TrackedActivity] = [:]
+    private var sessionID: UUID?
+    private var card: Card?
 
     init(
         clock: any ObserverClock = SystemObserverClock(),
@@ -218,149 +222,92 @@ actor ObserverLiveActivity: ObserverLiveActivitying {
     }
 
     func start(mode: ObserverMode, sessionID: UUID, startedAt: Date) async {
-        await self.endAll()
+        self.clear()
+        self.sessionID = sessionID
+        await self.port.endAll(staleDate: self.clock.now(), reason: .owner)
+        guard self.sessionID == sessionID else { return }
+        self.install(sessionID: sessionID, state: .init(startedAt: startedAt, mode: mode.rawValue))
+    }
 
-        let contentState = ObserverActivityAttributes.ContentState(
-            startedAt: startedAt,
-            mode: mode.rawValue
-        )
-        let content = self.content(for: contentState, staleDate: await self.cutoffStaleDate())
+    func recover(sessionID: UUID, warningID: String?, stillActive: () -> Bool = { true }) async {
+        guard self.sessionID == sessionID, let card = self.card,
+              warningID == nil || warningID == card.id else { return }
 
-        do {
-            try await self.port.request(
-                attributes: ObserverActivityAttributes(sessionID: sessionID.uuidString),
-                content: content
-            )
-        } catch {
-            self.log.error("observer live activity start failed: \(String(describing: error), privacy: .public)")
-            return
+        if let cutoff = card.cutoff {
+            guard await cutoff.value, self.card?.id == card.id, stillActive() else { return }
+            self.install(sessionID: sessionID, state: card.state)
+        } else {
+            // Only an explicit tap can replace a live card. Keep its timer and Stop on failure.
+            guard warningID != nil, stillActive(), self.port.isLive(card.id),
+                  self.install(sessionID: sessionID, state: card.state) else { return }
+            await self.port.end(sessionID: sessionID.uuidString, cardID: card.id,
+                                staleDate: self.clock.now(), reason: .owner, closedWhileOn: false)
         }
-
-        self.armCutoff(for: sessionID, contentState: contentState)
     }
 
     func end(sessionID: UUID, reason: ObserverActivityEndReason) async {
-        let tracked = self.trackedActivities.removeValue(forKey: sessionID)
-        tracked?.cutoffTask.cancel()
-
-        let contentState: ObserverActivityAttributes.ContentState?
-        if let tracked {
-            contentState = tracked.contentState
-        } else {
-            contentState = await self.port.content(sessionID: sessionID.uuidString)?.state
-        }
-        guard var contentState else { return }
-        contentState.closedWhileOn = nil
-
-        let staleDate = await self.now()
-        await self.port.end(
-            sessionID: sessionID.uuidString,
-            content: self.content(for: contentState, staleDate: staleDate),
-            reason: reason
-        )
+        let cardID = self.sessionID == sessionID ? self.card?.id : nil
+        if self.sessionID == sessionID { self.clear() }
+        await self.port.end(sessionID: sessionID.uuidString, cardID: cardID,
+                            staleDate: self.clock.now(), reason: reason, closedWhileOn: false)
     }
 
-    /// Also the supersession path: `start(mode:sessionID:startedAt:)` calls this before
-    /// requesting a new activity, and a card for a session the owner has already replaced
-    /// should not outlive it.
     func endAll() async {
-        let tracked = self.trackedActivities
-        self.trackedActivities.removeAll()
-        for activity in tracked.values {
-            activity.cutoffTask.cancel()
-        }
-        await self.port.endAll(staleDate: await self.now(), reason: .owner)
+        self.clear()
+        await self.port.endAll(staleDate: self.clock.now(), reason: .owner)
     }
-}
 
-private extension ObserverLiveActivity {
-    func armCutoff(
-        for sessionID: UUID,
-        contentState: ObserverActivityAttributes.ContentState
-    ) {
-        let generation = UUID()
-        let cutoffTask = Task { [weak self] in
-            guard let self else { return }
-            await self.runCutoff(
-                for: sessionID,
-                contentState: contentState,
-                generation: generation
-            )
-        }
-        self.trackedActivities[sessionID] = TrackedActivity(
-            contentState: contentState,
-            generation: generation,
-            cutoffTask: cutoffTask
+    private func clear() {
+        self.card?.timer.cancel()
+        self.card = nil
+        self.sessionID = nil
+    }
+
+    // Activity.request is synchronous. Publish the new identity before yielding to
+    // another scene, a notification response or a stop.
+    @discardableResult
+    private func install(sessionID: UUID, state: ObserverActivityAttributes.ContentState) -> Bool {
+        let staleDate = self.clock.now().addingTimeInterval(
+            Self.timeInterval(self.policy.maximumActivityDuration + self.policy.staleGrace)
         )
+        do {
+            let id = try self.port.request(
+                attributes: ObserverActivityAttributes(sessionID: sessionID.uuidString),
+                content: ActivityContent(state: state, staleDate: staleDate)
+            )
+            self.card?.timer.cancel()
+            let timer = Task { [weak self] in
+                guard let self else { return }
+                await self.runCutoff(sessionID: sessionID, id: id)
+            }
+            self.card = Card(id: id, state: state, timer: timer)
+            return true
+        } catch {
+            self.log.error("observer live activity start failed: \(String(describing: error), privacy: .public)")
+            return false
+        }
     }
 
-    func runCutoff(
-        for sessionID: UUID,
-        contentState: ObserverActivityAttributes.ContentState,
-        generation: UUID
-    ) async {
+    private func runCutoff(sessionID: UUID, id: String) async {
         do {
             try await self.clock.sleep(for: self.policy.maximumActivityDuration - self.policy.warningLeadTime)
-        } catch {
-            return
-        }
-        guard self.isCurrent(sessionID: sessionID, generation: generation) else { return }
-
-        let shouldScheduleWarning: Bool
-        if await !self.port.isShowing(sessionID: sessionID.uuidString) {
-            shouldScheduleWarning = false
-        } else if self.policy.skipWarningWhenNotificationsAreUnavailable {
-            shouldScheduleWarning = await self.warningScheduler.isAuthorizedForAlerts()
-        } else {
-            shouldScheduleWarning = true
-        }
-        if shouldScheduleWarning {
-            await self.warningScheduler.scheduleWarning(for: sessionID)
-        }
-
-        do {
+            guard self.card?.id == id else { return }
+            let authorized = self.policy.skipWarningWhenNotificationsAreUnavailable
+                ? await self.warningScheduler.isAuthorizedForAlerts() : true
+            guard self.card?.id == id else { return }
+            if authorized && self.port.isLive(id) {
+                await self.warningScheduler.scheduleWarning(for: id)
+            }
             try await self.clock.sleep(for: self.policy.warningLeadTime)
         } catch {
             return
         }
-        guard self.isCurrent(sessionID: sessionID, generation: generation) else { return }
-
-        self.trackedActivities.removeValue(forKey: sessionID)
-        let staleDate = await self.now()
-        // ⛔ `.system`, never `.owner`. The owner did not ask for this — we are ending ahead of
-        // the platform's eight-hour ceiling — so the terminal state stays readable rather than
-        // vanishing. The warning notification fired fifteen minutes ago; this is its follow-up.
-        // Only the card ends here. Audio goes on, so the card mustn't say that it ended.
-        var closedState = contentState
-        closedState.closedWhileOn = true
-        await self.port.end(
-            sessionID: sessionID.uuidString,
-            content: self.content(for: closedState, staleDate: staleDate),
-            reason: .system
-        )
-    }
-
-    func isCurrent(sessionID: UUID, generation: UUID) -> Bool {
-        self.trackedActivities[sessionID]?.generation == generation
-    }
-
-    func content(
-        for state: ObserverActivityAttributes.ContentState,
-        staleDate: Date
-    ) -> ActivityContent<ObserverActivityAttributes.ContentState> {
-        ActivityContent(state: state, staleDate: staleDate)
-    }
-
-    func now() async -> Date {
-        let clock = self.clock
-        return await MainActor.run {
-            clock.now()
+        guard self.card?.id == id else { return }
+        self.card?.cutoff = Task {
+            guard self.card?.id == id else { return false }
+            return await self.port.end(sessionID: sessionID.uuidString, cardID: id,
+                                       staleDate: self.clock.now(), reason: .system, closedWhileOn: true)
         }
-    }
-
-    func cutoffStaleDate() async -> Date {
-        let now = await self.now()
-        return now.addingTimeInterval(Self.timeInterval(self.policy.maximumActivityDuration + self.policy.staleGrace))
     }
 
     nonisolated static func timeInterval(_ duration: Duration) -> TimeInterval {

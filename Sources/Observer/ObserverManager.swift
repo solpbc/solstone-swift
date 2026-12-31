@@ -427,13 +427,12 @@ final class ObserverManager {
         await self.liveActivity.endAll()
     }
 
-    func rearmLiveActivity() async {
+    func recoverLiveActivity(warningID: String? = nil) async {
         guard case .active(let session) = self.state else { return }
-        await self.liveActivity.start(
-            mode: session.mode,
-            sessionID: session.sessionID,
-            startedAt: session.startedAt
-        )
+        await self.liveActivity.recover(sessionID: session.sessionID, warningID: warningID) {
+            guard case .active(let current) = self.state else { return false }
+            return current.sessionID == session.sessionID
+        }
     }
 }
 

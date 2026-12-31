@@ -630,7 +630,7 @@ nonisolated final class NoticeRecoveryTests: XCTestCase {
         )
         XCTAssertEqual(
             NoticeRecovery.interpret(categoryId: NoticeRecovery.observerActivityRearmCategoryIdentifier, userInfo: [:], readSeal: { _ in .rejected }),
-            .local(.observerActivityRearm)
+            .dropped
         )
         XCTAssertEqual(
             NoticeRecovery.interpret(categoryId: NoticeRecovery.screencastUnconfirmedCategoryIdentifier, userInfo: [:], readSeal: { _ in .rejected }),

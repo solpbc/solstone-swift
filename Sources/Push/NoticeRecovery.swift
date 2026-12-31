@@ -224,7 +224,9 @@ nonisolated enum NoticeRecovery {
         case self.sourcesCategoryIdentifier:
             return .local(.sources)
         case self.observerActivityRearmCategoryIdentifier:
-            return .local(.observerActivityRearm)
+            guard let id = userInfo[ObserverLiveActivityWarningNotification.cardKey] as? String,
+                  !id.isEmpty else { return .dropped }
+            return .local(.observerActivityRearm(cardID: id))
         case self.screencastUnconfirmedCategoryIdentifier:
             return .local(.screencast)
         default:

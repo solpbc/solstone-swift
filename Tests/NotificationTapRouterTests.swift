@@ -33,12 +33,14 @@ nonisolated final class NotificationTapRouterTests: XCTestCase {
 
     @MainActor
     func testObserverActivityRearmCategoryRoutesToObserverActivityRearm() {
-        let route = NotificationTapRouter.route(
-            categoryId: NotificationTapRouter.observerActivityRearmCategoryIdentifier,
-            userInfo: [:]
-        )
-
-        XCTAssertEqual(route, .observerActivityRearm)
+        let content = ObserverLiveActivityWarningNotification.request(for: "current").content
+        let route = NotificationTapRouter.route(categoryId: content.categoryIdentifier, userInfo: content.userInfo)
+        XCTAssertEqual(route, .observerActivityRearm(cardID: "current"))
+        for payload: [AnyHashable: Any] in [[:], ["observerActivityID": ""], ["observerActivityID": 42]] {
+            XCTAssertEqual(NoticeRecovery.interpret(
+                categoryId: content.categoryIdentifier, userInfo: payload, readSeal: { _ in .rejected }
+            ), .dropped)
+        }
         XCTAssertEqual(route.logLabel, "observerActivityRearm")
     }
 
@@ -176,7 +178,7 @@ nonisolated final class NotificationTapRouterTests: XCTestCase {
             rearmRoute = route
         }
         rearmRouter.debugSynthesizeTap("observer-activity-rearm")
-        XCTAssertEqual(rearmRoute, .observerActivityRearm)
+        XCTAssertEqual(rearmRoute, .observerActivityRearm(cardID: "debug"))
 
         var screencastRoute: NotificationRoute?
         let screencastRouter = NotificationTapRouter { route in
