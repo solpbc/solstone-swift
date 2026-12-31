@@ -201,46 +201,6 @@ nonisolated final class IOSExportCancellationFlag: @unchecked Sendable {
     }
 }
 
-/// Serializes final destination publication against cancellation and superseding
-/// attempts so a cancelled or stale worker can never publish or remove a newer save.
-nonisolated final class IOSExportPublishGate: @unchecked Sendable {
-    private let lock = NSLock()
-    private var activeGeneration: UInt64 = 0
-
-    func setActiveGeneration(_ generation: UInt64) {
-        self.lock.lock()
-        self.activeGeneration = generation
-        self.lock.unlock()
-    }
-
-    func invalidateIfCurrent(_ generation: UInt64) {
-        self.lock.lock()
-        if self.activeGeneration == generation {
-            self.activeGeneration = 0
-        }
-        self.lock.unlock()
-    }
-
-    func invalidateAll() {
-        self.lock.lock()
-        self.activeGeneration = 0
-        self.lock.unlock()
-    }
-
-    func runIfActive<T>(
-        generation: UInt64,
-        cancelFlag: IOSExportCancellationFlag,
-        _ body: () throws -> T
-    ) throws -> T {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        guard self.activeGeneration == generation, !cancelFlag.isCancelled, !Task.isCancelled else {
-            throw CancellationError()
-        }
-        return try body()
-    }
-}
-
 /// Bounded-memory streaming HTTP chunk reader backed by `URLSessionDataDelegate`.
 /// Enforces explicit backpressure via `URLSessionDataTask.suspend()` / `resume()`
 /// so a slow Files provider cannot cause unbounded RAM buffering on multi-hundred-GB
@@ -645,16 +605,36 @@ final class JournalExportTransferManager {
         var session: URLSession?
         var streamDelegate: IOSExportStreamDelegate?
         var userPaused = false
-        var userCancelled = false
     }
 
     @ObservationIgnored private let platformName: String
     @ObservationIgnored private let prepareRequest: JournalExportRequestPreparer
     @ObservationIgnored private let volumeSpaceProbe: JournalExportVolumeSpaceProbe
     @ObservationIgnored private let onChunkWritten: (@Sendable () async -> Void)?
-    @ObservationIgnored private let onVerifyChunkRead: (@Sendable (Int64) -> Void)?
+    @ObservationIgnored var onProbeComplete: (@MainActor () async -> Void)?
+    @ObservationIgnored private let onVerifyChunkRead: (@Sendable (Int64) throws -> Void)?
     @ObservationIgnored private let loopback: LoopbackGuard
-    @ObservationIgnored private let publishGate = IOSExportPublishGate()
+    /// A failed save can still have bytes in Files. Keep the original security scope
+    /// through adoption or removal, without persisting a bookmark or keeping the session.
+    private struct Part {
+        let exportID: String
+        let folder: URL
+        let url: URL
+        let scoped: Bool
+        let worker: Task<Void, Never>?
+
+        init(_ transfer: ActiveTransfer) {
+            exportID = transfer.request.exportID
+            folder = transfer.folderURL
+            url = transfer.partURL
+            scoped = transfer.accessedSecurityScope
+            worker = transfer.task
+        }
+    }
+
+    @ObservationIgnored private var kept: [Part] = []
+    @ObservationIgnored private var removing: [UUID: (folder: String, task: Task<Void, Never>)] = [:]
+    @ObservationIgnored private var picker: (token: UUID, exportID: String)?
     @ObservationIgnored private var attemptGeneration: UInt64 = 0
     @ObservationIgnored private var active: ActiveTransfer?
     @ObservationIgnored private var statusListeners: [UUID: @MainActor (JournalExportStatusSnapshot) -> Void] = [:]
@@ -671,7 +651,7 @@ final class JournalExportTransferManager {
         prepareRequest: @escaping JournalExportRequestPreparer = { _ in },
         volumeSpaceProbe: @escaping JournalExportVolumeSpaceProbe = JournalExportVolumeSpace.availableBytes(for:),
         onChunkWritten: (@Sendable () async -> Void)? = nil,
-        onVerifyChunkRead: (@Sendable (Int64) -> Void)? = nil,
+        onVerifyChunkRead: (@Sendable (Int64) throws -> Void)? = nil,
         loopback: LoopbackGuard = .shared
     ) {
         self.loopback = loopback
@@ -884,29 +864,18 @@ final class JournalExportTransferManager {
            self.snapshot.phase == "transferring" || self.snapshot.phase == "verifying" {
             return self.snapshot
         }
-        if let prior = self.active {
-            self.cancelActiveInternal(prior, deletePart: true)
-            self.active = nil
-        }
-        self.lastBaseURLProvider = baseURLProvider
-        self.lastTransportProvider = transportProvider
-        self.lastExportFilename = request.filename
+        let token = UUID()
+        self.picker = (token, request.exportID)
+        defer { if self.picker?.token == token { self.picker = nil } }
+        guard let folderURL = await pickFolder(), self.picker?.token == token else { return self.snapshot }
 
-        self.publish(JournalExportStatusSnapshot(
-            exportID: request.exportID,
-            phase: "picking",
-            platform: self.platformName,
-            bytesWritten: 0,
-            totalBytes: request.sizeBytes,
-            transport: transportProvider(),
-            mode: request.mode
-        ))
-
-        guard let folderURL = await pickFolder() else {
-            self.publish(.idle(platform: self.platformName))
-            return self.snapshot
-        }
-
+        // Don't discover a part still being removed by a previous cancel. Waiting here
+        // never holds up disconnect or a save to a different provider.
+        let folder = folderURL.standardizedFileURL.path
+        for cleanup in self.removing.values where cleanup.folder == folder { await cleanup.task.value }
+        if let current = self.active, current.folderURL.standardizedFileURL.path == folder,
+           self.snapshot.phase == "paused" { await current.task?.value }
+        guard self.picker?.token == token else { return self.snapshot }
         let accessed = folderURL.startAccessingSecurityScopedResource()
         let existingPart = Self.discoverExistingPartFile(
             in: folderURL,
@@ -933,15 +902,31 @@ final class JournalExportTransferManager {
                 availableBytes: free,
                 mode: request.mode
             )
-            self.publish(failed)
+            if self.active == nil { self.publish(failed) }
             return failed
         }
+
+        if let prior = self.active {
+            self.stop(prior)
+            self.kept.append(Part(prior))
+            self.active = nil
+        }
+        self.lastBaseURLProvider = baseURLProvider
+        self.lastTransportProvider = transportProvider
+        self.lastExportFilename = request.filename
 
         self.attemptGeneration &+= 1
         let gen = self.attemptGeneration
         let targetPartURL = Self.partURL(in: folderURL, exportID: request.exportID, generation: gen)
         let partURL: URL
         if let existingPart {
+            // The new scope covers this file, even if adoption cannot rename it.
+            self.kept.removeAll { part in
+                guard part.exportID == request.exportID,
+                      part.url.standardizedFileURL.path == existingPart.url.standardizedFileURL.path else { return false }
+                if part.scoped { part.folder.stopAccessingSecurityScopedResource() }
+                return true
+            }
             partURL = Self.adoptOrCleanExistingPartials(
                 in: folderURL,
                 exportID: request.exportID,
@@ -972,7 +957,6 @@ final class JournalExportTransferManager {
         guard var current = self.active else { return self.snapshot }
         if let exportID, !exportID.isEmpty, current.request.exportID != exportID { return self.snapshot }
         guard self.snapshot.phase == "transferring" else { return self.snapshot }
-        self.publishGate.invalidateIfCurrent(current.generation)
         current.cancelFlag.cancel()
         self.attemptGeneration &+= 1
         current.generation = self.attemptGeneration
@@ -982,7 +966,6 @@ final class JournalExportTransferManager {
         current.task?.cancel()
         current.streamDelegate = nil
         current.session = nil
-        current.task = nil
         self.active = current
         self.publish(JournalExportStatusSnapshot(
             exportID: current.request.exportID,
@@ -1009,8 +992,8 @@ final class JournalExportTransferManager {
         self.lastBaseURLProvider = baseURLProvider
         self.lastTransportProvider = transportProvider
         self.lastExportFilename = current.request.filename
+        self.picker = nil
         current.userPaused = false
-        current.userCancelled = false
         self.active = current
         if let target = self.activeBackgroundTarget {
             self.backgroundCoordinator?.submitIfNeeded(target: target)
@@ -1020,25 +1003,23 @@ final class JournalExportTransferManager {
     }
 
     func cancel(exportID: String?) -> JournalExportStatusSnapshot {
+        let id = exportID.flatMap { $0.isEmpty ? nil : $0 }
+        if id == nil || id == self.picker?.exportID { self.picker = nil }
+        self.removeKept(exportID: id)
         if let current = self.active {
-            if let exportID, !exportID.isEmpty, current.request.exportID != exportID { return self.snapshot }
-            self.attemptGeneration &+= 1
-            self.publishGate.invalidateAll()
-            self.cancelActiveInternal(current, deletePart: true)
+            guard id == nil || id == current.request.exportID else { return self.snapshot }
+            self.stop(current)
             self.active = nil
+            self.remove(Part(current))
+        } else if let id, id != self.snapshot.exportID {
+            return self.snapshot
         }
         self.publish(.idle(platform: self.platformName))
         return self.snapshot
     }
 
     func cancelForUnpair() {
-        if let current = self.active {
-            self.attemptGeneration &+= 1
-            self.publishGate.invalidateAll()
-            self.cancelActiveInternal(current, deletePart: true)
-            self.active = nil
-        }
-        self.publish(.idle(platform: self.platformName))
+        _ = self.cancel(exportID: nil)
     }
 
     func handleTransportChange(newTransport: String?) {
@@ -1067,23 +1048,45 @@ final class JournalExportTransferManager {
             && current.generation == generation
             && self.attemptGeneration == generation
             && !current.userPaused
-            && !current.userCancelled
     }
 
-    private func cancelActiveInternal(_ transfer: ActiveTransfer, deletePart: Bool) {
-        var mutable = transfer
-        mutable.userCancelled = true
-        self.publishGate.invalidateIfCurrent(transfer.generation)
-        mutable.cancelFlag.cancel()
-        mutable.streamDelegate?.cancelStream()
-        mutable.session?.invalidateAndCancel()
-        mutable.task?.cancel()
-        if deletePart {
-            Self.coordinatedRemove(at: transfer.partURL)
+    private func stop(_ transfer: ActiveTransfer) {
+        transfer.cancelFlag.cancel()
+        transfer.streamDelegate?.cancelStream()
+        transfer.session?.invalidateAndCancel()
+        transfer.task?.cancel()
+    }
+
+    private func removeKept(exportID: String? = nil) {
+        let parts = self.kept
+        self.kept = []
+        for part in parts {
+            if exportID == nil || part.exportID == exportID { self.remove(part) }
+            else { self.kept.append(part) }
         }
-        if transfer.accessedSecurityScope {
-            transfer.folderURL.stopAccessingSecurityScopedResource()
+    }
+
+    private func remove(_ part: Part) {
+        let token = UUID()
+        let task = Task.detached {
+            await part.worker?.value
+            var info = stat()
+            if part.url.path.withCString({ Darwin.lstat($0, &info) }) == 0,
+               (info.st_mode & S_IFMT) == S_IFREG, info.st_uid == Darwin.geteuid() {
+                Self.coordinatedRemove(at: part.url)
+            }
+            if part.scoped { part.folder.stopAccessingSecurityScopedResource() }
         }
+        self.removing[token] = (part.folder.standardizedFileURL.path, task)
+        Task { [weak self] in
+            await task.value
+            self?.removing[token] = nil
+        }
+    }
+
+    private func replacementStarted(exportID: String, generation: UInt64) {
+        guard self.isCurrentGeneration(exportID: exportID, generation: generation) else { return }
+        self.removeKept()
     }
 
     private func launchStreamingAttempt() {
@@ -1132,7 +1135,6 @@ final class JournalExportTransferManager {
         }
         current.generation = generation
         current.cancelFlag = cancelFlag
-        self.publishGate.setActiveGeneration(generation)
 
         let diskOffset = Self.existingPartSize(at: current.partURL)
         let download = ExportDownload(total: current.request.sizeBytes, saved: diskOffset, expected: current.request.etag)
@@ -1156,7 +1158,6 @@ final class JournalExportTransferManager {
         let prepare = self.prepareRequest
         let chunkHook = self.onChunkWritten
         let verifyHook = self.onVerifyChunkRead
-        let publishGate = self.publishGate
 
         self.publish(JournalExportStatusSnapshot(
             exportID: request.exportID,
@@ -1209,8 +1210,7 @@ final class JournalExportTransferManager {
 
                 if LoopbackCapability.isRefused(http) { throw LoopbackGuard.refusal }
                 if status == 401 || status == 403 {
-                    Self.coordinatedRemove(at: partURL)
-                    self.finishFailure(exportID: request.exportID, generation: generation, code: "export_requester_revoked")
+                    await self.finishFailure(exportID: request.exportID, generation: generation, code: "export_requester_revoked")
                     return
                 }
                 if status == 404 || status == 410 {
@@ -1223,17 +1223,15 @@ final class JournalExportTransferManager {
                     let mapped = (serverCode == "export_invalidated_by_erasure")
                         ? "export_invalidated_by_erasure"
                         : "export_expired"
-                    Self.coordinatedRemove(at: partURL)
-                    self.finishFailure(exportID: request.exportID, generation: generation, code: mapped)
+                    await self.finishFailure(exportID: request.exportID, generation: generation, code: mapped)
                     return
                 }
                 let decision = download.decision(http)
                 switch decision {
                 case .unconfirmed, .badValidator, .badRange, .unsatisfied:
                     delegate.cancelStream()
-                    Self.coordinatedRemove(at: partURL)
                     let code = decision == .unconfirmed ? "export_copy_unconfirmed" : ("save_failed")
-                    self.finishFailure(exportID: request.exportID, generation: generation, code: code)
+                    await self.finishFailure(exportID: request.exportID, generation: generation, code: code)
                     return
                 case .verify:
                     delegate.cancelStream()
@@ -1244,8 +1242,7 @@ final class JournalExportTransferManager {
                         probeBytes += chunk.count
                         if probeBytes > 1 {
                             delegate.cancelStream()
-                            Self.coordinatedRemove(at: partURL)
-                            self.finishFailure(exportID: request.exportID, generation: generation, code: "checksum_mismatch")
+                            await self.finishFailure(exportID: request.exportID, generation: generation, code: "checksum_mismatch")
                             return
                         }
                     }
@@ -1253,6 +1250,7 @@ final class JournalExportTransferManager {
                         self.handleStreamDrop(exportID: request.exportID, generation: generation, bytesWritten: diskOffset)
                         return
                     }
+                    await self.onProbeComplete?()
                 case .append, .restart:
                     let startOffset: Int64 = decision == .append ? diskOffset : 0
                     let writeTask = Task.detached(priority: .userInitiated) { [weak self] () -> Result<Int64, Error> in
@@ -1279,6 +1277,9 @@ final class JournalExportTransferManager {
                                     throw POSIXError(.EFBIG)
                                 }
                                 try Self.writeAll(fd: fd, data: chunk)
+                                if written == startOffset {
+                                    await self?.replacementStarted(exportID: request.exportID, generation: generation)
+                                }
                                 if let chunkHook {
                                     await chunkHook()
                                 }
@@ -1330,13 +1331,11 @@ final class JournalExportTransferManager {
                         if cancelFlag.isCancelled || Task.isCancelled || error is CancellationError { return }
                         let onDisk = Self.existingPartSize(at: partURL)
                         if Self.isDiskSpaceError(error) {
-                            Self.coordinatedRemove(at: partURL)
-                            self.finishFailure(exportID: request.exportID, generation: generation, code: "insufficient_device_space")
+                            await self.finishFailure(exportID: request.exportID, generation: generation, code: "insufficient_device_space")
                         } else if let posix = error as? POSIXError, posix.code == .EFBIG {
-                            Self.coordinatedRemove(at: partURL)
-                            self.finishFailure(exportID: request.exportID, generation: generation, code: "checksum_mismatch")
+                            await self.finishFailure(exportID: request.exportID, generation: generation, code: "checksum_mismatch")
                         } else if error is POSIXError {
-                            self.finishFailure(exportID: request.exportID, generation: generation, code: "dest_write_failed")
+                            await self.finishFailure(exportID: request.exportID, generation: generation, code: "dest_write_failed")
                         } else {
                             self.handleStreamDrop(exportID: request.exportID, generation: generation, bytesWritten: onDisk)
                         }
@@ -1353,6 +1352,8 @@ final class JournalExportTransferManager {
                     return
                 }
 
+                guard self.isCurrentGeneration(exportID: request.exportID, generation: generation) else { return }
+                self.removeKept()
                 self.enterVerifying(exportID: request.exportID, generation: generation, totalBytes: request.sizeBytes)
 
                 let verifyTask = Task.detached(priority: .userInitiated) { () -> Result<String, Error> in
@@ -1380,12 +1381,10 @@ final class JournalExportTransferManager {
                 switch verifyResult {
                 case .failure(let error):
                     if cancelFlag.isCancelled || Task.isCancelled || error is CancellationError { return }
-                    Self.coordinatedRemove(at: partURL)
-                    self.finishFailure(exportID: request.exportID, generation: generation, code: "dest_write_failed")
+                    await self.finishFailure(exportID: request.exportID, generation: generation, code: "dest_write_failed")
                 case .success(let actualSHA):
                     guard actualSHA == request.sha256 else {
-                        Self.coordinatedRemove(at: partURL)
-                        self.finishFailure(exportID: request.exportID, generation: generation, code: "checksum_mismatch")
+                        await self.finishFailure(exportID: request.exportID, generation: generation, code: "checksum_mismatch")
                         return
                     }
                     let publishTask = Task.detached(priority: .userInitiated) { () -> Result<URL, Error> in
@@ -1394,8 +1393,6 @@ final class JournalExportTransferManager {
                                 partURL: partURL,
                                 intoFolder: folderURL,
                                 filename: request.filename,
-                                publishGate: publishGate,
-                                generation: generation,
                                 cancelFlag: cancelFlag
                             )
                             return .success(finalURL)
@@ -1411,7 +1408,7 @@ final class JournalExportTransferManager {
                     }
                     guard self.isCurrentGeneration(exportID: request.exportID, generation: generation) else {
                         if case .success(let orphanedURL) = publishResult {
-                            Self.coordinatedRemove(at: orphanedURL)
+                            await Task.detached { Self.coordinatedRemove(at: orphanedURL) }.value
                         }
                         return
                     }
@@ -1426,8 +1423,7 @@ final class JournalExportTransferManager {
                         )
                     case .failure(let error):
                         if cancelFlag.isCancelled || Task.isCancelled || error is CancellationError { return }
-                        Self.coordinatedRemove(at: partURL)
-                        self.finishFailure(exportID: request.exportID, generation: generation, code: "dest_write_failed")
+                        await self.finishFailure(exportID: request.exportID, generation: generation, code: "dest_write_failed")
                     }
                 }
             } catch {
@@ -1501,15 +1497,23 @@ final class JournalExportTransferManager {
         ))
     }
 
-    private func finishFailure(exportID: String, generation: UInt64, code: String) {
+    private func finishFailure(exportID: String, generation: UInt64, code: String) async {
         guard self.isCurrentGeneration(exportID: exportID, generation: generation),
               let current = self.active
         else { return }
         let dest = "\(current.folderURL.lastPathComponent)/\(current.request.filename)"
         let mode = current.request.mode
         let total = current.request.sizeBytes
-        if current.accessedSecurityScope {
-            current.folderURL.stopAccessingSecurityScopedResource()
+        if code == "dest_write_failed" {
+            self.kept.append(Part(current))
+        } else {
+            if code == "export_invalidated_by_erasure" || code == "export_expired" || code == "export_requester_revoked" {
+                self.removeKept(exportID: exportID)
+            }
+            let url = current.partURL
+            await Task.detached { Self.coordinatedRemove(at: url) }.value
+            guard self.isCurrentGeneration(exportID: exportID, generation: generation) else { return }
+            if current.accessedSecurityScope { current.folderURL.stopAccessingSecurityScopedResource() }
         }
         self.active = nil
         self.publish(JournalExportStatusSnapshot(
@@ -1595,7 +1599,7 @@ final class JournalExportTransferManager {
     nonisolated static func sha256File(
         at url: URL,
         shouldCancel: @Sendable () -> Bool = { false },
-        onChunkRead: (@Sendable (Int64) -> Void)? = nil
+        onChunkRead: (@Sendable (Int64) throws -> Void)? = nil
     ) throws -> String {
         if shouldCancel() || Task.isCancelled {
             throw CancellationError()
@@ -1619,7 +1623,7 @@ final class JournalExportTransferManager {
             }
             if n == 0 { break }
             totalRead += Int64(n)
-            onChunkRead?(totalRead)
+            try onChunkRead?(totalRead)
             if shouldCancel() || Task.isCancelled {
                 throw CancellationError()
             }
@@ -1637,36 +1641,33 @@ final class JournalExportTransferManager {
         partURL: URL,
         intoFolder folderURL: URL,
         filename: String,
-        publishGate: IOSExportPublishGate,
-        generation: UInt64,
         cancelFlag: IOSExportCancellationFlag
     ) throws -> URL {
-        // Serialize destination naming & move against cancellation/supersede so a stale
-        // worker can never publish or collide with a newer save to the same folder.
-        try publishGate.runIfActive(generation: generation, cancelFlag: cancelFlag) {
-            let targetURL = Self.uniqueDestinationURL(in: folderURL, filename: filename)
-            var coordError: NSError?
-            var moveError: Error?
-            NSFileCoordinator().coordinate(
-                writingItemAt: partURL,
-                options: .forMoving,
-                writingItemAt: targetURL,
-                options: .forReplacing,
-                error: &coordError
-            ) { src, dst in
-                do {
-                    guard !cancelFlag.isCancelled, !Task.isCancelled else {
-                        throw CancellationError()
-                    }
-                    try FileManager.default.moveItem(at: src, to: dst)
-                } catch {
-                    moveError = error
+        // Don't hold a lock needed by disconnect across provider I/O. Check again
+        // inside coordination. The caller retires a raced move before releasing access.
+        guard !cancelFlag.isCancelled, !Task.isCancelled else { throw CancellationError() }
+        let targetURL = Self.uniqueDestinationURL(in: folderURL, filename: filename)
+        var coordError: NSError?
+        var moveError: Error?
+        NSFileCoordinator().coordinate(
+            writingItemAt: partURL,
+            options: .forMoving,
+            writingItemAt: targetURL,
+            options: .forReplacing,
+            error: &coordError
+        ) { src, dst in
+            do {
+                guard !cancelFlag.isCancelled, !Task.isCancelled else {
+                    throw CancellationError()
                 }
+                try FileManager.default.moveItem(at: src, to: dst)
+            } catch {
+                moveError = error
             }
-            if let coordError { throw coordError }
-            if let moveError { throw moveError }
-            return targetURL
         }
+        if let coordError { throw coordError }
+        if let moveError { throw moveError }
+        return targetURL
     }
 
     nonisolated private static func extractErrorCode(from data: Data) -> String? {

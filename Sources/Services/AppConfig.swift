@@ -446,7 +446,10 @@ final class AppConfig {
         return true
     }
 
+    @ObservationIgnored weak var exportTransferManager: JournalExportTransferManager?
+
     private func finishPairingClear() {
+        self.exportTransferManager?.cancelForUnpair()
         self.pendingKeyedMark = false
         self.failedRemovalHandle = nil
         self.pairingStorageUnavailable = false

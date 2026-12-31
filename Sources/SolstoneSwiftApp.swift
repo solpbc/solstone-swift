@@ -1167,6 +1167,7 @@ struct SolstoneSwiftApp: App {
         AppDependencyManager.shared.add(dependency: observerManager as any ObserverSessionControlling)
         ObserverManagerDependencyRegistrationWitness.recordRegistration(of: observerManager)
         let journalExportTransferManager = JournalExportTransferManager()
+        appConfig.exportTransferManager = journalExportTransferManager
         appConfig.store.registerOnNewPairing { [weak journalExportTransferManager] in
             journalExportTransferManager?.cancelForUnpair()
         }

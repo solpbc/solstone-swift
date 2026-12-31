@@ -182,6 +182,142 @@ final class JournalExportHostTests: XCTestCase {
         XCTAssertEqual((reply["available_bytes"] as? NSNumber)?.int64Value, 1024)
     }
 
+    func testClosingThePickerOrChoosingAFullDriveKeepsThePausedCopy() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let manager = JournalExportTransferManager(volumeSpaceProbe: { $0 == folder ? 100_000_000 : 0 })
+        let request = JournalExportStartRequest(exportID: "sample", downloadPath: "/export", filename: "example.zip",
+                                                sizeBytes: 100, sha256: "sample", etag: "sample", mode: nil)
+        let bytes = Data([1, 2, 3])
+        let first = JournalExportTransferManager.partURL(in: folder, exportID: request.exportID)
+        try bytes.write(to: first)
+        func start(_ target: URL?) async -> JournalExportStatusSnapshot {
+            await manager.start(request: request, pickFolder: { target }, baseURLProvider: { nil }, transportProvider: { nil })
+        }
+        let paused = await start(folder)
+        XCTAssertEqual(paused.phase, "paused")
+        let dismissed = await start(nil)
+        XCTAssertEqual(dismissed.phase, "paused")
+        let full = await start(folder.appendingPathComponent("full"))
+        XCTAssertEqual(full.errorCode, "insufficient_device_space")
+        let part = try XCTUnwrap(JournalExportTransferManager.discoverExistingPartFile(in: folder, exportID: "sample", maxSize: 100))
+        XCTAssertEqual(try Data(contentsOf: part.url), bytes)
+        manager.cancelForUnpair()
+    }
+
+    func testFinishedPartIsProbedAndRecheckedAfterAReadOrMoveFailure() async throws {
+        let payload = Self.makeSyntheticData(count: 8192, mul: 37, add: 7)
+        let hash = Self.sha256Hex(payload)
+        let tag = "\"\(hash)\""
+        let server = try IOSLoopbackExportServer(payload: payload, etag: tag)
+        defer { server.stop() }
+
+        for action in ["retry", "tamper", "cancel", "unpair", "replace"] {
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+            let other = folder.appendingPathComponent("other", isDirectory: true)
+            try FileManager.default.createDirectory(at: other, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: folder) }
+            let manager = JournalExportTransferManager(
+                volumeSpaceProbe: { _ in nil },
+                onVerifyChunkRead: { _ in if action == "cancel" || action == "unpair" { throw POSIXError(.EIO) } }
+            )
+            func save(_ name: String, into target: URL, id: String = "sample") async throws -> JournalExportStatusSnapshot {
+                let request = JournalExportStartRequest(
+                    exportID: id, downloadPath: "/app/export/api/ready/\(id)/download", filename: name,
+                    sizeBytes: Int64(payload.count), sha256: hash, etag: tag, mode: nil
+                )
+                _ = await manager.start(request: request, pickFolder: { target },
+                                        baseURLProvider: { server.baseURL }, transportProvider: { "local" })
+                return try await self.waitForPhase(manager, in: ["saved", "error", "paused"])
+            }
+
+            // A destination in a missing directory makes the final move fail after verification.
+            let failed = try await save("missing/backup.zip", into: folder)
+            XCTAssertEqual(failed.errorCode, "dest_write_failed")
+            let part = try XCTUnwrap(JournalExportTransferManager.discoverExistingPartFile(
+                in: folder, exportID: "sample", maxSize: Int64(payload.count)
+            ))
+            XCTAssertEqual(try Data(contentsOf: part.url), payload)
+            _ = manager.cancel(exportID: "different")
+            XCTAssertEqual(manager.snapshot, failed)
+            let saved = folder.appendingPathComponent("backup.zip")
+            switch action {
+            case "cancel", "unpair":
+                try payload.write(to: saved)
+                if action == "cancel" { _ = manager.cancel(exportID: "sample") }
+                else { manager.cancelForUnpair() }
+                XCTAssertEqual(manager.snapshot.phase, "idle")
+            case "replace":
+                let next = try await save("backup.zip", into: other, id: "another")
+                XCTAssertTrue(next.verified)
+                XCTAssertNil(server.recordedRequests().last?.range)
+                XCTAssertEqual(try Data(contentsOf: other.appendingPathComponent("backup.zip")), payload)
+            default:
+                if action == "tamper" { try Data(repeating: 1, count: payload.count).write(to: part.url) }
+                let retry = try await save("backup.zip", into: folder)
+                XCTAssertEqual(server.recordedRequests().last?.range, "bytes=8191-8191")
+                if action == "tamper" {
+                    XCTAssertEqual(retry.errorCode, "checksum_mismatch")
+                    XCTAssertFalse(FileManager.default.fileExists(atPath: saved.path))
+                } else {
+                    XCTAssertTrue(retry.verified)
+                    _ = manager.cancel(exportID: "sample")
+                }
+            }
+            for _ in 0..<100 where FileManager.default.fileExists(atPath: part.url.path) {
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            let leftovers = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".part") }
+            XCTAssertTrue(leftovers.isEmpty, action)
+            if action != "tamper" && action != "replace" { XCTAssertEqual(try Data(contentsOf: saved), payload) }
+        }
+    }
+
+    func testAReplacedProbeCannotRetireTheCopyBeforeItsReplacementStarts() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let payload = Data("example".utf8)
+        let hash = Self.sha256Hex(payload)
+        let tag = "\"\(hash)\""
+        let server = try IOSLoopbackExportServer(payload: payload, etag: tag)
+        defer { server.stop() }
+        let manager = JournalExportTransferManager(volumeSpaceProbe: { _ in nil })
+        func request(_ id: String) -> JournalExportStartRequest {
+            .init(exportID: id, downloadPath: "/app/export/api/ready/\(id)/download", filename: "sample.zip",
+                  sizeBytes: Int64(payload.count), sha256: hash, etag: tag, mode: nil)
+        }
+        try payload.write(to: JournalExportTransferManager.partURL(in: folder, exportID: "first"))
+        manager.onProbeComplete = { [weak manager] in
+            _ = await manager?.start(request: request("other"), pickFolder: { folder },
+                                     baseURLProvider: { nil }, transportProvider: { nil })
+        }
+        _ = await manager.start(request: request("first"), pickFolder: { folder },
+                                baseURLProvider: { server.baseURL }, transportProvider: { "local" })
+        let paused = try await self.waitForPhase(manager, in: ["paused", "saved", "error"])
+        XCTAssertEqual(paused.exportID, "other")
+        XCTAssertEqual(paused.phase, "paused")
+        manager.onProbeComplete = nil
+        _ = await manager.start(request: request("first"), pickFolder: { folder },
+                                baseURLProvider: { server.baseURL }, transportProvider: { "local" })
+        let saved = try await self.waitForPhase(manager, in: ["saved", "error"])
+        XCTAssertTrue(saved.verified)
+        XCTAssertEqual(server.recordedRequests().compactMap(\.range), ["bytes=6-6", "bytes=6-6"])
+    }
+
+    func testAStaleFolderReplyCannotRestartAfterDisconnect() async {
+        let manager = JournalExportTransferManager()
+        let request = JournalExportStartRequest(exportID: "sample", downloadPath: "/export", filename: "example.zip",
+                                                sizeBytes: 100, sha256: "sample", etag: "sample", mode: nil)
+        let result = await manager.start(request: request, pickFolder: {
+            manager.cancelForUnpair()
+            return FileManager.default.temporaryDirectory
+        }, baseURLProvider: { nil }, transportProvider: { nil })
+        XCTAssertEqual(result.phase, "idle")
+        XCTAssertNil(manager.activeBackgroundTarget)
+    }
+
     func testInterruptedDownloadResumesWithRangeAndIfRange() async throws {
         let count = 320 * 1024 + 97
         let bytes: [UInt8] = (0..<count).map { UInt8(($0 * 7) & 0xff) }

@@ -91,6 +91,18 @@ private final class MemoryPairingStore: @unchecked Sendable {
 
 nonisolated final class OwnerUnpairTests: XCTestCase {
     @MainActor
+    private func pausedExport(_ config: AppConfig) async -> JournalExportTransferManager {
+        let manager = JournalExportTransferManager(volumeSpaceProbe: { _ in nil })
+        config.exportTransferManager = manager
+        let request = JournalExportStartRequest(exportID: UUID().uuidString, downloadPath: "/export", filename: "example.zip",
+                                                sizeBytes: 100, sha256: "sample", etag: "sample", mode: nil)
+        let result = await manager.start(request: request, pickFolder: { FileManager.default.temporaryDirectory },
+                                         baseURLProvider: { nil }, transportProvider: { nil })
+        XCTAssertEqual(result.phase, "paused")
+        return manager
+    }
+
+    @MainActor
     func testFailedDurableInvalidationDoesNotRetireOrPresentNewPairFlow() async throws {
         let persistence = MigrationTestPersistence()
         let migration = DeviceMigrationStore(persistence: persistence)
@@ -134,6 +146,7 @@ nonisolated final class OwnerUnpairTests: XCTestCase {
         tunnel.forceConnected(port: 9090, via: .lan)
         let transport = MockUnpairTransport()
         let generation = credentials.snapshot().pairingGeneration
+        let export = await self.pausedExport(appConfig)
         persistence.failMutation(after: 0)
 
         let didUnpair = await ownerUnpair(
@@ -143,6 +156,7 @@ nonisolated final class OwnerUnpairTests: XCTestCase {
         )
 
         XCTAssertFalse(didUnpair)
+        XCTAssertEqual(export.snapshot.phase, "paused")
         XCTAssertEqual(transport.callCount, 0)
         XCTAssertEqual(store.load(), pairing)
         XCTAssertEqual(store.deleteCallCount, 0)
@@ -286,6 +300,7 @@ nonisolated final class OwnerUnpairTests: XCTestCase {
         let transport = MockUnpairTransport()
         transport.responseStatus = 200
         transport.checkIsPaired = { store.load() != nil }
+        let export = await self.pausedExport(appConfig)
 
         await ownerUnpair(
             appConfig: appConfig,
@@ -296,6 +311,7 @@ nonisolated final class OwnerUnpairTests: XCTestCase {
         XCTAssertFalse(appConfig.isPaired)
         XCTAssertNil(store.load())
         XCTAssertEqual(store.deleteCallCount, 1)
+        XCTAssertEqual(export.snapshot.phase, "idle")
         XCTAssertTrue(transport.wasPairedDuringRequest)
         XCTAssertEqual(transport.lastHTTPMethod, "DELETE")
         XCTAssertEqual(transport.lastRequestedURL?.absoluteString, expectedURL)
