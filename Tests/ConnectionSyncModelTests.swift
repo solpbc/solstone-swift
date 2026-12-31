@@ -10,6 +10,30 @@ import XCTest
 /// `ConnectionPresenterTests`.
 @MainActor
 final class ConnectionSyncModelTests: XCTestCase {
+    func testWindowlessLaunchTracksInputsButWaitsForActivationToRunTimers() async {
+        let clock = MockObserverClock()
+        let box = ObservableInputBox(Self.connected(heard: clock.now()))
+        var samples = 0
+        let model = ConnectionSyncModel(clock: clock) {
+            samples += 1
+            return box.inputs
+        }
+        let task = model.startParked()
+        XCTAssertFalse(model.isJournalReachableNow)
+        await Self.drain { samples > 1 }
+        box.inputs = Self.inputs(tunnelState: .error(.muxTeardown), reconnectCountdown: 1)
+        await Self.drain { model.status == .reconnecting }
+        XCTAssertEqual(model.status, .reconnecting)
+        XCTAssertEqual(clock.pendingSleeperCount, 0)
+        XCTAssertFalse(model.statusIsCurrent)
+        model.setInBackground(false)
+        await Self.drainUntilPendingSleeperCount(1, in: clock)
+        clock.advance(by: 1)
+        await Self.drain { model.statusIsCurrent }
+        XCTAssertTrue(model.statusIsCurrent)
+        await Self.cancel(task, advancing: clock)
+    }
+
     func testAHardDropPublishesOnTheInputChangeWithoutAClockAdvance() async {
         let clock = MockObserverClock()
         let box = ObservableInputBox(Self.connected(heard: clock.now()))

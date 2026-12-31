@@ -39,7 +39,6 @@ struct RootShellView: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(ShellNavModel.self) private var nav
-    @Environment(ShellStatusContext.self) private var shellStatusContext
     @Environment(MobileSegmentTransferHolder.self) private var mobileSegmentTransferHolder
     @Environment(WatchUploaderHolder.self) private var watchUploaderHolder: WatchUploaderHolder?
     @Environment(CalendarTransferHolder.self) private var calendarTransferHolder: CalendarTransferHolder?
@@ -93,7 +92,6 @@ struct RootShellView: View {
     @State private var programmaticNoticeDismiss = false
     /// The last tapped notice that brought a locked journal forward.
     @State private var unlockAskedSerial: Int?
-    @State private var observerSourcePauseState = ObserverSourcePauseState()
     @State private var crossFadePreference = AccessibilityCrossFadePreference()
     @State private var glowCurtain = GlowCurtainCoordinator()
     @State private var phoneJournal = PhoneJournalController()
@@ -400,7 +398,7 @@ struct RootShellView: View {
                 )
             }
         ))
-        .environment(self.observerSourcePauseState)
+        .environment(self.observerManager.sourcePause)
         .environment(\.openJournalSetupAction, { self.openJournalSetup() })
         .onGeometryChange(for: ShellWindow.self) { proxy in
             ShellWindow(proxy)
@@ -466,7 +464,6 @@ struct RootShellView: View {
         }
         .onChange(of: self.tunnelManager.state.isConnected) { wasConnected, isConnected in
             if !wasConnected && isConnected {
-                self.shellStatusContext.connectedSince = Date()
                 if let route = self.pendingRoute.route {
                     self.apply(route)
                 }
@@ -1771,7 +1768,7 @@ struct RootShellView: View {
         [
             sourceState(
                 for: self.observerManager.state,
-                paused: self.observerSourcePauseState.isPaused,
+                paused: self.observerManager.sourcePause.isPaused,
                 enrolled: self.observerManager.isEnrolled,
                 microphoneTaken: self.observerManager.microphoneTakenPause
             ),

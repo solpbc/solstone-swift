@@ -300,6 +300,22 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         .unknownJournal(UnknownJournalSighting(dialled: .relay(endpoint: URL(string: "wss://relay.example.com")!), claimedJournalID: jid))
     }
 
+    @MainActor
+    func testConnectionTimeAndRelayBelongToTheTunnelBeforeAWindowAppears() {
+        let manager = makeManager(transport: MockCFTunnelTransport())
+        let start = Date()
+        manager.state = .connected(localPort: 42, via: .remote)
+        let connected = manager.connectedSince
+        XCTAssertGreaterThanOrEqual(connected, start)
+        manager.state = .connected(localPort: 42, via: .remote)
+        XCTAssertEqual(manager.connectedSince, connected)
+        XCTAssertEqual(manager.state, .connected(localPort: 42, via: .remote))
+        manager.state = .disconnected
+        let next = Date()
+        manager.state = .connected(localPort: 43, via: .lan)
+        XCTAssertGreaterThanOrEqual(manager.connectedSince, next)
+    }
+
     // Falsified by collapsing places into one row, or by a sighting moving the connection's state.
     @MainActor
     func testSightingsAreOneRowPerPlaceWithAddressesFirstAndLeaveTheConnectionAlone() async {

@@ -1339,7 +1339,6 @@ private extension DayHomeView {
                         microphoneTaken: self.observerManager.microphoneTakenPause
                     ) {
                     case .start:
-                        self.observerSourcePauseState.isPaused = false
                         _ = await self.observerManager.startSession(mode: .meeting)
                     case .stop:
                         _ = await self.observerManager.stopSession()

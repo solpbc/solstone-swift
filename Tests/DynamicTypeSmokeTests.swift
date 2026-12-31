@@ -357,7 +357,6 @@ nonisolated final class DynamicTypeSmokeTests: XCTestCase {
             StatusPane(presentation: .phoneModal)
                 .environment(appConfig)
                 .environment(connectionStallMonitor)
-                .environment(ShellStatusContext())
                 .environment(tunnelManager)
                 .environment(connectionSyncModel)
                 .environment(diagnosticLog)

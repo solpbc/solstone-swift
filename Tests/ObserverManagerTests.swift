@@ -93,7 +93,10 @@ nonisolated final class ObserverManagerTests: XCTestCase {
                 defaults: self.defaults,
                 ageGate: AgeSignalGate(isEnabled: true, store: ageStore)
             )
+            XCTAssertFalse(manager.sourcePause.isPaused)
+            manager.sourcePause.isPaused = true
             let started = await manager.startSession(mode: .meeting)
+            XCTAssertTrue(manager.sourcePause.isPaused)
             XCTAssertEqual(started, .refused(.cancelled))
             XCTAssertEqual(manager.state, .idle)
         }
@@ -751,6 +754,18 @@ nonisolated final class ObserverManagerTests: XCTestCase {
     }
 
     @MainActor
+    func testControlStartAndStopClearAnAppPauseForEveryWindow() async {
+        let pause = self.manager.sourcePause
+        pause.isPaused = true
+        let started = await self.manager.startCaptureSession(mode: .meeting)
+        XCTAssertTrue(started)
+        XCTAssertFalse(pause.isPaused)
+        let stopped = await self.manager.stopCaptureSession()
+        XCTAssertTrue(stopped)
+        XCTAssertFalse(pause.isPaused)
+    }
+
+    @MainActor
     func testStartCaptureSessionWritesAudioEnrollment() async {
         let outcome = await self.manager.startCaptureSession(mode: .meeting)
 
@@ -877,6 +892,7 @@ nonisolated final class ObserverManagerTests: XCTestCase {
 
     @MainActor
     func testStopDuringLiveActivityStartDoesNotRearmBackgroundTasks() async {
+        self.manager.sourcePause.isPaused = true
         self.liveActivity.startDelay = .seconds(1)
         let start = Task { @MainActor [manager = self.manager] in
             await manager.startSession(mode: .meeting)
@@ -892,6 +908,7 @@ nonisolated final class ObserverManagerTests: XCTestCase {
             return XCTFail("Expected start to suspend during live activity activation")
         }
 
+        XCTAssertFalse(self.manager.sourcePause.isPaused)
         let stopOutcome = await self.manager.stopSession()
         self.liveActivity.startDelay = nil
         let startOutcome = await start.value

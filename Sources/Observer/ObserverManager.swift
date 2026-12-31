@@ -69,6 +69,7 @@ enum ObserverManagerDependencyRegistrationWitness {
 @MainActor
 @Observable
 final class ObserverManager {
+    let sourcePause = ObserverSourcePauseState()
     var state: ObserverState = .idle {
         didSet {
             self.notifySustainingBackgroundIfNeeded()
@@ -319,6 +320,7 @@ final class ObserverManager {
             self.watchdogAnchorCount = 0
             self.watchdogStrikes = 0
             self.needsRestart = false
+            self.sourcePause.isPaused = false
             self.state = .active(ObserverSession(
                 sessionID: sessionID,
                 mode: mode,

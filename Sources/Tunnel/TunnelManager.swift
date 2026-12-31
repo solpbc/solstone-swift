@@ -247,9 +247,11 @@ nonisolated struct TriedAddresses: Equatable, Sendable {
 
 @Observable
 final class TunnelManager {
+    private(set) var connectedSince = Date()
     var state: TunnelState = .disconnected {
         didSet {
             if case .connected(let port, _) = state {
+                if oldValue != state { self.connectedSince = Date() }
                 if let homeJobs {
                     homeJobs.connected(localPort: port, connectionEpoch: self.connectionEpoch)
                 } else {

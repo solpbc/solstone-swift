@@ -1677,6 +1677,7 @@ struct SolstoneSwiftApp: App {
         self._problemReportsManager = State(initialValue: problemReports)
         self._tunnelManager = State(initialValue: tunnel)
         self._connectionStallMonitor = State(initialValue: connectionStallMonitor)
+        connectionSyncModel.startParked()
         self._connectionSyncModel = State(initialValue: connectionSyncModel)
         self._mobileSegmentTransferHolder = State(initialValue: mobileSegmentTransferHolder)
         self._watchUploaderHolder = State(initialValue: watchUploaderHolder)
@@ -1892,10 +1893,6 @@ struct SolstoneSwiftApp: App {
                     _ = await self.observerManager.stopSession()
                 }
             }
-            .task {
-                self.connectionSyncModel.setInBackground(self.scenePhase == .background)
-                await self.connectionSyncModel.run()
-            }
 #if DEBUG && targetEnvironment(simulator)
             .task {
                 await self.integrationGateDriver?.run()
@@ -2077,6 +2074,9 @@ struct SolstoneSwiftApp: App {
             root
         }
         .onChange(of: self.scenePhase, initial: true) { _, phase in
+            if phase != .inactive {
+                self.connectionSyncModel.setInBackground(phase == .background)
+            }
             WebTileOpener.shared.pendingScenePhaseChanged(phase)
             self.ageSignal.scenePhaseChanged(phase)
             let foregroundAllowed = self.ageSignal.allowsActivity && phase == .active
@@ -2190,7 +2190,6 @@ struct SolstoneSwiftApp: App {
            !Self.isIntegrationMode, !Self.isUITest, self.appConfig.isPaired {
             self.connectionSyncModel.noteForeground()
         }
-        self.connectionSyncModel.setInBackground(newPhase == .background)
         switch newPhase {
         case .active:
             Task { await self.locationManager.holdIncompleteChoice() }

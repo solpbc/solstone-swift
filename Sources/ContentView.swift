@@ -14,13 +14,6 @@ private struct ContentPairingIdentity: Equatable {
     let pairedAt: Date?
 }
 
-@Observable
-@MainActor
-final class ShellStatusContext {
-    var via: ConnectionEndpoint = .lan
-    var connectedSince = Date()
-}
-
 nonisolated enum HeldJournalReAskDecision {
     static func shouldPresent(
         arguments: [String] = ProcessInfo.processInfo.arguments,
@@ -106,7 +99,6 @@ struct ContentView: View {
     @Environment(JournalSendRelease.self) private var journalSendRelease
     @Environment(PairFlowPresence.self) private var pairFlowPresence
     @Environment(\.scenePhase) private var scenePhase
-    @State private var shellStatusContext = ShellStatusContext()
     @State private var pairFlowRouter = PairFlowRouter()
     @State private var showingReinstallNotice = false
     @State private var showingKeyedRevocation = false
@@ -146,7 +138,6 @@ struct ContentView: View {
                 RootShellView()
             }
         }
-        .environment(self.shellStatusContext)
         .alert(self.appConfig.glowSession?.issue ?? "", isPresented: Binding(
             get: { self.appConfig.glowSession?.issue != nil },
             set: { if !$0 { self.appConfig.glowSession?.issue = nil } }
@@ -199,9 +190,8 @@ struct ContentView: View {
                     self.showingKeyedRevocation = true
                 }
             }
-            if case .connected(let port, let via) = newState {
+            if case .connected(let port, _) = newState {
                 self.lastPort = port
-                self.shellStatusContext.via = via
                 Task {
                     await self.pushManager.handleTunnelConnected(localPort: port)
                 }
@@ -326,7 +316,6 @@ struct ContentView: View {
                         isWiFi: true
                     )
                     self.lastPort = port
-                    self.shellStatusContext.via = .lan
                     self.pairFlowRouter.present(.ceremony)
                     self.connectionSyncModel.refreshNow()
                     return
@@ -345,7 +334,6 @@ struct ContentView: View {
                     )
                     self.tunnelManager.state = .error(.revoked)
                     self.lastPort = port
-                    self.shellStatusContext.via = .lan
                     self.connectionSyncModel.refreshNow()
                     return
                 }
@@ -368,7 +356,6 @@ struct ContentView: View {
                         )
                     }
                     self.lastPort = port
-                    self.shellStatusContext.via = .lan
                 } else if arguments.contains("--ui-test-network-unsatisfied") {
                     self.tunnelManager.forceNetworkStatus(isSatisfied: false, isWiFi: true)
                 }
@@ -381,7 +368,6 @@ struct ContentView: View {
                 self.onboardingFlow.markCompletedForUITest()
                 self.tunnelManager.forceConnected(port: mockPort, via: .lan)
                 self.lastPort = mockPort
-                self.shellStatusContext.via = .lan
                 self.connectionSyncModel.refreshNow()
                 Task {
                     await self.pushManager.handleTunnelConnected(localPort: mockPort)
@@ -394,7 +380,6 @@ struct ContentView: View {
                 self.onboardingFlow.markCompletedForUITest()
                 self.tunnelManager.forceConnected(port: livePort, via: .lan)
                 self.lastPort = livePort
-                self.shellStatusContext.via = .lan
                 self.connectionSyncModel.refreshNow()
                 Task {
                     await self.pushManager.handleTunnelConnected(localPort: livePort)
@@ -715,7 +700,6 @@ private extension ContentView {
             return
         }
         self.lastPort = port
-        self.shellStatusContext.via = .lan
     }
 #endif
 }

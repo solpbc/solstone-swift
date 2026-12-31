@@ -40,6 +40,14 @@ final class ConnectionSyncModel {
         self.syncingLingers = presenter.syncingLingers
     }
 
+    /// Start once for the app, even on a windowless launch. Watch inputs
+    /// immediately, but wait for the first active scene before running timers.
+    @discardableResult
+    func startParked() -> Task<Void, Never> {
+        self.setInBackground(true)
+        return Task { await self.run() }
+    }
+
     func run() async {
         guard !self.isRunning else { return }
         self.isRunning = true

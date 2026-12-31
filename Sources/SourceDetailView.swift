@@ -304,7 +304,6 @@ private extension SourceDetailView {
     func handleListenTap() async {
         switch self.observerManager.state {
         case .idle, .error, .microphoneTaken:
-            self.observerSourcePauseState.isPaused = false
             _ = await self.observerManager.startSession(mode: .meeting)
         case .starting, .active:
             self.observerSourcePauseState.isPaused = false
@@ -317,11 +316,10 @@ private extension SourceDetailView {
     func handlePauseResumeTap() async {
         guard self.currentPresentation.pauseEnabled else { return }
         if self.currentPresentation.pauseReadsResume {
-            self.observerSourcePauseState.isPaused = false
             _ = await self.observerManager.startSession(mode: .meeting)
         } else {
-            _ = await self.observerManager.stopSession()
             self.observerSourcePauseState.isPaused = true
+            _ = await self.observerManager.stopSession()
         }
     }
 
@@ -437,7 +435,6 @@ private extension AudioEnrollmentContent {
         self.isStarting = true
         defer { self.isStarting = false }
 
-        self.observerSourcePauseState.isPaused = false
         _ = await self.observerManager.startSession(mode: .meeting)
     }
 }

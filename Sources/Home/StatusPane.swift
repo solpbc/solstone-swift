@@ -378,7 +378,6 @@ struct StatusPane: View {
     var journalMark: JournalMark? = nil
 
     @Environment(AppConfig.self) private var appConfig
-    @Environment(ShellStatusContext.self) private var shellStatusContext
     @Environment(TunnelManager.self) private var tunnelManager
     @Environment(ConnectionStallMonitor.self) private var connectionStallMonitor
     @Environment(ConnectionSyncModel.self) private var connectionSyncModel
@@ -1040,14 +1039,14 @@ struct StatusPane: View {
             }
 
             if self.pillState != .stalled {
-                if self.showsConnectionDetails {
+                if self.showsConnectionDetails, case .connected(_, let via) = self.tunnelManager.state {
                     LabeledContent(
-                    AppStrings.ios_home_panecontent3(),
-                        value: self.shellStatusContext.via == .lan ? AppStrings.ios_home_panecontent12_native() : AppStrings.ios_home_throughtherelay()
+                        AppStrings.ios_home_panecontent3(),
+                        value: via == .lan ? AppStrings.ios_home_panecontent12_native() : AppStrings.ios_home_throughtherelay()
                     )
                     LabeledContent(AppStrings.ios_home_panecontent9(), value: self.serverHost)
                     LabeledContent(AppStrings.ios_home_panecontent8()) {
-                        Text(self.shellStatusContext.connectedSince, style: .timer)
+                        Text(self.tunnelManager.connectedSince, style: .timer)
                     }
                     LabeledContent(SourceVocabulary.transferRateLabel) {
                         Text(

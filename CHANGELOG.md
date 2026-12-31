@@ -8,6 +8,8 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- on ipad, closing your first window could leave the other one saying you were connected after your journal went offline. a new window could say you were connected directly when you were using the relay. now the windows show the same connection and how long it's been open.
+- on iphone and ipad, if you paused audio in the app, then turned it on and off in control center, the app could still say it was paused. now turning audio on ends the pause in every window.
 - on iphone and ipad, an open tile could stop working after your journal reconnected. now you can keep using it without closing it and opening it again.
 - on iphone and ipad, tapping a notification could end your glow. now the last notification or link you tap waits until you finish. starting another glow clears what was waiting. on iphone, a notification could open behind a tile. now the tile closes first.
 - on iphone and ipad, if you skipped setup and followed a journal link, the page sometimes didn't open after you paired your journal. a tile link you opened during setup could still ask you to connect after you had paired.
