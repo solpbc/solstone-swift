@@ -104,8 +104,8 @@ nonisolated final class StatusPaneTests: XCTestCase {
         )
 
         XCTAssertTrue(gate.contains("self.appConfig.isPaired && self.tunnelManager.state.isConnected"))
-        XCTAssertTrue(pane.contains("if self.showsConnectionDetails {"))
-        XCTAssertTrue(pane.contains("LabeledContent(\n                    \"method\","))
+        XCTAssertTrue(pane.contains("if self.showsConnectionDetails, case .connected(_, let via) = self.tunnelManager.state {"))
+        XCTAssertTrue(pane.contains("LabeledContent(\n                        \"method\","))
         XCTAssertTrue(pane.contains("LabeledContent(\"uptime\")"))
         XCTAssertTrue(pane.contains("shell.pane.status.transferRate"))
     }

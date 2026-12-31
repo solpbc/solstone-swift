@@ -1219,7 +1219,11 @@ nonisolated final class BackgroundSyncRobustnessTests: XCTestCase {
         let dayHomeSource = try StringCatalogTestSource.read(
             StringLiteralGrepSupport.worktreeRoot().appendingPathComponent("Sources/Home/DayHomeView.swift")
         )
-        XCTAssertTrue(dayHomeSource.contains("glowPending:"))
+        let inventorySource = try StringCatalogTestSource.read(
+            StringLiteralGrepSupport.worktreeRoot().appendingPathComponent("Sources/UploadReach.swift")
+        )
+        XCTAssertTrue(dayHomeSource.contains("self.waiting.current"))
+        XCTAssertTrue(inventorySource.contains("glowPending: glows.pending"))
         XCTAssertFalse(dayHomeSource.contains("+ (self.appConfig.glowSession?.waiting ?? 0)"))
     }
 
