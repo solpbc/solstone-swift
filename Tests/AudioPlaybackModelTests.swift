@@ -272,13 +272,15 @@ private final class ManualTicks: @unchecked Sendable {
         self.continuation = captured!
     }
 
-    func yieldAndWait(until condition: @MainActor () -> Bool) async {
-        for _ in 0..<10 {
-            self.continuation.yield(())
-            await Task.yield()
-            if condition() {
-                return
+    /// The model hears a tick on a task of its own, and a busy machine can take a while to run that.
+    func yieldAndWait(until condition: @MainActor () -> Bool, file: StaticString = #filePath, line: UInt = #line) async {
+        let deadline = ContinuousClock.now + .seconds(10)
+        while !condition() {
+            guard ContinuousClock.now < deadline else {
+                return XCTFail("The model did nothing with a tick for 10 seconds", file: file, line: line)
             }
+            self.continuation.yield(())
+            try? await Task.sleep(for: .milliseconds(1))
         }
     }
 }
