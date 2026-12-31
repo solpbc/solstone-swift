@@ -4847,3 +4847,13 @@ ios.folders.software.toggle = importa pacchetti software
 ios.app.screenunconfirmedalertbody = l'app di solstone non riesce a confermare che la condivisione schermo sia iniziata. tocca per aprire la pagina schermo, interrompi la condivisione e riprova.
 
 ios.app.screenunconfirmedalerttitle = condivisione schermo non confermata
+
+ios.location.incomplete = impostazioni salvate incomplete.
+
+ios.location.levelunknown = impostazioni posizione salvate senza livello di dettaglio. scegline uno per riprendere.
+
+ios.location.pausedlevelunknown = hai messo in pausa gli aggiornamenti della posizione. manca il livello di dettaglio salvato. scegline uno per riprendere.
+
+ios.location.pauseunknown = aggiornamenti della posizione fermi perché le impostazioni salvate non indicano se li hai messi in pausa.
+
+ios.watchhomeview.microphonehelp = sull'orologio, controlla Impostazioni, poi Privacy e sicurezza, poi Microfono. se l'interruttore è in grigio, controlla lì sul tuo iphone.

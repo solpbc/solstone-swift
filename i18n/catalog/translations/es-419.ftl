@@ -4847,3 +4847,13 @@ ios.folders.software.toggle = agregar paquetes de software
 ios.app.screenunconfirmedalertbody = la app de solstone no puede confirmar que la transmisión de pantalla haya comenzado. toca para abrir la página de pantalla, detén la transmisión y vuelve a intentarlo.
 
 ios.app.screenunconfirmedalerttitle = transmisión de pantalla sin confirmar
+
+ios.location.incomplete = configuración guardada incompleta.
+
+ios.location.levelunknown = a tu configuración de ubicación guardada le falta un nivel de detalle. elige uno para reanudar.
+
+ios.location.pausedlevelunknown = pausaste las actualizaciones de ubicación. falta tu nivel de detalle guardado. elige uno para reanudar.
+
+ios.location.pauseunknown = se detuvieron las actualizaciones de ubicación porque tu configuración guardada no indica si las pausaste.
+
+ios.watchhomeview.microphonehelp = en tu reloj, revisa Configuración, luego Privacidad y seguridad y luego Micrófono. si el interruptor está atenuado, revísalo ahí en tu iphone.

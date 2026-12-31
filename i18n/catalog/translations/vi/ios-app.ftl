@@ -2613,3 +2613,11 @@ ios.webtile.menu.manage = quản lý trong mục ô
 ios.webtile.menu.reload = tải lại ô
 
 ios.webtile.offline = nhật ký của bạn hiện không kết nối được. kết nối lại để mở ô này.
+
+ios.location.incomplete = cài đặt đã lưu chưa đầy đủ.
+
+ios.location.levelunknown = cài đặt vị trí đã lưu đang thiếu mức chi tiết. chọn một mức để tiếp tục.
+
+ios.location.pausedlevelunknown = bạn đã tạm dừng cập nhật vị trí. thiếu mức chi tiết đã lưu. chọn một mức để tiếp tục.
+
+ios.location.pauseunknown = cập nhật vị trí đã dừng vì cài đặt đã lưu không cho biết bạn đã tạm dừng hay chưa.

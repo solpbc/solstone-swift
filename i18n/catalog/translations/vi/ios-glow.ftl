@@ -2601,3 +2601,5 @@ ios.watchelapsedduration.m = { $value0 } phút
 ios.watchelapsedduration.s = { $value0 } giây
 
 ios.watchhomeview.turnsthesolstoneappon = bắt đầu âm thanh
+
+ios.watchhomeview.microphonehelp = trên đồng hồ của bạn, kiểm tra Cài đặt, rồi Quyền riêng tư & Bảo mật, rồi Micrô. nếu công tắc bị mờ, kiểm tra mục đó trên iphone của bạn.

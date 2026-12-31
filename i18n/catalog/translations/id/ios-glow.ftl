@@ -2595,3 +2595,5 @@ ios.safari.remove.title.count = { $count ->
 ios.screenshots.tileprogress = { $count ->
    *[other] { $done } dari { $total } selesai
 }
+
+ios.watchhomeview.microphonehelp = di jam tangan Anda, periksa Pengaturan, lalu Privasi & Keamanan, lalu Mikrofon. jika sakelarnya redup, periksa bagian itu di iphone Anda.

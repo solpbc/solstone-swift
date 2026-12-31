@@ -4753,3 +4753,13 @@ ios.folders.software.toggle = సాఫ్ట్‌వేర్ ప్యాక�
 ios.app.screenunconfirmedalertbody = స్క్రీన్ పంచుకోవడం మొదలైందని solstone యాప్ నిర్ధారించలేకపోతోంది. స్క్రీన్ పేజీని తెరవడానికి ట్యాప్ చేయండి, తర్వాత పంచుకోవడం ఆపి మళ్ళీ ప్రయత్నించండి.
 
 ios.app.screenunconfirmedalerttitle = స్క్రీన్ పంచుకోవడం నిర్ధారణ కాలేదు
+
+ios.location.incomplete = సేవ్ చేసిన సెట్టింగ్‌లు అసంపూర్తిగా ఉన్నాయి.
+
+ios.location.levelunknown = మీ సేవ్ చేసిన లొకేషన్ సెట్టింగ్‌లలో వివరాల స్థాయి లేదు. కొనసాగించడానికి ఒకదాన్ని ఎంచుకోండి.
+
+ios.location.pausedlevelunknown = మీరు లొకేషన్ అప్‌డేట్‌లను పాజ్ చేశారు. సేవ్ చేసిన వివరాల స్థాయి లేదు. కొనసాగించడానికి ఒకదాన్ని ఎంచుకోండి.
+
+ios.location.pauseunknown = మీరు లొకేషన్ అప్‌డేట్‌లను పాజ్ చేశారో లేదో సేవ్ చేసిన సెట్టింగ్‌లలో లేదు, కాబట్టి అవి ఆగిపోయాయి.
+
+ios.watchhomeview.microphonehelp = మీ వాచ్‌లో Settings, ఆపై Privacy & Security, ఆపై Microphone సరిచూడండి. స్విచ్ మసకగా ఉంటే, మీ iphone లో అక్కడ సరిచూడండి.

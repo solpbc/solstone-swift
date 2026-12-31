@@ -2717,3 +2717,11 @@ ios.folders.software.toggle = importar pacotes de software
 ios.app.screenunconfirmedalertbody = o app solstone não consegue confirmar que o compartilhamento da tela começou. toque para abrir a página de tela, pare o compartilhamento e tente novamente.
 
 ios.app.screenunconfirmedalerttitle = compartilhamento da tela não confirmado
+
+ios.location.incomplete = configurações salvas incompletas.
+
+ios.location.levelunknown = suas configurações de localização salvas estão sem nível de detalhe. escolha um para retomar.
+
+ios.location.pausedlevelunknown = você pausou as atualizações de localização. o nível de detalhe salvo está faltando. escolha um para retomar.
+
+ios.location.pauseunknown = as atualizações de localização pararam porque suas configurações salvas não mostram se você as pausou.

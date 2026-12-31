@@ -2619,3 +2619,11 @@ ios.folders.software.toggle = masukkan paket perangkat lunak
 ios.app.screenunconfirmedalertbody = aplikasi solstone tidak dapat memastikan apakah berbagi layar sudah dimulai. ketuk untuk membuka halaman layar, lalu hentikan berbagi dan coba lagi.
 
 ios.app.screenunconfirmedalerttitle = berbagi layar belum terkonfirmasi
+
+ios.location.incomplete = pengaturan tersimpan tidak lengkap.
+
+ios.location.levelunknown = pengaturan lokasi tersimpan Anda tidak memiliki tingkat detail. pilih satu untuk melanjutkan.
+
+ios.location.pausedlevelunknown = Anda menjeda pembaruan lokasi. tingkat detail tersimpan Anda tidak ada. pilih satu untuk melanjutkan.
+
+ios.location.pauseunknown = pembaruan lokasi berhenti karena pengaturan tersimpan Anda tidak menunjukkan apakah Anda menjedanya.

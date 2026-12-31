@@ -2659,3 +2659,5 @@ ios.watchelapsedduration.m = { $value0 } मि
 ios.watchelapsedduration.s = { $value0 } से
 
 ios.watchhomeview.turnsthesolstoneappon = ऑडिओ सुरू करते
+
+ios.watchhomeview.microphonehelp = तुमच्या वॉचवर सेटिंग, नंतर गोपनीयता व सुरक्षा, नंतर मायक्रोफोन तपासा. स्विच अंधुक दिसत असल्यास, तुमच्या iphone वर तिथेच तपासा.

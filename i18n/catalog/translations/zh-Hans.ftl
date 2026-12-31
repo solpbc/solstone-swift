@@ -4648,3 +4648,13 @@ ios.folders.software.toggle = 导入软件包
 ios.app.screenunconfirmedalertbody = solstone 应用无法确认屏幕分享是否已开始。轻点以打开屏幕页面，然后停止分享并重试。
 
 ios.app.screenunconfirmedalerttitle = 屏幕分享未确认
+
+ios.location.incomplete = 已保存的设置不完整。
+
+ios.location.levelunknown = 已保存的位置设置缺少详细程度。选择一个即可继续。
+
+ios.location.pausedlevelunknown = 你已暂停位置更新，且已保存的详细程度缺失。选择一个即可继续。
+
+ios.location.pauseunknown = 因为已保存的设置未显示你是否已暂停，所以位置更新已停止。
+
+ios.watchhomeview.microphonehelp = 在手表上依次检查“设置”、“隐私与安全性”和“麦克风”。如果开关呈灰色，到 iphone 上的同一位置检查。

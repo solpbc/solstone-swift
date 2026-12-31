@@ -2709,3 +2709,5 @@ ios.screenshots.tileprogress = { $count ->
     [many] { $done } de { $total } concluídas
    *[other] { $done } de { $total } concluídas
 }
+
+ios.watchhomeview.microphonehelp = no seu relógio, verifique Ajustes, depois Privacidade e Segurança e depois Microfone. se o interruptor estiver esmaecido, verifique lá no seu iphone.
