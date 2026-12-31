@@ -3444,7 +3444,8 @@ final class JournalPageKeeperTests: XCTestCase {
         quietDelay: Duration = .milliseconds(20),
         settleLimit: Duration = .seconds(10),
         unusedLimit: Duration = .seconds(60),
-        now: @escaping @MainActor () -> Date = { Date() }
+        // Without a known zone any quarter-hour can be midnight. Only day-change tests advance this clock.
+        now: @escaping @MainActor () -> Date = { Date(timeIntervalSinceReferenceDate: 0) }
     ) {
         JournalPreparation.isSpent = false
         stage.server.capabilities = capabilities
