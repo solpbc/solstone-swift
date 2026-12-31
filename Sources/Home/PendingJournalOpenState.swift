@@ -48,15 +48,16 @@ final class PendingJournalOpenState {
         tileID = id
     }
 
-    func presentTileIfNeeded(in navigation: ShellNavModel, paired: Bool) -> Bool {
-        guard let id = tileID else { return false }
+    /// Resolve the link when the shell is ready. Only then can the opener
+    /// tell whether the owner still needs to connect a journal.
+    func presentTileIfNeeded(_ open: @escaping @MainActor (String) async -> Void) -> Task<Void, Never>? {
+        guard let id = tileID else { return nil }
         tileID = nil
-        guard paired else { return true }
         tileTask = Task { @MainActor in
             guard !Task.isCancelled else { return }
-            _ = await WebTileOpener.shared.open(tileId: id, title: "", entry: .link, in: navigation)
+            await open(id)
         }
-        return true
+        return tileTask
     }
 
     func invalidLink() {

@@ -576,6 +576,34 @@ struct WebTileOpenFlowTests {
         #expect(environment.notices.isEmpty)
     }
 
+    @Test func aTileLinkUsesThePairingAtTheEndOfSetup() async {
+        for connected in [true, false] {
+            let pending = PendingJournalOpenState()
+            let environment = FakeEnvironment()
+            environment.state = .offline
+            environment.owner = nil
+            let flow = flow(environment)
+            pending.openTile(tileA)
+            #expect(environment.notices.isEmpty)
+            if connected {
+                environment.owner = "paired-during-setup"
+                environment.state = .on(lockRevision: "off")
+            }
+            let opening = pending.presentTileIfNeeded { id in
+                _ = await flow.open(tileId: id, title: "", entry: .link)
+            }
+            await opening?.value
+            #expect(pending.tileID == nil)
+            if connected {
+                #expect(environment.presented.count == 1)
+                #expect(environment.notices.isEmpty)
+            } else {
+                #expect(environment.presented.isEmpty)
+                #expect(environment.notices == [.offline])
+            }
+        }
+    }
+
     @Test func everyCardAndLinkOutcomeShowsALine() async {
         let environment = FakeEnvironment()
         let flow = flow(environment)

@@ -1432,7 +1432,10 @@ struct RootShellView: View {
 
     private func applyPendingJournalOpenIfNeeded() {
         guard !self.foregroundBlocked, WebTileOpener.shared.isLastUsed(self.nav) else { return }
-        if self.pendingJournalOpen.presentTileIfNeeded(in: self.nav, paired: self.appConfig.isPaired) { return }
+        let tile = self.pendingJournalOpen.presentTileIfNeeded { [nav = self.nav] id in
+            _ = await WebTileOpener.shared.open(tileId: id, title: "", entry: .link, in: nav)
+        }
+        if tile != nil { return }
         guard self.pendingSocialJoin.pendingOpen != nil || self.pendingJournalOpen.request != nil else { return }
         let request = self.pendingJournalOpen.request
         guard self.prepareJournalOpen(path: request?.path ?? "/", preserve: request?.preserveIfVisible ?? false) else { return }
