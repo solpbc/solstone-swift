@@ -2148,6 +2148,9 @@ nonisolated final class TransferTests: XCTestCase {
         }
         let firstTwo = buildOrder.withLock { Array($0.prefix(2)) }
         XCTAssertEqual(Set(firstTwo), Set([fresh, exact]))
+        // An engine left running sends its retries into the tests that follow.
+        try await self.waitFor("three held requests") { TransferURLProtocol.requests.count == 3 }
+        await engine.pause()
     }
 
     func testPersistedFutureNextAttemptClampAndRebootGate() async throws {
