@@ -216,6 +216,12 @@ nonisolated final class MobileSegmentOwnerSurfaceTests: XCTestCase {
         let fileSystem = FailingManifestWriteFileSystem()
         fileSystem.failManifestWrites = true
         let harness = self.makeHarness(fileSystem: fileSystem)
+        let waiting = WaitingSources(mobileSegment: harness.mobileSegmentHolder, watch: harness.watchHolder,
+                                     share: harness.shareHolder)
+        XCTAssertEqual(onThisPhoneQuietFallback(waiting.current), AppStrings.ios_liveactivity_unavailablelabel())
+        try await harness.transferEngine.start()
+        await harness.transferEngine.pause()
+        XCTAssertNil(onThisPhoneQuietFallback(waiting.current))
         let segmentID = UUID()
         try self.writeMixedBundle(store: harness.store, segmentID: segmentID, lifecycle: .pending)
 
@@ -226,6 +232,8 @@ nonisolated final class MobileSegmentOwnerSurfaceTests: XCTestCase {
         XCTAssertEqual(harness.mobileSegmentHolder.pendingCount, 1)
         let snapshots = await harness.transferEngine.itemSnapshots(sourceKey: ObserverAudioTransferSource.mobileSegment)
         XCTAssertTrue(snapshots.isEmpty)
+        XCTAssertTrue(waiting.current.isKnown)
+        XCTAssertEqual(onThisPhoneQuietFallback(waiting.current), SourceVocabulary.waitingToSync)
         let totals = uploadTotals(
             mobileSegment: harness.mobileSegmentHolder,
             watch: harness.watchHolder,

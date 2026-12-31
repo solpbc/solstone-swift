@@ -63,6 +63,13 @@ nonisolated func onThisPhoneEmptyInviteBranch(
     return .invite(includesJournalTruth: !isJournalPaired)
 }
 
+/// The item list can lag the queue or lack a row for a recording still in the local store.
+nonisolated func onThisPhoneQuietFallback(_ waiting: WaitingSnapshot) -> String? {
+    guard waiting.isKnown else { return AppStrings.ios_liveactivity_unavailablelabel() }
+    if waiting.total > 0 { return SourceVocabulary.waitingToSync }
+    return waiting.keepsMore ? SourceVocabulary.connectedLabel : nil
+}
+
 nonisolated func onThisPhoneScopeLine(
     state: DayHomeJournalState?,
     migration: OnThisPhoneMigration,
@@ -71,6 +78,7 @@ nonisolated func onThisPhoneScopeLine(
     isStalled: Bool = false,
     hasHeldItems: Bool = false,
     waitingIsKnown: Bool = true,
+    hasWaiting: Bool = false,
     status: ConnectionSyncStatus = .connectedIdle
 ) -> String? {
     if showsAwaitingWords && state == .linkedOnline {
@@ -84,7 +92,7 @@ nonisolated func onThisPhoneScopeLine(
     case .linkedOnline:
         if isStalled { return SourceVocabulary.onThisPhoneScopeOfflinePaired }
         if hasHeldItems { return nil }
-        if !waitingIsKnown || (migration.onThisPhone > 0 && status != .connectedTransferring) {
+        if !waitingIsKnown || ((hasWaiting || migration.onThisPhone > 0) && status != .connectedTransferring) {
             return AppStrings.ios_app_onthisphonescopewaiting()
         }
         return SourceVocabulary.onThisPhoneScopeConnected
@@ -151,13 +159,7 @@ struct OnThisPhoneMomentsView: View {
         self.waiting.current.isKnown
     }
 
-    private var quietFallback: String? {
-        guard self.waitingIsKnown else { return AppStrings.ios_liveactivity_unavailablelabel() }
-        if self.waiting.current.keepsMore {
-            return SourceVocabulary.connectedLabel
-        }
-        return nil
-    }
+    private var quietFallback: String? { onThisPhoneQuietFallback(self.waiting.current) }
 
     init(
         onTurnOnSource: @escaping () -> Void = {},
@@ -198,6 +200,7 @@ struct OnThisPhoneMomentsView: View {
                        isStalled: self.connectionStallMonitor.isStalled,
                        hasHeldItems: self.finishSyncingCoordinator.hasHeldItems,
                        waitingIsKnown: self.waitingIsKnown,
+                       hasWaiting: self.waiting.current.total > 0,
                        status: self.connectionSyncModel.status
                    ) {
                     Text(scope)

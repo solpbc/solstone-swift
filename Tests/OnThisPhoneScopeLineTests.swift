@@ -58,6 +58,18 @@ nonisolated final class OnThisPhoneScopeLineTests: XCTestCase {
     }
 
     @MainActor
+    func testDeliveredRowsAndAScreenshotStillWaiting() {
+        let waiting = WaitingSnapshot(screenshotsCount: 1)
+        func scope(_ status: ConnectionSyncStatus) -> String? {
+            onThisPhoneScopeLine(state: .linkedOnline, migration: .init(onThisPhone: 0, needsAttention: 0),
+                                 showsAwaitingWords: false, asksToPairAgain: false,
+                                 hasWaiting: waiting.total > 0, status: status)
+        }
+        XCTAssertEqual(scope(.connectedWaiting), AppStrings.ios_app_onthisphonescopewaiting())
+        XCTAssertEqual(scope(.connectedTransferring), SourceVocabulary.onThisPhoneScopeConnected)
+    }
+
+    @MainActor
     func testOnlineShowsConnectedScopeLine() {
         let migration = OnThisPhoneMigration(onThisPhone: 0, needsAttention: 0)
 
