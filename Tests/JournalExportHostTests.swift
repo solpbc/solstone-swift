@@ -325,7 +325,12 @@ final class JournalExportHostTests: XCTestCase {
         let expectedSHA = Self.sha256Hex(payload)
         let etag = "\"sha256-\(expectedSHA)\""
         let exportID = "exp_ios_resume_1"
-        let server = try IOSLoopbackExportServer(payload: payload, etag: etag, truncateFirstAttemptAt: 131_072)
+        // A socket write alone doesn't mean URLSession handed the bytes to the app.
+        // Interrupt a download which has actually saved the prefix this test resumes.
+        let prefixSaved = DispatchSemaphore(value: 0)
+        let server = try IOSLoopbackExportServer(
+            payload: payload, etag: etag, truncateFirstAttemptAt: 131_072, prefixSaved: prefixSaved
+        )
         defer { server.stop() }
 
         let folder = FileManager.default.temporaryDirectory
@@ -336,7 +341,13 @@ final class JournalExportHostTests: XCTestCase {
         let manager = JournalExportTransferManager(
             platformName: "ios",
             prepareRequest: { _ in },
-            volumeSpaceProbe: { _ in 100_000_000 }
+            volumeSpaceProbe: { _ in 100_000_000 },
+            onChunkWritten: {
+                let part = JournalExportTransferManager.discoverExistingPartFile(
+                    in: folder, exportID: exportID, maxSize: Int64(count)
+                )
+                if part?.size == 131_072 { prefixSaved.signal() }
+            }
         )
         let host = try XCTUnwrap(JournalImportHost(
             entryURL: server.baseURL,
@@ -1904,6 +1915,7 @@ private final class IOSLoopbackExportServer: @unchecked Sendable {
     private let etag: String
     private let response206ETag: String
     private let truncateFirstAttemptAt: Int?
+    private let prefixSaved: DispatchSemaphore?
     private let fixedStatus: Int?
     private let fixedBody: Data
     private let fixedHeader: String
@@ -1915,6 +1927,7 @@ private final class IOSLoopbackExportServer: @unchecked Sendable {
         etag: String,
         response206ETag: String? = nil,
         truncateFirstAttemptAt: Int? = nil,
+        prefixSaved: DispatchSemaphore? = nil,
         fixedStatus: Int? = nil,
         fixedBody: Data = Data(),
         fixedHeader: String = "",
@@ -1924,6 +1937,7 @@ private final class IOSLoopbackExportServer: @unchecked Sendable {
         self.etag = etag
         self.response206ETag = response206ETag ?? etag
         self.truncateFirstAttemptAt = truncateFirstAttemptAt
+        self.prefixSaved = prefixSaved
         self.fixedStatus = fixedStatus
         self.fixedHeader = fixedHeader
         self.fixedBody = fixedBody
@@ -2053,6 +2067,9 @@ private final class IOSLoopbackExportServer: @unchecked Sendable {
         if attempt == 1, let cut = self.truncateFirstAttemptAt, cut < total {
             let sent = Self.writeAll(fd: fd, data: self.payload.prefix(cut))
             self.state.withLock { $0.bodyBytesSent += sent }
+            if let prefixSaved = self.prefixSaved {
+                XCTAssertEqual(prefixSaved.wait(timeout: .now() + 5), .success)
+            }
         } else {
             let sent = Self.writeAll(fd: fd, data: self.payload)
             self.state.withLock { $0.bodyBytesSent += sent }
