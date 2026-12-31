@@ -246,8 +246,11 @@ struct WebTileCoverHost: ViewModifier {
             .fullScreenCover(isPresented: Binding(
                 get: { opener.isShowing && opener.coverAnchor == anchor },
                 set: { presented in if !presented, opener.coverAnchor == anchor { opener.ownerClosed() } }
-            )) {
+            ), onDismiss: {
+                if opener.presentedCover == anchor { opener.presentedCover = nil }
+            }) {
                 WebTilePhoneView()
+                    .onAppear { opener.presentedCover = anchor }
             }
             .onAppear { if enabled { opener.addCoverAnchor(anchor, in: nav) } }
             .onDisappear { opener.removeCoverAnchor(anchor) }

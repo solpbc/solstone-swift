@@ -55,13 +55,20 @@ struct RootShellView: View {
     @Namespace private var homeChrome
     @State private var showingJournalLives = false
     @State private var presentedPane: PresentedShellPane?
-    @State private var pendingJournalHandoff: PhoneJournalSheetHandoff.PendingDestination?
+    @State private var handoff: PhoneJournalSheetHandoff.PendingDestination?
+    @State private var handoffRevision = 0
+    private var pendingJournalHandoff: PhoneJournalSheetHandoff.PendingDestination? {
+        get { handoffRevision == pendingRoute.revision ? handoff : nil }
+        nonmutating set {
+            handoffRevision = pendingRoute.revision
+            handoff = newValue
+        }
+    }
     @State private var journalInitialPath: String = "/"
     @State private var journalSocialJoinRequest: PendingSocialJoinState.OpenRequest?
     @State private var journalOpenID = UUID()
     /// Where the journal is open after the invite it was opened with.
     @State private var settledInvite: (request: UUID, path: String)?
-    @State private var deferredJournalOpenTask: Task<Void, Never>?
     /// Owned by the shell so moving the journal between the phone sheet and the split
     /// detail pane (on fold, unfold, or rotation) resumes on the same journal page.
     @State private var journalReconnectLocation = JournalWebReconnectLocation()
@@ -81,6 +88,7 @@ struct RootShellView: View {
     @State private var noticeOpenAttempts: [String: Int] = [:]
     @State private var noticeLimitation: Limitation?
     @State private var presentedLimitationKey: String?
+    @State private var recoveryRevision = 0
     @State private var preservingNoticeOnRecoveryDismiss = false
     @State private var programmaticNoticeDismiss = false
     /// The last tapped notice that brought a locked journal forward.
@@ -375,7 +383,7 @@ struct RootShellView: View {
             nav: self.nav,
             install: { self.installWebTileHooks() },
             shown: { self.showWebTile() },
-            lastUsed: { self.applyPendingJournalOpenIfNeeded() }
+            lastUsed: { self.resumeForeground() }
         ))
         .modifier(UnpairedDefaultPaneObserver(
             isPaired: self.appConfig.isPaired,
@@ -489,6 +497,11 @@ struct RootShellView: View {
             // What waits out of sight was opened over the other journal, or over none.
             if self.nav.isTopParked { self.nav.selectFromDeck(nil) }
             self.dropNoticeIfPairingChanged()
+            if isPaired {
+                self.pendingJournalOpen.finishFirstPairing(paired: true)
+            } else {
+                self.pendingJournalOpen.clear()
+            }
         }
         .onChange(of: self.appConfig.journalSendConfirmed) { _, confirmed in
             self.nav.retirePairFlowOnPairing(
@@ -530,7 +543,9 @@ struct RootShellView: View {
                 case .preserveQuietly:
                     break
                 case .retirePending:
-                    self.pendingRoute.dismissRecovery()
+                    if self.recoveryRevision == self.pendingRoute.revision {
+                        self.pendingRoute.dismissRecovery()
+                    }
                 }
             }
         ) {
@@ -575,7 +590,15 @@ struct RootShellView: View {
             self.closePhoneJournal(fromUserAction: false, animated: false)
             self.nav.selectFromDeck(.source(.watch))
         }
-        .onChange(of: self.journalOpenBlockedByPairing) { _, _ in
+        .onChange(of: self.foregroundBlocked) { _, blocked in
+            if !blocked { self.resumeForeground() }
+        }
+        .onChange(of: self.journalOpenBlockedByPairing) { _, blocked in
+            if !blocked {
+                self.pendingJournalOpen.finishFirstPairing(paired: self.appConfig.isPaired)
+            }
+        }
+        .onChange(of: self.pendingJournalOpen.tileID) { _, _ in
             self.applyPendingJournalOpenIfNeeded()
         }
         .onChange(of: self.statusPath.count) { _, count in
@@ -620,6 +643,7 @@ struct RootShellView: View {
             }
         }
         self.phoneJournal.onDidCompleteClose = { target, fromUserAction in
+            if fromUserAction { self.pendingJournalOpen.finishFirstPairing(paired: false) }
             if !self.isJournalMounted {
                 self.journalPageKeeper.finishVisiblePhoneClose()
                 self.journalWasClosed()
@@ -1265,26 +1289,24 @@ struct RootShellView: View {
         self.openJournal()
     }
 
-    private func openJournal(path: String = "/") {
+    private func openJournal(path: String = "/", invite: PendingSocialJoinState.OpenRequest? = nil) {
+        guard !self.pendingRoute.waitingForGlow else { return }
+        let target: PhoneJournalSheetHandoff.PendingDestination = invite.map { .socialJoin($0) } ?? .path(path)
         // At rest it is open already, wherever the owner left it, an invite included.
-        if self.nav.journalRests, path == "/", self.noticeLimitation == nil {
+        if invite == nil, self.nav.journalRests, path == "/", self.noticeLimitation == nil {
             self.pendingJournalHandoff = nil
-            self.deferredJournalOpenTask?.cancel()
-            self.deferredJournalOpenTask = nil
             return self.nav.goToJournal()
         }
         // Finish any in-flight animated phone close BEFORE writing the new open's path/keeper state
         // so `onDidCompleteClose` -> `journalWasClosed()` cannot clobber the new open.
         self.phoneJournal.finalizeClosingIfNeeded()
         self.journalPageKeeper.journalOpened()
-        self.deferredJournalOpenTask?.cancel()
-        self.deferredJournalOpenTask = nil
         self.journalInitialPath = path
-        self.journalSocialJoinRequest = nil
-        self.journalOpenID = UUID()
+        self.journalSocialJoinRequest = invite
+        self.journalOpenID = invite?.id ?? UUID()
         self.nav.noteJournalNavigation()
         if self.isPhoneShell, self.pendingJournalHandoff != nil {
-            self.pendingJournalHandoff = .path(path)
+            self.pendingJournalHandoff = target
             return
         }
         let active = PhoneJournalSheetHandoff.activeSheet(
@@ -1310,7 +1332,7 @@ struct RootShellView: View {
                 self.nav.selectFromDeck(.journal)
             }
         case .dismissSheetFirst(let sheet):
-            self.pendingJournalHandoff = .path(path)
+            self.pendingJournalHandoff = target
             self.dismissSheetForJournalHandoff(sheet)
         }
     }
@@ -1326,47 +1348,6 @@ struct RootShellView: View {
         guard let settled = self.settledInvite, settled.request == self.journalSocialJoinRequest?.id else { return }
         self.journalInitialPath = settled.path
         self.journalSocialJoinRequest = nil
-    }
-
-    private func openSocialJoin(_ request: PendingSocialJoinState.OpenRequest) {
-        self.phoneJournal.finalizeClosingIfNeeded()
-        self.journalPageKeeper.journalOpened()
-        self.deferredJournalOpenTask?.cancel()
-        self.deferredJournalOpenTask = nil
-        self.journalInitialPath = "/"
-        self.journalSocialJoinRequest = request
-        self.journalOpenID = request.id
-        self.nav.noteJournalNavigation()
-        if self.isPhoneShell, self.pendingJournalHandoff != nil {
-            self.pendingJournalHandoff = .socialJoin(request)
-            return
-        }
-        let active = PhoneJournalSheetHandoff.activeSheet(
-            presentedPaneIsStatus: self.presentedPane == .status,
-            showingSources: self.showingSources,
-            showingJournalLives: self.showingJournalLives,
-            showingNoticeRecovery: self.noticeLimitation != nil,
-            presentedPaneIsJournal: self.phoneJournal.isOpen
-        )
-        switch PhoneJournalSheetHandoff.decision(isPhoneShell: self.isPhoneShell, activeSheet: active) {
-        case .presentJournalNow:
-            self.pendingJournalHandoff = nil
-            if self.isPhoneShell {
-                if self.presentedPane == .shelf {
-                    self.presentedPane = nil
-                }
-                self.phoneJournal.open(
-                    returnTarget: self.phoneJournalReturnTarget,
-                    prefersCrossFade: self.prefersJournalCrossFade,
-                    animated: true
-                )
-            } else {
-                self.nav.selectFromDeck(.journal)
-            }
-        case .dismissSheetFirst(let sheet):
-            self.pendingJournalHandoff = .socialJoin(request)
-            self.dismissSheetForJournalHandoff(sheet)
-        }
     }
 
     private func dismissSheetForJournalHandoff(_ sheet: PhoneJournalSheetHandoff.ActiveSheet) {
@@ -1390,13 +1371,13 @@ struct RootShellView: View {
     }
 
     private func resumePendingJournalHandoffIfNeeded() {
-        guard let pending = self.pendingJournalHandoff else { return }
+        guard !self.pendingRoute.waitingForGlow, let pending = self.pendingJournalHandoff else { return }
         self.pendingJournalHandoff = nil
         switch pending {
         case .path(let path):
             self.openJournal(path: path)
         case .socialJoin(let request):
-            self.openSocialJoin(request)
+            self.openJournal(invite: request)
         case .journalSetup:
             self.openJournalSetup()
         case .status:
@@ -1441,24 +1422,44 @@ struct RootShellView: View {
         }
     }
 
+    private var foregroundBlocked: Bool {
+        self.pendingRoute.waitingForGlow || self.journalOpenBlockedByPairing || WebTileOpener.shared.dismissingCover
+    }
+
+    private func resumeForeground() {
+        if let route = self.pendingRoute.route { self.apply(route) }
+        self.openPendingNotice()
+        self.syncNoticeLimitation()
+        self.applyPendingJournalOpenIfNeeded()
+    }
+
     private func applyPendingJournalOpenIfNeeded() {
-        guard WebTileOpener.shared.isLastUsed(self.nav) else { return }
-        if let socialRequest = self.pendingSocialJoin.consume(
-            pairingPresented: self.journalOpenBlockedByPairing,
+        guard !self.foregroundBlocked, WebTileOpener.shared.isLastUsed(self.nav) else { return }
+        if self.pendingJournalOpen.presentTileIfNeeded(in: self.nav, paired: self.appConfig.isPaired) { return }
+        guard self.pendingSocialJoin.pendingOpen != nil || self.pendingJournalOpen.request != nil else { return }
+        let request = self.pendingJournalOpen.request
+        guard self.prepareJournalOpen(path: request?.path ?? "/", preserve: request?.preserveIfVisible ?? false) else { return }
+        if let invite = self.pendingSocialJoin.consume(
+            pairingPresented: false,
             isPaired: self.appConfig.isPaired,
             journalSendConfirmed: self.appConfig.journalSendConfirmed
         ) {
-            self.openSocialJoin(socialRequest)
-            return
+            self.openJournal(invite: invite)
+        } else if let link = self.pendingJournalOpen.consume(pairingPresented: false) {
+            if !self.appConfig.isPaired, link.path != "/" {
+                self.pendingJournalOpen.waitForFirstPairing(link)
+            }
+            self.openJournal(path: link.path)
         }
-        guard let request = self.pendingJournalOpen.consume(pairingPresented: self.journalOpenBlockedByPairing) else { return }
-        self.deferredJournalOpenTask?.cancel()
-        self.deferredJournalOpenTask = nil
+    }
 
+    /// Leave the original tap pending through dismissal. A newer choice can replace
+    /// it without a delayed copy of the old path opening over the new destination.
+    private func prepareJournalOpen(path: String, preserve: Bool = false) -> Bool {
         let opener = WebTileOpener.shared
         let action = JournalForegroundRouting.decide(
-            path: request.path,
-            preserveIfVisible: request.preserveIfVisible,
+            path: path,
+            preserveIfVisible: preserve,
             isPhoneShell: self.isPhoneShell,
             presentedPaneIsJournal: self.phoneJournal.isOpen,
             presentedPaneIsNil: self.presentedPane == nil && !self.phoneJournal.isOpen,
@@ -1473,39 +1474,18 @@ struct RootShellView: View {
         )
         switch action {
         case .preserveCurrent(let dismissCover):
-            if dismissCover {
-                opener.ownerClosed()
-            }
+            if dismissCover { opener.ownerClosed() }
         case .popToMountedJournalRoot:
             self.nav.goToJournal()
-        case .openNow(let path, let dismissCover):
-            if dismissCover {
-                opener.ownerClosed()
-            }
-            self.openJournal(path: path)
-        case .dismissPhoneCoverThenDeferOpen(let path):
+        case .openNow(_, let dismissCover):
+            if dismissCover { opener.ownerClosed() }
+            return true
+        case .dismissPhoneCoverThenDeferOpen:
             opener.ownerClosed()
-            let preserve = request.preserveIfVisible
-            self.deferredJournalOpenTask = Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(450))
-                let outcome = JournalForegroundRouting.resolveDeferredOpen(
-                    path: path,
-                    isCancelled: Task.isCancelled,
-                    hasPendingJournalRequest: self.pendingJournalOpen.request != nil,
-                    hasPendingSocialJoin: self.pendingSocialJoin.pendingOpen != nil,
-                    pairingBlocked: self.journalOpenBlockedByPairing
-                )
-                self.deferredJournalOpenTask = nil
-                switch outcome {
-                case .cancelled, .superseded:
-                    break
-                case .requeueForPairing:
-                    self.pendingJournalOpen.open(path: path, preserveIfVisible: preserve)
-                case .openNow(let deferredPath):
-                    self.openJournal(path: deferredPath)
-                }
-            }
+            return !opener.dismissingCover
         }
+        _ = self.pendingJournalOpen.consume(pairingPresented: false)
+        return false
     }
 
     private var journalOpenBlockedByPairing: Bool {
@@ -1526,9 +1506,6 @@ struct RootShellView: View {
 
     private func dismissBlockingPresentationsForGlow() {
         self.pendingJournalHandoff = nil
-        self.deferredJournalOpenTask?.cancel()
-        self.deferredJournalOpenTask = nil
-        self.pendingJournalOpen.request = nil
         self.closePhoneJournal(fromUserAction: false, animated: false)
         self.presentedPane = nil
         self.showingSources = false
@@ -1661,6 +1638,7 @@ struct RootShellView: View {
         if ProcessInfo.processInfo.arguments.contains("--ui-test") { return }
 #endif
         guard !priorInstanceID.isEmpty, priorInstanceID != currentInstanceID else { return }
+        self.pendingJournalOpen.clear()
         self.journalReconnectLocation.reset()
         // The journal may be open at rest, and then no closing has reset what it was opened at.
         self.journalInitialPath = "/"
@@ -1834,7 +1812,7 @@ struct RootShellView: View {
     }
 
     private var noticeProbeToken: String {
-        guard !self.noticeSceneID.isEmpty,
+        guard !self.foregroundBlocked, !self.noticeSceneID.isEmpty,
               self.noticeSceneID == self.pendingRoute.claimingSceneID(),
               let notice = self.pendingRoute.notice,
               notice.open != nil
@@ -1947,14 +1925,14 @@ struct RootShellView: View {
     /// A tapped notice opens once the journal is unlocked. With the journal at rest something may
     /// be on top of the lock, and then the owner has to be taken to it first.
     private var serialWaitingForUnlock: Int? {
-        guard self.nav.journalRests, self.scenePhase == .active, self.isKeyScene,
+        guard !self.foregroundBlocked, self.nav.journalRests, self.scenePhase == .active, self.isKeyScene,
               self.journalPageKeeper.admission.covered, self.pendingRoute.notice?.open != nil
         else { return nil }
         return self.pendingRoute.presentSerial
     }
 
     private func openPendingNotice() {
-        guard let notice = self.pendingRoute.notice,
+        guard !self.foregroundBlocked, let notice = self.pendingRoute.notice,
               let path = notice.destinationPath,
               self.noticeSceneID == self.pendingRoute.claimingSceneID()
         else { return }
@@ -1970,7 +1948,7 @@ struct RootShellView: View {
             limitation: notice.shownLimitation,
             pageFailed: notice.pageFailed,
             failedAttempts: attempts
-        ) else { return }
+        ), self.prepareJournalOpen(path: path) else { return }
         if notice.pageFailed {
             self.noticeOpenAttempts[key] = attempts + 1
         }
@@ -1980,6 +1958,7 @@ struct RootShellView: View {
     }
 
     private func syncNoticeLimitation() {
+        guard !self.foregroundBlocked else { return }
         let claimsScene = !self.noticeSceneID.isEmpty
             && self.noticeSceneID == self.pendingRoute.claimingSceneID()
         let limitation = claimsScene
@@ -2003,6 +1982,7 @@ struct RootShellView: View {
             limitation: limitation
         )
         guard self.presentedLimitationKey != key else { return }
+        if self.isPhoneShell, self.hasWebTile, !self.prepareJournalOpen(path: "/") { return }
         let active = PhoneJournalSheetHandoff.activeSheet(
             presentedPaneIsStatus: self.presentedPane == .status,
             showingSources: self.showingSources,
@@ -2014,6 +1994,7 @@ struct RootShellView: View {
         case .presentJournalNow:
             self.programmaticNoticeDismiss = false
             self.preservingNoticeOnRecoveryDismiss = false
+            self.recoveryRevision = self.pendingRoute.revision
             self.presentedLimitationKey = key
             self.noticeLimitation = limitation
         case .dismissSheetFirst(let sheet):
@@ -2038,8 +2019,9 @@ struct RootShellView: View {
               self.appConfig.isPaired,
               let port = self.tunnelManager.activeConnection?.port
         else { return }
+        let revision = self.pendingRoute.revision
         let report = await NoticeProbe.classify(port: port)
-        guard !Task.isCancelled, self.noticeLimitation != nil else { return }
+        guard !Task.isCancelled, revision == self.pendingRoute.revision, self.noticeLimitation != nil else { return }
         let destination = NoticeRecovery.decideSettings(list: report.list, ready: report.ready)
         guard case .url = destination else {
             if case .withheld(let limitation) = destination {
@@ -2055,6 +2037,8 @@ struct RootShellView: View {
     }
 
     private func apply(_ route: NotificationRoute) {
+        guard !self.foregroundBlocked, route == self.pendingRoute.route, WebTileOpener.shared.isLastUsed(self.nav) else { return }
+        if self.isPhoneShell, self.hasWebTile, !self.prepareJournalOpen(path: "/") { return }
         switch route {
         case .today:
             self.pendingJournalHandoff = nil

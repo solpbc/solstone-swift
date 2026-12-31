@@ -6,6 +6,44 @@ import Observation
 @MainActor
 @Observable
 final class PendingNotificationRouteState {
+    // Serialize taps at intake. SwiftUI can observe several changes in one
+    // update, and an older notice may finish resolving after a newer link.
+    @ObservationIgnored private weak var journal: PendingJournalOpenState?
+    @ObservationIgnored private weak var social: PendingSocialJoinState?
+    @ObservationIgnored private weak var glow: PendingGlowOpenState?
+    @ObservationIgnored private var cancelLiveTap: (() -> Void)?
+    private(set) var revision = 0
+
+    func coordinate(journal: PendingJournalOpenState, social: PendingSocialJoinState,
+                    glow: PendingGlowOpenState, cancelLiveTap: @escaping () -> Void) {
+        self.journal = journal
+        self.social = social
+        self.glow = glow
+        self.cancelLiveTap = cancelLiveTap
+        journal.routes = self
+        social.routes = self
+        glow.routes = self
+    }
+
+    var waitingForGlow: Bool {
+        glow?.isCoverPresented == true || glow?.request != nil
+    }
+
+    func supersede(replacingNotice: Bool = false) {
+        revision &+= 1
+        journal?.clear()
+        social?.pendingOpen = nil
+        cancelLiveTap?()
+        route = nil
+        // Another notice needs the previous tap identity to recognize a repeat.
+        guard !replacingNotice else { return }
+        let hadNotice = notice != nil || surfaceLimitation != nil
+        notice = nil
+        surfaceLimitation = nil
+        clearPersistedSelection()
+        if hadNotice { bump() }
+    }
+
     var route: NotificationRoute?
     private(set) var noticeRevision = 0
     /// Increments on every accepted tap, including a second tap of the same notification.
@@ -27,15 +65,12 @@ final class PendingNotificationRouteState {
     /// Accepts an explicit local notification route (`.sources`, `.today`, `.observerActivityRearm`)
     /// and clears any restored/stale pending journal notice so it cannot hijack the local tap.
     func acceptLocalRoute(_ route: NotificationRoute) {
-        self.route = route
-        if case .journal = route { return }
-        let hadNotice = self.notice != nil || self.surfaceLimitation != nil
-        self.notice = nil
-        self.surfaceLimitation = nil
-        self.clearPersistedSelection()
-        if hadNotice {
-            self.bump()
+        if case .journal = route {
+            self.route = route
+            return
         }
+        self.supersede()
+        self.route = route
     }
 
     /// Retires a dismissed recovery sheet (Back / swipe-down) and deletes its persisted selection
@@ -64,6 +99,7 @@ final class PendingNotificationRouteState {
         intent: String? = nil,
         read: (String) -> SealRead = NoticeRecovery.readProductionSeal
     ) {
+        self.supersede(replacingNotice: true)
         self.pendingSelectionClear = false
         let gate = NoticeRecovery.classifyPairing(
             snapshotPaired: paired,
@@ -268,6 +304,7 @@ final class PendingNotificationRouteState {
 
     func storeSettingsOpen(pairingGeneration: UInt64, intent: String? = nil) {
         guard let intent = intent ?? NoticeRecovery.makeIntent() else { return }
+        self.supersede(replacingNotice: true)
         self.pendingSelectionClear = false
         self.notice = PendingNotice(
             intent: intent,

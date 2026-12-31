@@ -34,6 +34,7 @@ final class PendingSocialJoinState {
 
     /// Pending explicit `solstone://social/join` open waiting for the shell to present.
     var pendingOpen: OpenRequest?
+    @ObservationIgnored weak var routes: PendingNotificationRouteState?
     /// Tracks whether a valid held invite is currently persisted on disk.
     private(set) var hasHeldInvite: Bool
 
@@ -56,6 +57,7 @@ final class PendingSocialJoinState {
             return false
         }
         self.hasHeldInvite = true
+        routes?.supersede()
         self.pendingOpen = OpenRequest(spaceRef: spaceRef, requiresConfirmedJournal: false)
         return true
     }
@@ -63,6 +65,7 @@ final class PendingSocialJoinState {
     func requeueAfterAuth(spaceRef: String) {
         guard SocialJoinLink.isValidSpaceRef(spaceRef) else { return }
         self.hasHeldInvite = self.store.load() != nil
+        routes?.supersede()
         self.pendingOpen = OpenRequest(spaceRef: spaceRef, requiresConfirmedJournal: true)
     }
 

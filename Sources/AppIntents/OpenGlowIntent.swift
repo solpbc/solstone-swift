@@ -83,7 +83,10 @@ final class PendingGlowOpenState {
     private(set) var presentedCoverID: UUID?
     var isCoverPresented: Bool { self.presentedCoverID != nil }
 
+    @ObservationIgnored weak var routes: PendingNotificationRouteState?
+
     func markCoverPresented(_ id: UUID) {
+        routes?.supersede()
         self.presentedCoverID = id
     }
 

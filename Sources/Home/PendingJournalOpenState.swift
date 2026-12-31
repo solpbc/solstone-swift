@@ -18,13 +18,59 @@ final class PendingJournalOpenState {
         }
     }
 
-    var request: Request?
+    @ObservationIgnored weak var routes: PendingNotificationRouteState?
+    @ObservationIgnored private var tileTask: Task<Void, Never>?
+    private(set) var tileID: String?
+    private(set) var request: Request?
+    private(set) var awaitingFirstPairing: Request?
+
+    func clear() {
+        request = nil
+        awaitingFirstPairing = nil
+        tileID = nil
+        tileTask?.cancel()
+        tileTask = nil
+        showsInvalidLinkNotice = false
+    }
+
+    func waitForFirstPairing(_ link: Request) {
+        awaitingFirstPairing = link
+    }
+
+    func finishFirstPairing(paired: Bool) {
+        guard let link = awaitingFirstPairing else { return }
+        awaitingFirstPairing = nil
+        if paired { request = link }
+    }
+
+    func openTile(_ id: String) {
+        routes?.supersede()
+        tileID = id
+    }
+
+    func presentTileIfNeeded(in navigation: ShellNavModel, paired: Bool) -> Bool {
+        guard let id = tileID else { return false }
+        tileID = nil
+        guard paired else { return true }
+        tileTask = Task { @MainActor in
+            guard !Task.isCancelled else { return }
+            _ = await WebTileOpener.shared.open(tileId: id, title: "", entry: .link, in: navigation)
+        }
+        return true
+    }
+
+    func invalidLink() {
+        routes?.supersede()
+        showsInvalidLinkNotice = true
+    }
+
     var showsInvalidLinkNotice = false
     /// Monotonic counter incremented when the phone journal sheet or iPad journal pane closes
     /// so the underlying screen can restore VoiceOver focus via `@AccessibilityFocusState`.
     private(set) var dismissCount = 0
 
     func open(path: String = "/", preserveIfVisible: Bool = false) {
+        routes?.supersede()
         self.request = Request(path: path, preserveIfVisible: preserveIfVisible)
     }
 
@@ -49,13 +95,6 @@ nonisolated enum JournalForegroundAction: Equatable, Sendable {
     /// Dismiss an anchored phone Web Tile cover first, then defer opening the journal so UIKit
     /// does not collide on simultaneous `.fullScreenCover` dismissal and `.sheet` presentation.
     case dismissPhoneCoverThenDeferOpen(path: String)
-}
-
-nonisolated enum DeferredJournalOpenOutcome: Equatable, Sendable {
-    case cancelled
-    case superseded
-    case requeueForPairing
-    case openNow(path: String)
 }
 
 nonisolated enum JournalForegroundRouting {
@@ -108,24 +147,5 @@ nonisolated enum JournalForegroundRouting {
             return .popToMountedJournalRoot
         }
         return .openNow(path: path, dismissPhoneWebTileCover: false)
-    }
-
-    static func resolveDeferredOpen(
-        path: String,
-        isCancelled: Bool,
-        hasPendingJournalRequest: Bool,
-        hasPendingSocialJoin: Bool,
-        pairingBlocked: Bool
-    ) -> DeferredJournalOpenOutcome {
-        if isCancelled {
-            return .cancelled
-        }
-        if hasPendingJournalRequest || hasPendingSocialJoin {
-            return .superseded
-        }
-        if pairingBlocked {
-            return .requeueForPairing
-        }
-        return .openNow(path: path)
     }
 }

@@ -8,6 +8,8 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- on iphone and ipad, tapping a notification could end your glow. now the last notification or link you tap waits until you finish. starting another glow clears what was waiting. on iphone, a notification could open behind a tile. now the tile closes first.
+- on iphone and ipad, if you skipped setup and followed a journal link, the page sometimes didn't open after you paired your journal. a tile link you opened during setup could still ask you to connect after you had paired.
 - on apple watch, a long glow could lose your last few words, or your first few if you started just before midnight. now those words stay in your glow when the app splits it.
 - on iphone and ipad, a move to a new device could get stuck if the app saved an incomplete reply from your journal. now it asks again. if your journal says the old pairing was removed, the app tells you how to pair again.
 - on iphone and ipad, notifications could say they were on before your journal had accepted this device. now the app waits for that confirmation.

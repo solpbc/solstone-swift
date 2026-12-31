@@ -14,6 +14,64 @@ nonisolated final class NoticeRecoveryTests: XCTestCase {
     private let intent = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
     private let generation = "cccccccccccccccccccccccccccccccc"
 
+    @MainActor
+    func testGlowWaitsForOnlyTheLatestTapAndDropsSelectionsWithoutDeletingInvites() throws {
+        let (store, _) = NoticeSelectionStore.memory()
+        let routes = PendingNotificationRouteState(selectionStore: store)
+        let journal = PendingJournalOpenState()
+        let social = PendingSocialJoinState(store: MemoryHeldSocialJoinStore())
+        let glow = PendingGlowOpenState()
+        routes.coordinate(journal: journal, social: social, glow: glow, cancelLiveTap: {})
+        let space = "at:space/did:plc:ewvi7nxzyoun6zhxrhs64oiz/app.solstone.memory.shared/3lbkxqpbsmt2c"
+        let tap = NoticeIntake(fingerprint: "tap", open: .notice(id: noticeID), heldEnvelope: nil)
+        let first = UUID()
+        glow.markCoverPresented(first)
+        XCTAssertTrue(routes.waitingForGlow)
+        journal.open(path: "/app/open/a")
+        XCTAssertTrue(social.enqueueJoin(spaceRef: space))
+        XCTAssertNil(journal.request)
+        routes.accept(tap, pairingGeneration: 1, paired: true, pairingFingerprint: "a", intent: intent)
+        XCTAssertNil(social.pendingOpen)
+        XCTAssertNotNil(try store.load())
+        journal.openTile("tl_0a1b2c3d4e5f60718293a4b5")
+        routes.noteProbe(intent: intent, list: .supported, ready: .supported)
+        XCTAssertNil(routes.notice)
+        XCTAssertNil(try store.load())
+        XCTAssertNotNil(journal.tileID)
+        routes.acceptLocalRoute(.sources)
+        XCTAssertNil(journal.tileID)
+        journal.open(path: "/app/open/b")
+        XCTAssertNil(routes.route)
+        XCTAssertTrue(routes.waitingForGlow)
+        glow.clearCoverPresented(matching: first)
+        XCTAssertFalse(routes.waitingForGlow)
+        XCTAssertEqual(journal.consume(pairingPresented: false)?.path, "/app/open/b")
+        routes.accept(tap, pairingGeneration: 1, paired: true, pairingFingerprint: "a", intent: intent)
+        glow.markCoverPresented(UUID())
+        routes.resolveUnlock(gate: .paired(generation: 1, fingerprint: "a"))
+        XCTAssertNil(routes.notice)
+        XCTAssertNil(try store.load())
+        XCTAssertEqual(social.loadHeldSpaceRef(), space)
+    }
+
+    @MainActor
+    func testUnpairedLinkResumesOnceAndCannotCrossAReplacement() throws {
+        let journal = PendingJournalOpenState()
+        journal.open(path: "/app/open/a")
+        let link = try XCTUnwrap(journal.consume(pairingPresented: false))
+        journal.waitForFirstPairing(link)
+        journal.noteDismissal()
+        journal.finishFirstPairing(paired: true)
+        XCTAssertNil(journal.consume(pairingPresented: true))
+        XCTAssertEqual(journal.consume(pairingPresented: false), link)
+        journal.finishFirstPairing(paired: true)
+        XCTAssertNil(journal.request)
+        journal.waitForFirstPairing(link)
+        journal.clear()
+        journal.finishFirstPairing(paired: true)
+        XCTAssertNil(journal.request)
+    }
+
     // MARK: - Probe Classification & Absent vs Zero unread_total
 
     func testNoticeProbeDistinguishesOmittedUnreadFromZeroAndShortCircuitsOlder() async {

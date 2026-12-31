@@ -105,6 +105,10 @@ nonisolated final class NoticeLiveOpening: Sendable {
         }
     }
 
+    func discardPendingTap() {
+        self.state.withLock { $0.heldIdentifier = nil }
+    }
+
     func resetForUnpair() {
         self.state.withLock { state in
             state.pairingScope = ""

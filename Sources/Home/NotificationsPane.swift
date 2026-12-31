@@ -315,8 +315,9 @@ struct NotificationsPane: View {
     }
 
     private func openHistory() async {
+        let revision = self.pendingRoute.revision
         await self.refreshHistory()
-        guard NoticeRecovery.historyControl(self.historyLead) == .open else { return }
+        guard revision == self.pendingRoute.revision, NoticeRecovery.historyControl(self.historyLead) == .open else { return }
         let generation = self.appConfig.store.snapshot().pairingGeneration
         self.pendingRoute.storeSettingsOpen(pairingGeneration: generation)
     }

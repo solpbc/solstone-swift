@@ -248,58 +248,6 @@ nonisolated final class SolstoneDeepLinkTests: XCTestCase {
             ),
             .openNow(path: "/app/open/tok", dismissPhoneWebTileCover: false)
         )
-
-        // Deferred post-cover open resolution guards cancellation, newer links, and pairing presentation.
-        XCTAssertEqual(
-            JournalForegroundRouting.resolveDeferredOpen(
-                path: "/",
-                isCancelled: true,
-                hasPendingJournalRequest: false,
-                hasPendingSocialJoin: false,
-                pairingBlocked: false
-            ),
-            .cancelled
-        )
-        XCTAssertEqual(
-            JournalForegroundRouting.resolveDeferredOpen(
-                path: "/",
-                isCancelled: false,
-                hasPendingJournalRequest: true,
-                hasPendingSocialJoin: false,
-                pairingBlocked: false
-            ),
-            .superseded
-        )
-        XCTAssertEqual(
-            JournalForegroundRouting.resolveDeferredOpen(
-                path: "/",
-                isCancelled: false,
-                hasPendingJournalRequest: false,
-                hasPendingSocialJoin: true,
-                pairingBlocked: false
-            ),
-            .superseded
-        )
-        XCTAssertEqual(
-            JournalForegroundRouting.resolveDeferredOpen(
-                path: "/",
-                isCancelled: false,
-                hasPendingJournalRequest: false,
-                hasPendingSocialJoin: false,
-                pairingBlocked: true
-            ),
-            .requeueForPairing
-        )
-        XCTAssertEqual(
-            JournalForegroundRouting.resolveDeferredOpen(
-                path: "/",
-                isCancelled: false,
-                hasPendingJournalRequest: false,
-                hasPendingSocialJoin: false,
-                pairingBlocked: false
-            ),
-            .openNow(path: "/")
-        )
     }
 
     @MainActor

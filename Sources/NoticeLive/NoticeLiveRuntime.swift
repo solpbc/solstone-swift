@@ -519,6 +519,11 @@ nonisolated final class NoticeLiveRuntime: NoticeLiveTunneling, Sendable {
         self.publishResolvedIfReady()
     }
 
+    func discardPendingTap() {
+        self.opening.discardPendingTap()
+        self.shadow.withLock { $0.pendingResolved = nil }
+    }
+
     func deliverResolved(_ id: String) {
         guard NoticeLiveID.isNotice(id) else { return }
         var scope = self.shadow.withLock { $0.pairingScope }
@@ -531,6 +536,16 @@ nonisolated final class NoticeLiveRuntime: NoticeLiveTunneling, Sendable {
     }
 
     private func publishResolvedIfReady() {
+        // Leave the pending id cancellable until the main actor takes it.
+        if Thread.isMainThread {
+            MainActor.assumeIsolated { self.deliverPendingTap() }
+        } else if self.shadow.withLock({ $0.pendingResolved != nil }) {
+            Task { @MainActor in self.deliverPendingTap() }
+        }
+    }
+
+    @MainActor
+    private func deliverPendingTap() {
         let current = self.pairingProvider()
         guard !current.scope.isEmpty,
               let fingerprint = current.fingerprint,
@@ -542,17 +557,7 @@ nonisolated final class NoticeLiveRuntime: NoticeLiveTunneling, Sendable {
             return pending
         }
         guard let resolved, resolved.scope.isEmpty || resolved.scope == current.scope else { return }
-        let deliver = self.deliverNotice
-        let generation = current.pairingGeneration
-        if Thread.isMainThread {
-            MainActor.assumeIsolated {
-                deliver(resolved.id, generation, fingerprint)
-            }
-        } else {
-            Task { @MainActor in
-                deliver(resolved.id, generation, fingerprint)
-            }
-        }
+        self.deliverNotice(resolved.id, current.pairingGeneration, fingerprint)
     }
 
     /// Fast, non-blocking foreground presentation decision for `UNUserNotificationCenterDelegate.willPresent`.

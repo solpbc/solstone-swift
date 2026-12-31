@@ -66,7 +66,7 @@ struct SolstoneSwiftApp: App {
     @State private var watchLink: WatchLink
     @State private var garminWatchManager: GarminWatchManager
     @State private var pendingObserverCommand = PendingObserverCommandState()
-    @State private var pendingJournalOpen = PendingJournalOpenState()
+    @State private var pendingJournalOpen: PendingJournalOpenState
     @State private var pendingGlowOpen: PendingGlowOpenState
     @State private var onThisPhoneDrops = OnThisPhoneDropController()
     @State private var pendingSocialJoin: PendingSocialJoinState
@@ -1723,6 +1723,8 @@ struct SolstoneSwiftApp: App {
                 await homeClient.fetchSocialStatus(localPort: port)
             }
         )
+        let pendingJournalOpen = PendingJournalOpenState()
+        self._pendingJournalOpen = State(initialValue: pendingJournalOpen)
         self._pendingGlowOpen = State(initialValue: pendingGlowOpen)
         self._pendingSocialJoin = State(initialValue: pendingSocialJoin)
         self._finishSyncingCoordinator = State(initialValue: finishSyncing)
@@ -1737,6 +1739,13 @@ struct SolstoneSwiftApp: App {
 #if DEBUG && targetEnvironment(simulator)
         self._integrationGateDriver = State(initialValue: integrationGateDriver)
 #endif
+        self.appDelegate.pendingRoute.coordinate(
+            journal: pendingJournalOpen, social: pendingSocialJoin, glow: pendingGlowOpen,
+            cancelLiveTap: {
+                NoticeLiveRuntime.shared.discardPendingTap()
+                WebTileOpener.shared.cancelPendingTilesPage()
+            }
+        )
 #if DEBUG
         Self.reasonHandle = ReasonHandle(
             finishSyncing: { await finishSyncing.runTask($0) },

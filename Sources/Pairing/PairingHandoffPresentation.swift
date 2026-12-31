@@ -66,7 +66,7 @@ extension ExternalPairLinkIntake {
             case .join(let spaceRef):
                 _ = pendingSocialJoin.enqueueJoin(spaceRef: spaceRef)
             case .invalid:
-                pendingJournalOpen.showsInvalidLinkNotice = true
+                pendingJournalOpen.invalidLink()
             }
             return
         }
@@ -75,7 +75,7 @@ extension ExternalPairLinkIntake {
         if let route = JournalLink.route(url) {
             switch route {
             case .open(let path): pendingJournalOpen.open(path: path)
-            case .invalid: pendingJournalOpen.showsInvalidLinkNotice = true
+            case .invalid: pendingJournalOpen.invalidLink()
             }
             return
         }
@@ -83,7 +83,7 @@ extension ExternalPairLinkIntake {
         // the connection on a cold launch. A malformed one opens nothing.
         if url.scheme == "solstone", url.host == "tile" {
             if case .tile(let tileId) = SolstoneDeepLink.parse(url) {
-                Task { @MainActor in await WebTileOpener.shared.open(tileId: tileId, title: "", entry: .link) }
+                pendingJournalOpen.openTile(tileId)
             }
             return
         }

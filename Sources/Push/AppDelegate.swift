@@ -73,7 +73,15 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
                 )
             }
         },
-        readSeal: NoticeRecovery.readProductionSeal
+        readSeal: NoticeRecovery.readProductionSeal,
+        retainColdTap: { [weak self] identifier, _ in
+            guard NoticeLiveID.isLocalIdentifier(identifier) else { return false }
+            Task { @MainActor in
+                self?.pendingRoute.supersede()
+                _ = NoticeLiveRuntime.shared.retainColdTap(identifier: identifier, userInfo: [:])
+            }
+            return true
+        }
     )
 
     /// An empty snapshot at launch is not an unpair when the keychain is still locked.

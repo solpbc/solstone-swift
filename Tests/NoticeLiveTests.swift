@@ -1248,6 +1248,43 @@ nonisolated final class NoticeLiveTests: XCTestCase {
         XCTAssertEqual(screencastOptions, NoticeLivePresenter.quietOptions)
     }
 
+    @MainActor
+    func testNewDestinationRetiresLiveTapBeforeAndAfterResolution() {
+        let localID = "solstone.notice.33333333333333333333333333333333"
+        let scope = self.scopeA
+        var book = NoticeEngine.NoticeBook(pairingScope: scope, generation: self.generation, feedRevision: 3)
+        book.entries[self.idA] = NoticeEngine.BookEntry(
+            settled: true, outstanding: true, revision: 3, osID: localID, seenRead: false, touchedSeq: 1
+        )
+        let store = NoticeLiveMemoryStore(load: .unreadable)
+        let delivered = OSAllocatedUnfairLock<[String]>(initialState: [])
+        let paired = OSAllocatedUnfairLock(initialState: false)
+        let runtime = NoticeLiveRuntime(
+            store: store, transport: ScriptedTransport(), poster: ScriptedPoster(), clock: ScriptedClock(),
+            key: { nil },
+            pairingProvider: {
+                NoticeLiveRuntime.PairingSnapshot(scope: scope, pairingGeneration: 1,
+                    fingerprint: paired.withLock { $0 } ? "a" : nil)
+            },
+            deliverNotice: { id, _, _ in delivered.withLock { $0.append(id) } }
+        )
+        XCTAssertTrue(runtime.retainColdTap(identifier: localID, userInfo: [:]))
+        runtime.discardPendingTap()
+        store.setLoad(.readable(book))
+        runtime.storeBecameReadable()
+        paired.withLock { $0 = true }
+        runtime.storeBecameReadable()
+        XCTAssertTrue(delivered.withLock { $0 }.isEmpty)
+        paired.withLock { $0 = false }
+        XCTAssertTrue(runtime.retainColdTap(identifier: localID, userInfo: [:]))
+        runtime.discardPendingTap()
+        paired.withLock { $0 = true }
+        runtime.storeBecameReadable()
+        XCTAssertTrue(delivered.withLock { $0 }.isEmpty)
+        XCTAssertTrue(runtime.retainColdTap(identifier: localID, userInfo: [:]))
+        XCTAssertEqual(delivered.withLock { $0 }, [self.idA])
+    }
+
     func testNoticeLiveTapResolveRejectsForgedPayloadAndStaleScopes() {
         let localID = "solstone.notice.11111111111111111111111111111111"
         var book = NoticeEngine.NoticeBook(pairingScope: self.scopeA, generation: self.generation, feedRevision: 2)

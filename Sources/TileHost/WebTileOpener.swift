@@ -33,6 +33,14 @@ final class WebTileOpener: WebTileOpenEnvironment {
     /// Shown as a full-screen cover (iPhone, or the iPad shell at phone width), and from which
     /// presentation anchor. Nil while the iPad detail column shows it.
     var coverAnchor: UUID?
+    var presentedCover: UUID?
+    var dismissingCover: Bool { presentedCover != nil && presentedCover != coverAnchor }
+    @ObservationIgnored private var tilesPageTask: Task<Void, Never>?
+
+    func cancelPendingTilesPage() {
+        tilesPageTask?.cancel()
+        tilesPageTask = nil
+    }
     @ObservationIgnored private var coverAnchors: [(id: UUID, window: ObjectIdentifier?)] = []
     /// A record the tile asked to open, shown over the tile in the cover.
     var record: WebTileRecordPath?
@@ -151,7 +159,10 @@ final class WebTileOpener: WebTileOpenEnvironment {
         coverAnchors.append((id, navigation.map(ObjectIdentifier.init)))
     }
 
-    func removeCoverAnchor(_ id: UUID) { coverAnchors.removeAll { $0.id == id } }
+    func removeCoverAnchor(_ id: UUID) {
+        coverAnchors.removeAll { $0.id == id }
+        if presentedCover == id { presentedCover = nil }
+    }
 
     /// What is on top in this window, and so can present a cover.
     func topCoverAnchor(in navigation: ShellNavModel) -> UUID? {
@@ -354,8 +365,10 @@ final class WebTileOpener: WebTileOpenEnvironment {
         ownerClosed()
         guard covered else { openJournal?("/app/tiles/"); return }
         // Let the cover finish leaving before the journal sheet comes up.
-        Task { @MainActor in
+        cancelPendingTilesPage()
+        tilesPageTask = Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(450))
+            guard !Task.isCancelled else { return }
             openJournal?("/app/tiles/")
         }
     }

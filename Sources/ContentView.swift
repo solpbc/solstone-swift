@@ -408,7 +408,10 @@ struct ContentView: View {
             self.presentHeldJournalReAskIfNeeded()
             self.presentPendingKeyedSlotIfNeeded()
         }
-        .alert(AppStrings.ios_contentview_thisjournallinkisntvalid(), isPresented: Bindable(self.pendingJournalOpen).showsInvalidLinkNotice) {
+        .alert(AppStrings.ios_contentview_thisjournallinkisntvalid(), isPresented: Binding(
+            get: { self.pendingJournalOpen.showsInvalidLinkNotice && self.pendingJournalOpen.routes?.waitingForGlow != true },
+            set: { self.pendingJournalOpen.showsInvalidLinkNotice = $0 }
+        )) {
             Button(AppStrings.ios_contentview_close(), role: .cancel) {}
         } message: {
             Text(AppStrings.ios_contentview_copythefulllinkfromyourchatandopenitagain())

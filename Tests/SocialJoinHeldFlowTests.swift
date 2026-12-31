@@ -723,6 +723,9 @@ nonisolated final class SocialJoinHeldFlowTests: XCTestCase {
             probeStatus: { port in queue.next(port: port) }
         )
         let handoff = PairingHandoffState()
+        let routes = PendingNotificationRouteState()
+        let glow = PendingGlowOpenState()
+        routes.coordinate(journal: pendingJournal, social: pendingSocial, glow: glow, cancelLiveTap: {})
 
         ExternalPairLinkIntake.handle(
             url: try XCTUnwrap(URL(string: "solstone://social/join?space=" + Self.encodedRefA)),
@@ -744,7 +747,7 @@ nonisolated final class SocialJoinHeldFlowTests: XCTestCase {
         )
         XCTAssertEqual(pendingJournal.consume(pairingPresented: false)?.path, "/app/open/AbC-_~173012")
         XCTAssertEqual(pendingSocial.loadHeldSpaceRef(), Self.refA)
-        XCTAssertNotNil(pendingSocial.pendingOpen)
+        XCTAssertNil(pendingSocial.pendingOpen)
 
         // Navigating to /app/open/... directly skips probing and preserves the held invite.
         let gate = SocialJoinGateModel(announce: { _ in })
