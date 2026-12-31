@@ -448,7 +448,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Added
 
-- on iphone and ipad, when audio, location, screen, Obsidian or a folder needs attention, the diagnostics you copy or share now say why, without naming any of your files or folders. that includes why screen video could not be saved.
+- on iphone and ipad, when audio, location, screen, Obsidian or a folder needs attention, the diagnostics you copy or share now say why. that includes why screen video could not be saved.
 
 ### Changed
 
