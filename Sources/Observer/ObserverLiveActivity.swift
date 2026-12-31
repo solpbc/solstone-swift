@@ -10,14 +10,35 @@ nonisolated struct ObserverActivityAttributes: ActivityAttributes {
     nonisolated struct ContentState: Codable, Hashable, Sendable {
         let startedAt: Date
         let mode: String
+        /// We closed the card ahead of iOS's limit while audio was on. Optional, so a card an earlier version
+        /// made still decodes.
+        var closedWhileOn: Bool?
     }
 
     let sessionID: String
 }
 
+/// What the card shows, wherever it is drawn.
+nonisolated enum ObserverActivityPresentation: Equatable, Sendable {
+    case live
+    /// We closed the card and audio went on. It can't be changed after that, so it says nothing about audio now.
+    case closedWhileOn
+    case ended
+
+    init(state: ObserverActivityAttributes.ContentState, isStale: Bool) {
+        if state.closedWhileOn == true {
+            self = .closedWhileOn
+        } else {
+            self = isStale ? .ended : .live
+        }
+    }
+}
+
 nonisolated struct ObserverLiveActivityCutoffPolicy: Sendable {
     let maximumActivityDuration: Duration
     let warningLeadTime: Duration
+    /// How long after our cutoff iOS may call a card stale. Room for our own last content to arrive first.
+    var staleGrace: Duration = .seconds(300)
     let skipWarningWhenNotificationsAreUnavailable: Bool
 
     static let `default` = Self(
@@ -58,6 +79,8 @@ nonisolated protocol ObserverLiveActivityPort: Sendable {
     func content(
         sessionID: String
     ) async -> ActivityContent<ObserverActivityAttributes.ContentState>?
+    /// `false` once the owner has swiped the card away.
+    func isShowing(sessionID: String) async -> Bool
     func end(
         sessionID: String,
         content: ActivityContent<ObserverActivityAttributes.ContentState>,
@@ -96,6 +119,12 @@ actor SystemObserverLiveActivityPort: ObserverLiveActivityPort {
         Activity<ObserverActivityAttributes>.activities.first(where: {
             $0.attributes.sessionID == sessionID
         })?.content
+    }
+
+    func isShowing(sessionID: String) async -> Bool {
+        Activity<ObserverActivityAttributes>.activities.contains {
+            $0.attributes.sessionID == sessionID && $0.activityState != .dismissed
+        }
     }
 
     func end(
@@ -220,7 +249,8 @@ actor ObserverLiveActivity: ObserverLiveActivitying {
         } else {
             contentState = await self.port.content(sessionID: sessionID.uuidString)?.state
         }
-        guard let contentState else { return }
+        guard var contentState else { return }
+        contentState.closedWhileOn = nil
 
         let staleDate = await self.now()
         await self.port.end(
@@ -277,7 +307,9 @@ private extension ObserverLiveActivity {
         guard self.isCurrent(sessionID: sessionID, generation: generation) else { return }
 
         let shouldScheduleWarning: Bool
-        if self.policy.skipWarningWhenNotificationsAreUnavailable {
+        if await !self.port.isShowing(sessionID: sessionID.uuidString) {
+            shouldScheduleWarning = false
+        } else if self.policy.skipWarningWhenNotificationsAreUnavailable {
             shouldScheduleWarning = await self.warningScheduler.isAuthorizedForAlerts()
         } else {
             shouldScheduleWarning = true
@@ -298,9 +330,12 @@ private extension ObserverLiveActivity {
         // ⛔ `.system`, never `.owner`. The owner did not ask for this — we are ending ahead of
         // the platform's eight-hour ceiling — so the terminal state stays readable rather than
         // vanishing. The warning notification fired fifteen minutes ago; this is its follow-up.
+        // Only the card ends here. Audio goes on, so the card mustn't say that it ended.
+        var closedState = contentState
+        closedState.closedWhileOn = true
         await self.port.end(
             sessionID: sessionID.uuidString,
-            content: self.content(for: contentState, staleDate: staleDate),
+            content: self.content(for: closedState, staleDate: staleDate),
             reason: .system
         )
     }
@@ -325,7 +360,7 @@ private extension ObserverLiveActivity {
 
     func cutoffStaleDate() async -> Date {
         let now = await self.now()
-        return now.addingTimeInterval(Self.timeInterval(self.policy.maximumActivityDuration))
+        return now.addingTimeInterval(Self.timeInterval(self.policy.maximumActivityDuration + self.policy.staleGrace))
     }
 
     nonisolated static func timeInterval(_ duration: Duration) -> TimeInterval {

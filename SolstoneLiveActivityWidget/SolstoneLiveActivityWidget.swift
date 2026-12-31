@@ -25,15 +25,15 @@ struct SolstoneLiveActivityWidget: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Image(systemName: Self.modeGlyph(for: context.state.mode, isStale: context.isStale))
+                    Image(systemName: Self.presentation(of: context).glyph)
                         .foregroundStyle(Color.solOrange)
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    Text(Self.presentationLabel(for: context))
+                    Text(Self.presentation(of: context).label(mode: context.state.mode))
                         .font(.custom("Comfortaa-Bold", size: 16, relativeTo: .subheadline))
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    if !context.isStale {
+                    if Self.presentation(of: context) == .live {
                         Button(intent: ObserverCaptureIntent(value: false)) {
                             Label(Self.stopButtonTitle, systemImage: "stop.fill")
                                 .labelStyle(.iconOnly)
@@ -47,7 +47,7 @@ struct SolstoneLiveActivityWidget: Widget {
                     VStack(spacing: 2) {
                         Self.timerLabel(for: context)
                             .font(.subheadline.monospacedDigit())
-                        if !context.isStale, let backlog = Self.backlogLabel(for: Self.backlogCount()) {
+                        if Self.presentation(of: context) == .live, let backlog = Self.backlogLabel(for: Self.backlogCount()) {
                             Text(backlog)
                                 .font(.caption)
                         }
@@ -55,13 +55,13 @@ struct SolstoneLiveActivityWidget: Widget {
                     .foregroundStyle(.secondary)
                 }
             } compactLeading: {
-                Image(systemName: Self.modeGlyph(for: context.state.mode, isStale: context.isStale))
+                Image(systemName: Self.presentation(of: context).glyph)
                     .foregroundStyle(Color.solOrange)
             } compactTrailing: {
                 Self.timerLabel(for: context)
                     .font(.caption2.monospacedDigit())
             } minimal: {
-                Image(systemName: context.isStale ? Self.endedGlyph : Self.liveGlyph)
+                Image(systemName: Self.presentation(of: context).glyph)
                     .foregroundStyle(Color.solOrange)
             }
         }
@@ -75,47 +75,24 @@ struct SolstoneLiveActivityWidget: Widget {
         .supplementalActivityFamilies([.small])
     }
 
-    /// 🔒 **One glyph for capture, whatever the mode.**
-    ///
-    /// This used to branch on `ObserverMode`, returning a distinct symbol for a meeting and a
-    /// voice memo. That defeated the decision `ObserverLiveActivitySubtitleTests` protects:
-    /// the subtitle deliberately collapses to one neutral word so the Lock Screen never
-    /// advertises *what kind* of session is being captured. The test guarded the label and
-    /// nothing guarded the glyph, so the icon leaked exactly what the words withhold.
-    ///
-    /// `waveform` is the app's own glyph for this source (`SourceKind.glyph`).
-    fileprivate static let liveGlyph = "waveform"
-    /// ⛔ Not an error symbol. This renders when capture has ended, which is a normal outcome
-    /// and usually one the owner asked for. It was `exclamationmark.triangle.fill`.
-    fileprivate static let endedGlyph = "waveform.slash"
     fileprivate static let stopButtonTitle = AppStrings.ios_liveactivity_stopbuttontitle()
     fileprivate static let unavailableLabel = AppStrings.ios_liveactivity_unavailablelabel()
-    /// "activity" is Apple's noun for the container, not ours for the thing. The owner turned
-    /// audio on; this tells them it is off.
-    fileprivate static let staleLabel = AppStrings.ios_liveactivity_stalelabel()
 
-    fileprivate static func modeGlyph(for rawMode: String, isStale: Bool) -> String {
-        isStale ? Self.endedGlyph : Self.liveGlyph
-    }
-
-    fileprivate static func presentationLabel(
-        for context: ActivityViewContext<ObserverActivityAttributes>
-    ) -> String {
-        context.isStale ? Self.staleLabel : observerModeLabel(for: context.state.mode)
+    fileprivate static func presentation(
+        of context: ActivityViewContext<ObserverActivityAttributes>
+    ) -> ObserverActivityPresentation {
+        ObserverActivityPresentation(state: context.state, isStale: context.isStale)
     }
 
     /// The running timer, and **nothing at all** once the session is over.
     ///
-    /// ⚠ This used to render `staleLabel` in the ended state — but so does
-    /// `presentationLabel(for:)`, and the Lock Screen layout stacks them, so the owner saw
-    /// "audio ended" printed twice. Neither function knew the other was doing it, and the
-    /// duplication was invisible in the live state where the two render different things.
-    /// The ended message belongs to `presentationLabel` alone.
+    /// ⚠ The ended message belongs to `ObserverActivityPresentation` alone. The Lock Screen
+    /// layout stacks the two, so rendering it here as well printed "audio ended" twice.
     @ViewBuilder
     fileprivate static func timerLabel(
         for context: ActivityViewContext<ObserverActivityAttributes>
     ) -> some View {
-        if !context.isStale {
+        if Self.presentation(of: context) == .live {
             Text(timerInterval: context.state.startedAt...Date.distantFuture, countsDown: false)
                 .latinDigits()
         }
@@ -156,33 +133,63 @@ struct SolstoneLiveActivityContentView: View {
     }
 }
 
+private extension ObserverActivityPresentation {
+    /// 🔒 **One glyph for capture, whatever the mode.** The subtitle collapses to one neutral word so
+    /// that the Lock Screen never advertises *what kind* of session is on
+    /// (`ObserverLiveActivitySubtitleTests`), and a glyph per mode would leak what the words withhold.
+    ///
+    /// `waveform` is the app's own glyph for this source (`SourceKind.glyph`). ⛔ The ended one is not
+    /// an error symbol: ending is a normal outcome and usually one the owner asked for.
+    var glyph: String {
+        switch self {
+        case .live: "waveform"
+        case .closedWhileOn: "arrow.up.forward.app"
+        case .ended: "waveform.slash"
+        }
+    }
+
+    func label(mode: String) -> String {
+        switch self {
+        case .live: observerModeLabel(for: mode)
+        case .closedWhileOn: AppStrings.ios_liveactivity_closedlabel()
+        case .ended: AppStrings.ios_liveactivity_stalelabel()
+        }
+    }
+
+    /// A tap on the watch doesn't open the app that knows, so the closed card names the iPhone there.
+    func watchLabel(mode: String) -> String {
+        self == .closedWhileOn ? AppStrings.ios_liveactivity_closedlabel_watch() : self.label(mode: mode)
+    }
+}
+
 private extension SolstoneLiveActivityContentView {
+    var presentation: ObserverActivityPresentation {
+        SolstoneLiveActivityWidget.presentation(of: self.context)
+    }
+
     /// iPhone Lock Screen and macOS. Unchanged from what shipped before the watch branch existed.
     var lockScreenLayout: some View {
         HStack(spacing: 12) {
-            Image(systemName: SolstoneLiveActivityWidget.modeGlyph(
-                for: self.context.state.mode,
-                isStale: self.context.isStale
-            ))
-            .font(.title2)
-            .foregroundStyle(Color.solOrange)
+            Image(systemName: self.presentation.glyph)
+                .font(.title2)
+                .foregroundStyle(Color.solOrange)
             VStack(alignment: .leading, spacing: 4) {
                 Text(AppStrings.ios_push_test_title())
                     .font(.custom("Comfortaa-Bold", size: 18, relativeTo: .headline))
-                Text(SolstoneLiveActivityWidget.presentationLabel(for: self.context))
+                Text(self.presentation.label(mode: self.context.state.mode))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                 SolstoneLiveActivityWidget.timerLabel(for: self.context)
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(.secondary)
-                if !self.context.isStale, let backlog = SolstoneLiveActivityWidget.backlogLabel(for: SolstoneLiveActivityWidget.backlogCount()) {
+                if self.presentation == .live, let backlog = SolstoneLiveActivityWidget.backlogLabel(for: SolstoneLiveActivityWidget.backlogCount()) {
                     Text(backlog)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
             }
             Spacer()
-            if !self.context.isStale {
+            if self.presentation == .live {
                 Button(intent: ObserverCaptureIntent(value: false)) {
                     Label(SolstoneLiveActivityWidget.stopButtonTitle, systemImage: "stop.fill")
                         .labelStyle(.iconOnly)
@@ -209,16 +216,13 @@ private extension SolstoneLiveActivityContentView {
     /// the relevance work, where it gets device verification.
     var watchLayout: some View {
         HStack(spacing: 8) {
-            Image(systemName: SolstoneLiveActivityWidget.modeGlyph(
-                for: self.context.state.mode,
-                isStale: self.context.isStale
-            ))
-            .font(.title3)
-            .foregroundStyle(Color.solOrange)
+            Image(systemName: self.presentation.glyph)
+                .font(.title3)
+                .foregroundStyle(Color.solOrange)
             VStack(alignment: .leading, spacing: 1) {
-                Text(SolstoneLiveActivityWidget.presentationLabel(for: self.context))
+                Text(self.presentation.watchLabel(mode: self.context.state.mode))
                     .font(.headline)
-                    .lineLimit(1)
+                    .lineLimit(self.presentation == .closedWhileOn ? 2 : 1)
                     .minimumScaleFactor(0.8)
                 SolstoneLiveActivityWidget.timerLabel(for: self.context)
                     .font(.caption.monospacedDigit())
