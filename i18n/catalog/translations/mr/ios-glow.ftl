@@ -2662,7 +2662,7 @@ ios.watchelapsedduration.s = { $value0 } से
 
 ios.watchhomeview.turnsthesolstoneappon = ऑडिओ सुरू करते
 
-ios.watchhomeview.microphonehelp = तुमच्या वॉचवर सेटिंग, नंतर गोपनीयता व सुरक्षा, नंतर मायक्रोफोन तपासा. स्विच अंधुक दिसत असल्यास, तुमच्या iphone वर तिथेच तपासा.
+ios.watchhomeview.microphonehelp = तुमच्या वॉचवर Settings, नंतर Privacy & Security, नंतर Microphone तपासा. स्विच अंधुक दिसत असल्यास, तुमच्या iphone वर तिथेच तपासा.
 
 ios.home.pillwaitingatleast = { $count ->
     [one] { $label } · { $count }+ प्रतीक्षेत

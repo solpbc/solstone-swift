@@ -4876,7 +4876,7 @@ ios.location.pausedlevelunknown = tu as mis en pause les mises à jour de locali
 
 ios.location.pauseunknown = les mises à jour de localisation se sont arrêtées, car tes paramètres enregistrés n’indiquent pas si tu les as mises en pause.
 
-ios.watchhomeview.microphonehelp = sur ta montre, vérifie Réglages, puis Confidentialité et sécurité, puis Microphone. si l’interrupteur est grisé, vérifie au même endroit sur ton iphone.
+ios.watchhomeview.microphonehelp = sur ta montre, vérifie Réglages, puis Confidentialité et sécurité, puis Micro. si l’interrupteur est grisé, vérifie au même endroit sur ton iphone.
 
 ios.home.pillwaitingatleast = { $count ->
     [one] { $label } · { $count }+ en attente

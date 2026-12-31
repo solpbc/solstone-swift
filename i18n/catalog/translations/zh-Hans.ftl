@@ -1590,7 +1590,7 @@ ios.pairing.errormessage = 输入有效的配对链接。
 
 ios.pairing.mark = 标记
 
-ios.pairing.localnetworkoff = solstone 应用的本地网络访问权限已关闭，因此连不上你的 journal。前往“设置”›“隐私与安全性”›“本地网络”，开启 solstone 的权限后重试。
+ios.pairing.localnetworkoff = solstone 应用的本地网络访问权限已关闭，因此连不上你的 journal。前往“设置”›“隐私与安全”›“本地网络”，开启 solstone 的权限后重试。
 
 ios.pairing.message.native.bytes = 这台设备和你的 journal 位于不同网络。{ $slot0 }这台设备地址为{ $slot1 }{ $value0 }{ $slot2 }你的 journal 地址为{ $slot3 }{ $value1 }{ $slot4 }将两者连接到同一无线局域网后重试。{ $slot5 }在你的 journal 上开启专用网络，你的设备就能从任何地方连上它。
 
@@ -4677,7 +4677,7 @@ ios.location.pausedlevelunknown = 你已暂停位置更新，且已保存的详�
 
 ios.location.pauseunknown = 因为已保存的设置未显示你是否已暂停，所以位置更新已停止。
 
-ios.watchhomeview.microphonehelp = 在手表上依次检查“设置”、“隐私与安全性”和“麦克风”。如果开关呈灰色，到 iphone 上的同一位置检查。
+ios.watchhomeview.microphonehelp = 在手表上依次检查“设置”、“隐私与安全”和“麦克风”。如果开关呈灰色，到 iphone 上的同一位置检查。
 
 ios.home.pillwaitingatleast = { $count ->
    *[other] { $label } · { $count }+ 项等待

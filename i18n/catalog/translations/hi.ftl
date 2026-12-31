@@ -4773,7 +4773,7 @@ ios.location.pausedlevelunknown = आपने स्थान अपडेट �
 
 ios.location.pauseunknown = स्थान अपडेट रुक गए हैं क्योंकि सहेजी गई सेटिंग्स से यह पता नहीं चलता कि आपने उन्हें रोका है या नहीं।
 
-ios.watchhomeview.microphonehelp = अपनी घड़ी पर सेटिंग्ज़, फिर गोपनीयता और सुरक्षा, फिर माइक्रोफ़ोन जाँचें। अगर स्विच हल्का दिखे, तो अपने iphone पर वही जगह जाँचें।
+ios.watchhomeview.microphonehelp = अपनी घड़ी पर सेटिंग, फिर गोपनीयता और सुरक्षा, फिर माइक्रोफ़ोन जाँचें। अगर स्विच हल्का दिखे, तो अपने iphone पर वही जगह जाँचें।
 
 ios.home.pillwaitingatleast = { $count ->
     [one] { $label } · { $count }+ प्रतीक्षा में

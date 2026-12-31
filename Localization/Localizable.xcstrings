@@ -176168,7 +176168,7 @@
         "mr": {
           "stringUnit": {
             "state": "translated",
-            "value": "तुम्ही स्थान अपडेट पॉज केले आहेत. सेव्ह केलेली तपशिलाची पातळी नाही. पुन्हा सुरू करण्यासाठी एक निवडा."
+            "value": "तुम्ही स्थान अपडेट पॉज केली आहेत. सेव्ह केलेली तपशिलाची पातळी नाही. पुन्हा सुरू करण्यासाठी एक निवडा."
           }
         },
         "my": {
@@ -176368,7 +176368,7 @@
         "mr": {
           "stringUnit": {
             "state": "translated",
-            "value": "तुम्ही स्थान अपडेट पॉज केले आहेत की नाही हे सेव्ह केलेल्या सेटिंग्जमध्ये दिसत नसल्याने ते थांबले आहेत."
+            "value": "तुम्ही स्थान अपडेट पॉज केली आहेत की नाही हे सेव्ह केलेल्या सेटिंग्जमध्ये दिसत नसल्याने ती थांबली आहेत."
           }
         },
         "my": {
@@ -198272,7 +198272,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "solstone 应用的本地网络访问权限已关闭，因此连不上你的 journal。前往“设置”›“隐私与安全性”›“本地网络”，开启 solstone 的权限后重试。"
+            "value": "solstone 应用的本地网络访问权限已关闭，因此连不上你的 journal。前往“设置”›“隐私与安全”›“本地网络”，开启 solstone 的权限后重试。"
           }
         }
       }
@@ -287596,13 +287596,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "sur ta montre, vérifie Réglages, puis Confidentialité et sécurité, puis Microphone. si l’interrupteur est grisé, vérifie au même endroit sur ton iphone."
+            "value": "sur ta montre, vérifie Réglages, puis Confidentialité et sécurité, puis Micro. si l’interrupteur est grisé, vérifie au même endroit sur ton iphone."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "अपनी घड़ी पर सेटिंग्ज़, फिर गोपनीयता और सुरक्षा, फिर माइक्रोफ़ोन जाँचें। अगर स्विच हल्का दिखे, तो अपने iphone पर वही जगह जाँचें।"
+            "value": "अपनी घड़ी पर सेटिंग, फिर गोपनीयता और सुरक्षा, फिर माइक्रोफ़ोन जाँचें। अगर स्विच हल्का दिखे, तो अपने iphone पर वही जगह जाँचें।"
           }
         },
         "id": {
@@ -287632,7 +287632,7 @@
         "mr": {
           "stringUnit": {
             "state": "translated",
-            "value": "तुमच्या वॉचवर सेटिंग, नंतर गोपनीयता व सुरक्षा, नंतर मायक्रोफोन तपासा. स्विच अंधुक दिसत असल्यास, तुमच्या iphone वर तिथेच तपासा."
+            "value": "तुमच्या वॉचवर Settings, नंतर Privacy & Security, नंतर Microphone तपासा. स्विच अंधुक दिसत असल्यास, तुमच्या iphone वर तिथेच तपासा."
           }
         },
         "my": {
@@ -287668,7 +287668,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在手表上依次检查“设置”、“隐私与安全性”和“麦克风”。如果开关呈灰色，到 iphone 上的同一位置检查。"
+            "value": "在手表上依次检查“设置”、“隐私与安全”和“麦克风”。如果开关呈灰色，到 iphone 上的同一位置检查。"
           }
         }
       }
