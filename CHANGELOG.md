@@ -6,6 +6,8 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+## [2.0.53 (209)] - 2026-12-31
+
 ### Fixed
 
 - on iphone and ipad, if the microphone was unavailable when one recording ended and the next began, the app could say audio had ended but keep taking in audio. now it stops, and the audio from before that still goes into your journal.
