@@ -13,3 +13,7 @@ SolstoneNoticeBytes solstone_garmin_glow_receive(const uint8_t *path, size_t pat
 SolstoneNoticeBytes solstone_garmin_glow_standing(const uint8_t *path, size_t path_len,
                                                   const uint8_t *message, size_t len);
 SolstoneNoticeBytes solstone_garmin_glow_leave(const uint8_t *path, size_t path_len, int64_t now);
+
+// Makes the end of a recorded clip playable without its start. The answer's layout is in
+// src/garmin.rs, and it is empty when this gave up. Release it with solstone_notice_free_bytes.
+SolstoneNoticeBytes solstone_garmin_rest(const uint8_t *clip, size_t len);

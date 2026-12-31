@@ -28,6 +28,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 - on iphone and ipad, if your device was low on storage, a file or note you shared or imported might never reach your journal. now it waits, and the app tries again.
 - on iphone and ipad, if you turned audio on just as location was turning off, audio could get stuck while starting. now it starts.
 - on iphone and ipad, with audio and location on, if the app couldn't save location as one recording ended and the next began, the next stretch of audio could replace the one before it. now both stretches are kept.
+- on iphone, if you changed phones, or reinstalled the app, while your Garmin watch still had audio to send, some of it could be lost. now the app waits for the oldest audio instead of skipping past it.
 
 ## [2.0.52 (208)] - 2026-12-30
 

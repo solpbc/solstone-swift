@@ -29,6 +29,11 @@ nonisolated enum GarminSlv3Protocol {
     static let canonicalFlagsKeepMask: UInt8 = ~volatileFlagsMask
     static let ringCapacitySlabs: Int = 960
 
+    // Header byte 23 says how a slab was made. It never changes, however often the slab is sent.
+    static let madeBeforeMarks = 0 // by a watch app that can't say which slabs are confirmed
+    static let madeWithOthersWaiting = 1
+    static let madeWithNothingWaiting = 2
+
     static let endNone: Int = 0
     static let endUserStop: Int = 1
     static let endStorageFull: Int = 2
@@ -110,7 +115,12 @@ nonisolated enum GarminSlv3Protocol {
         let wireTag16: UInt16
         let tagOk: Bool
         let payload: Data
+        let madeWith: Int
 
+        /// The watch says that every slab before this one is confirmed, so it will never send them again.
+        var isFirstUnconfirmed: Bool {
+            (self.isMorePending && !self.isAckReq) || self.madeWith == GarminSlv3Protocol.madeWithNothingWaiting
+        }
         var isSegStart: Bool { (self.flags & GarminSlv3Protocol.flagSegStart) != 0 }
         var isSegEnd: Bool { (self.flags & GarminSlv3Protocol.flagSegEnd) != 0 }
         var isAckReq: Bool { (self.flags & GarminSlv3Protocol.flagAckReq) != 0 }
@@ -180,7 +190,8 @@ nonisolated enum GarminSlv3Protocol {
             payloadLen: payloadLen,
             wireTag16: wireTag16,
             tagOk: lenOk && computedTag == wireTag16,
-            payload: payload
+            payload: payload,
+            madeWith: Int(bytes[23])
         )
     }
 
@@ -193,7 +204,8 @@ nonisolated enum GarminSlv3Protocol {
         relMs: Int64,
         payload: Data,
         protoVer: Int = GarminSlv3Protocol.protoVersion,
-        rateKhz: Int = 16
+        rateKhz: Int = 16,
+        madeWith: Int = GarminSlv3Protocol.madeBeforeMarks
     ) -> Data {
         var out = Data(count: self.headerSize + payload.count)
         let tag = self.fastTag16(payload, offset: 0, length: payload.count)
@@ -209,7 +221,7 @@ nonisolated enum GarminSlv3Protocol {
         self.writeUInt16BE(UInt16(bitPattern: Int16(truncatingIfNeeded: tzOffsetMin)), into: &out, at: 16)
         self.writeUInt32BE(UInt32(truncatingIfNeeded: relMs), into: &out, at: 18)
         out[22] = UInt8(truncatingIfNeeded: rateKhz)
-        out[23] = 0
+        out[23] = UInt8(truncatingIfNeeded: madeWith)
         self.writeUInt16BE(UInt16(truncatingIfNeeded: payload.count), into: &out, at: 24)
         self.writeUInt16BE(tag, into: &out, at: 26)
         if !payload.isEmpty {

@@ -4,10 +4,12 @@
 use crate::notice::{SolstoneNoticeBytes, into_ffi_bytes};
 use serde_json::{Value, json};
 use solstone_core_garmin_glow::{HEADER, Kind, Message, Problem, Took, leave, receive, standing};
+use solstone_core_ogg_opus::prepare_rest;
 use std::{panic::catch_unwind, path::Path, slice};
 
 const LONGEST_PATH: usize = 4_096;
 const LONGEST_MESSAGE: usize = 65_536;
+const LARGEST_CLIP: usize = 64 << 20;
 
 /// # Safety
 /// For a nonzero `len` the caller lends `len` readable bytes at `data` for as long as `'a`.
@@ -120,6 +122,34 @@ pub unsafe extern "C" fn solstone_garmin_glow_leave(
     // SAFETY: the caller lends it until we return.
     let path = unsafe { lent(path, path_len, LONGEST_PATH) };
     answer(|| Some(json!({"problems": told(leave(root(path?)?, now))})))
+}
+
+fn rest(clip: &[u8]) -> Vec<u8> {
+    let Some(sound) = prepare_rest(clip) else {
+        return vec![0];
+    };
+    [
+        &[1 + u8::from(sound.damaged)][..],
+        &sound.skipped.to_be_bytes(),
+        &sound.samples.to_be_bytes(),
+        &sound.bytes,
+    ]
+    .concat()
+}
+
+/// Makes the end of a recorded clip playable when its start went to another phone. The answer is one
+/// byte, 0 when no sound is left and 2 when whole pages had to be left out, or else 1. After 1 or 2
+/// come how much of the clip was before it and how long it is, both as 8 big-endian bytes in samples
+/// at 48 kHz, and then the sound. Empty when something here gave up.
+///
+/// # Safety
+/// `clip` lends `len` readable bytes for this call only.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn solstone_garmin_rest(clip: *const u8, len: usize) -> SolstoneNoticeBytes {
+    // SAFETY: the caller lends it until we return.
+    let clip = unsafe { lent(clip, len, LARGEST_CLIP) };
+    let rest = catch_unwind(|| Some(rest(clip?))).ok().flatten();
+    into_ffi_bytes(rest.unwrap_or_default())
 }
 
 #[cfg(test)]

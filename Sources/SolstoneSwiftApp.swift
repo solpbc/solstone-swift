@@ -1394,7 +1394,10 @@ struct SolstoneSwiftApp: App {
         let pairFlowPresence = PairFlowPresence()
         let pendingGlowOpen = PendingGlowOpenState()
         let ageSignal = AgeSignalModel.live()
-        let garminSpool = GarminSlabSpool(rootURL: GarminSlabSpool.defaultRootURL()) { [transferEnqueuer, sourceIntakeStore] segment in
+        let garminSpool = GarminSlabSpool(
+            rootURL: GarminSlabSpool.defaultRootURL(), restOf: GarminSlabSpool.playableRest,
+            onSetAside: GarminSlabSpool.logSetAside
+        ) { [transferEnqueuer, sourceIntakeStore] segment in
             do {
                 let outcome = try await transferEnqueuer.enqueueGarminWatchSegment(segment)
                 sourceIntakeStore?.recordWatch(

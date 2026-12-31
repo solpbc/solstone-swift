@@ -1315,6 +1315,7 @@ dependencies = [
  "libc",
  "serde_json",
  "solstone-core-garmin-glow",
+ "solstone-core-ogg-opus",
  "solstone-core-structured-exports",
  "solstone-import-transfer",
  "solstone-notice-presentation",

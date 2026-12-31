@@ -393,6 +393,9 @@ final class GarminWatchManager {
             self.finishBackgroundTask(bgTaskID)
             return
         }
+        if action.heldWithoutStart {
+            garminLog.notice("garmin slab held without a start")
+        }
 
         self.contact = self.contactStore.update { record in
             record.isActivated = true
@@ -741,4 +744,22 @@ final class GarminWatchManager {
             self.endBackgroundTask(identifier)
         }
     }
+}
+
+extension GarminSlabSpool {
+    /// What the shared code can't make a clip of is kept, so giving up loses nothing.
+    nonisolated static let playableRest: @Sendable (Data) -> Rest? = { clip in
+        do {
+            guard let rest = try GarminRest(clip: clip) else { return nil }
+            return Rest(
+                skippedMs: rest.skippedMilliseconds, lengthMs: rest.lengthMilliseconds,
+                leftOut: rest.leftOut, audio: rest.audio
+            )
+        } catch {
+            garminLog.error("garmin rest failed: \(String(describing: type(of: error)), privacy: .public)")
+            return nil
+        }
+    }
+
+    nonisolated static let logSetAside: @Sendable () -> Void = { garminLog.notice("garmin sound set aside") }
 }

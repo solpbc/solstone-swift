@@ -28,6 +28,7 @@ crate-type = ["staticlib"]
 [dependencies]
 solstone-import-transfer = { version = "0.1.0", path = "../vendor/solstone-import-transfer" }
 solstone-core-garmin-glow = { version = "0.1.0", path = "../vendor/solstone-core-garmin-glow" }
+solstone-core-ogg-opus = { version = "0.1.0", path = "../vendor/solstone-core-ogg-opus" }
 solstone-core-structured-exports = { version = "0.1.0", path = "../vendor/solstone-core-structured-exports" }
 solstone-notice-presentation = { version = "0.1.0", path = "../vendor/solstone-notice-presentation" }
 spl-client = { version = "0.1.0", git = "https://github.com/solpbc/spl-rust", rev = "b90c9aad3e4b7a82aba953733fb1c4e7d5297c2b" }

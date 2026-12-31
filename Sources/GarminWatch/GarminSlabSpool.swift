@@ -37,6 +37,10 @@ nonisolated enum GarminCommitOutcome: Equatable, Sendable {
 /// - Duplicate retransmissions are idempotent; out-of-order slabs are held without skipping gaps.
 /// - Unsealed segments superseded by a newer `segId` (watch reboot/crash) are recovered as partial
 ///   segments stamped with their actual elapsed duration rather than dropped or marked 300s.
+/// - An answer covers a slab only if this phone has it or the watch says it is confirmed already. The one
+///   exception is a guess for watch apps that can't say (`watchCameRound`).
+/// - The end of a segment whose start went to another phone becomes a segment of its own through `restOf`.
+///   What isn't in it is kept in `aside_*`, which nothing deletes.
 /// - All files use `.completeFileProtectionUntilFirstUserAuthentication` so BLE background relaunches
 ///   after an iPhone restart (after first unlock) can spool and commit seamlessly.
 actor GarminSlabSpool {
@@ -49,6 +53,17 @@ actor GarminSlabSpool {
         let segmentsCommitted: Int
         let rejectedReason: String?
         let queueDrained: Bool
+        /// The slab is held, but nothing says where to start, so the watch gets no answer.
+        var heldWithoutStart = false
+    }
+
+    /// The end of a clip as a clip of its own. `skippedMs` is how much of the clip came before it, and
+    /// `leftOut` says that some of what was received isn't in `audio`.
+    nonisolated struct Rest: Sendable {
+        let skippedMs: Int64
+        let lengthMs: Int64
+        let leftOut: Bool
+        let audio: Data
     }
 
     private struct PrefixDigest: Codable, Equatable, Sendable {
@@ -179,6 +194,8 @@ actor GarminSlabSpool {
 
     private let rootURL: URL
     private let referenceTimeZone: @Sendable () -> TimeZone
+    private let restOf: @Sendable (Data) -> Rest?
+    private let onSetAside: @Sendable () -> Void
     private let commitSegment: @Sendable (GarminCommittedSegment) async -> GarminCommitOutcome
 
     private var inFlightOnSlab: Bool = false
@@ -187,10 +204,14 @@ actor GarminSlabSpool {
     init(
         rootURL: URL,
         referenceTimeZone: @escaping @Sendable () -> TimeZone = { .autoupdatingCurrent },
+        restOf: @escaping @Sendable (Data) -> Rest? = { _ in nil },
+        onSetAside: @escaping @Sendable () -> Void = {},
         commitSegment: @escaping @Sendable (GarminCommittedSegment) async -> GarminCommitOutcome
     ) {
         self.rootURL = rootURL
         self.referenceTimeZone = referenceTimeZone
+        self.restOf = restOf
+        self.onSetAside = onSetAside
         self.commitSegment = commitSegment
     }
 
@@ -312,22 +333,32 @@ actor GarminSlabSpool {
             )
         }
 
-        // Fresh device bootstrap (contiguousAckSeq < 0).
-        if state.contiguousAckSeq < 0 {
-            if parsed.seq == 0 {
-                state.contiguousAckSeq = -1
-            } else if parsed.isSegStart {
-                let hasPrior: Bool
-                do {
-                    hasPrior = try self.hasStagedSlabBefore(in: devDir, seq: parsed.seq)
-                } catch {
-                    return self.rejectedAction("storage_read_failed", ackSeq: -1, parsed: parsed, committed: committed)
-                }
-                if !hasPrior {
-                    // Fresh phone install catching a watch mid-stream: bootstrap cleanly at a segment start.
-                    state.contiguousAckSeq = parsed.seq - 1
-                }
+        // Where to start, for a phone with no memory of this watch or one that was away while another
+        // phone confirmed slabs. The watch has let go of all it says is confirmed.
+        let noMemory = state.contiguousAckSeq < 0
+        do {
+            var startsHere = parsed.seq == 0 || parsed.isFirstUnconfirmed
+            if !startsHere && noMemory {
+                startsHere = try self.watchCameRound(to: parsed, in: devDir)
             }
+            if startsHere && (noMemory || state.contiguousAckSeq < parsed.seq - 1) {
+                if try self.holdsOlderNumbers(in: devDir, than: parsed) {
+                    let (sealed, sealError) = await self.sealOpenSegments(
+                        in: devDir, deviceKey: deviceKey, startedBefore: parsed.segEpochSec, state: &state, persisted: &persisted
+                    )
+                    committed += sealed
+                    if let sealError {
+                        return self.rejectedAction(
+                            sealError, ackSeq: self.effectiveAckSeq(persisted), parsed: parsed, committed: committed
+                        )
+                    }
+                }
+                state.contiguousAckSeq = parsed.seq - 1
+            }
+        } catch {
+            return self.rejectedAction(
+                "storage_read_failed", ackSeq: self.effectiveAckSeq(persisted), parsed: parsed, committed: committed
+            )
         }
 
         // Duplicate of already-acknowledged slab during normal operation.
@@ -830,7 +861,7 @@ actor GarminSlabSpool {
         var committed = 0
 
         if state.replayPhase == 1 {
-            let (sealedCommitted, sealError) = await self.sealAllOpenSegments(
+            let (sealedCommitted, sealError) = await self.sealOpenSegments(
                 in: devDir,
                 deviceKey: deviceKey,
                 state: &state,
@@ -1102,9 +1133,10 @@ actor GarminSlabSpool {
         return AdvanceResult(cursor: cursor, committed: committed, errorReason: nil)
     }
 
-    private func sealAllOpenSegments(
+    private func sealOpenSegments(
         in devDir: URL,
         deviceKey: String,
+        startedBefore: Int64 = .max,
         state: inout DeviceState,
         persisted: inout DeviceState
     ) async -> (committed: Int, errorReason: String?) {
@@ -1130,7 +1162,7 @@ actor GarminSlabSpool {
                 }
                 continue
             }
-            guard let highestInSeg = slabs.last?.parsed.seq else { continue }
+            guard let highestInSeg = slabs.last?.parsed.seq, slabs[0].parsed.segEpochSec < startedBefore else { continue }
             let status = await self.commitSegmentDir(
                 segDir,
                 in: devDir,
@@ -1197,6 +1229,8 @@ actor GarminSlabSpool {
             }
         }
 
+        // Not all of it will be in the journal, so it is set aside and not removed.
+        var keep = false
         func finalizeSkipped() -> SegmentCommitStatus {
             var nextState = state
             if recordPrefixDigests {
@@ -1216,16 +1250,11 @@ actor GarminSlabSpool {
                 persisted = nextState
             }
             do {
-                try self.removeItemIfPresent(segDir)
+                try keep ? self.setAside(segDir) : self.removeItemIfPresent(segDir)
             } catch {
                 return .storageUnavailable
             }
             return .skipped
-        }
-
-        if !first.isSegStart {
-            // Mid-segment tail after fresh phone install lacks OggS OpusHead/OpusTags headers.
-            return finalizeSkipped()
         }
 
         var audioBytes = Data(capacity: slabs.reduce(0) { $0 + $1.parsed.payload.count })
@@ -1235,17 +1264,28 @@ actor GarminSlabSpool {
         if audioBytes.isEmpty {
             return finalizeSkipped()
         }
+        var rest: Rest?
+        if !first.isSegStart {
+            // The start went to another phone, and this can't be played without it.
+            keep = true
+            guard let playable = self.restOf(audioBytes) else { return finalizeSkipped() }
+            // A rest with a hole in it has only its longest part in the journal.
+            keep = hasGap || playable.leftOut
+            rest = playable
+            audioBytes = playable.audio
+        }
+        let startSec = first.segEpochSec + (rest?.skippedMs ?? 0) / 1_000
 
         let audioSha256 = GarminSlv3Protocol.dataSha256Hex(audioBytes)
         let baseItemID = GarminSlv3Protocol.deterministicSegmentID(
             deviceKey: deviceKey,
-            segEpochSec: first.segEpochSec,
+            segEpochSec: startSec,
             segId: first.segId
         )
         let baseKey = baseItemID.uuidString.lowercased()
         let altItemID = GarminSlv3Protocol.deterministicSegmentID(
             deviceKey: deviceKey,
-            segEpochSec: first.segEpochSec,
+            segEpochSec: startSec,
             segId: first.segId,
             contentSha256: audioSha256
         )
@@ -1266,16 +1306,18 @@ actor GarminSlabSpool {
             usedDisambiguatedID = true
         }
 
-        let isPartial = forcedPartial || hasGap || last.isSegPartial || !last.isSegEnd
+        let isPartial = rest != nil || forcedPartial || hasGap || last.isSegPartial || !last.isSegEnd
         let durationSec: Int
-        if !isPartial && (295_000...305_000).contains(last.relMs) {
+        if let rest {
+            durationSec = min(max(Int((rest.lengthMs + 500) / 1_000), 1), 3600)
+        } else if !isPartial && (295_000...305_000).contains(last.relMs) {
             durationSec = 300
         } else {
             durationSec = min(max(Int((last.relMs + 2_500) / 1_000), 1), 3600)
         }
 
         let clock = GarminSlv3Protocol.watchLocalSegmentClock(
-            segEpochSec: first.segEpochSec,
+            segEpochSec: startSec,
             tzOffsetMin: first.tzOffsetMin,
             durationSec: durationSec,
             referenceTimeZone: self.referenceTimeZone()
@@ -1325,7 +1367,7 @@ actor GarminSlabSpool {
             state = nextState
             persisted = nextState
             do {
-                try self.removeItemIfPresent(segDir)
+                try keep ? self.setAside(segDir) : self.removeItemIfPresent(segDir)
             } catch {
                 return .storageUnavailable
             }
@@ -1400,7 +1442,8 @@ actor GarminSlabSpool {
             watchProtoVer: parsed.protoVer,
             segmentsCommitted: committed,
             rejectedReason: nil,
-            queueDrained: parsed.isAckReq && !parsed.isMorePending && ack >= parsed.seq
+            queueDrained: parsed.isAckReq && !parsed.isMorePending && ack >= parsed.seq,
+            heldWithoutStart: (parsed.isAckReq || parsed.isBgOrigin) && ack < 0
         )
     }
 
@@ -1469,15 +1512,29 @@ actor GarminSlabSpool {
         return match.map(OpenSlabLookup.found) ?? .missing
     }
 
-    private func hasStagedSlabBefore(in devDir: URL, seq: Int64) throws -> Bool {
-        let segDirs = try self.segmentDirectories(in: devDir)
-        for segDir in segDirs {
-            let slabs = try self.loadSortedSlabs(in: segDir)
-            if slabs.contains(where: { $0.parsed.seq < seq }) {
-                return true
+    /// A guess, for watch apps that can't say which slabs are confirmed. An unanswered watch goes back to
+    /// the first unconfirmed slab, so that is the lowest one held when it comes again. A second copy alone
+    /// is no sign of that: the watch also repeats a slab when one send fails. Neither are slabs from before
+    /// the watch app was installed again. In the middle of a clip even this isn't enough, and the phone
+    /// waits.
+    private func watchCameRound(to slab: GarminSlv3Protocol.Slv3Slab, in devDir: URL) throws -> Bool {
+        guard slab.madeWith == GarminSlv3Protocol.madeBeforeMarks, slab.isSegStart,
+              try self.openSlabSequences(in: devDir).min() == slab.seq
+        else { return false }
+        let held = try self.segmentDirectories(in: devDir).flatMap { try self.loadSortedSlabs(in: $0) }.map(\.parsed)
+        return held.contains { $0.seq == slab.seq && $0.segEpochSec == slab.segEpochSec }
+            && (slab.isBgOrigin || (slab.isAckReq && !slab.isMorePending)
+                || held.contains { $0.seq > slab.seq && $0.segEpochSec >= slab.segEpochSec })
+    }
+
+    /// Installing the watch app again starts its numbers from zero. Slabs held from before then must not
+    /// be taken for the new ones with the same numbers.
+    private func holdsOlderNumbers(in devDir: URL, than slab: GarminSlv3Protocol.Slv3Slab) throws -> Bool {
+        try self.segmentDirectories(in: devDir).contains { dir in
+            try self.loadSortedSlabs(in: dir).contains {
+                $0.parsed.seq >= slab.seq && $0.parsed.segEpochSec < slab.segEpochSec
             }
         }
-        return false
     }
 
     private func segmentDirectories(in devDir: URL) throws -> [URL] {
@@ -1679,6 +1736,19 @@ actor GarminSlabSpool {
             }
             throw SpoolIOError.storageUnavailable
         }
+    }
+
+    private func setAside(_ segDir: URL) throws {
+        let name = "aside_\(segDir.lastPathComponent)"
+        let taken = Set(try FileManager.default.contentsOfDirectory(atPath: segDir.deletingLastPathComponent().path))
+        var free = name
+        var n = 2
+        while taken.contains(free) {
+            free = "\(name)_\(n)"
+            n += 1
+        }
+        try FileManager.default.moveItem(at: segDir, to: segDir.deletingLastPathComponent().appendingPathComponent(free, isDirectory: true))
+        self.onSetAside()
     }
 
     private func deviceDirectory(for deviceKey: String) -> URL {
