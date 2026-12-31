@@ -534,7 +534,7 @@ actor TransferEngine {
     }
 
     func enableDispatch() async {
-        guard self.dispatchSuspendedForLaunch else { return }
+        guard self.initializedForLaunch, self.dispatchSuspendedForLaunch else { return }
         await self.retireRemovedInJournalItems()
         if self.legacyRepairTask == nil {
             self.legacyRepairTask = Task { await self.repairDatePrefixedAudioNames() }
@@ -543,6 +543,8 @@ actor TransferEngine {
         self.legacyRepairTask = nil
         guard self.dispatchSuspendedForLaunch else { return }
         self.dispatchSuspendedForLaunch = false
+        // The coalesced update can still be asleep. Publish the actual queue before claiming a known count.
+        await self.statusMirror?.didStartQueue(self.snapshot())
         self.scheduleWork()
     }
 

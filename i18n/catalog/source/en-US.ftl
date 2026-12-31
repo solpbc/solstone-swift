@@ -4904,3 +4904,19 @@ ios.folders.software.confirmaction = bring them in
 
 ios.app.screenunconfirmedalerttitle = screen sharing unconfirmed
 ios.app.screenunconfirmedalertbody = the solstone app can't confirm that screen sharing started. tap to open the screen page, then stop sharing and try again.
+
+ios.home.pillwaitingatleast = { $count ->
+    [one] { $label } · { $count }+ waiting
+   *[other] { $label } · { $count }+ waiting
+}
+
+ios.home.waitingtosyncatleast = { $count ->
+    [one] at least { $count } waiting to sync
+   *[other] at least { $count } waiting to sync
+}
+
+ios.app.onthisphonescopewaiting = anything waiting here goes into your journal by itself.
+
+ios.location.deliverywaitingline = there's some waiting on this device.
+
+ios.app.watchsteadyglowsentence = a glow from your watch isn't in your journal yet.

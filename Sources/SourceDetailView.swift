@@ -110,7 +110,8 @@ private extension SourceDetailView {
             self.recentBlock
         }
 
-        if !self.hasOlderAudio || self.mobileSegmentTransferHolder.primaryPendingCount(for: .audio) > 0 {
+        if !self.hasOlderAudio || !self.mobileSegmentTransferHolder.waitingIsKnown
+            || self.mobileSegmentTransferHolder.summary(for: .audio).pendingCount > 0 {
             SourceDetailBlock(title: AppStrings.ios_app_screencastdeliverytitle()) {
                 self.deliveryBlock
             }
@@ -209,10 +210,7 @@ private extension SourceDetailView {
     }
 
     var deliveryBlock: some View {
-        let pending = self.mobileSegmentTransferHolder.primaryPendingCount(for: .audio)
-        let presentation = AudioDetailPresentation.deliverySummary(pending: pending)
-
-        return Text(presentation.line)
+        Text(self.mobileSegmentTransferHolder.deliveryLine(for: .audio))
             .font(.subheadline)
             .foregroundStyle(.secondary)
     }

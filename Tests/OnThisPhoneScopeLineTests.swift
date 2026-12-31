@@ -43,6 +43,21 @@ nonisolated final class OnThisPhoneScopeLineTests: XCTestCase {
     }
 
     @MainActor
+    func testScopeOnlyPromisesAutomaticDeliveryWhenNothingIsHeld() {
+        func scope(held: Bool = false, stalled: Bool = false, known: Bool = true,
+                   status: ConnectionSyncStatus = .connectedWaiting) -> String? {
+            onThisPhoneScopeLine(state: .linkedOnline, migration: .init(onThisPhone: 1, needsAttention: 0),
+                showsAwaitingWords: false, asksToPairAgain: false, isStalled: stalled,
+                hasHeldItems: held, waitingIsKnown: known, status: status)
+        }
+        XCTAssertEqual(scope(held: true, stalled: true), SourceVocabulary.onThisPhoneScopeOfflinePaired)
+        XCTAssertNil(scope(held: true))
+        XCTAssertEqual(scope(), AppStrings.ios_app_onthisphonescopewaiting())
+        XCTAssertEqual(scope(known: false, status: .connectedTransferring), AppStrings.ios_app_onthisphonescopewaiting())
+        XCTAssertEqual(scope(status: .connectedTransferring), SourceVocabulary.onThisPhoneScopeConnected)
+    }
+
+    @MainActor
     func testOnlineShowsConnectedScopeLine() {
         let migration = OnThisPhoneMigration(onThisPhone: 0, needsAttention: 0)
 

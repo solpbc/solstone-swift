@@ -140,6 +140,13 @@ nonisolated struct TransferStatusSnapshot: Codable, Equatable, Sendable {
 @MainActor
 @Observable
 final class TransferStatusMirror {
+    private(set) var queueReady = false
+
+    func didStartQueue(_ snapshot: TransferStatusSnapshot) {
+        self.apply(snapshot: snapshot)
+        self.queueReady = true
+    }
+
     private(set) var queuedCount = 0
     private(set) var attentionCount = 0
     private(set) var inFlightCount = 0

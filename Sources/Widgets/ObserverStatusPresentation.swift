@@ -7,8 +7,8 @@ nonisolated enum ObserverStatusPresentation: Equatable, Sendable {
     case unavailable
     case notPaired
     case needsAttention
-    case waiting(count: Int)
-    case awaitingMarkConfirmation(count: Int)
+    case waiting(count: Int, minimum: Bool = false)
+    case awaitingMarkConfirmation(count: Int, minimum: Bool = false)
     case waitingToSync
     /// Nothing is on its way, and this device keeps something. Nothing says that all is synced.
     case connected
@@ -56,11 +56,27 @@ nonisolated enum ObserverStatusPresentation: Equatable, Sendable {
         }
     }
 
+    var isMinimum: Bool {
+        switch self {
+        case .waiting(_, let minimum), .awaitingMarkConfirmation(_, let minimum): minimum
+        default: false
+        }
+    }
+
+    var countText: String? {
+        self.count.map { self.isMinimum ? "\($0)+" : String($0) }
+    }
+
+    var spokenCount: String? {
+        guard let count else { return nil }
+        return self.isMinimum ? AppStrings.ios_home_waitingtosyncatleast(count) : String(count)
+    }
+
     var count: Int? {
         switch self {
-        case let .waiting(count):
+        case let .waiting(count, _):
             count
-        case let .awaitingMarkConfirmation(count):
+        case let .awaitingMarkConfirmation(count, _):
             count > 0 ? count : nil
         case .unavailable, .notPaired, .needsAttention, .waitingToSync, .connected, .caughtUp:
             nil
@@ -94,17 +110,7 @@ nonisolated enum ObserverStatusPresentations {
             return .needsAttention
         }
 
-        if !snapshot.backlogKnown { return .unavailable }
-
-        if snapshot.awaitingMarkConfirmation {
-            return .awaitingMarkConfirmation(count: snapshot.backlogCount)
-        }
-
-        if snapshot.backlogCount > 0 {
-            return .waiting(count: snapshot.backlogCount)
-        }
-
-        return Self.withoutBacklog(snapshot)
+        return Self.backlog(snapshot)
     }
 
     static func medium(snapshot: AppGroupMirror.Snapshot?) -> ObserverStatusPresentation {
@@ -120,42 +126,22 @@ nonisolated enum ObserverStatusPresentations {
             return .needsAttention
         }
 
-        if !snapshot.backlogKnown { return .unavailable }
-
-        if snapshot.awaitingMarkConfirmation {
-            return .awaitingMarkConfirmation(count: snapshot.backlogCount)
-        }
-
-        if snapshot.backlogCount > 0 {
-            return .waiting(count: snapshot.backlogCount)
-        }
-
-        return Self.withoutBacklog(snapshot)
+        return Self.backlog(snapshot)
     }
 
     static func circular(snapshot: AppGroupMirror.Snapshot?) -> ObserverStatusPresentation {
-        guard let snapshot else {
-            return .unavailable
-        }
+        Self.medium(snapshot: snapshot)
+    }
 
-        guard snapshot.pairing.isPaired else {
-            return snapshot.pairing.pendingKeyedMark == true ? .awaitingMarkConfirmation(count: 0) : .notPaired
-        }
-
-        if snapshot.sourceStates.values.contains(.needsAttention) {
-            return .needsAttention
-        }
-
-        if !snapshot.backlogKnown { return .unavailable }
-
+    private static func backlog(_ snapshot: AppGroupMirror.Snapshot) -> ObserverStatusPresentation {
+        let minimum = !snapshot.backlogKnown
+        if minimum && (!snapshot.backlogMinimum || snapshot.backlogCount <= 0) { return .unavailable }
         if snapshot.awaitingMarkConfirmation {
-            return .awaitingMarkConfirmation(count: snapshot.backlogCount)
+            return .awaitingMarkConfirmation(count: snapshot.backlogCount, minimum: minimum)
         }
-
         if snapshot.backlogCount > 0 {
-            return .waiting(count: snapshot.backlogCount)
+            return .waiting(count: snapshot.backlogCount, minimum: minimum)
         }
-
         return Self.withoutBacklog(snapshot)
     }
 }

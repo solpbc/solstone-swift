@@ -1,0 +1,16 @@
+{
+  "description": "On the watch detail page while the phone still holds a glow.",
+  "context": "The solstone app, speaking to the owner.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "05fa5939c415ccf9ef7fe69483b1ddbc05f44abc1b15a956453f257bc9c49775",
+  "risk": "routine",
+  "auto_merge": true
+}

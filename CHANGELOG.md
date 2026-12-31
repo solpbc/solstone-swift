@@ -8,6 +8,8 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- on iphone and ipad, the app could say "all caught up" while it still had a recording to check or a glow from your watch waiting to go to your journal. now, if the app can only count some of what's waiting, you'll see a number like "3+". if sync couldn't start when you opened the app, the app tries again on its own.
+
 - on iphone and ipad, if you turned the camera off during a glow and then changed a glow setting, the camera could come back on in your next glow. now it stays off until you turn it on. a glow setting you change while a glow is open is now kept too.
 - on iphone and ipad, the diagnostics you copy or share could include the name of one of your folders or files. now they leave those names out.
 - on iphone and ipad, if you dropped something from "on this device" and left the screen or closed the app within a few seconds, it wasn't dropped, and it went to your journal. it could also go while you still had time to undo. now it waits until that time is up, then it's dropped, even if you've left. if you're still on that screen and it had already reached your journal, the app tells you.

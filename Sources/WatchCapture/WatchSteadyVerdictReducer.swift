@@ -10,6 +10,7 @@ nonisolated enum WatchSteadyVerdictKind: Equatable, Sendable {
     case receiving
     case watchWaiting
     case phoneSyncing
+    case glowWaiting
     case caughtUp
     case quiet
 }
@@ -46,7 +47,9 @@ nonisolated enum WatchSteadyVerdictReducer {
         waiting: WatchWaitingBreakdown,
         facts: WatchSourceFacts.Snapshot,
         calendar: Calendar,
-        keepsMore: Bool = false
+        keepsMore: Bool = false,
+        queueReady: Bool = true,
+        hasWatchGlow: Bool = false
     ) -> WatchSteadyVerdict {
         let recordingStatus = watchRecordingStatus(
             context: input.watchStatus,
@@ -56,7 +59,7 @@ nonisolated enum WatchSteadyVerdictReducer {
         )
         let detailsSummary = SourceVocabulary.watchSteadyDetailsSummary(
             watchWaiting: waiting.freshWatchWaitingCountOrNil,
-            phoneWaiting: max(0, waiting.phone.count)
+            phoneWaiting: queueReady ? max(0, waiting.phone.count) : nil
         )
         let presenceLine = self.presenceLine(input: input, facts: facts)
         let todayLine = self.todayLine(input: input, calendar: calendar)
@@ -133,7 +136,8 @@ nonisolated enum WatchSteadyVerdictReducer {
             return self.verdict(
                 kind: .phoneSyncing,
                 headline: SourceVocabulary.watchSteadyPhoneSyncingHeadline,
-                sentence: SourceVocabulary.watchSteadyPhoneSyncingSentence(count),
+                sentence: queueReady ? SourceVocabulary.watchSteadyPhoneSyncingSentence(count)
+                    : AppStrings.ios_home_waitingtosynccount(count),
                 nextStep: nil,
                 presenceLine: presenceLine,
                 todayLine: todayLine,
@@ -141,7 +145,21 @@ nonisolated enum WatchSteadyVerdictReducer {
             )
         }
 
-        if !keepsMore,
+        if hasWatchGlow {
+            return self.verdict(
+                kind: .glowWaiting,
+                headline: AppStrings.ios_app_onthisdevice(),
+                sentence: AppStrings.ios_app_watchsteadyglowsentence(),
+                nextStep: nil,
+                presenceLine: presenceLine,
+                todayLine: todayLine,
+                detailsSummary: SourceVocabulary.watchSteadyDetailsSummary(
+                    watchWaiting: waiting.freshWatchWaitingCountOrNil, phoneWaiting: nil
+                )
+            )
+        }
+
+        if queueReady, !keepsMore,
            case .available = input.phoneLedgerSnapshot,
            waiting.freshWatchWaitingCountOrNil == 0,
            max(0, waiting.phone.count) == 0,
@@ -204,7 +222,7 @@ private extension WatchSteadyVerdictReducer {
             .needsAttention
         case .observing, .receiving:
             .active
-        case .watchWaiting, .phoneSyncing, .caughtUp, .quiet:
+        case .watchWaiting, .phoneSyncing, .glowWaiting, .caughtUp, .quiet:
             .off
         }
     }

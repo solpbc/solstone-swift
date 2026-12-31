@@ -130,7 +130,6 @@ private struct AppGroupSnapshotInputs: Equatable {
     let observerState: ObserverState
     let bundle: HomeSourceBundle
     let backlogCount: WatchAwareBacklog
-    let backlogKnown: Bool
     let hasPendingFolderFiles: Bool
     let keepsGlow: Bool
     let safariHasLoaded: Bool
@@ -162,6 +161,7 @@ func writeObserverWidgetSnapshot(
         backlogCount: backlogCount,
         awaitingMarkConfirmation: awaitingMarkConfirmation,
         backlogKnown: backlogKnown,
+        backlogMinimum: !backlogKnown,
         hasPendingFolderFiles: hasPendingFolderFiles,
         keepsGlow: keepsGlow
     )
@@ -256,7 +256,6 @@ nonisolated struct DayHomeTickSignature: Equatable, Sendable {
     let calendarSharedSpokenRelative: String?
     let obsidianSharedRelative: String?
     let obsidianSharedSpokenRelative: String?
-    let partiallyUnknownAsOfRelative: String?
     let screencastSystemEndedVisible: Bool
 
     static func make(
@@ -264,7 +263,6 @@ nonisolated struct DayHomeTickSignature: Equatable, Sendable {
         effectiveWatch: Source?,
         calendarSharedTime: Date? = nil,
         obsidianSharedTime: Date? = nil,
-        partiallyUnknownAsOf: Date? = nil,
         screencastSystemEndedAt: Date? = nil,
         calendar: Calendar = .current,
         language: String = AppStrings.language
@@ -278,9 +276,6 @@ nonisolated struct DayHomeTickSignature: Equatable, Sendable {
             calendarSharedSpokenRelative: calendarRelative?.spoken,
             obsidianSharedRelative: obsidianRelative?.visual,
             obsidianSharedSpokenRelative: obsidianRelative?.spoken,
-            partiallyUnknownAsOfRelative: partiallyUnknownAsOf.map {
-                WatchPipelineReducer.relativeText(secondsAgo: max(0, now.timeIntervalSince($0)))
-            },
             screencastSystemEndedVisible: screencastSystemEndedAt.map {
                 now.timeIntervalSince($0) <= ScreencastManager.systemEndedVisibleWindowSeconds
             } ?? false
@@ -509,12 +504,15 @@ struct DayHomeView: View {
                         now: renderNow
                     )
                 }
-                if !self.appConfig.isPaired && self.backlogCount.knownCount > 0 && self.safariSource?.waitingIsKnown != false {
+                if !self.appConfig.isPaired && self.backlogCount.knownCount > 0 {
                     Button(action: self.onOpenStatus) {
                         Label(
-                            LocalWaiting.title(self.backlogCount.knownCount, known: true),
+                            LocalWaiting.title(self.backlogCount.knownCount, known: self.backlogCount.isKnown),
                             systemImage: "tray.full"
                         )
+                        .accessibilityLabel(self.backlogCount.isKnown
+                            ? LocalWaiting.title(self.backlogCount.knownCount, known: true)
+                            : self.backlogCount.spokenCount)
                         .foregroundStyle(.primary)
                         .font(.body.weight(.medium))
                         .padding(.horizontal, 14)
@@ -674,7 +672,7 @@ struct DayHomeView: View {
                 sourceStates: self.appGroupSourceStates(bundle: bundle),
                 backlogCount: self.backlogCount.knownCount,
                 awaitingMarkConfirmation: self.appConfig.awaitingMarkConfirmation,
-                backlogKnown: self.safariSource?.waitingIsKnown != false,
+                backlogKnown: self.backlogCount.isKnown,
                 hasPendingFolderFiles: self.hasPendingFolderFiles,
                 keepsGlow: self.keepsGlow
             )
@@ -703,18 +701,11 @@ private extension DayHomeView {
             else { return nil }
             return entry.time(seen: device.device_last_seen_at)
         }()
-        let partiallyUnknownAsOf: Date? = {
-            if case .partiallyUnknown(_, let asOf) = self.backlogCount {
-                return asOf
-            }
-            return nil
-        }()
         return DayHomeTickSignature.make(
             now: date,
             effectiveWatch: effectiveWatch,
             calendarSharedTime: calendarSharedTime,
             obsidianSharedTime: obsidianSharedTime,
-            partiallyUnknownAsOf: partiallyUnknownAsOf,
             screencastSystemEndedAt: self.screencastManager.systemEndedAt
         )
     }
@@ -758,7 +749,6 @@ private extension DayHomeView {
             observerState: self.observerManager.state,
             bundle: bundle,
             backlogCount: self.backlogCount,
-            backlogKnown: self.safariSource?.waitingIsKnown != false,
             hasPendingFolderFiles: self.hasPendingFolderFiles,
             keepsGlow: self.keepsGlow,
             safariHasLoaded: self.safariSource?.hasLoaded != false,
@@ -1413,7 +1403,7 @@ private extension DayHomeView {
     }
 
     var keepsGlow: Bool {
-        self.garminWatchManager?.keptGlow.isEmpty == false
+        self.watchUploaderHolder.keepsGlow || self.garminWatchManager?.keptGlow.isEmpty == false
     }
 
     var backlogCount: WatchAwareBacklog {
@@ -1429,7 +1419,8 @@ private extension DayHomeView {
             foldersPending: self.foldersSourceHandle?.source.displayWaitingCount ?? 0,
             glowPending: self.appConfig.glowSession?.pendingCount ?? 0
         )
-        return .known(totals.pending)
+        return WatchAwareBacklog(totals.pending, known: self.mobileSegmentTransferHolder.waitingIsKnown
+            && self.safariSource?.waitingIsKnown != false)
     }
 
     private var photosWaitingCount: Int {
@@ -1486,7 +1477,7 @@ private extension DayHomeView {
         if self.dynamicTypeSize.isAccessibilitySize { return true }
         guard self.deckColumnWidth > 0 || self.sideWidth > 0 else { return false }
         let room = self.statusPillRoom
-        var labels = HomeStatusPillLabel.everyday(count: self.backlogCount.knownCount) + [self.statusPillLabel]
+        var labels = HomeStatusPillLabel.everyday(count: self.backlogCount.knownCount, known: self.backlogCount.isKnown) + [self.statusPillLabel]
         // These wait behind a sync or a lost connection, and show again when it ends.
         let reviews = self.importSummary.statusPillReviewCount
         if reviews > 0 { labels.append(HomeStatusPillLabel(state: .importsReadyToReview(reviews), backlog: .known(0))) }
@@ -1509,7 +1500,7 @@ private extension DayHomeView {
     }
 
     private func statusPillLabel(_ state: HomeStatusPillState) -> HomeStatusPillLabel {
-        HomeStatusPillLabel(state: state, backlog: self.backlogCount, countIsKnown: self.safariSource?.waitingIsKnown != false)
+        HomeStatusPillLabel(state: state, backlog: self.backlogCount)
     }
 
     @ViewBuilder
@@ -1528,9 +1519,9 @@ private extension DayHomeView {
         .matchedTransitionSource(id: HomeChromeID.status, in: self.homeChrome)
         .accessibilityIdentifier("dayHome.statusPill")
 
-        if self.statusPillState == .stalled {
-            let label = self.safariSource?.waitingIsKnown != false && self.backlogCount.knownCount > 0
-                ? AppStrings.ios_home_waitingtosynccount(self.backlogCount.knownCount)
+        if self.statusPillState == .stalled && self.backlogCount.isKnown {
+            let label = self.backlogCount.knownCount > 0
+                ? self.backlogCount.spokenCount
                 : self.statusPillState.label(hasBacklog: false)
             button
                 .accessibilityElement(children: .ignore)
@@ -1539,7 +1530,7 @@ private extension DayHomeView {
         } else if self.statusPillState.leadsWithAction {
             button
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(self.statusPillState.accessibilityLabel(backlog: self.safariSource?.waitingIsKnown == false ? .known(0) : self.backlogCount))
+                .accessibilityLabel(self.statusPillState.accessibilityLabel(backlog: self.backlogCount))
                 .accessibilityValue(self.statusPillState.accessibilityValue)
         } else {
             button
@@ -1570,11 +1561,15 @@ private extension DayHomeView {
 
     func statusPillAccessibilityValue(now: Date) -> String {
         if self.statusPillState == .notPaired {
-            return LocalWaiting.title(self.backlogCount.knownCount, known: self.safariSource?.waitingIsKnown != false)
+            if !self.backlogCount.isKnown && self.backlogCount.knownCount > 0 { return self.backlogCount.spokenCount }
+            return LocalWaiting.title(self.backlogCount.knownCount, known: true)
         }
-        if self.safariSource?.waitingIsKnown == false { return self.statusPillState.label }
         if self.statusPillState == .stalled {
-            return self.statusPillState.label(hasBacklog: self.backlogCount.knownCount > 0)
+            let label = self.statusPillState.label(hasBacklog: self.backlogCount.knownCount > 0)
+            if !self.backlogCount.isKnown && self.backlogCount.knownCount > 0 {
+                return AppStrings.joinedComma([label, self.backlogCount.spokenCount])
+            }
+            return label
         }
         switch self.backlogCount {
         case .known(let count) where count > 0:
@@ -1585,14 +1580,10 @@ private extension DayHomeView {
                 return AppStrings.ios_home_waitingtosynccount(count)
             }
             return AppStrings.joinedComma([self.statusPillState.label, AppStrings.ios_home_waitingtosynccount(count)])
-        case .partiallyUnknown(let known, let asOf):
-            let status = asOf.map {
-                SourceVocabulary.watchStatusAsOf(
-                    WatchPipelineReducer.relativeText(secondsAgo: max(0, now.timeIntervalSince($0)))
-                )
-            } ?? SourceVocabulary.watchStatusUnknownReason
-            return AppStrings.joinedComma([self.statusPillState.label, AppStrings.ios_home_waitingtosynccount(known), status])
-        case .known:
+        case .partiallyUnknown(let count) where count > 0:
+            if self.statusPillState == .waiting { return self.backlogCount.spokenCount }
+            return AppStrings.joinedComma([self.statusPillState.label, self.backlogCount.spokenCount])
+        case .known, .partiallyUnknown:
             return self.statusPillState.label
         }
     }

@@ -43,9 +43,9 @@ final class MobileSegmentTransferHolder {
         self.status.queuedCount + self.uploader.pendingCount
     }
 
-    /// False while a recording waits to be checked, which may add to `pendingCount`.
+    /// The queue must have started and no unchecked recording can still add to `pendingCount`.
     var waitingIsKnown: Bool {
-        self.uploader.uncheckedRecordings.isEmpty
+        self.mirror.queueReady && self.uploader.uncheckedRecordings.isEmpty
     }
 
     /// No-double-count invariant: a segment is in exactly one of three states:
@@ -112,6 +112,20 @@ final class MobileSegmentTransferHolder {
             failedCount: storeSummary.failedCount + transferCounts.failedCount,
             lastUploadAt: self.lastUploadAt
         )
+    }
+
+    /// A bundled part can be waiting without contributing a second item to the total.
+    func deliveryLine(for source: MobileSegmentSource) -> String {
+        let count = self.primaryPendingCount(for: source)
+        if count == 0 {
+            if self.summary(for: source).pendingCount > 0 { return AppStrings.ios_location_deliverywaitingline() }
+            if !self.waitingIsKnown { return SafariVocabulary.unreadableCompact }
+        }
+        switch source {
+        case .audio: return AudioDetailPresentation.deliverySummary(pending: count).line
+        case .location: return LocationDetailPresentation.deliverySummary(pending: count).line
+        case .screencast: return ScreencastDetailPresentation.deliverySummary(pending: count).line
+        }
     }
 
     /// Queued sealed segments whose primary (owner-recognizable origin) source is `source`.

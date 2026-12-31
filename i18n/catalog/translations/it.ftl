@@ -4877,3 +4877,17 @@ ios.location.pausedlevelunknown = hai messo in pausa gli aggiornamenti della pos
 ios.location.pauseunknown = aggiornamenti della posizione fermi perché le impostazioni salvate non indicano se li hai messi in pausa.
 
 ios.watchhomeview.microphonehelp = sull'orologio, controlla Impostazioni, poi Privacy e sicurezza, poi Microfono. se l'interruttore è in grigio, controlla lì sul tuo iphone.
+
+ios.home.pillwaitingatleast = { $count ->
+    [one] { $label } · { $count }+ in attesa
+    [many] { $label } · { $count }+ in attesa
+   *[other] { $label } · { $count }+ in attesa
+}
+ios.home.waitingtosyncatleast = { $count ->
+    [one] almeno { $count } in attesa di sincronizzazione
+    [many] almeno { $count } in attesa di sincronizzazione
+   *[other] almeno { $count } in attesa di sincronizzazione
+}
+ios.app.onthisphonescopewaiting = ciò che è in attesa qui va automaticamente nel tuo diario.
+ios.location.deliverywaitingline = c'è qualcosa in attesa su questo dispositivo.
+ios.app.watchsteadyglowsentence = un glow che viene dal tuo orologio non è ancora nel tuo diario.

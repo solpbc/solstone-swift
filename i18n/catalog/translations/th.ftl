@@ -4665,3 +4665,13 @@ ios.location.pausedlevelunknown = คุณพักการอัปเดต�
 ios.location.pauseunknown = การอัปเดตตำแหน่งหยุดลง เพราะการตั้งค่าที่บันทึกไว้ไม่ระบุว่าคุณพักไว้หรือไม่
 
 ios.watchhomeview.microphonehelp = บนนาฬิกา ตรวจสอบที่ "การตั้งค่า" › "ความเป็นส่วนตัวและความปลอดภัย" › "ไมโครโฟน" หากสวิตช์เป็นสีจาง ให้ตรวจสอบตรงนั้นบน iphone ของคุณ
+
+ios.home.pillwaitingatleast = { $count ->
+   *[other] { $label } · รออยู่ { $count }+ รายการ
+}
+ios.home.waitingtosyncatleast = { $count ->
+   *[other] รอซิงก์อย่างน้อย { $count } รายการ
+}
+ios.app.onthisphonescopewaiting = สิ่งที่รออยู่ที่นี่จะเข้า journal ของคุณโดยอัตโนมัติ
+ios.location.deliverywaitingline = ยังมีรายการรออยู่บนอุปกรณ์นี้
+ios.app.watchsteadyglowsentence = มี glow จากนาฬิกาที่ยังไม่เข้า journal ของคุณ

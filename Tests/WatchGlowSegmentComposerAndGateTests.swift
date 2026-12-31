@@ -204,12 +204,33 @@ nonisolated final class WatchGlowSegmentComposerAndGateTests: XCTestCase {
 
     // MARK: - 2. Tap-only, mixed voice+notes, continuation pinning, orphan recovery, idempotency & Z->+00:00
 
+    @MainActor
     func testComposerHandlesTapOnlyMixedContinuationOrphanReencodeAndIdempotency() async throws {
         let root = try self.scratch()
-        let (engine, spool) = self.makeEngine(root: root)
+        let mirror = TransferStatusMirror()
+        let (engine, spool) = self.makeEngine(root: root, mirror: mirror)
+        let holder = WatchUploaderHolder(transferEngine: engine, mirror: mirror)
         try await engine.initialize()
         // Keep dispatch suspended so items stay inspectable in queuedItems.
-        let composer = WatchGlowSegmentComposer(rootURL: root, transferEngine: engine)
+        let composer = WatchGlowSegmentComposer(rootURL: root, transferEngine: engine,
+            reportPending: { holder.pendingGlowPieces = $0 })
+        let pending = root.appendingPathComponent(WatchGlowInbox.pendingDirectoryName)
+        try Data().write(to: pending)
+        await composer.composeAllPending()
+        XCTAssertNil(holder.pendingGlowPieces)
+        XCTAssertTrue(holder.keepsGlow)
+        try FileManager.default.removeItem(at: pending)
+        await composer.composeAllPending()
+        XCTAssertFalse(holder.keepsGlow)
+
+        let phoneDir = root.appendingPathComponent("phone-stage", isDirectory: true)
+        try FileManager.default.createDirectory(at: phoneDir, withIntermediateDirectories: true)
+        var phone = GlowWire.Builder(id: UUID(), directory: phoneDir)
+        try phone.append(GlowWire.Writing(typing_ms: [[0, 1000]], text: "from phone"))
+        let manifest = try phone.finish(opened: Date(), timestamp: "2026-12-20T10:00:00.000-07:00", duration: 3_000)
+        _ = try await engine.enqueueIfAbsent(manifest: manifest, payloadFileURLs: phone.files)
+        await engine.flushStatusUpdate()
+        XCTAssertFalse(holder.hasWatchGlow)
 
         // A. Standalone tap-only window with `Z` opened_at normalized to exact 29-byte `+00:00`.
         let tapSessionID = UUID().uuidString.lowercased()
@@ -230,6 +251,13 @@ nonisolated final class WatchGlowSegmentComposerAndGateTests: XCTestCase {
             ),
             root: root
         )
+        let other = UUID().uuidString.lowercased()
+        let sealOnly = pending.appendingPathComponent(other)
+        try FileManager.default.createDirectory(at: sealOnly, withIntermediateDirectories: true)
+        try Data().write(to: sealOnly.appendingPathComponent("late.seal"))
+        await composer.compose(sessionID: UUID().uuidString.lowercased())
+        XCTAssertTrue(holder.keepsGlow)
+        XCTAssertTrue(holder.hasWatchGlow)
         _ = try self.writePendingSeal(
             WatchGlowSessionSeal(
                 id: UUID().uuidString.lowercased(),
@@ -247,6 +275,8 @@ nonisolated final class WatchGlowSegmentComposerAndGateTests: XCTestCase {
         )
 
         await composer.compose(sessionID: tapSessionID)
+        XCTAssertFalse(holder.keepsGlow)
+        XCTAssertTrue(holder.hasWatchGlow, "the queued glow takes over from its pieces")
         let tapUUID = WatchGlowSegmentComposer.sealedWindowUUID(sessionID: tapSessionID, windowIndex: 0)
         let rawTapItem = await engine.queuedItems[tapUUID]
         let tapItem = try XCTUnwrap(rawTapItem)

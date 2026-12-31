@@ -2713,3 +2713,17 @@ ios.screenshots.tileprogress = { $count ->
 }
 
 ios.watchhomeview.microphonehelp = no seu relógio, verifique Ajustes, depois Privacidade e Segurança e depois Microfone. se o interruptor estiver esmaecido, verifique lá no seu iphone.
+
+ios.home.pillwaitingatleast = { $count ->
+    [one] { $label } · { $count }+ aguardando
+    [many] { $label } · { $count }+ aguardando
+   *[other] { $label } · { $count }+ aguardando
+}
+ios.home.waitingtosyncatleast = { $count ->
+    [one] pelo menos { $count } aguardando sincronizar
+    [many] pelo menos { $count } aguardando sincronizar
+   *[other] pelo menos { $count } aguardando sincronizar
+}
+ios.app.onthisphonescopewaiting = o que aguarda aqui vai para o seu diário automaticamente.
+ios.location.deliverywaitingline = há algo aguardando neste dispositivo.
+ios.app.watchsteadyglowsentence = um glow do seu relógio ainda não está no seu diário.

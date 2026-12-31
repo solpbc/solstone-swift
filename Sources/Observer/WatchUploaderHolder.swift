@@ -22,6 +22,14 @@ final class WatchUploaderHolder {
         self.sourceKey = sourceKey
     }
 
+    // A nil result means that the pending directory couldn't be checked.
+    var pendingGlowPieces: Bool? = false
+    var keepsGlow: Bool { self.pendingGlowPieces != false }
+    var hasWatchGlow: Bool {
+        self.pendingGlowPieces == true || (self.mirror.sources["glow"]?.watchGlowQueuedCount ?? 0) > 0
+    }
+    var queueReady: Bool { self.mirror.queueReady }
+
     var pendingCount: Int {
         self.status.queuedCount
     }

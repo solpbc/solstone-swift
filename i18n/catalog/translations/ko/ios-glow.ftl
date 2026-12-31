@@ -2605,3 +2605,13 @@ ios.safari.delete.action = 삭제
 ios.safari.delete.body.count = { $count ->
    *[other] 이 기기에서 삭제되므로 내 저널에 들어가지 않습니다. 되돌릴 수 없습니다.
 }
+
+ios.home.pillwaitingatleast = { $count ->
+   *[other] { $label } · { $count }개 이상 대기 중
+}
+ios.home.waitingtosyncatleast = { $count ->
+   *[other] { $count }개 이상 동기화 대기 중
+}
+ios.app.onthisphonescopewaiting = 여기서 대기 중인 것은 자동으로 내 저널에 들어갑니다.
+ios.location.deliverywaitingline = 이 기기에 대기 중인 항목이 있습니다.
+ios.app.watchsteadyglowsentence = 워치에서 온 glow 하나가 아직 내 저널에 없습니다.

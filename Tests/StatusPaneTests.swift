@@ -402,6 +402,17 @@ nonisolated final class StatusPaneTests: XCTestCase {
         XCTAssertEqual(SourceVocabulary.journalMarkMismatchTitle, "not paired")
     }
 
+    func testRefusedImportWaitsUnlessItFailed() {
+        func subline(failed: Int) -> String? {
+            StatusPane.resolveImportStatusRowSubline(failedCount: failed, isPairingRefused: true,
+                pendingCount: 1, liveReadyToReviewCount: 0, reviewExpiredCount: 0,
+                resumablePhases: [.sending], inFlightCount: 0)
+        }
+        XCTAssertEqual(subline(failed: 0), AppStrings.ios_app_importtilewaitingforjournal())
+        XCTAssertEqual(subline(failed: 1), AppStrings.ios_app_importstatusleadattention())
+    }
+
+    @MainActor
     func testImportStatusRowSublineSeparatesLiveReviewsFromExpiredHolds() {
         let expiredOnly = StatusPane.resolveImportStatusRowSubline(
             failedCount: 0,

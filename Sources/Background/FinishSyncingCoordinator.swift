@@ -206,7 +206,11 @@ final class FinishSyncingCoordinator {
     private(set) var isSustainingBackground = false
     private var outcome: Outcome?
     /// Nothing says it finished while this device keeps something a run can't send.
-    var lastOutcome: Outcome? { self.outcome == .completed && self.keepsMore() ? nil : self.outcome }
+    var lastOutcome: Outcome? {
+        guard self.outcome == .completed else { return self.outcome }
+        let held = self.heldTotals()
+        return self.keepsMore() || held.pending > 0 || held.failed > 0 ? nil : .completed
+    }
     /// Tracks whether the active or most recent run included an import so `ImportView` remains
     /// domain-scoped without showing passive non-import runs.
     private(set) var activeRunIncludesImport = false
@@ -295,6 +299,8 @@ final class FinishSyncingCoordinator {
 
     /// Single source of truth for sendable backlog counts across all sources, tracked by SwiftUI
     /// `@Observable` when evaluated inside view `body`.
+    var hasHeldItems: Bool { self.heldTotals().pending != self.totals().pending }
+
     func liveSendableTotals() -> (failed: Int, pending: Int) {
         self.totals()
     }

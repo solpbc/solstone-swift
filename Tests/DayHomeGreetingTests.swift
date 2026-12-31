@@ -284,19 +284,6 @@ nonisolated final class DayHomeGreetingTests: XCTestCase {
         XCTAssertEqual(obsJustNowA, obsJustNowB)
         XCTAssertNotEqual(obsJustNowB, obsOneMinute)
 
-        // `.partiallyUnknown` status-pill accessibility timestamp suppresses intra-bucket ticks and catches crossings.
-        let unknownA = DayHomeTickSignature.make(
-            now: base.addingTimeInterval(10), effectiveWatch: idleWatch, partiallyUnknownAsOf: base, calendar: utc, language: "en-US"
-        )
-        let unknownB = DayHomeTickSignature.make(
-            now: base.addingTimeInterval(40), effectiveWatch: idleWatch, partiallyUnknownAsOf: base, calendar: utc, language: "en-US"
-        )
-        let unknownOneMinute = DayHomeTickSignature.make(
-            now: base.addingTimeInterval(65), effectiveWatch: idleWatch, partiallyUnknownAsOf: base, calendar: utc, language: "en-US"
-        )
-        XCTAssertEqual(unknownA, unknownB)
-        XCTAssertNotEqual(unknownB, unknownOneMinute)
-
         // Screencast system-ended subtext expiry crosses out of its visibility window.
         let screenVisible = DayHomeTickSignature.make(
             now: base.addingTimeInterval(60),

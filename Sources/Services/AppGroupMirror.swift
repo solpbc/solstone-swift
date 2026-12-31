@@ -44,6 +44,8 @@ final class AppGroupMirror {
         var sourceStates: [SourceKind: SourceState]
         var backlogCount: Int
         var backlogKnown: Bool = true
+        // Only a fresh count from Home is a lower bound. Controls can carry an older count.
+        var backlogMinimum: Bool = false
         var hasPendingFolderFiles: Bool = false
         var keepsGlow: Bool = false
         var awaitingMarkConfirmation: Bool = false
@@ -133,6 +135,7 @@ final class AppGroupMirror {
         backlogCount: Int,
         awaitingMarkConfirmation: Bool,
         backlogKnown: Bool = true,
+        backlogMinimum: Bool = false,
         hasPendingFolderFiles: Bool = false,
         keepsGlow: Bool = false
     ) -> Result<Void, StorageError> {
@@ -144,6 +147,7 @@ final class AppGroupMirror {
                 && existing.snapshot.sourceStates == sourceStates
                 && existing.snapshot.backlogCount == backlogCount
                 && existing.snapshot.backlogKnown == backlogKnown
+                && existing.snapshot.backlogMinimum == backlogMinimum
                 && existing.snapshot.hasPendingFolderFiles == hasPendingFolderFiles
                 && existing.snapshot.keepsGlow == keepsGlow
                 && existing.snapshot.pairing == pairing
@@ -160,6 +164,7 @@ final class AppGroupMirror {
             snapshot.sourceStates = sourceStates
             snapshot.backlogCount = backlogCount
             snapshot.backlogKnown = backlogKnown
+            snapshot.backlogMinimum = backlogMinimum
             snapshot.hasPendingFolderFiles = hasPendingFolderFiles
             snapshot.keepsGlow = keepsGlow
             snapshot.awaitingMarkConfirmation = awaitingMarkConfirmation
@@ -231,6 +236,7 @@ nonisolated extension AppGroupMirror.Snapshot: Codable {
         case sourceStates
         case backlogCount
         case backlogKnown
+        case backlogMinimum
         case hasPendingFolderFiles
         case keepsGlow
         case awaitingMarkConfirmation
@@ -245,6 +251,7 @@ nonisolated extension AppGroupMirror.Snapshot: Codable {
         self.session = try container.decode(AppGroupMirror.SessionState.self, forKey: .session)
         self.sourceStates = try container.decode([SourceKind: SourceState].self, forKey: .sourceStates)
         self.backlogCount = try container.decode(Int.self, forKey: .backlogCount)
+        self.backlogMinimum = try container.decodeIfPresent(Bool.self, forKey: .backlogMinimum) ?? false
         self.backlogKnown = try container.decodeIfPresent(Bool.self, forKey: .backlogKnown) ?? true
         self.hasPendingFolderFiles = try container.decodeIfPresent(Bool.self, forKey: .hasPendingFolderFiles) ?? false
         self.keepsGlow = try container.decodeIfPresent(Bool.self, forKey: .keepsGlow) ?? false
@@ -263,6 +270,7 @@ nonisolated extension AppGroupMirror.Snapshot: Codable {
         try container.encode(self.sourceStates, forKey: .sourceStates)
         try container.encode(self.backlogCount, forKey: .backlogCount)
         try container.encode(self.backlogKnown, forKey: .backlogKnown)
+        if self.backlogMinimum { try container.encode(true, forKey: .backlogMinimum) }
         try container.encode(self.hasPendingFolderFiles, forKey: .hasPendingFolderFiles)
         try container.encode(self.keepsGlow, forKey: .keepsGlow)
         try container.encode(self.awaitingMarkConfirmation, forKey: .awaitingMarkConfirmation)

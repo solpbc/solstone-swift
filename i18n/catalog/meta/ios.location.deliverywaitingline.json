@@ -1,0 +1,16 @@
+{
+  "description": "Audio or location is waiting inside a recording counted elsewhere.",
+  "context": "The solstone app, speaking to the owner.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "87b528038ee0d8bc7ea6877d662154d65c00cda62c9bf4791f2ecd7d4c021e5e",
+  "risk": "routine",
+  "auto_merge": true
+}

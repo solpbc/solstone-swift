@@ -4877,3 +4877,17 @@ ios.location.pausedlevelunknown = pausaste las actualizaciones de ubicación. fa
 ios.location.pauseunknown = se detuvieron las actualizaciones de ubicación porque tu configuración guardada no indica si las pausaste.
 
 ios.watchhomeview.microphonehelp = en tu reloj, revisa Configuración, luego Privacidad y seguridad y luego Micrófono. si el interruptor está atenuado, revísalo ahí en tu iphone.
+
+ios.home.pillwaitingatleast = { $count ->
+    [one] { $label } · { $count }+ en espera
+    [many] { $label } · { $count }+ en espera
+   *[other] { $label } · { $count }+ en espera
+}
+ios.home.waitingtosyncatleast = { $count ->
+    [one] al menos { $count } en espera de sincronizarse
+    [many] al menos { $count } en espera de sincronizarse
+   *[other] al menos { $count } en espera de sincronizarse
+}
+ios.app.onthisphonescopewaiting = lo que está en espera aquí pasa a tu diario automáticamente.
+ios.location.deliverywaitingline = hay algo en espera en este dispositivo.
+ios.app.watchsteadyglowsentence = un glow de tu reloj todavía no está en tu diario.

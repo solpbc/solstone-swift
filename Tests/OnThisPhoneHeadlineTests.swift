@@ -7,7 +7,7 @@ import XCTest
 nonisolated final class OnThisPhoneHeadlineTests: XCTestCase {
     func testConnectionAwareRolesCarryCounts() {
         let cases: [(OnThisPhoneMigration, Bool, Bool, OnThisPhoneHeadline.Role)] = [
-            (Self.migration(onThisPhone: 8, needsAttention: 2), true, true, .syncing),
+            (Self.migration(onThisPhone: 8, needsAttention: 2), true, true, .waiting),
             (Self.migration(onThisPhone: 8, needsAttention: 2), true, false, .offline),
             (Self.migration(), true, true, .upToDate),
             (Self.migration(needsAttention: 2), true, true, .needsAttentionOnly),

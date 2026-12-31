@@ -65,15 +65,19 @@ final class SafariSourceStatusTests: XCTestCase {
         XCTAssertTrue(source.waitingIsKnown)
     }
 
-    func testUnreadableSafariWithholdsPartialTotalInEveryConnectionState() {
+    func testUnreadableSafariKeepsPositiveMinimumInEveryConnectionState() {
         let states: [HomeStatusPillState] = [.caughtUp, .syncing, .waiting, .connecting,
             .offline, .notPaired, .stalled, .refused, .awaitingMarkConfirmation]
         for state in states {
             for knownWaiting in [0, 2] {
                 let presentation = StatusPaneLead.resolve(pillState: state, waitingTotal: knownWaiting,
                     showsConnectionDetails: true, waitingIsKnown: false)
-                if case .count = presentation.lead {
-                    XCTFail("Unknown Safari custody must not present a partial total in \(state)")
+                if case .count(let count, _, _) = presentation.lead {
+                    XCTAssertEqual(count, knownWaiting)
+                    XCTAssertGreaterThan(count, 0)
+                } else {
+                    XCTAssertEqual(knownWaiting, 0)
+                    XCTAssertNotEqual(presentation.headline, SourceVocabulary.syncedHeadline)
                 }
             }
         }

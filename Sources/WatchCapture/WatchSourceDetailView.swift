@@ -568,7 +568,7 @@ nonisolated func watchSteadyVerdictAccessibilityIdentifier(_ verdict: WatchStead
         "watch.pipelineStuckNotice"
     case .stoppedItself:
         "watch.stoppedItselfNotice"
-    case .observing, .receiving, .watchWaiting, .phoneSyncing, .caughtUp, .quiet:
+    case .observing, .receiving, .watchWaiting, .phoneSyncing, .glowWaiting, .caughtUp, .quiet:
         "watch.steadyVerdict"
     }
 }

@@ -4778,3 +4778,15 @@ ios.location.pausedlevelunknown = du hast die Ortung pausiert. der gespeicherte 
 ios.location.pauseunknown = die Ortung wurde gestoppt, weil deine gespeicherten Einstellungen nicht zeigen, ob du die Ortung pausiert hast.
 
 ios.watchhomeview.microphonehelp = prüfe auf deiner Uhr "Einstellungen", dann "Datenschutz & Sicherheit", dann "Mikrofon". ist der Schalter ausgegraut, prüfe das dort auf deinem iPhone.
+
+ios.home.pillwaitingatleast = { $count ->
+    [one] { $label } · { $count }+ wartet
+   *[other] { $label } · { $count }+ warten
+}
+ios.home.waitingtosyncatleast = { $count ->
+    [one] mindestens { $count } wartet auf den Abgleich
+   *[other] mindestens { $count } warten auf den Abgleich
+}
+ios.app.onthisphonescopewaiting = alles, was hier wartet, geht von selbst in dein Journal.
+ios.location.deliverywaitingline = auf diesem Gerät wartet noch etwas.
+ios.app.watchsteadyglowsentence = ein Glow von deiner Uhr ist noch nicht in deinem Journal.

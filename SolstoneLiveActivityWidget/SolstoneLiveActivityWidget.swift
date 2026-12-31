@@ -47,8 +47,8 @@ struct SolstoneLiveActivityWidget: Widget {
                     VStack(spacing: 2) {
                         Self.timerLabel(for: context)
                             .font(.subheadline.monospacedDigit())
-                        if Self.presentation(of: context) == .live, let backlog = Self.backlogLabel(for: Self.backlogCount()) {
-                            Text(backlog)
+                        if Self.presentation(of: context) == .live, let backlog = Self.backlogLabel() {
+                            Text(backlog.visual).accessibilityLabel(backlog.spoken)
                                 .font(.caption)
                         }
                     }
@@ -98,16 +98,19 @@ struct SolstoneLiveActivityWidget: Widget {
         }
     }
 
-    fileprivate static func backlogCount() -> Int? {
-        guard let snapshot = AppGroupMirror().snapshot(), snapshot.backlogKnown else { return nil }
-        return snapshot.backlogCount
-    }
-
-    fileprivate static func backlogLabel(for backlogCount: Int?) -> String? {
-        guard let backlogCount else { return Self.unavailableLabel }
-        guard backlogCount > 0 else { return nil }
-        // Count first, matching how the deck already says it (`DayHomeView`).
-        return AppStrings.ios_home_waitingtosynccount(backlogCount)
+    fileprivate static func backlogLabel() -> (visual: String, spoken: String)? {
+        guard let snapshot = AppGroupMirror().snapshot(), snapshot.backlogKnown || snapshot.backlogMinimum else {
+            return (Self.unavailableLabel, Self.unavailableLabel)
+        }
+        let count = snapshot.backlogCount
+        if snapshot.backlogKnown {
+            guard count > 0 else { return nil }
+            let words = AppStrings.ios_home_waitingtosynccount(count)
+            return (words, words)
+        }
+        guard count > 0 else { return (Self.unavailableLabel, Self.unavailableLabel) }
+        return (AppStrings.ios_folders_waitingcount(max(2, count), "\(count)+"),
+                AppStrings.ios_home_waitingtosyncatleast(count))
     }
 }
 
@@ -182,8 +185,8 @@ private extension SolstoneLiveActivityContentView {
                 SolstoneLiveActivityWidget.timerLabel(for: self.context)
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(.secondary)
-                if self.presentation == .live, let backlog = SolstoneLiveActivityWidget.backlogLabel(for: SolstoneLiveActivityWidget.backlogCount()) {
-                    Text(backlog)
+                if self.presentation == .live, let backlog = SolstoneLiveActivityWidget.backlogLabel() {
+                    Text(backlog.visual).accessibilityLabel(backlog.spoken)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

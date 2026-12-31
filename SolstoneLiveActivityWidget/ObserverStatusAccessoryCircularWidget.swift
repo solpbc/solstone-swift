@@ -38,8 +38,9 @@ private struct ObserverStatusAccessoryCircularView: View {
             Image(systemName: self.presentation.symbol)
                 .font(.caption)
 
-            if let count = self.presentation.count {
-                Text("\(count)")
+            if let count = self.presentation.countText {
+                Text(count)
+                    .accessibilityLabel(self.presentation.spokenCount ?? count)
                     .font(.headline.monospacedDigit())
                     .invalidatableContent()
                 Text(self.entry.date, style: .relative)
@@ -56,6 +57,8 @@ private struct ObserverStatusAccessoryCircularView: View {
         }
         .padding(.vertical, 11)
         .padding(.horizontal, 7)
-        .accessibilityLabel(self.presentation.label)
+        .accessibilityLabel(self.presentation.spokenCount.map {
+            AppStrings.joinedComma([self.presentation.label, $0])
+        } ?? self.presentation.label)
     }
 }

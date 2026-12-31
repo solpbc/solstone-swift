@@ -10,6 +10,7 @@ nonisolated struct OnThisPhoneHeadline: Equatable, Sendable {
 
     enum Role: Equatable, Sendable {
         case syncing
+        case waiting
         case upToDate
         case offline
         case needsAttentionOnly
@@ -37,8 +38,10 @@ nonisolated func onThisPhoneHeadline(
             isStalled: isStalled
         ) {
             role = .awaitingMarkConfirmation
+        } else if !isConnected || isStalled {
+            role = .offline
         } else {
-            role = isConnected ? .syncing : .offline
+            role = connectionStatus == .connectedTransferring ? .syncing : .waiting
         }
     } else if migration.needsAttention == 0 {
         role = .upToDate

@@ -56,6 +56,7 @@ actor WatchGlowSegmentComposer {
 
     private let rootURL: URL
     private let transferEngine: TransferEngine
+    private let reportPending: @MainActor @Sendable (Bool?) -> Void
     private let unsealedTimeoutSeconds: TimeInterval
     private let clock: @Sendable () -> Date
 
@@ -67,10 +68,12 @@ actor WatchGlowSegmentComposer {
     init(
         rootURL: URL,
         transferEngine: TransferEngine,
+        reportPending: @escaping @MainActor @Sendable (Bool?) -> Void = { _ in },
         unsealedTimeoutSeconds: TimeInterval = WatchGlowSegmentComposer.defaultUnsealedTimeoutSeconds,
         clock: @escaping @Sendable () -> Date = Date.init
     ) {
         self.rootURL = rootURL
+        self.reportPending = reportPending
         self.transferEngine = transferEngine
         self.unsealedTimeoutSeconds = unsealedTimeoutSeconds
         self.clock = clock
@@ -118,19 +121,49 @@ actor WatchGlowSegmentComposer {
             at: pendingRoot,
             includingPropertiesForKeys: nil,
             options: [.skipsHiddenFiles]
-        ) else { return }
+        ) else {
+            await self.publishPending()
+            return
+        }
         let sessionIDs = urls.map(\.lastPathComponent)
             .filter(WatchGlowRelayValidator.isValidLowercaseUUIDv4)
             .sorted()
         for sessionID in sessionIDs {
-            await self.compose(sessionID: sessionID)
+            await self.composeSession(sessionID)
         }
+        await self.publishPending()
+    }
+
+    // Read names only. A seal may arrive after all its pieces have gone.
+    private func pendingPieces() -> Bool? {
+        let root = self.rootURL.appendingPathComponent(WatchGlowInbox.pendingDirectoryName)
+        do {
+            let sessions = try FileManager.default.contentsOfDirectory(atPath: root.path)
+            for id in sessions where WatchGlowRelayValidator.isValidLowercaseUUIDv4(id) {
+                let files = try FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent(id).path)
+                if files.contains(where: { $0.hasSuffix(".note") || $0.hasSuffix(".voice") }) { return true }
+            }
+            return false
+        } catch CocoaError.fileReadNoSuchFile {
+            return false
+        } catch {
+            return nil
+        }
+    }
+
+    private func publishPending() async {
+        await self.reportPending(self.pendingPieces())
     }
 
     /// Composes all ready windows belonging to `sessionID`.
     func compose(sessionID rawSessionID: String) async {
         let sessionID = rawSessionID.lowercased()
         guard WatchGlowRelayValidator.isValidLowercaseUUIDv4(sessionID) else { return }
+        await self.composeSession(sessionID)
+        await self.publishPending()
+    }
+
+    private func composeSession(_ sessionID: String) async {
         self.ensureLedgerLoaded()
 
         let scanned = self.scanSessionDirectory(sessionID: sessionID)
@@ -395,6 +428,8 @@ actor WatchGlowSegmentComposer {
                 manifest: manifest,
                 payloadFileURLs: builder.files
             )
+            // The transfer count takes over before the last local piece disappears.
+            await self.transferEngine.flushStatusUpdate()
             self.recordComposed(itemIDs: composedItemIDs)
             self.removeFiles(
                 notes: Array(deduplicatedNotes),

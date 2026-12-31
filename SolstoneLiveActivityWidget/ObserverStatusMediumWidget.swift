@@ -68,8 +68,9 @@ private struct ObserverStatusMediumView: View {
 
             Spacer(minLength: 0)
 
-            if let count = self.presentation.count {
-                Text("\(count)")
+            if let count = self.presentation.countText {
+                Text(count)
+                    .accessibilityLabel(self.presentation.spokenCount ?? count)
                     .font(.title.monospacedDigit().weight(.bold))
                     .invalidatableContent()
             }

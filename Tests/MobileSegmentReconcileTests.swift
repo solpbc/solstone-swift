@@ -1564,7 +1564,7 @@ final class MobileSegmentReconcileTests: XCTestCase {
             isConnected: true,
             awaitingMarkConfirmation: false,
             isStalled: false,
-            connectionStatus: .connectedIdle
+            connectionStatus: .connectedTransferring
         )
         XCTAssertEqual(headlineWithBacklog.role, .syncing)
         XCTAssertEqual(

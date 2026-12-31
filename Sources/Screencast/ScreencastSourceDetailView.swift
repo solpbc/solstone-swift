@@ -119,10 +119,7 @@ private extension ScreencastSourceDetailView {
     }
 
     var deliveryBlock: some View {
-        let pending = self.mobileSegmentTransferHolder.primaryPendingCount(for: .screencast)
-        let presentation = ScreencastDetailPresentation.deliverySummary(pending: pending)
-
-        return Text(presentation.line)
+        Text(self.mobileSegmentTransferHolder.deliveryLine(for: .screencast))
             .font(.subheadline)
             .foregroundStyle(.secondary)
     }

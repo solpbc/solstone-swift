@@ -10,6 +10,52 @@ import XCTest
 
 @MainActor
 final class ObserverBackgroundTunnelSustainTests: XCTestCase {
+    func testFailedStartCanRetryWithoutRelaunch() async throws {
+        let rig = try await self.makeRig(paired: true, bootstrapInitially: false, connectInitially: false)
+        let coordinator = try XCTUnwrap(rig.coordinator)
+        let root = rig.tempDirectory.appendingPathComponent("Transfers")
+        try FileManager.default.createDirectory(at: rig.tempDirectory, withIntermediateDirectories: true)
+        try Data([1]).write(to: root)
+        await coordinator.bootstrapTransferIfNeeded()
+        XCTAssertFalse(coordinator.hasBootstrappedTransfer)
+        let enabled = await rig.transferEngine.isDispatchEnabled
+        XCTAssertFalse(enabled)
+        try FileManager.default.removeItem(at: root)
+        async let first: Void = coordinator.bootstrapTransferIfNeeded()
+        async let second: Void = coordinator.bootstrapTransferIfNeeded()
+        _ = await (first, second)
+        await coordinator.bootstrapTransferIfNeeded()
+        XCTAssertTrue(coordinator.hasBootstrappedTransfer)
+        XCTAssertEqual(rig.bootstrapCallCount, 2)
+        let recovered = await rig.transferEngine.isDispatchEnabled
+        XCTAssertTrue(recovered)
+    }
+
+    func testAutomaticRetryReadsAndSendsRestoredQueue() async throws {
+        let rig = try await self.makeRig(paired: true, bootstrapInitially: false, connectInitially: true,
+                                         bootstrapRetryDelay: .milliseconds(200))
+        let coordinator = try XCTUnwrap(rig.coordinator)
+        let root = rig.tempDirectory.appendingPathComponent("Transfers")
+        let saved = rig.tempDirectory.appendingPathComponent("saved")
+        let spool = TransferSpool(rootURL: saved)
+        _ = try spool.initialize(now: Date())
+        let manifest = makeTransferTestWatchManifest(
+            sidecar: makeTransferTestSidecar(sessionID: UUID(), chunkIndex: 0, startedAt: Date())
+        )
+        _ = try spool.stage(manifest: manifest, payloads: ["audio": Data("audio".utf8)])
+        _ = try spool.commitStagedItem(itemID: manifest.itemID)
+        try Data().write(to: root)
+        await coordinator.bootstrapTransferIfNeeded()
+        XCTAssertFalse(coordinator.hasBootstrappedTransfer)
+        XCTAssertTrue(TransferURLProtocol.requests.isEmpty)
+        try FileManager.default.removeItem(at: root)
+        try FileManager.default.moveItem(at: saved, to: root)
+        try await Self.waitUntil("restored transfer dispatched") {
+            coordinator.hasBootstrappedTransfer && !TransferURLProtocol.requests.isEmpty
+        }
+        XCTAssertEqual(rig.bootstrapCallCount, 2)
+    }
+
     func testIsBackgroundTunnelSustainedTruthTableAndActiveObserverKeepsTunnelConnectedOnBackgroundEntry() async throws {
         XCTAssertFalse(isBackgroundTunnelSustained(
             locationSustaining: false,
@@ -568,6 +614,7 @@ private extension ObserverBackgroundTunnelSustainTests {
         paired: Bool,
         bootstrapInitially: Bool,
         connectInitially: Bool,
+        bootstrapRetryDelay: Duration = .seconds(15),
         fallbackScenePhase: TunnelScenePhase = .active,
         disconnectAfterPages: @escaping @MainActor (_ disconnect: @MainActor () async -> Void) async -> Void = { await $0() },
         isSustainingElsewhere: @escaping @MainActor () -> Bool = { false }
@@ -726,6 +773,7 @@ private extension ObserverBackgroundTunnelSustainTests {
             tunnelManager: tunnelManager,
             transferEndpointResolver: endpointResolver,
             transferEngine: transferEngine,
+            bootstrapRetryDelay: bootstrapRetryDelay,
             bootstrapTransferAction: { [weak rig, weak mobileSegmentUploader] in
                 rig?.bootstrapCallCount += 1
                 await transferEngine.registerDeliveredHook(sourceKey: ObserverAudioTransferSource.mobileSegment) { manifest, _ in
@@ -734,7 +782,7 @@ private extension ObserverBackgroundTunnelSustainTests {
                         try mobileSegmentUploader?.writeUploadedTombstone(segmentID: segmentID)
                     }
                 }
-                try? await transferEngine.initialize()
+                do { try await transferEngine.initialize() } catch { return }
                 await mobileSegmentUploader?.resumeFromDisk()
                 await transferEngine.enableDispatch()
             },

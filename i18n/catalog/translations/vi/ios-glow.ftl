@@ -2605,3 +2605,13 @@ ios.watchelapsedduration.s = { $value0 } giây
 ios.watchhomeview.turnsthesolstoneappon = bắt đầu âm thanh
 
 ios.watchhomeview.microphonehelp = trên đồng hồ của bạn, kiểm tra Cài đặt, rồi Quyền riêng tư & Bảo mật, rồi Micrô. nếu công tắc bị mờ, kiểm tra mục đó trên iphone của bạn.
+
+ios.home.pillwaitingatleast = { $count ->
+   *[other] { $label } · { $count }+ mục đang chờ
+}
+ios.home.waitingtosyncatleast = { $count ->
+   *[other] ít nhất { $count } mục đang chờ đồng bộ
+}
+ios.app.onthisphonescopewaiting = những gì đang chờ ở đây sẽ tự động vào nhật ký của bạn.
+ios.location.deliverywaitingline = có dữ liệu đang chờ trên thiết bị này.
+ios.app.watchsteadyglowsentence = một glow từ đồng hồ chưa vào nhật ký của bạn.

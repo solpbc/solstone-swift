@@ -4783,3 +4783,15 @@ ios.location.pausedlevelunknown = మీరు లొకేషన్ అప్�
 ios.location.pauseunknown = మీరు లొకేషన్ అప్‌డేట్‌లను పాజ్ చేశారో లేదో సేవ్ చేసిన సెట్టింగ్‌లలో లేదు, కాబట్టి అవి ఆగిపోయాయి.
 
 ios.watchhomeview.microphonehelp = మీ వాచ్‌లో Settings, ఆపై Privacy & Security, ఆపై Microphone సరిచూడండి. స్విచ్ మసకగా ఉంటే, మీ iphone లో అక్కడ సరిచూడండి.
+
+ios.home.pillwaitingatleast = { $count ->
+    [one] { $label } · { $count }+ వేచి ఉంది
+   *[other] { $label } · { $count }+ వేచి ఉన్నాయి
+}
+ios.home.waitingtosyncatleast = { $count ->
+    [one] కనీసం { $count } సింక్ కోసం వేచి ఉంది
+   *[other] కనీసం { $count } సింక్ కోసం వేచి ఉన్నాయి
+}
+ios.app.onthisphonescopewaiting = ఇక్కడ వేచి ఉన్నవన్నీ వాటంతట అవే మీ జర్నల్‌లోకి వెళ్తాయి.
+ios.location.deliverywaitingline = ఈ పరికరంలో కొంత డేటా వేచి ఉంది.
+ios.app.watchsteadyglowsentence = మీ వాచ్ నుండి ఒక గ్లో ఇంకా మీ జర్నల్‌కు చేరలేదు.

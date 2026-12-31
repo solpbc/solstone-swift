@@ -70,8 +70,9 @@ private struct ObserverStatusSmallView: View {
                 .minimumScaleFactor(0.8)
                 .fixedSize(horizontal: false, vertical: true)
 
-            if let count = self.presentation.count {
-                Text("\(count)")
+            if let count = self.presentation.countText {
+                Text(count)
+                    .accessibilityLabel(self.presentation.spokenCount ?? count)
                     .font(.title.monospacedDigit().weight(.bold))
                     .invalidatableContent()
                 Text(self.entry.date, style: .relative)

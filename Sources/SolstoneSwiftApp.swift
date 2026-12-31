@@ -81,7 +81,7 @@ struct SolstoneSwiftApp: App {
     @State private var pairFlowPresence: PairFlowPresence
     @State private var ageSignal: AgeSignalModel
     private let observerBackgroundTunnelCoordinator: ObserverBackgroundTunnelCoordinator
-    @State private var safariTransferReady = false
+    private var safariTransferReady: Bool { SafariSourceModel.isBundled && self.transferStatusMirror.queueReady }
     @State private var integrationObserverStartTask: Task<Void, Never>?
     @State private var integrationObserverStopTask: Task<Void, Never>?
     @State private var didAutoStartIntegrationObserver = false
@@ -1287,7 +1287,10 @@ struct SolstoneSwiftApp: App {
                     earliestBeginDate: Date(timeIntervalSinceNow: CalendarBackgroundRefresh.syncProcessingRetryDelay)
                 )
             },
-            keepsMore: { garminWatchRef?.keptGlow.isEmpty == false }
+            keepsMore: {
+                !mobileSegmentTransferHolder.waitingIsKnown || safariSource?.waitingIsKnown == false
+                    || watchUploaderHolder.keepsGlow || garminWatchRef?.keptGlow.isEmpty == false
+            }
         )
         finishSyncingRef = finishSyncing
         foldersEngine.onProgressChanged = { [weak finishSyncing] in
@@ -1884,7 +1887,6 @@ struct SolstoneSwiftApp: App {
             }
             .task {
                 await self.bootstrapTransfer()
-                self.safariTransferReady = SafariSourceModel.isBundled
             }
             .task(id: Self.shouldRunSafariPassLoop(transferReady: self.safariTransferReady, scenePhase: self.scenePhase)) {
                 guard Self.shouldRunSafariPassLoop(transferReady: self.safariTransferReady, scenePhase: self.scenePhase) else { return }
@@ -2381,10 +2383,10 @@ struct SolstoneSwiftApp: App {
         let cachesRoot = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
         await Self.bootstrapTransfer(
             initialize: {
+                try await transferEngine.initialize()
                 transferConditionsSource.start {
                     Task { await transferEngine.kick() }
                 }
-                try await transferEngine.initialize()
             },
             appGroupRoot: {
                 try AppGroupContainer.rootURL()

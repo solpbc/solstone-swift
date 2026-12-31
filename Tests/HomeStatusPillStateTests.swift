@@ -398,11 +398,20 @@ nonisolated final class HomeStatusPillStateTests: XCTestCase {
         XCTAssertEqual(HomeStatusPillState.notPaired.label(hasBacklog: true), "on this device")
         XCTAssertEqual(SourceVocabulary.journalMarkMismatchTitle, "not paired")
 
-        XCTAssertEqual(HomeStatusPillLabel.notPairedText(backlog: .known(0), countIsKnown: true), "on this device")
-        XCTAssertEqual(HomeStatusPillLabel.notPairedText(backlog: .known(1), countIsKnown: true), "1 memory waiting")
-        XCTAssertEqual(HomeStatusPillLabel.notPairedText(backlog: .known(3), countIsKnown: true), "3 memories waiting")
-        XCTAssertFalse(HomeStatusPillLabel.notPairedText(backlog: .known(3), countIsKnown: true).hasPrefix("3 3"))
-        XCTAssertEqual(HomeStatusPillLabel.notPairedText(backlog: .known(3), countIsKnown: false), "on this device")
+        XCTAssertEqual(HomeStatusPillLabel.notPairedText(backlog: .known(0)), "on this device")
+        XCTAssertEqual(HomeStatusPillLabel.notPairedText(backlog: .known(1)), "1 memory waiting")
+        XCTAssertEqual(HomeStatusPillLabel.notPairedText(backlog: .known(3)), "3 memories waiting")
+        XCTAssertFalse(HomeStatusPillLabel.notPairedText(backlog: .known(3)).hasPrefix("3 3"))
+        XCTAssertNil(WatchAwareBacklog.partiallyUnknown(known: 0).countText)
+        XCTAssertEqual(WatchAwareBacklog.partiallyUnknown(known: 3).countText, "3+")
+        let one = WatchAwareBacklog.partiallyUnknown(known: 1)
+        XCTAssertEqual(HomeStatusPillLabel.notPairedText(backlog: one), "1+ memories waiting")
+        XCTAssertEqual(HomeStatusPillState.refused.composedText(backlog: one), "pair again · 1+ waiting")
+        XCTAssertEqual(HomeStatusPillState.refused.accessibilityLabel(backlog: one), "pair again, at least 1 waiting to sync")
+        XCTAssertEqual(HomeStatusPillState.awaitingMarkConfirmation.composedText(backlog: one), "confirm the mark · 1+ waiting")
+        let label = HomeStatusPillLabel(state: .waiting, backlog: one)
+        XCTAssertEqual(label.fits(in: 110, dynamicTypeSize: .large, bold: false),
+                       HomeStatusPillLabel.fits("waiting", count: "1+", in: 110, dynamicTypeSize: .large))
     }
 
     func testHomeAndStatusPaneResolvePillStateFromSharedConnectionInputs() throws {

@@ -172,7 +172,7 @@ nonisolated final class OnThisPhoneMigrationTests: XCTestCase {
     }
 
     @MainActor
-    func testRetryableFailedItemsProduceSyncingHeadlineWhenPairedAndConnected() {
+    func testRetryableFailedItemsWaitWhenConnectedAndIdle() {
         let items = (0..<2).map { index in
             Self.item(
                 id: "retryable-headline-\(index)",
@@ -191,7 +191,7 @@ nonisolated final class OnThisPhoneMigrationTests: XCTestCase {
             connectionStatus: .connectedIdle
         )
 
-        XCTAssertEqual(headline.role, .syncing)
+        XCTAssertEqual(headline.role, .waiting)
         XCTAssertEqual(headline.onThisPhone, 2)
         XCTAssertEqual(headline.needsAttention, 0)
     }
@@ -231,7 +231,7 @@ nonisolated final class OnThisPhoneMigrationTests: XCTestCase {
             connectionStatus: .connectedIdle
         )
 
-        XCTAssertEqual(headline.role, .syncing)
+        XCTAssertEqual(headline.role, .waiting)
     }
 }
 

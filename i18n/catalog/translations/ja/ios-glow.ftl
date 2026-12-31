@@ -2602,3 +2602,13 @@ ios.safari.delete.action = 削除
 ios.safari.delete.body.count = { $count ->
        *[other] このデバイスから削除するため、ジャーナルには届きません。この操作は取り消せません。
     }
+
+ios.home.pillwaitingatleast = { $count ->
+   *[other] { $label } · { $count }件以上待機中
+}
+ios.home.waitingtosyncatleast = { $count ->
+   *[other] { $count }件以上が同期待ち
+}
+ios.app.onthisphonescopewaiting = ここで待機中のものは、自動的にジャーナルに入ります。
+ios.location.deliverywaitingline = このデバイスで待機中のものがあります。
+ios.app.watchsteadyglowsentence = スマートウォッチのglowのうち、まだジャーナルに入っていないものがあります。

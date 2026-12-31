@@ -4729,3 +4729,13 @@ ios.location.pausedlevelunknown = တည်နေရာ အပ်ဒိတ်မ
 ios.location.pauseunknown = ခဏရပ်ထားခြင်း ရှိမရှိ သိမ်းထားသည့် ဆက်တင်များတွင် မပြသဖြင့် တည်နေရာ အပ်ဒိတ်များ ရပ်သွားသည်။
 
 ios.watchhomeview.microphonehelp = လက်ပတ်နာရီတွင် Settings၊ ထို့နောက် Privacy & Security၊ ထို့နောက် Microphone ကို စစ်ဆေးပါ။ အဖွင့်အပိတ်ခလုတ် မှိန်နေပါက iphone ပေါ်ရှိ ထိုနေရာတွင် စစ်ဆေးပါ။
+
+ios.home.pillwaitingatleast = { $count ->
+   *[other] { $label } · { $count }+ ခု စောင့်နေသည်
+}
+ios.home.waitingtosyncatleast = { $count ->
+   *[other] အနည်းဆုံး { $count } ခု ထပ်တူညှိရန် စောင့်နေသည်
+}
+ios.app.onthisphonescopewaiting = ဤနေရာတွင် စောင့်နေသမျှ သင့်ဂျာနယ်ထဲ အလိုအလျောက် ရောက်သွားမည်။
+ios.location.deliverywaitingline = ဤစက်တွင် စောင့်နေသည့်အရာ ရှိသေးသည်။
+ios.app.watchsteadyglowsentence = လက်ပတ်နာရီမှ glow တစ်ခု သင့်ဂျာနယ်ထဲ မရောက်သေးပါ။

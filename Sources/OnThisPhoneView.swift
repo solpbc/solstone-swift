@@ -67,7 +67,11 @@ nonisolated func onThisPhoneScopeLine(
     state: DayHomeJournalState?,
     migration: OnThisPhoneMigration,
     showsAwaitingWords: Bool,
-    asksToPairAgain: Bool
+    asksToPairAgain: Bool,
+    isStalled: Bool = false,
+    hasHeldItems: Bool = false,
+    waitingIsKnown: Bool = true,
+    status: ConnectionSyncStatus = .connectedIdle
 ) -> String? {
     if showsAwaitingWords && state == .linkedOnline {
         return nil
@@ -78,6 +82,11 @@ nonisolated func onThisPhoneScopeLine(
         // A refused device won't reconnect by itself, so don't promise that it will.
         return asksToPairAgain ? SourceVocabulary.rePairSubline : SourceVocabulary.onThisPhoneScopeOfflinePaired
     case .linkedOnline:
+        if isStalled { return SourceVocabulary.onThisPhoneScopeOfflinePaired }
+        if hasHeldItems { return nil }
+        if !waitingIsKnown || (migration.onThisPhone > 0 && status != .connectedTransferring) {
+            return AppStrings.ios_app_onthisphonescopewaiting()
+        }
         return SourceVocabulary.onThisPhoneScopeConnected
     case .noJournal, nil:
         return SourceVocabulary.onThisPhoneScope
@@ -144,7 +153,18 @@ struct OnThisPhoneMomentsView: View {
     private let pulsePoller = HomePulsePoller()
     private let journalState: DayHomeJournalState?
     /// Something of a Garmin watch's glows is here and isn't on its way.
-    private var keepsGlow: Bool { self.garminWatchManager?.keptGlow.isEmpty == false }
+    private var waitingIsKnown: Bool {
+        self.mobileSegmentTransferHolder.waitingIsKnown && self.safari?.waitingIsKnown != false
+    }
+
+    private var quietFallback: String? {
+        guard self.waitingIsKnown else { return AppStrings.ios_liveactivity_unavailablelabel() }
+        if self.watchUploaderHolder.keepsGlow || self.garminWatchManager?.keptGlow.isEmpty == false
+            || (self.folders?.source.waitingCount ?? 0) > 0 {
+            return SourceVocabulary.connectedLabel
+        }
+        return nil
+    }
 
     init(
         onTurnOnSource: @escaping () -> Void = {},
@@ -181,7 +201,11 @@ struct OnThisPhoneMomentsView: View {
                            status: self.connectionSyncModel.status,
                            isStalled: self.connectionStallMonitor.isStalled
                        ),
-                       asksToPairAgain: self.tunnelManager.state.asksToPairAgain
+                       asksToPairAgain: self.tunnelManager.state.asksToPairAgain,
+                       isStalled: self.connectionStallMonitor.isStalled,
+                       hasHeldItems: self.finishSyncingCoordinator.hasHeldItems,
+                       waitingIsKnown: self.waitingIsKnown,
+                       status: self.connectionSyncModel.status
                    ) {
                     Text(scope)
                         .font(.subheadline)
@@ -394,6 +418,11 @@ private extension OnThisPhoneMomentsView {
                         }
                         .foregroundStyle(Color("SendState/Sending/Foreground"))
                         .accessibilityElement(children: .combine)
+                    case .waiting:
+                        self.statusHero(count: headline.onThisPhone)
+                        Text(SourceVocabulary.waitingToSync)
+                            .font(.subheadline)
+                            .foregroundStyle(Color(uiColor: .label))
                     case .awaitingMarkConfirmation:
                         self.statusHero(count: headline.onThisPhone)
                         Text(SourceVocabulary.awaitingMarkConfirmationLine)
@@ -406,9 +435,9 @@ private extension OnThisPhoneMomentsView {
                             .foregroundStyle(Color(uiColor: .label))
                     case .upToDate:
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(self.keepsGlow ? SourceVocabulary.connectedLabel : SourceVocabulary.syncedHeadline)
+                            Text(self.quietFallback ?? SourceVocabulary.syncedHeadline)
                                 .font(.headline)
-                            if !self.keepsGlow {
+                            if self.quietFallback == nil {
                                 Text(SourceVocabulary.syncedBody)
                                     .font(.subheadline)
                                     .foregroundStyle(Color(uiColor: .label))
@@ -434,7 +463,9 @@ private extension OnThisPhoneMomentsView {
 
     func statusHero(count: Int) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("\(count)")
+            let backlog = WatchAwareBacklog(count, known: self.waitingIsKnown)
+            Text(backlog.countText ?? "")
+                .accessibilityLabel(self.waitingIsKnown ? String(count) : backlog.spokenCount)
                 .font(.system(size: self.heroCountSize, weight: .bold))
                 .foregroundStyle(.primary)
                 .accessibilityIdentifier("onThisPhone.status.headline")
@@ -690,7 +721,7 @@ private extension OnThisPhoneMomentsView {
     var otherWaitingSources: [StatusPaneWaitingRow] {
         var rows = [
             StatusPaneWaitingRow(source: .screenshots, count: self.screenshots?.source.waitingCount ?? 0),
-            StatusPaneWaitingRow(source: .folders, count: self.folders?.source.waitingCount ?? 0),
+            StatusPaneWaitingRow(source: .folders, count: self.folders?.source.displayWaitingCount ?? 0),
             StatusPaneWaitingRow(source: .safari, count: self.safari?.waitingCount ?? 0),
         ]
         #if SOLSTONE_PHOTOS_LIBRARY
@@ -753,10 +784,10 @@ private extension OnThisPhoneMomentsView {
                         .frame(width: 18, height: 18)
                         .opacity(0.55)
 
-                    Text(self.keepsGlow ? SourceVocabulary.connectedLabel : SourceVocabulary.onThisPhoneAllQuietHeadline)
+                    Text(self.quietFallback ?? SourceVocabulary.onThisPhoneAllQuietHeadline)
                         .font(.headline)
 
-                    if !self.keepsGlow {
+                    if self.quietFallback == nil {
                         Text(SourceVocabulary.onThisPhoneAllQuietBody)
                             .font(.subheadline)
                             .foregroundStyle(Color(uiColor: .label))

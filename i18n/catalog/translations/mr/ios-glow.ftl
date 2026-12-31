@@ -2663,3 +2663,15 @@ ios.watchelapsedduration.s = { $value0 } से
 ios.watchhomeview.turnsthesolstoneappon = ऑडिओ सुरू करते
 
 ios.watchhomeview.microphonehelp = तुमच्या वॉचवर सेटिंग, नंतर गोपनीयता व सुरक्षा, नंतर मायक्रोफोन तपासा. स्विच अंधुक दिसत असल्यास, तुमच्या iphone वर तिथेच तपासा.
+
+ios.home.pillwaitingatleast = { $count ->
+    [one] { $label } · { $count }+ प्रतीक्षेत
+   *[other] { $label } · { $count }+ प्रतीक्षेत
+}
+ios.home.waitingtosyncatleast = { $count ->
+    [one] किमान { $count } सिंक होण्याच्या प्रतीक्षेत
+   *[other] किमान { $count } सिंक होण्याच्या प्रतीक्षेत
+}
+ios.app.onthisphonescopewaiting = इथे प्रतीक्षेत असलेले सर्व काही आपोआप तुमच्या जर्नलमध्ये जाते.
+ios.location.deliverywaitingline = या डिव्हाइसवर काही डेटा प्रतीक्षेत आहे.
+ios.app.watchsteadyglowsentence = तुमच्या वॉचवरील एक ग्लो अजून तुमच्या जर्नलमध्ये पोहोचलेला नाही.

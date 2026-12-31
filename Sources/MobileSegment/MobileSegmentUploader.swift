@@ -2018,20 +2018,14 @@ final class MobileSegmentUploader {
                     .flatMap { try? decoder.decode(MobileSegmentManifest.self, from: $0) }
                 switch lifecycle {
                 case .pending:
-                    guard let manifest else { continue }
-                    var finalizedPendingSources: [MobileSegmentSource] = []
-                    for source in MobileSegmentSource.allCases {
-                        let resolution = manifest.resolution(for: source)
-                        guard resolution.state == .finalizedArtifact || resolution.state == .failedToFinalize else { continue }
-                        counts.facetPending[source, default: 0] += 1
-                        if resolution.state == .finalizedArtifact {
-                            finalizedPendingSources.append(source)
-                        }
+                    guard let manifest, manifest.isFullyResolved, !manifest.hasFinalizeFailure else { continue }
+                    let finalizedPendingSources = MobileSegmentSource.allCases.filter {
+                        manifest.resolution(for: $0).state == .finalizedArtifact
                     }
-                    if manifest.isFullyResolved,
-                       !manifest.hasFinalizeFailure,
-                       let primary = MobileSegmentSource.primary(among: finalizedPendingSources)
-                    {
+                    if let primary = MobileSegmentSource.primary(among: finalizedPendingSources) {
+                        for source in finalizedPendingSources {
+                            counts.facetPending[source, default: 0] += 1
+                        }
                         counts.pendingCount += 1
                         counts.primaryPending[primary, default: 0] += 1
                     }

@@ -1,0 +1,31 @@
+{
+  "description": "Home action label followed by a minimum waiting count. Retain the plus sign.",
+  "context": "Native app presentation. Home status pill.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped",
+      "min": 0
+    },
+    {
+      "name": "label",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 1000,
+  "source_revision": "2da603219e9d692ffa0c4d9dcda9b52c5701f38f4e979bc8b3683f1e449a17ed",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

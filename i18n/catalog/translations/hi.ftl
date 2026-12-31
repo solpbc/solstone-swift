@@ -4774,3 +4774,15 @@ ios.location.pausedlevelunknown = आपने स्थान अपडेट �
 ios.location.pauseunknown = स्थान अपडेट रुक गए हैं क्योंकि सहेजी गई सेटिंग्स से यह पता नहीं चलता कि आपने उन्हें रोका है या नहीं।
 
 ios.watchhomeview.microphonehelp = अपनी घड़ी पर सेटिंग्ज़, फिर गोपनीयता और सुरक्षा, फिर माइक्रोफ़ोन जाँचें। अगर स्विच हल्का दिखे, तो अपने iphone पर वही जगह जाँचें।
+
+ios.home.pillwaitingatleast = { $count ->
+    [one] { $label } · { $count }+ प्रतीक्षा में
+   *[other] { $label } · { $count }+ प्रतीक्षा में
+}
+ios.home.waitingtosyncatleast = { $count ->
+    [one] कम से कम { $count } सिंक होने की प्रतीक्षा में
+   *[other] कम से कम { $count } सिंक होने की प्रतीक्षा में
+}
+ios.app.onthisphonescopewaiting = यहाँ जो कुछ प्रतीक्षा में है, वह अपने आप आपके जर्नल में जाता है।
+ios.location.deliverywaitingline = इस डिवाइस पर कुछ डेटा प्रतीक्षा में है।
+ios.app.watchsteadyglowsentence = आपकी घड़ी का एक ग्लो अभी आपके जर्नल में नहीं पहुँचा है।

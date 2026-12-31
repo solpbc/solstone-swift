@@ -2599,3 +2599,13 @@ ios.screenshots.tileprogress = { $count ->
 }
 
 ios.watchhomeview.microphonehelp = di jam tangan Anda, periksa Pengaturan, lalu Privasi & Keamanan, lalu Mikrofon. jika sakelarnya redup, periksa bagian itu di iphone Anda.
+
+ios.home.pillwaitingatleast = { $count ->
+   *[other] { $label } · { $count }+ menunggu
+}
+ios.home.waitingtosyncatleast = { $count ->
+   *[other] setidaknya { $count } menunggu sinkronisasi
+}
+ios.app.onthisphonescopewaiting = apa pun yang menunggu di sini masuk ke jurnal Anda secara otomatis.
+ios.location.deliverywaitingline = masih ada yang menunggu di perangkat ini.
+ios.app.watchsteadyglowsentence = ada glow dari jam tangan Anda yang belum masuk ke jurnal Anda.

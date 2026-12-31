@@ -301,8 +301,10 @@ struct JournalSetupPairLabel: View {
 @MainActor
 enum LocalWaiting {
     static func title(_ count: Int, known: Bool) -> String {
-        guard count > 0, known else { return AppStrings.ios_onboarding_ondevice() }
-        return AppStrings.ios_onboarding_localwaiting(count, "\(count)")
+        guard let display = WatchAwareBacklog(count, known: known).countText else {
+            return AppStrings.ios_onboarding_ondevice()
+        }
+        return AppStrings.ios_onboarding_localwaiting(known ? count : max(2, count), display)
     }
 }
 

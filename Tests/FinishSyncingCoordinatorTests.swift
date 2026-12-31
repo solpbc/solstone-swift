@@ -358,7 +358,13 @@ nonisolated final class FinishSyncingCoordinatorTests: XCTestCase {
         XCTAssertFalse(handle.titleUpdates.contains {
             $0.title == SourceVocabulary.finishSyncingSystemDoneTitle || $0.subtitle == SourceVocabulary.finishSyncingSystemDoneSubtitle
         })
+        totals.pending = 1
         keepsMore = false
+        XCTAssertNil(coordinator.lastOutcome)
+        totals.pending = 0
+        totals.failed = 1
+        XCTAssertNil(coordinator.lastOutcome)
+        totals.failed = 0
         XCTAssertEqual(coordinator.lastOutcome, .completed)
     }
 

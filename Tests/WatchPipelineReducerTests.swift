@@ -685,6 +685,16 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
         XCTAssertNil(verdict.nextStep)
         XCTAssertEqual(caughtUpTwin.kind, .caughtUp)
         XCTAssertEqual(caughtUpTwin.headline, SourceVocabulary.syncedHeadline)
+        let glow = Self.steadyVerdict(
+            input(terminalReason: nil, terminalDisposition: nil),
+            facts: Self.facts(watchAppCheckedIn: true),
+            hasWatchGlow: true
+        )
+        XCTAssertEqual(glow.kind, .glowWaiting)
+        XCTAssertEqual(glow.detailsSummary, SourceVocabulary.watchSteadyDetailsSummary(watchWaiting: 0, phoneWaiting: nil))
+        let unavailable = Self.steadyVerdict(input(terminalReason: nil, terminalDisposition: nil), queueReady: false)
+        XCTAssertEqual(unavailable.kind, .quiet)
+        XCTAssertEqual(unavailable.detailsSummary, glow.detailsSummary)
         let keepsMore = Self.steadyVerdict(
             input(terminalReason: nil, terminalDisposition: nil),
             facts: Self.facts(watchAppCheckedIn: true),
@@ -770,6 +780,8 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
         XCTAssertEqual(verdict.state, .off)
         XCTAssertEqual(verdict.headline, SourceVocabulary.watchSteadyPhoneSyncingHeadline)
         XCTAssertEqual(verdict.sentence, SourceVocabulary.watchSteadyPhoneSyncingSentence(3))
+        let held = Self.steadyVerdict(input, queueReady: false)
+        XCTAssertEqual(held.sentence, AppStrings.ios_home_waitingtosynccount(3))
     }
 
     func testSteadyVerdictCaughtUpRequiresAvailableLedger() {
@@ -1012,7 +1024,7 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
             switch verdict.kind {
             case .observing, .receiving:
                 break
-            case .stuck, .stoppedItself, .watchWaiting, .phoneSyncing, .caughtUp, .quiet:
+            case .stuck, .stoppedItself, .watchWaiting, .phoneSyncing, .glowWaiting, .caughtUp, .quiet:
                 XCTFail("expected on-family verdict for \(verdict.kind)")
             }
         }
@@ -1569,14 +1581,18 @@ private extension WatchPipelineReducerTests {
             firstSegmentCelebrationShown: false
         ),
         calendar: Calendar = Calendar(identifier: .gregorian),
-        keepsMore: Bool = false
+        keepsMore: Bool = false,
+        queueReady: Bool = true,
+        hasWatchGlow: Bool = false
     ) -> WatchSteadyVerdict {
         WatchSteadyVerdictReducer.reduce(
             input,
             waiting: waiting ?? WatchPipelineReducer.waitingBreakdown(input),
             facts: facts,
             calendar: calendar,
-            keepsMore: keepsMore
+            keepsMore: keepsMore,
+            queueReady: queueReady,
+            hasWatchGlow: hasWatchGlow
         )
     }
 

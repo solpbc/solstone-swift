@@ -97,6 +97,39 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
     }
 
     @MainActor
+    func testOnlyHomeCanPublishAMinimumEvenWithinOneHeartbeat() throws {
+        let mirror = self.makeMirror()
+        for count in [0, 1, 12] {
+            for home in [true, false, true] {
+                if home {
+                    self.assertSuccess(writeObserverWidgetSnapshot(
+                        mirror: mirror, pairing: self.pairedPairing, microphonePermission: .granted,
+                        session: .notLive, sourceStates: [.observer: .active], backlogCount: count,
+                        awaitingMarkConfirmation: false, backlogKnown: false
+                    ))
+                } else {
+                    self.assertSuccess(mirror.updateSessionAndSources(
+                        pairing: self.pairedPairing, microphonePermission: .granted,
+                        session: .notLive, sourceStates: [.observer: .active], backlogCount: count,
+                        awaitingMarkConfirmation: false, backlogKnown: false
+                    ))
+                }
+                var stored = try XCTUnwrap(mirror.snapshot())
+                let minimum = home && count > 0
+                let expected: ObserverStatusPresentation = minimum ? .waiting(count: count, minimum: true) : .unavailable
+                XCTAssertEqual(ObserverStatusPresentations.small(snapshot: stored, sourceKind: .observer), expected)
+                XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: stored), expected)
+                XCTAssertEqual(ObserverStatusPresentations.circular(snapshot: stored), expected)
+                XCTAssertEqual(expected.countText, minimum ? "\(count)+" : nil)
+                XCTAssertEqual(expected.spokenCount, minimum ? AppStrings.ios_home_waitingtosyncatleast(count) : nil)
+                stored.awaitingMarkConfirmation = true
+                XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: stored),
+                               minimum ? .awaitingMarkConfirmation(count: count, minimum: true) : .unavailable)
+            }
+        }
+    }
+
+    @MainActor
     func testPendingFolderKeepsKnownZeroWithoutClaimingCaughtUp() throws {
         let mirror = self.makeMirror()
         for pending in [false, true, false] {

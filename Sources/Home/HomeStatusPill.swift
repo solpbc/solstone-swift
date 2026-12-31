@@ -78,14 +78,18 @@ nonisolated enum HomeStatusPillState: Equatable, Sendable {
     func composedText(backlog: WatchAwareBacklog) -> String {
         let count = backlog.knownCount
         if count > 0 {
-            return AppStrings.ios_home_pillwaitingcount(count, self.label)
+            return backlog.isKnown ? AppStrings.ios_home_pillwaitingcount(count, self.label)
+                : AppStrings.ios_home_pillwaitingatleast(count, self.label)
         } else {
             return self.label
         }
     }
 
     func accessibilityLabel(backlog: WatchAwareBacklog) -> String {
-        self.composedText(backlog: backlog)
+        if !backlog.isKnown && backlog.knownCount > 0 {
+            return AppStrings.joinedComma([self.label, backlog.spokenCount])
+        }
+        return self.composedText(backlog: backlog)
     }
 
     var accessibilityValue: String {
@@ -209,22 +213,21 @@ struct HomeStatusDot: View {
 /// The trailing toolbar control on home.
 ///
 /// The count leads the words while there is one: it is the only number the shell
-/// shows, and the thing an owner checks the pill *for*. `+` is the wrist's
+/// shows, and the thing an owner checks the pill *for*. `+` is the
 /// "there may be more than this" flag — it is the flag itself, not a second number,
 /// which is why no separate glyph rides beside it. (A `questionmark.circle` did, as a
 /// declared placeholder; it read as a help affordance and is gone.)
 struct HomeStatusPillLabel: View {
     let state: HomeStatusPillState
     let backlog: WatchAwareBacklog
-    var countIsKnown: Bool = true
     /// Under the greeting there is no pill behind it, so nothing in it is gray there.
     var isOnSky = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private static let spacing: CGFloat = 6
 
     @MainActor
-    static func notPairedText(backlog: WatchAwareBacklog, countIsKnown: Bool) -> String {
-        LocalWaiting.title(backlog.knownCount, known: countIsKnown)
+    static func notPairedText(backlog: WatchAwareBacklog) -> String {
+        LocalWaiting.title(backlog.knownCount, known: backlog.isKnown)
     }
 
     var body: some View {
@@ -235,7 +238,7 @@ struct HomeStatusPillLabel: View {
             HomeStatusDot(state: self.state, isOnSky: self.isOnSky)
             if self.state.leadsWithAction {
                 // The count comes last here, so at the largest sizes the words wrap rather than cut it off.
-                TwoPartStatus(text: self.state.composedText(backlog: self.countIsKnown ? self.backlog : .known(0)))
+                TwoPartStatus(text: self.state.composedText(backlog: self.backlog))
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.primary)
                     .lineLimit(self.dynamicTypeSize.isAccessibilitySize ? nil : 2)
@@ -243,7 +246,7 @@ struct HomeStatusPillLabel: View {
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             } else if self.state == .notPaired {
-                Text(Self.notPairedText(backlog: self.backlog, countIsKnown: self.countIsKnown))
+                Text(Self.notPairedText(backlog: self.backlog))
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.primary)
                     .lineLimit(self.dynamicTypeSize.isAccessibilitySize ? nil : 2)
@@ -269,9 +272,9 @@ struct HomeStatusPillLabel: View {
     }
 
     /// What the pill says on most days, with a count of three digits or as many as there are now.
-    static func everyday(count: Int = 0) -> [HomeStatusPillLabel] {
+    static func everyday(count: Int = 0, known: Bool = true) -> [HomeStatusPillLabel] {
         [HomeStatusPillState.connecting, .offline, .waiting, .syncing].map {
-            HomeStatusPillLabel(state: $0, backlog: .known(max(888, count)))
+            HomeStatusPillLabel(state: $0, backlog: WatchAwareBacklog(max(888, count), known: known))
         } + [HomeStatusPillLabel(state: .caughtUp, backlog: .known(0))]
     }
 
@@ -285,9 +288,9 @@ struct HomeStatusPillLabel: View {
     /// cut to its height, and a second line loses the tails of its letters there.
     func fits(in room: CGFloat, dynamicTypeSize: DynamicTypeSize, bold: Bool) -> Bool {
         let words = self.state.leadsWithAction
-            ? self.state.composedText(backlog: self.countIsKnown ? self.backlog : .known(0))
+            ? self.state.composedText(backlog: self.backlog)
             : self.state == .notPaired
-                ? Self.notPairedText(backlog: self.backlog, countIsKnown: self.countIsKnown)
+                ? Self.notPairedText(backlog: self.backlog)
                 : self.state.label(hasBacklog: self.backlog.knownCount > 0)
         let count = self.state.leadsWithAction || self.state == .notPaired ? nil : self.countText
         return Self.fits(words, count: count, in: room, dynamicTypeSize: dynamicTypeSize, bold: bold)
@@ -344,15 +347,7 @@ struct HomeStatusPillLabel: View {
 
     /// Only shown when there is something waiting. `known(0)` is not a number worth
     /// putting on the pill — `connected` already says it, in words.
-    private var countText: String? {
-        guard self.countIsKnown else { return nil }
-        return switch self.backlog {
-        case .known(let count):
-            count > 0 ? "\(count)" : nil
-        case .partiallyUnknown(let known, _):
-            "\(known)+"
-        }
-    }
+    private var countText: String? { self.backlog.countText }
 }
 
 /// A status and its count. A line ends after the dot between them, never inside either, unless one

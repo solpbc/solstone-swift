@@ -50,6 +50,13 @@ nonisolated final class MobileSegmentOwnerSurfaceTests: XCTestCase {
             try MobileSegmentTestFixtures.setAudioModificationDate(at: url, offset: -10, clock: harness.clock)
         }
 
+        XCTAssertFalse(harness.mobileSegmentHolder.waitingIsKnown)
+        XCTAssertGreaterThan(noticeHeight(), 0)
+        for source in MobileSegmentSource.allCases {
+            XCTAssertEqual(harness.mobileSegmentHolder.deliveryLine(for: source), SafariVocabulary.unreadableCompact)
+        }
+        try await harness.transferEngine.start()
+        await harness.transferEngine.pause()
         let live = UUID(), interrupted = UUID()
         PhoneAudioWriterLease.acquire(live)
         defer { PhoneAudioWriterLease.release(live) }
@@ -110,6 +117,9 @@ nonisolated final class MobileSegmentOwnerSurfaceTests: XCTestCase {
         XCTAssertEqual(harness.mobileSegmentHolder.primaryPendingCount(for: .screencast), 1)
         XCTAssertEqual(harness.mobileSegmentHolder.primaryPendingCount(for: .audio), 0)
         XCTAssertEqual(harness.mobileSegmentHolder.primaryPendingCount(for: .location), 0)
+        XCTAssertEqual(harness.mobileSegmentHolder.deliveryLine(for: .audio), AppStrings.ios_location_deliverywaitingline())
+        XCTAssertEqual(harness.mobileSegmentHolder.deliveryLine(for: .location), AppStrings.ios_location_deliverywaitingline())
+        XCTAssertEqual(harness.mobileSegmentHolder.deliveryLine(for: .screencast), ScreencastDetailPresentation.deliverySummary(pending: 1).line)
 
         let totals = uploadTotals(
             mobileSegment: harness.mobileSegmentHolder,
@@ -130,6 +140,8 @@ nonisolated final class MobileSegmentOwnerSurfaceTests: XCTestCase {
         let harness = self.makeHarness()
         try await harness.transferEngine.start()
         await harness.transferEngine.pause()
+
+        XCTAssertEqual(harness.mobileSegmentHolder.deliveryLine(for: .location), LocationVocabulary.deliveryQuietLine)
 
         // 1. screen + location queued -> only screen counted
         let screenLocManifest = self.mobileTransferManifest(

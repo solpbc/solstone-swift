@@ -91,6 +91,7 @@ func makeWatchPhonePipeline(
 
     let glowInbox: WatchGlowInbox?
     let glowComposer: WatchGlowSegmentComposer?
+    holder.pendingGlowPieces = nil
     do {
         let inbox = try WatchGlowInbox(
             session: watchConnectivitySession,
@@ -99,9 +100,12 @@ func makeWatchPhonePipeline(
         )
         let composer = WatchGlowSegmentComposer(
             rootURL: inbox.rootURL,
-            transferEngine: transferEngine
+            transferEngine: transferEngine,
+            reportPending: { [weak holder] in holder?.pendingGlowPieces = $0 }
         )
-        inbox.onItemReceived = { sessionID in
+        inbox.onItemReceived = { [weak holder] sessionID in
+            // Withhold success until the composer checks this arrival, even if it is only a seal.
+            if holder?.pendingGlowPieces == false { holder?.pendingGlowPieces = nil }
             Task {
                 await composer.compose(sessionID: sessionID)
             }

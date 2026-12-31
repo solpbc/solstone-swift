@@ -239,16 +239,9 @@ nonisolated struct StatusPaneLead: Equatable, Sendable {
             waitingTotal: waitingTotal,
             showsConnectionDetails: showsConnectionDetails
         )
-        if keepsMore && waitingTotal == 0 && pillState == .caughtUp {
+        if waitingTotal == 0, keepsMore || !waitingIsKnown,
+           pillState == .caughtUp || pillState == .syncing || pillState == .waiting {
             resolved.lead = .headline(SourceVocabulary.connectedLabel)
-        }
-        if !waitingIsKnown {
-            if case .count(_, _, let statusLine) = resolved.lead {
-                resolved.lead = .headline(statusLine)
-            }
-            if pillState == .caughtUp || pillState == .syncing || pillState == .waiting {
-                resolved.lead = .headline(waitingTotal > 0 ? SourceVocabulary.waitingToSync : SourceVocabulary.connectedLabel)
-            }
         }
         return resolved
     }
@@ -471,13 +464,17 @@ struct StatusPane: View {
         self.probeAlive ? .green : .orange
     }
 
+    private var waitingIsKnown: Bool {
+        self.mobileSegmentTransferHolder.waitingIsKnown && self.safariSource?.waitingIsKnown != false
+    }
+
     private var leadModel: StatusPaneLead {
         StatusPaneLead.resolve(
             pillState: self.pillState,
             waitingTotal: self.waitingTotal,
             showsConnectionDetails: self.showsConnectionDetails,
-            waitingIsKnown: self.safariSource?.waitingIsKnown != false,
-            keepsMore: (self.foldersSourceHandle?.source.waitingCount ?? 0) > 0
+            waitingIsKnown: self.waitingIsKnown,
+            keepsMore: self.watchUploaderHolder.keepsGlow || (self.foldersSourceHandle?.source.waitingCount ?? 0) > 0
                 || self.garminWatchManager?.keptGlow.isEmpty == false
         )
     }
@@ -513,7 +510,9 @@ struct StatusPane: View {
         Section {
             if !self.appConfig.isPaired && self.waitingTotal > 0 {
                 NavigationLink(value: ShellDestination.onThisDevice) {
-                    Text(LocalWaiting.title(self.waitingTotal, known: self.safariSource?.waitingIsKnown != false))
+                    let title = LocalWaiting.title(self.waitingTotal, known: self.waitingIsKnown)
+                    Text(title)
+                        .accessibilityLabel(self.waitingIsKnown ? title : AppStrings.ios_home_waitingtosyncatleast(self.waitingTotal))
                         .font(.headline)
                 }
                 .accessibilityIdentifier("status.localWaiting")
@@ -527,7 +526,9 @@ struct StatusPane: View {
         VStack(alignment: .leading, spacing: 2) {
             switch self.leadModel.lead {
             case .count(let count, let caption, let statusLine):
-                Text("\(count)")
+                let backlog = WatchAwareBacklog(count, known: self.waitingIsKnown)
+                Text(backlog.countText ?? "")
+                    .accessibilityLabel(self.waitingIsKnown ? String(count) : backlog.spokenCount)
                     .font(.system(size: self.heroCountSize, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(.primary)
@@ -640,8 +641,11 @@ struct StatusPane: View {
         resumablePhases: [TransferResumablePhase],
         inFlightCount: Int
     ) -> String? {
-        if failedCount > 0 || (isPairingRefused && pendingCount > 0) {
+        if failedCount > 0 {
             return AppStrings.ios_app_importstatusleadattention()
+        }
+        if isPairingRefused && pendingCount > 0 {
+            return AppStrings.ios_app_importtilewaitingforjournal()
         }
         if liveReadyToReviewCount > 0 {
             return AppStrings.ios_app_importstatuspillready(liveReadyToReviewCount)

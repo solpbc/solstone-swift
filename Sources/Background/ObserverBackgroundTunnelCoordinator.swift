@@ -9,6 +9,7 @@ final class ObserverBackgroundTunnelCoordinator {
     private let tunnelManager: TunnelManager
     private let transferEndpointResolver: LoopbackTransferEndpointResolver
     private let transferEngine: TransferEngine
+    private let bootstrapRetryDelay: Duration
     private let bootstrapTransferAction: () async -> Void
     private let onTunnelConnected: (Int) async -> Void
     private let onTunnelRevoked: () -> Void
@@ -31,6 +32,7 @@ final class ObserverBackgroundTunnelCoordinator {
     private let isUITest: Bool
 
     private var bootstrapTask: Task<Void, Never>?
+    private var bootstrapRetry: Task<Void, Never>?
     private var didCompleteBootstrap = false
     var hasBootstrappedTransfer: Bool { self.didCompleteBootstrap }
     private(set) var backgroundDrainTask: Task<Void, Never>?
@@ -41,6 +43,7 @@ final class ObserverBackgroundTunnelCoordinator {
         tunnelManager: TunnelManager,
         transferEndpointResolver: LoopbackTransferEndpointResolver,
         transferEngine: TransferEngine,
+        bootstrapRetryDelay: Duration = .seconds(15),
         bootstrapTransferAction: @escaping () async -> Void,
         onTunnelConnected: @escaping (Int) async -> Void = { _ in },
         onTunnelRevoked: @escaping () -> Void = {},
@@ -67,6 +70,7 @@ final class ObserverBackgroundTunnelCoordinator {
         self.tunnelManager = tunnelManager
         self.transferEndpointResolver = transferEndpointResolver
         self.transferEngine = transferEngine
+        self.bootstrapRetryDelay = bootstrapRetryDelay
         self.bootstrapTransferAction = bootstrapTransferAction
         self.onTunnelConnected = onTunnelConnected
         self.onTunnelRevoked = onTunnelRevoked
@@ -122,10 +126,24 @@ final class ObserverBackgroundTunnelCoordinator {
             await existing.value
             return
         }
+        // A background grant or another window can try now, without waiting out a delay.
+        self.bootstrapRetry?.cancel()
+        self.bootstrapRetry = nil
         let task = Task { @MainActor [weak self] in
             guard let self else { return }
             await self.bootstrapTransferAction()
-            self.didCompleteBootstrap = true
+            // Another source may have read the spool without finishing launch.
+            self.didCompleteBootstrap = await self.transferEngine.isDispatchEnabled
+            self.bootstrapTask = nil
+            if !self.didCompleteBootstrap {
+                let delay = self.bootstrapRetryDelay
+                self.bootstrapRetry = Task { @MainActor [weak self] in
+                    do { try await Task.sleep(for: delay) } catch { return }
+                    guard !Task.isCancelled else { return }
+                    self?.bootstrapRetry = nil
+                    await self?.bootstrapTransferIfNeeded()
+                }
+            }
         }
         self.bootstrapTask = task
         await task.value

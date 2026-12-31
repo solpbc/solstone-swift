@@ -114,7 +114,9 @@ struct WatchPipelineInputReader: DynamicProperty {
             waiting: waiting,
             facts: factsSnapshot,
             calendar: .current,
-            keepsMore: keepsMore
+            keepsMore: keepsMore || self.watchUploaderHolder.keepsGlow,
+            queueReady: self.watchUploaderHolder.queueReady,
+            hasWatchGlow: self.watchUploaderHolder.hasWatchGlow
         )
 
         return WatchPipelineAssembly(

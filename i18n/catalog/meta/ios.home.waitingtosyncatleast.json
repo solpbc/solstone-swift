@@ -1,0 +1,27 @@
+{
+  "description": "VoiceOver speaks a lower bound on the number of memories waiting.",
+  "context": "Native app presentation. Read aloud for the home status pill, and shown on the Lock Screen while audio is on.",
+  "surfaces": [
+    "native-app"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped",
+      "min": 0
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 1000,
+  "source_revision": "2de3ddd8dd9e652d3723f19a73cf8051349f53feb1107868f2708d0a992b5ec8",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

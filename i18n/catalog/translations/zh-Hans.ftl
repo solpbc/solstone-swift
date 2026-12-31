@@ -4678,3 +4678,13 @@ ios.location.pausedlevelunknown = 你已暂停位置更新，且已保存的详�
 ios.location.pauseunknown = 因为已保存的设置未显示你是否已暂停，所以位置更新已停止。
 
 ios.watchhomeview.microphonehelp = 在手表上依次检查“设置”、“隐私与安全性”和“麦克风”。如果开关呈灰色，到 iphone 上的同一位置检查。
+
+ios.home.pillwaitingatleast = { $count ->
+   *[other] { $label } · { $count }+ 项等待
+}
+ios.home.waitingtosyncatleast = { $count ->
+   *[other] 至少 { $count } 项等待同步
+}
+ios.app.onthisphonescopewaiting = 在这里等待的内容会自动进入你的 journal。
+ios.location.deliverywaitingline = 这台设备上还有等待中的内容。
+ios.app.watchsteadyglowsentence = 来自手表的一个 glow 还没进入你的 journal。
