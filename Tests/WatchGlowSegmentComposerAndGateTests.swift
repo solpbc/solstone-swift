@@ -486,7 +486,7 @@ nonisolated final class WatchGlowSegmentComposerAndGateTests: XCTestCase {
         let meta = WatchGlowVoiceClipMeta(id: clip, sessionID: session, windowIndex: 0, openedAt: opened,
             atMs: 0, sampleOffset: 0, durationMs: 1_000, byteCount: wav.count)
         _ = try self.writePendingVoice(meta: meta, wavData: wav, root: root)
-        await WatchGlowSegmentComposer(rootURL: root, transferEngine: engine, clock: { later }).composeAllPending()
+        await WatchGlowSegmentComposer(rootURL: root, transferEngine: engine, clock: { Date().addingTimeInterval(301) }).composeAllPending()
         let queued = await engine.queuedItems
         XCTAssertEqual(Array(queued.keys), [WatchGlowSegmentComposer.fallbackWindowUUID(
             sessionID: session, windowIndex: 0, itemIDs: [clip])])
