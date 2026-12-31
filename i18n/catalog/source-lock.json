@@ -149260,14 +149260,28 @@
       "source": "554682f22071ae92ef1798040157c63179b168c91767d5096a4c41e54f6cdf48",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
-      "locales": []
+      "locales": [
+        {
+          "locale": "ko",
+          "source": "554682f22071ae92ef1798040157c63179b168c91767d5096a4c41e54f6cdf48",
+          "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+          "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
+        }
+      ]
     },
     {
       "id": "ios.location.levelunknown",
       "source": "30c1913b39a8d19bfab383f0e2f6701c3e3562771c9d279388309c209529831c",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
-      "locales": []
+      "locales": [
+        {
+          "locale": "ko",
+          "source": "30c1913b39a8d19bfab383f0e2f6701c3e3562771c9d279388309c209529831c",
+          "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+          "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
+        }
+      ]
     },
     {
       "id": "ios.location.lightbody",
@@ -150352,7 +150366,14 @@
       "source": "940efe199c5f14b3a79bc8cc98f0e74a917726abbbec7d21aa53206a3ceb1ae2",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
-      "locales": []
+      "locales": [
+        {
+          "locale": "ko",
+          "source": "940efe199c5f14b3a79bc8cc98f0e74a917726abbbec7d21aa53206a3ceb1ae2",
+          "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+          "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
+        }
+      ]
     },
     {
       "id": "ios.location.pauseslocationupdatestoyour",
@@ -150457,7 +150478,14 @@
       "source": "082f4e85d8d9e854c6fe0384339a78643ed9e774fbaac4a32f7b2620074573cf",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
-      "locales": []
+      "locales": [
+        {
+          "locale": "ko",
+          "source": "082f4e85d8d9e854c6fe0384339a78643ed9e774fbaac4a32f7b2620074573cf",
+          "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+          "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
+        }
+      ]
     },
     {
       "id": "ios.location.preenrollmentvaluepaired",
@@ -244250,7 +244278,14 @@
       "source": "981bf756391a37c449cc0358b816e220d52a2d1b5bfa4054a8ec282dabd5c144",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
-      "locales": []
+      "locales": [
+        {
+          "locale": "ko",
+          "source": "981bf756391a37c449cc0358b816e220d52a2d1b5bfa4054a8ec282dabd5c144",
+          "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+          "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
+        }
+      ]
     },
     {
       "id": "ios.watchhomeview.turnsthesolstoneappon",

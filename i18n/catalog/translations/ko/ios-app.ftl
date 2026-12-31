@@ -1838,6 +1838,14 @@ ios.location.lightbody = 머무는 곳 — 집, 직장, 행사.
 
 ios.location.lightlabel = 장소만
 
+ios.location.incomplete = 저장된 설정이 불완전합니다.
+
+ios.location.pauseunknown = 위치 업데이트를 일시 중지했는지 저장된 설정에서 알 수 없어 업데이트가 중지되었습니다.
+
+ios.location.levelunknown = 저장된 위치 설정에 상세 수준이 없습니다. 재개하려면 상세 수준을 선택하세요.
+
+ios.location.pausedlevelunknown = 위치 업데이트를 일시 중지했습니다. 저장된 상세 수준이 없습니다. 재개하려면 상세 수준을 선택하세요.
+
 ios.location.locationattentionbelowchosen = 선택한 것보다 ios가 허용하는 범위가 좁습니다.
 
 ios.location.locationattentiondenied = 위치 접근 권한이 꺼져 있습니다.

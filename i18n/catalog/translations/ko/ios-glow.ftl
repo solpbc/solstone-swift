@@ -2592,6 +2592,8 @@ ios.watchelapsedduration.m = { $value0 }분
 
 ios.watchelapsedduration.s = { $value0 }초
 
+ios.watchhomeview.microphonehelp = 워치에서 설정, 개인정보 보호 및 보안, 마이크를 차례로 열어 확인하세요. 스위치가 흐리게 표시되면 iphone에서 같은 곳을 확인하세요.
+
 ios.watchhomeview.turnsthesolstoneappon = 오디오를 시작합니다
 
 ios.glow.delete.action = 삭제
