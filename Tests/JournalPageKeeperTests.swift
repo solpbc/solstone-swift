@@ -22,7 +22,7 @@ final class JournalPageKeeperTests: XCTestCase {
     /// Speaks the handshake, asks for things all the time, and has a place to type.
     private static let page = """
         <!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="height:4000px"><textarea id="draft"></textarea><input type="search" id="journal-search-query"><script>
-        window.marker = Math.random();
+        window.marker = 1 + Math.random();
         window.answerWith = sessionStorage.getItem('answerWith') ?? 'content';
         window.told = [];
         // The number of each time it was told that it is on screen.
@@ -441,7 +441,7 @@ final class JournalPageKeeperTests: XCTestCase {
     }
 
     func testAPageThatTakesNoPartIsNotKept() async throws {
-        let stage = try await self.stage(page: "<!doctype html><script>window.marker = Math.random(); window.isReady = true;</script>")
+        let stage = try await self.stage(page: "<!doctype html><script>window.marker = 1 + Math.random(); window.isReady = true;</script>")
         defer { stage.end() }
         let (webView, marker) = try await self.readyPage(on: stage)
         stage.shell.close()
@@ -2714,7 +2714,7 @@ final class JournalPageKeeperTests: XCTestCase {
         <style>html[data-dashboard-covered] body > :not(#dashboard-lock-screen) { display: none !important }</style></head>
         <body><textarea id="draft"></textarea><p>made-up words</p>
         <dialog id="dashboard-lock-screen">made-up PIN screen<input id="dashboard-lock-pin"></dialog><script>
-        window.marker = Math.random();
+        window.marker = 1 + Math.random();
         window.isReady = true;
         const root = document.documentElement;
         const screen = document.getElementById('dashboard-lock-screen');
@@ -2753,7 +2753,7 @@ final class JournalPageKeeperTests: XCTestCase {
         """
 
     /// One of a journal from before there was a lock. All its own pages have this list.
-    private static let pageWithoutALock = "<!doctype html><nav id=\"app-rail\"></nav><script>window.marker = Math.random(); window.isReady = true;</script>"
+    private static let pageWithoutALock = "<!doctype html><nav id=\"app-rail\"></nav><script>window.marker = 1 + Math.random(); window.isReady = true;</script>"
 
     /// What that journal sends once it has a PIN.
     private static let lockedOlderPage = JournalPageKeeperTests.olderPage
@@ -2850,7 +2850,7 @@ final class JournalPageKeeperTests: XCTestCase {
     /// owner's own try loads it afresh, because nothing was typed into it.
     func testAPageWithoutThePINIsNotLoadedOverAndOver() async throws {
         let stage = try await self.stage(
-            page: "<!doctype html><p>made-up words</p><script>window.marker = Math.random(); window.isReady = true;</script>", takesPart: false,
+            page: "<!doctype html><p>made-up words</p><script>window.marker = 1 + Math.random(); window.isReady = true;</script>", takesPart: false,
             keeper: JournalPageKeeper(keepsPages: true, revealLimit: .milliseconds(800))
         )
         defer { stage.end() }
@@ -3867,6 +3867,8 @@ final class JournalPageKeeperTests: XCTestCase {
         return false
     }
 
+    /// A random marker is `1 + Math.random()`: tests compare it as text too, and JavaScript and
+    /// Swift write very small numbers differently.
     private func readyPage(on stage: Stage) async throws -> (WKWebView, Double) {
         try await self.waitUntil { stage.webViews.count == 1 && stage.keeper.loadState == .loaded }
         let webView = try XCTUnwrap(stage.webViews.first)
