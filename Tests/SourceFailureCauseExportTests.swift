@@ -125,14 +125,25 @@ final class SourceFailureCauseExportTests: XCTestCase {
         )
         XCTAssertEqual(SourceDiagnosticLines.obsidian(attention: nil, incompleteScanError: "stale", persistenceError: nil), [])
         XCTAssertEqual(
-            SourceDiagnosticLines.folders([(id: "f1", attention: .unreadable, lastCheckedMs: nil, walkError: "NSCocoaErrorDomain 257")]),
-            ["folder f1: needs attention: unreadable error=NSCocoaErrorDomain 257"]
+            SourceDiagnosticLines.folders([(id: "notes-0a1b2c3d", attention: .unreadable, lastCheckedMs: nil, walkError: "NSCocoaErrorDomain 257")]),
+            ["folder 0a1b2c3d: needs attention: unreadable error=NSCocoaErrorDomain 257"]
         )
         XCTAssertEqual(
             SourceDiagnosticLines.safari(attention: SafariVocabulary.unreadable, lastLoadError: "NSCocoaErrorDomain 260"),
             ["browser: needs attention: store_unreadable NSCocoaErrorDomain 260"]
         )
         XCTAssertEqual(SourceDiagnosticLines.safari(attention: nil, lastLoadError: nil), [])
+    }
+
+    func testAFolderNeedingAttentionIsNotNamed() {
+        let id = FoldersClassifier.makeFolderID(name: "therapy notes", canonicalPath: "/private/therapy notes")
+        for id in [id, "therapy-notes", "therapy-notes-2026"] {
+            let line = SourceDiagnosticLines.folders([(id: id, attention: .unreadable, lastCheckedMs: nil, walkError: nil)]).joined()
+            XCTAssertFalse(line.contains("therapy"), line)
+            XCTAssertFalse(line.contains("notes"), line)
+        }
+        XCTAssertTrue(id.hasSuffix(SourceDiagnosticLines.folderLabel(id)), "the same folder can still be told apart")
+        XCTAssertNotEqual(SourceDiagnosticLines.folderLabel("therapy-notes"), SourceDiagnosticLines.folderLabel("therapy-notes-2026"))
     }
 
     func testTheBrowserForgetsItsErrorOnceTheStoreReadsAgain() {

@@ -82,8 +82,13 @@ nonisolated extension TransferAttentionInfo {
 
     /// The detail as the diagnostics export prints it. A body stored whole is never printed: the
     /// reason code stands for it, or, with none, the journal's own `error` sentence when it has one.
+    /// Neither is the name of the owner's own file.
     var exportedDetail: String {
-        guard self.storesResponseBody else { return self.shortDetail }
+        guard self.storesResponseBody else {
+            return TransferAttentionReason.exportedDetail(
+                self.shortDetail, reason: self.reason, journalReasonCode: self.journalReasonCode
+            )
+        }
         if let code = self.refusalReasonCode?.code {
             return "reason_code=\(code)"
         }

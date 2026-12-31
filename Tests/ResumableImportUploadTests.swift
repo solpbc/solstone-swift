@@ -1212,6 +1212,46 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
         await engine.pause()
     }
 
+    /// A share whose own file has gone, found missing at each of the two places that store its name.
+    @MainActor
+    func testAShareWithoutItsFileIsNotNamedInTheEventsOrTheLastError() async throws {
+        let state = OSAllocatedUnfairLock(initialState: MockResumableJournalState(
+            advertiseCapability: true, thresholdBytes: 65536, chunkBytes: 65536
+        ))
+        TransferURLProtocol.handler = { request, body in
+            Self.handleMockJournal(request: request, body: body, state: state)
+        }
+        let details = OSAllocatedUnfairLock<[String]>(initialState: [])
+        let engine = self.makeEngine(diagnosticsSink: { event in details.withLock { $0.append(event.shortDetail) } })
+        try await engine.initialize()
+        // The first is missed before anything is prepared, the second once its upload is.
+        for (id, isRequired) in [(Self.uuid(80), true), (Self.uuid(81), false)] {
+            var manifest = self.shareFileManifest(itemID: id, filename: "divorce papers.pdf", byteCount: 80000)
+            manifest.payloadParts[0].requiredForDispatch = isRequired
+            _ = try await engine.enqueue(manifest: manifest, payloads: ["file": Self.deterministicData(count: 80000, seed: 8)])
+            let file = await engine.payloadFileURL(itemID: id, partID: "file")
+            try FileManager.default.removeItem(at: XCTUnwrap(file))
+        }
+        await engine.enableDispatch()
+        try await transferTestWaitFor("both need attention") { await engine.snapshot().counters.attentionCount == 2 }
+        for (id, reason) in [
+            (Self.uuid(80), TransferAttentionReason.missingPayloadCode), (Self.uuid(81), TransferAttentionReason.resumableFaultCode),
+        ] {
+            let info = await engine.itemSnapshot(itemID: id)?.manifest.attention
+            let attention = try XCTUnwrap(info)
+            XCTAssertEqual(attention.reason, reason)
+            XCTAssertFalse(attention.exportedDetail.contains("divorce"), attention.exportedDetail)
+            let dropped = await engine.drop(itemID: id)
+            XCTAssertTrue(dropped)
+        }
+        let lastError = await engine.snapshot().sources[ObserverAudioTransferSource.share]?.lastErrorDetail
+        XCTAssertFalse(try XCTUnwrap(lastError).contains("divorce"), lastError ?? "")
+        let said = details.withLock { $0 }
+        XCTAssertFalse(said.isEmpty)
+        XCTAssertFalse(said.joined().contains("divorce"), said.joined(separator: " | "))
+        await engine.pause()
+    }
+
     @MainActor
     func test401PairingRefusalHoldsResumableQueueWithoutAttentionOrByteDeletion() async throws {
         let itemID = Self.uuid(12)
@@ -1567,7 +1607,8 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
         probe: (any ResumableImportCapabilityProbing)? = nil,
         retrySteps: [TimeInterval] = [0.01, 0.02, 0.05],
         loopback: LoopbackGuard = .shared,
-        clock: any TransferClock = LiveTransferClock()
+        clock: any TransferClock = LiveTransferClock(),
+        diagnosticsSink: @escaping TransferDiagnosticSink = { _ in }
     ) -> TransferEngine {
         let transport = TransferTransport(sessionConfiguration: makeTransferTestURLSessionConfiguration(), loopback: loopback)
         let effectiveProbe = probe ?? JournalResumableImportCapabilityProbe(transport: transport)
@@ -1577,6 +1618,7 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
             endpointResolver: endpointResolver ?? TransferEndpointResolverStub(.available(Self.endpoint())),
             pacer: TransferPacer(defaults: TransferPacerDefaults(ladderSeconds: [0.01], maxDelay: 300)),
             clock: clock,
+            diagnosticsSink: diagnosticsSink,
             statusMirror: statusMirror,
             maxConcurrent: 1,
             bodyBuilder: Self.shareBodyBuilder,

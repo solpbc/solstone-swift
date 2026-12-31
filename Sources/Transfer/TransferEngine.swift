@@ -509,7 +509,7 @@ actor TransferEngine {
                 nextState: .attention,
                 outcome: .needsAttention,
                 attempt: 0,
-                detail: move.detail
+                detail: TransferAttentionReason.exportedDetail(move.detail, reason: move.reason, journalReasonCode: nil)
             )
             transferLog.notice("transfer recovery needs attention \(move.item.manifest.itemID.uuidString, privacy: .public)")
         }
@@ -2914,6 +2914,7 @@ actor TransferEngine {
     ) {
         let itemID = item.manifest.itemID
         guard self.queuedItems[itemID] != nil else { return }
+        let exportedDetail = self.exportedDetail(detail, for: reason)
         do {
             let moved = try self.spool.moveQueuedItemToAttention(
                 item,
@@ -2942,21 +2943,21 @@ actor TransferEngine {
                 nextState: .attention,
                 outcome: .needsAttention,
                 attempt: self.attemptCountByItemID[moved.manifest.itemID, default: 0],
-                detail: detail
+                detail: exportedDetail
             )
             self.firstAttemptAtByItemID.removeValue(forKey: moved.manifest.itemID)
             self.scheduleStatusUpdate(summary: AppStrings.ios_transfer_needsattention())
         } catch {
             if !wasDispatched {
                 self.attemptCountByItemID[itemID, default: 0] += 1
-                self.noteError(sourceKey: item.manifest.sourceKey, detail: detail)
+                self.noteError(sourceKey: item.manifest.sourceKey, detail: exportedDetail)
             }
             self.retryAfterFailedAttentionMove(
                 item: item,
                 error: error,
                 previousState: wasDispatched ? .dispatching : .queued,
-                lastOutcome: .transport(detail),
-                savedDetail: detail
+                lastOutcome: .transport(exportedDetail),
+                savedDetail: exportedDetail
             )
             self.scheduleStatusUpdate(summary: self.lastEventSummary)
         }
@@ -3285,8 +3286,9 @@ extension TransferEngine {
         let detail = self.shortDetail(for: reason)
         self.moveToAttention(item: item, reason: reason, detail: detail)
         self.clearInFlight(itemID: item.manifest.itemID, sourceKey: item.manifest.sourceKey)
-        self.noteError(sourceKey: item.manifest.sourceKey, detail: detail)
-        transferLog.notice("transfer body unavailable \(item.manifest.itemID.uuidString, privacy: .public) \(detail, privacy: .public)")
+        let exportedDetail = self.exportedDetail(detail, for: reason)
+        self.noteError(sourceKey: item.manifest.sourceKey, detail: exportedDetail)
+        transferLog.notice("transfer body unavailable \(item.manifest.itemID.uuidString, privacy: .public) \(exportedDetail, privacy: .public)")
         self.scheduleStatusUpdate(summary: AppStrings.ios_transfer_needsattention())
     }
 
@@ -3459,7 +3461,7 @@ extension TransferEngine {
         case .decodeFailed:
             return "decode_failed"
         case .missingPayload:
-            return "missing_payload"
+            return TransferAttentionReason.missingPayloadCode
         case .malformedManifest:
             return "malformed_manifest"
         }
@@ -3467,6 +3469,13 @@ extension TransferEngine {
 
     func shortDetail(for reason: TransferAttentionReason) -> String {
         reason.ownerSafeDetail
+    }
+
+    /// What the event log and the last error may say about an item moved to attention.
+    func exportedDetail(_ detail: String, for reason: TransferAttentionReason) -> String {
+        TransferAttentionReason.exportedDetail(
+            detail, reason: self.reasonCode(for: reason), journalReasonCode: reason.journalReasonCode
+        )
     }
 }
 

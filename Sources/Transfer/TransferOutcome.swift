@@ -75,6 +75,16 @@ nonisolated enum TransferOutcome: Equatable, Sendable {
     case authHold(statusCode: Int)
 }
 
+/// How an owner's drop of an item ended.
+nonisolated enum OwnerDropOutcome: Equatable, Sendable {
+    /// It won't be sent, now or on a later launch.
+    case removed
+    /// An upload already under way took it into the journal first.
+    case alreadyInJournal
+    /// The removal couldn't be recorded, so the item goes on as before.
+    case failed
+}
+
 nonisolated enum TransferSuccessKind: Equatable, Sendable {
     case delivered(serverPath: String?, serverTimestamp: String?)
     case alreadyStartedOrComplete(serverPath: String?, serverTimestamp: String?)
@@ -171,6 +181,22 @@ nonisolated extension TransferAttentionReason {
     static let importReviewRequiredCode = "import_review_required"
     /// The stored reason token for a real resumable import upload fault.
     static let resumableFaultCode = "resumable_upload_fault"
+    /// The stored reason token for an item whose own file is gone or can't be read.
+    static let missingPayloadCode = "missing_payload"
+
+    /// A stored detail as the diagnostics report may print it. For an item whose file is gone or can't
+    /// be read, the stored detail is that file's name, or a system error that quotes it, so a fixed
+    /// code stands for it.
+    static func exportedDetail(_ detail: String, reason: String, journalReasonCode: String?) -> String {
+        switch reason {
+        case Self.missingPayloadCode where detail != "payload_unreadable":
+            "payload_unavailable"
+        case Self.resumableFaultCode where journalReasonCode == TransferReasonCodes.localFileUnreadable:
+            "reason_code=\(TransferReasonCodes.localFileUnreadable)"
+        default:
+            detail
+        }
+    }
 
     /// The journal's own reason code, for a refusal that carried one.
     var journalReasonCode: String? {

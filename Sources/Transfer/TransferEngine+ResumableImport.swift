@@ -1398,7 +1398,7 @@ extension TransferEngine {
             item = self.queuedItems[itemID] ?? item
         }
         let detail = self.shortDetail(for: reason)
-        self.noteError(sourceKey: item.manifest.sourceKey, detail: detail)
+        self.noteError(sourceKey: item.manifest.sourceKey, detail: self.exportedDetail(detail, for: reason))
         let savedInstanceID = endpoint?.dispatchOwner?.journalInstanceID
             ?? item.manifest.saveThenStart?.savedInstanceID
         self.moveToAttention(

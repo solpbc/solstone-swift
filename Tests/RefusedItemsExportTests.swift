@@ -305,7 +305,28 @@ nonisolated final class RefusedItemsExportTests: XCTestCase {
             "  audio stuck: http_client_error, reason_code=segment_invalid (1h0m ago, 1 item)"
         )
         XCTAssertTrue(stuckLine(info("that file is too large to bring in.")).contains(", that file is too large to bring in. ("))
-        XCTAssertTrue(stuckLine(info("source file", reason: "missing_payload")).hasPrefix("  audio stuck: missing_payload, source file ("))
+    }
+
+    /// Phones already hold these: the stored detail is the file's name, or a system error quoting it.
+    func testAStuckItemsOwnFileIsNotNamed() {
+        func line(_ detail: String, reason: String, code: String? = nil) -> String {
+            sourceSyncStuckLine(
+                name: "share",
+                info: TransferAttentionInfo(reason: reason, shortDetail: detail, movedAt: Date(), journalReasonCode: code),
+                retryCount: 0, lastRetriedAt: nil, attentionItemCount: 1, now: Date()
+            )
+        }
+        for name in ["divorce papers.pdf", "The file “divorce papers.pdf” couldn’t be opened."] {
+            let missing = line(name, reason: "missing_payload")
+            XCTAssertFalse(missing.contains("divorce"), missing)
+            XCTAssertTrue(missing.hasPrefix("  share stuck: missing_payload, "), missing)
+            let unreadable = line(name, reason: TransferAttentionReason.resumableFaultCode, code: TransferReasonCodes.localFileUnreadable)
+            XCTAssertFalse(unreadable.contains("divorce"), unreadable)
+            XCTAssertTrue(unreadable.contains("local_file_unreadable"), unreadable)
+        }
+        XCTAssertTrue(line("payload_unreadable", reason: "missing_payload").contains("payload_unreadable"))
+        let expired = line("upload expired", reason: TransferAttentionReason.resumableFaultCode, code: TransferReasonCodes.uploadNotFound)
+        XCTAssertTrue(expired.contains("upload expired"), expired)
     }
 
     // MARK: - grouping

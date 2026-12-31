@@ -920,7 +920,7 @@ nonisolated final class TransferTests: XCTestCase {
         let itemSnapshot = await engine.itemSnapshot(itemID: itemID)
         let detail = try XCTUnwrap(itemSnapshot?.manifest.attention?.shortDetail)
         let sourceDetail = (await engine.snapshot()).sources["alpha"]?.lastErrorDetail
-        XCTAssertEqual(sourceDetail, detail)
+        XCTAssertEqual(sourceDetail, "payload_unavailable")
         XCTAssertFalse(detail.contains("/Users/"), detail)
         XCTAssertLessThanOrEqual(detail.count, WatchTransferFailureFormatter.maxDescriptionLength, detail)
     }
@@ -1192,7 +1192,7 @@ nonisolated final class TransferTests: XCTestCase {
                     && $0.previousState == .queued
                     && $0.nextState == .attention
                     && $0.outcome == .needsAttention
-                    && $0.shortDetail == "audio.m4a"
+                    && $0.shortDetail == "payload_unavailable"
             }
         })
     }

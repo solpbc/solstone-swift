@@ -58,7 +58,7 @@ enum SourceDiagnosticLines {
 
     static func folders(_ folders: [(id: String, attention: FolderAttention, lastCheckedMs: Int64?, walkError: String?)]) -> [String] {
         folders.map { folder in
-            var line = "folder \(folder.id): needs attention: \(folder.attention.rawValue)"
+            var line = "folder \(Self.folderLabel(folder.id)): needs attention: \(folder.attention.rawValue)"
             if let lastCheckedMs = folder.lastCheckedMs {
                 let checked = Date(timeIntervalSince1970: TimeInterval(lastCheckedMs) / 1000)
                 line += " checked=\(ISO8601DateFormatter().string(from: checked))"
@@ -68,6 +68,15 @@ enum SourceDiagnosticLines {
             }
             return line
         }
+    }
+
+    /// A folder's id starts with its name. Only the hash it ends in is printed.
+    static func folderLabel(_ id: String) -> String {
+        let end = id.suffix(9)
+        if end.count == 9, end.first == "-", end.dropFirst().allSatisfy({ "0123456789abcdef".contains($0) }) {
+            return String(end.dropFirst())
+        }
+        return String(folderSHA256Hex(Data(id.utf8)).prefix(8))
     }
 
     static func safari(attention: String?, lastLoadError: String?) -> [String] {
