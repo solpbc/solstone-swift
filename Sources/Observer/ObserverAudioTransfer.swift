@@ -565,7 +565,8 @@ nonisolated enum ObserverAudioTransferSnapshotMapper {
                 sourceLabel: source.sourceLabel,
                 retryAvailable: snapshot.state == .attention,
                 lastAttemptAt: attention?.movedAt,
-                refusalPaced: snapshot.refusalPaced
+                refusalPaced: snapshot.refusalPaced,
+                waitingOnJournal: attention?.isWaitingOnJournal ?? false
             ))
         }
         return items
@@ -612,7 +613,8 @@ nonisolated enum ObserverAudioTransferSnapshotMapper {
                     sourceLabel: nil,
                     retryAvailable: snapshot.state == .attention,
                     lastAttemptAt: attention?.movedAt,
-                    refusalPaced: snapshot.refusalPaced
+                    refusalPaced: snapshot.refusalPaced,
+                    waitingOnJournal: attention?.isWaitingOnJournal ?? false
                 ))
             }
         }

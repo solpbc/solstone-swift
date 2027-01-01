@@ -1,0 +1,21 @@
+{
+  "description": "notice after the owner confirmed a drop, when the item had started waiting to go into the journal again, so nothing was dropped.",
+  "context": "the solstone app, speaking to the owner.",
+  "surfaces": [
+    "sourcevocabularyswift"
+  ],
+  "bundles": [
+    "ios"
+  ],
+  "arguments": [
+    {
+      "name": "descriptor",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 115,
+  "source_revision": "582a67ef5887cfe5fb07a761596cd5b693f4da5730b365aaff4a355edbddb1a0",
+  "risk": "routine",
+  "auto_merge": true
+}

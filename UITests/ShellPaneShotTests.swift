@@ -359,7 +359,7 @@ private extension ShellPaneShotTests {
         XCTAssertTrue(row.waitForExistence(timeout: 10), "seeded on-this-device row missing")
         row.tap()
         XCTAssertTrue(
-            app.buttons["onThisPhone.drop.button"].waitForExistence(timeout: 10),
+            app.buttons["journalSetup.prerequisite.connectJournal"].waitForExistence(timeout: 10),
             "on-this-device item detail missing"
         )
         self.attach(app, "26-onThisPhoneItem-\(suffix)")

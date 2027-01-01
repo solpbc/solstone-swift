@@ -1889,6 +1889,21 @@ final class MobileSegmentUploader {
         }
     }
 
+    /// The rows of one stretch still in its own folder, whether it stopped there or is about to go.
+    func onThisPhoneItems(segmentID: UUID) throws -> [OnThisPhoneItem] {
+        try self.requireStorageAvailable()
+        guard let found = self.store.findDirectory(segmentID: segmentID), found.lifecycle != .active,
+              !self.isDeliveredResidue(segmentID: segmentID)
+        else {
+            return []
+        }
+        // The list leaves out a stretch it can't read. Here that would say nothing of it is waiting.
+        _ = try self.store.readManifest(in: found.url)
+        return try MobileSegmentSource.allCases.flatMap { source in
+            try self.onThisPhoneItems(source: source, lifecycle: found.lifecycle, directories: [found.url])
+        }
+    }
+
     func summary(for source: MobileSegmentSource) -> MobileSegmentSourceSummary {
         guard self.guardStorageAvailable() else {
             return MobileSegmentSourceSummary(
@@ -3440,8 +3455,12 @@ private extension MobileSegmentUploader {
         return MobileSegmentScreencastLivenessPolicy.isFresh(lastSeenAt: liveness.lastSeenAt, now: now)
     }
 
-    func onThisPhoneItems(source: MobileSegmentSource, lifecycle: MobileSegmentLifecycle) throws -> [OnThisPhoneItem] {
-        let directories = try self.store.list(lifecycle)
+    func onThisPhoneItems(
+        source: MobileSegmentSource,
+        lifecycle: MobileSegmentLifecycle,
+        directories: [URL]? = nil
+    ) throws -> [OnThisPhoneItem] {
+        let directories = try directories ?? self.store.list(lifecycle)
         var items: [OnThisPhoneItem] = []
         for directory in directories {
             guard let segmentID = UUID(uuidString: directory.lastPathComponent) else { continue }

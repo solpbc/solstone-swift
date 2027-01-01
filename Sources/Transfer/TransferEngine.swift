@@ -1534,10 +1534,13 @@ actor TransferEngine {
             self.endDrop(itemID)
             self.scheduleWork()
         }
-        if self.deliveredItemIDs.contains(itemID), self.queuedItems[itemID] == nil, self.attentionItems[itemID] == nil {
-            return .alreadyInJournal
-        }
+        if self.isInJournal(itemID: itemID) { return .alreadyInJournal }
         return self.removeForOwner(itemID: itemID) ? .removed : .failed
+    }
+
+    /// The journal took it in this run, and nothing of it is left here to send.
+    func isInJournal(itemID: UUID) -> Bool {
+        self.deliveredItemIDs.contains(itemID) && self.queuedItems[itemID] == nil && self.attentionItems[itemID] == nil
     }
 
     /// Finishes the drops an earlier launch ended in the middle of, before anything is sent. One that can't be

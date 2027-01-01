@@ -846,22 +846,13 @@ private extension OnThisPhoneMomentsView {
     }
 
     private func requestDrop(_ item: OnThisPhoneItem) {
-        guard let dropID = item.dropID, let commit = makeDropCommit(
-            for: item,
+        self.dropController.requestDrop(
+            of: item,
+            descriptor: item.dropDescriptor(kinds: item.dropKinds(among: self.aggregate?.items ?? [])),
             share: self.shareTransferHolder,
             transferEngine: self.mobileSegmentTransferHolder.transferEngine,
             mobileSegmentUploader: self.mobileSegmentUploader,
             removeWatchStaging: self.watchUploaderHolder.removeStaging
-        ) else {
-            return
-        }
-        let transferEngine = self.mobileSegmentTransferHolder.transferEngine
-        self.dropController.requestDrop(
-            id: dropID,
-            descriptor: item.dropDescriptor(kinds: item.dropKinds(among: self.aggregate?.items ?? [])),
-            hold: { await transferEngine.holdForDrop(itemID: dropID) },
-            release: { await transferEngine.releaseDrop(itemID: dropID) },
-            commit: commit
         )
     }
 
@@ -962,11 +953,18 @@ private struct SwipeToDropRow: View {
         .onChange(of: self.openRowID) { _, newValue in
             self.syncOffset(openRowID: newValue)
         }
+        // A row pulled open can start waiting again, and then has no drop behind it.
+        .onChange(of: self.canDrop) { _, canDrop in
+            guard !canDrop else { return }
+            self.dragStartOffset = nil
+            self.syncOffset(openRowID: nil)
+            if self.openRowID == self.item.id { self.openRowID = nil }
+        }
     }
 }
 
 private extension SwipeToDropRow {
-    var canDrop: Bool { self.item.dropID != nil }
+    var canDrop: Bool { self.item.canDrop }
 
     var dropActionButton: some View {
         Button {
@@ -1003,7 +1001,8 @@ private extension SwipeToDropRow {
             .shellSurface(tint: .cardLink)
         } label: {
             OnThisPhoneRow(item: self.item)
-                .simultaneousGesture(self.dragGesture, isEnabled: self.canDrop)
+                // On for every row: without it, a sideways swipe counts as a tap and opens the page.
+                .simultaneousGesture(self.dragGesture)
                 .accessibilityActions {
                     if self.canDrop {
                         Button(SourceVocabulary.onThisPhoneDropFromPhone) { self.promptDrop() }
@@ -1023,6 +1022,7 @@ private extension SwipeToDropRow {
     var dragGesture: some Gesture {
         DragGesture(minimumDistance: 18)
             .onChanged { value in
+                guard self.canDrop else { return }
                 guard abs(value.translation.width) > abs(value.translation.height) else { return }
                 guard value.translation.width < 0 || self.dragStartOffset != nil else { return }
                 if self.dragStartOffset == nil {
@@ -1034,6 +1034,7 @@ private extension SwipeToDropRow {
             }
             .onEnded { value in
                 self.dragStartOffset = nil
+                guard self.canDrop else { return }
                 if value.translation.width < -self.fullSwipeThreshold {
                     self.openRowID = nil
                     withAnimation(self.spring) {

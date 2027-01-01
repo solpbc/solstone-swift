@@ -366,34 +366,49 @@ nonisolated final class NoJournalShellTests: XCTestCase {
         XCTAssertFalse(needsAttention.waitForExistence(timeout: 2))
     }
 
+    /// What is waiting goes into the journal and is removed there, so neither the row nor its page drops it.
     @MainActor
-    func testSeededOnThisPhoneDropGuardrailShowsSnackbar() {
+    func testAWaitingItemHasNoDrop() {
         let app = self.launchNoJournalApp(extraArguments: ["--ui-test-seed-on-this-phone"])
         self.openStandaloneOnThisPhoneBrowse(in: app)
         let row = self.seedAudioRow(in: app)
         let surface = app.descendants(matching: .any)["onThisPhone.surface"]
         self.scrollToElement(row, in: surface)
         XCTAssertTrue(row.waitForExistence(timeout: 10), "seed mobile audio row")
-        let rowID = row.identifier
-        let exactRow = app.descendants(matching: .any)[rowID]
+        self.scrollClearOfTheBottom(row, in: surface)
+
+        self.swipeToDrop(row)
+        XCTAssertFalse(app.descendants(matching: .any)["onThisPhone.swipe.drop.confirm"].waitForExistence(timeout: 2))
+        XCTAssertTrue(row.exists, "a swipe shouldn't open the page")
+
         row.tap()
+        XCTAssertTrue(app.buttons["journalSetup.prerequisite.connectJournal"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["onThisPhone.drop.button"].exists)
+    }
+
+    @MainActor
+    func testItemThatNeedsAttentionDropsFromItsPage() {
+        let app = self.launchNoJournalApp(extraArguments: ["--ui-test-seed-import-ox"])
+        self.openStandaloneOnThisPhoneBrowse(in: app)
+        let exactRow = app.descendants(matching: .any)[Self.needsAttentionRowID]
+        self.scrollToElement(exactRow, in: app.descendants(matching: .any)["onThisPhone.surface"])
+        XCTAssertTrue(exactRow.waitForExistence(timeout: 10))
+        exactRow.firstMatch.tap()
 
         let dropButton = app.buttons["onThisPhone.drop.button"]
-        XCTAssertTrue(dropButton.waitForExistence(timeout: 5), rowID)
+        XCTAssertTrue(dropButton.waitForExistence(timeout: 5))
+        XCTAssertFalse(
+            app.buttons["journalSetup.prerequisite.connectJournal"].exists,
+            "a journal wouldn't take it, so the page shouldn't say it's waiting for one"
+        )
+        for _ in 0..<4 where !dropButton.isHittable {
+            app.swipeUp()
+        }
         dropButton.tap()
-        XCTAssertTrue(app.staticTexts["drop this from this device?"].waitForExistence(timeout: 5), rowID)
+        self.tapConfirm("onThisPhone.drop.confirm", in: app)
 
-        let confirmButtons = app.buttons.matching(identifier: "onThisPhone.drop.confirm")
-        let confirmButton = confirmButtons.firstMatch
-        XCTAssertTrue(confirmButton.waitForExistence(timeout: 5), rowID)
-        let actionableConfirmButton = confirmButtons.count > 1
-            ? confirmButtons.element(boundBy: 1)
-            : confirmButton
-        actionableConfirmButton.tap()
-
-        XCTAssertTrue(app.descendants(matching: .any)["onThisPhone.drop.snackbar"].waitForExistence(timeout: 5), rowID)
-        XCTAssertTrue(app.staticTexts["dropped \"1m 15s of audio\"."].waitForExistence(timeout: 5), rowID)
-        XCTAssertTrue(exactRow.waitForNonExistence(timeout: 2), rowID)
+        XCTAssertTrue(app.descendants(matching: .any)["onThisPhone.drop.snackbar"].waitForExistence(timeout: 5))
+        XCTAssertTrue(exactRow.waitForNonExistence(timeout: 2))
     }
 
     @MainActor
@@ -406,9 +421,8 @@ nonisolated final class NoJournalShellTests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 10), "seed mobile audio row")
         row.tap()
 
-        let dropButton = app.buttons["onThisPhone.drop.button"]
-        XCTAssertTrue(dropButton.waitForExistence(timeout: 5))
         let connectButton = app.buttons["journalSetup.prerequisite.connectJournal"]
+        XCTAssertTrue(connectButton.waitForExistence(timeout: 5))
         for _ in 0..<4 where !(connectButton.exists && connectButton.isHittable) {
             app.swipeUp()
         }
@@ -425,54 +439,34 @@ nonisolated final class NoJournalShellTests: XCTestCase {
         }
 
         XCTAssertTrue(
-            dropButton.waitForExistence(timeout: 5),
+            connectButton.waitForExistence(timeout: 5),
             "Back from Connect opened inside item detail must return to item detail"
         )
     }
 
     @MainActor
-    func testSeededOnThisPhoneSwipeToDropThenUndo() {
-        let app = self.launchNoJournalApp(extraArguments: ["--ui-test-seed-on-this-phone"])
+    func testItemThatNeedsAttentionSwipesToDropThenUndo() {
+        let app = self.launchNoJournalApp(extraArguments: ["--ui-test-seed-import-ox"])
         self.openStandaloneOnThisPhoneBrowse(in: app)
-        let row = self.seedAudioRow(in: app)
+        let exactRow = app.descendants(matching: .any)[Self.needsAttentionRowID]
+        let row = exactRow.firstMatch
         let surface = app.descendants(matching: .any)["onThisPhone.surface"]
         self.scrollToElement(row, in: surface)
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "seed mobile audio row")
-        let rowID = row.identifier
-        let exactRow = app.descendants(matching: .any)[rowID]
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        self.scrollClearOfTheBottom(row, in: surface)
 
-        var attempts = 0
-        while row.frame.maxY > surface.frame.maxY - 8 && attempts < 3 {
-            surface.swipeUp()
-            attempts += 1
-        }
-        XCTAssertTrue(row.isHittable, rowID)
+        self.swipeToDrop(row)
+        self.tapConfirm("onThisPhone.swipe.drop.confirm", in: app)
 
-        row.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).press(
-            forDuration: 0.05,
-            thenDragTo: row.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5))
-        )
-        let confirmTitle = app.staticTexts["drop this from this device?"]
-        XCTAssertTrue(confirmTitle.waitForExistence(timeout: 5), rowID)
-
-        let confirmButtons = app.descendants(matching: .any).matching(identifier: "onThisPhone.swipe.drop.confirm")
-        let confirmButton = confirmButtons.firstMatch
-        XCTAssertTrue(confirmButton.waitForExistence(timeout: 5), rowID)
-        let actionableConfirmButton = confirmButtons.count > 1
-            ? confirmButtons.element(boundBy: 1)
-            : confirmButton
-        actionableConfirmButton.tap()
-
-        XCTAssertTrue(app.descendants(matching: .any)["onThisPhone.drop.snackbar"].waitForExistence(timeout: 5), rowID)
-        XCTAssertTrue(app.staticTexts["dropped \"1m 15s of audio\"."].waitForExistence(timeout: 5), rowID)
-        XCTAssertTrue(exactRow.waitForNonExistence(timeout: 0.5), rowID)
+        XCTAssertTrue(app.descendants(matching: .any)["onThisPhone.drop.snackbar"].waitForExistence(timeout: 5))
+        XCTAssertTrue(exactRow.waitForNonExistence(timeout: 0.5))
 
         let undoButton = app.descendants(matching: .any)["onThisPhone.drop.undo"]
-        XCTAssertTrue(undoButton.waitForExistence(timeout: 5), rowID)
+        XCTAssertTrue(undoButton.waitForExistence(timeout: 5))
         undoButton.tap()
 
-        XCTAssertTrue(exactRow.waitForExistence(timeout: 3), rowID)
-        XCTAssertFalse(app.descendants(matching: .any)["onThisPhone.drop.snackbar"].waitForExistence(timeout: 2), rowID)
+        XCTAssertTrue(exactRow.waitForExistence(timeout: 3))
+        XCTAssertFalse(app.descendants(matching: .any)["onThisPhone.drop.snackbar"].waitForExistence(timeout: 2))
     }
 
     @MainActor
@@ -544,6 +538,30 @@ private extension NoJournalShellTests {
         let bottom = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9))
         top.press(forDuration: 0.1, thenDragTo: bottom)
         XCTAssertTrue(app.descendants(matching: .any)[missingElementID].waitForNonExistence(timeout: 5))
+    }
+
+    /// The seeded import the journal couldn't take.
+    static let needsAttentionRowID = "onThisPhone.row.00000000-0000-0000-0000-000000090003"
+
+    func scrollClearOfTheBottom(_ row: XCUIElement, in surface: XCUIElement) {
+        for _ in 0..<3 where row.frame.maxY > surface.frame.maxY - 8 {
+            surface.swipeUp()
+        }
+        XCTAssertTrue(row.isHittable)
+    }
+
+    func swipeToDrop(_ row: XCUIElement) {
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).press(
+            forDuration: 0.05,
+            thenDragTo: row.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5))
+        )
+    }
+
+    /// A confirmation can carry its button twice. The second one is the one that takes the tap.
+    func tapConfirm(_ identifier: String, in app: XCUIApplication) {
+        let buttons = app.descendants(matching: .any).matching(identifier: identifier)
+        XCTAssertTrue(buttons.firstMatch.waitForExistence(timeout: 5), identifier)
+        (buttons.count > 1 ? buttons.element(boundBy: 1) : buttons.firstMatch).tap()
     }
 
     func seedAudioRow(in app: XCUIApplication) -> XCUIElement {

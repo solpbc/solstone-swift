@@ -727,6 +727,7 @@ nonisolated enum ShareTransferSnapshotMapper {
                 retryAvailable: retryAvailable,
                 lastAttemptAt: attention?.movedAt,
                 refusalPaced: snapshot.refusalPaced,
+                waitingOnJournal: attention?.isWaitingOnJournal ?? false,
                 importID: importID,
                 importPreviewKind: attention?.importPreviewKind
             ))

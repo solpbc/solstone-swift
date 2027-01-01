@@ -25,6 +25,7 @@ final class OnThisPhoneDropController {
         var text: String {
             switch self.outcome {
             case .alreadyInJournal: AppStrings.ios_app_onthisphonedropalreadyinjournal(self.descriptor)
+            case .waitingAgain: AppStrings.ios_app_onthisphonedropwaiting(self.descriptor)
             case .failed, .removed: AppStrings.ios_app_onthisphonedropfailed(self.descriptor)
             }
         }
@@ -52,13 +53,52 @@ final class OnThisPhoneDropController {
         self.sleep = sleep
     }
 
+    /// A drop the owner confirmed on `item`. It goes by how the item stands now, which can be newer than its row.
+    func requestDrop(
+        of item: OnThisPhoneItem,
+        descriptor: String,
+        share: ShareTransferHolder,
+        transferEngine: TransferEngine,
+        mobileSegmentUploader: MobileSegmentUploader,
+        removeWatchStaging: (@MainActor @Sendable (UUID) -> Void)? = nil
+    ) {
+        guard let dropID = item.dropID, let commit = makeDropCommit(
+            for: item,
+            share: share,
+            transferEngine: transferEngine,
+            mobileSegmentUploader: mobileSegmentUploader,
+            removeWatchStaging: removeWatchStaging
+        ) else {
+            return
+        }
+        self.requestDrop(
+            id: dropID,
+            descriptor: descriptor,
+            hold: { await transferEngine.holdForDrop(itemID: dropID) },
+            release: { await transferEngine.releaseDrop(itemID: dropID) },
+            refusal: {
+                guard let rows = try? await OnThisPhoneSnapshotAggregator.rows(
+                    of: item, share: share, mobileSegmentUploader: mobileSegmentUploader, transferEngine: transferEngine
+                ) else {
+                    return .failed
+                }
+                // With no rows left there is nothing waiting, and `commit` says what became of it.
+                return rows.allSatisfy(\.canDrop) ? nil : .waitingAgain
+            },
+            commit: commit
+        )
+    }
+
     /// `hold` keeps the item from being sent while it can be undone, and `release` lets it go on after an undo.
     /// The two and `commit` run in order for one item, so an undo can't overtake the request it takes back.
+    /// `refusal` is asked once the item is held. What stopped can have started waiting again while the owner was being
+    /// asked, and then nothing is dropped and the notice says why.
     func requestDrop(
         id: UUID,
         descriptor: String,
         hold: @escaping @MainActor () async -> Void = {},
         release: @escaping @MainActor () async -> Void = {},
+        refusal: @escaping @MainActor () async -> OwnerDropOutcome? = { nil },
         commit: @escaping @MainActor () async -> OwnerDropOutcome
     ) {
         guard !self.entries.contains(where: { $0.id == id }) else { return }
@@ -70,6 +110,11 @@ final class OnThisPhoneDropController {
         self.work[id] = Task {
             await earlier?.value
             await hold()
+            if let refusal = await refusal() {
+                await release()
+                self.turnDown(id, of: window, outcome: refusal)
+                return
+            }
             guard case .success = await window.result, self.beginCommit(id, of: window) else {
                 await release()
                 return
@@ -98,6 +143,15 @@ private extension OnThisPhoneDropController {
         self.entries[index].isCommitting = true
         self.refreshDerivedState()
         return true
+    }
+
+    /// Nothing to say when the owner has already undone it.
+    func turnDown(_ id: UUID, of window: Task<Void, any Error>, outcome: OwnerDropOutcome) {
+        guard let index = self.entries.firstIndex(where: { $0.id == id && $0.window == window }) else { return }
+        let entry = self.entries.remove(at: index)
+        entry.window.cancel()
+        self.refreshDerivedState()
+        self.notices.append(Notice(id: UUID(), outcome: outcome, descriptor: entry.descriptor))
     }
 
     func finish(_ id: UUID, descriptor: String, outcome: OwnerDropOutcome) {

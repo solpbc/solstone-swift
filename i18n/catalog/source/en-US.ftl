@@ -253,6 +253,8 @@ ios.app.onthisphonedropscreencastdescriptor = screen video
 
 ios.app.onthisphonedropsnackbar = dropped "{ $descriptor }".
 
+ios.app.onthisphonedropwaiting = didn't drop "{ $descriptor }". it's waiting to go into your journal now. once it's in, you can delete it there.
+
 ios.app.onthisphoneempty = nothing here yet. turn on a source and the solstone app takes in what you share with it, and it goes into your journal.
 
 ios.app.onthisphonefailurelasttried = last tried { $datePhrase }

@@ -6,6 +6,10 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+### Changed
+
+- on iphone and ipad, "on this device" no longer lets you drop something that's waiting to go into your journal, even if you haven't connected one yet. once it's in your journal, you can delete it there. audio, location, screen video and imports that won't go into your journal can still be dropped.
+
 ### Fixed
 
 - status could say "all caught up" while photos from your library were still waiting on this device. it now says "connected" while they wait, even if you pause photos.

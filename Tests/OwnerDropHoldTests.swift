@@ -308,6 +308,86 @@ final class OwnerDropHoldTests: XCTestCase {
         XCTAssertEqual(cleared.ids, [])
     }
 
+    /// The owner can confirm a drop on a row that is older than what has happened to the item since.
+    func testAConfirmedDropGoesByHowTheItemStandsNow() async throws {
+        self.answer(400)
+        for (isSent, outcome) in [(false, OwnerDropOutcome.waitingAgain), (true, .alreadyInJournal)] {
+            let harness = makeTransferCutoverHarness(
+                rootURL: self.root.appendingPathComponent("spool \(isSent)", isDirectory: true),
+                sessionConfiguration: makeTransferTestURLSessionConfiguration(),
+                endpointResolver: TransferEndpointResolverStub(.available(Self.endpoint)),
+                bodyBuilder: TransferCutoverDispatchTests.shareBodyBuilder
+            )
+            let engine = harness.engine
+            try await engine.initialize()
+            let id = try await self.add("note", to: engine)
+            if isSent {
+                await engine.enableDispatch()
+                try await transferTestWaitFor("it goes") { await engine.itemSnapshot(itemID: id) == nil }
+            }
+
+            let controller = OnThisPhoneDropController(window: .zero)
+            controller.requestDrop(
+                of: OnThisPhoneDropControllerTests.item(
+                    id: id.uuidString, sourceKind: .share, sendState: .needsAttention, retryAvailable: true
+                ),
+                descriptor: "note.txt",
+                share: ShareTransferHolder(
+                    transferEngine: engine, mirror: harness.mirror,
+                    store: ShareImportStore(cacheRootURL: self.root.appendingPathComponent("ImportQueue \(isSent)", isDirectory: true))
+                ),
+                transferEngine: engine,
+                mobileSegmentUploader: MobileSegmentUploader(
+                    transferEngine: engine,
+                    store: MobileSegmentStore(rootURL: self.root.appendingPathComponent("MobileSegment \(isSent)", isDirectory: true))
+                )
+            )
+            for _ in 0..<1000 where controller.notice == nil { try await Task.sleep(for: .milliseconds(5)) }
+
+            XCTAssertEqual(controller.notice?.outcome, outcome)
+            let isHere = await self.isHere(id, engine)
+            XCTAssertEqual(isHere, !isSent)
+            let held = await engine.heldForDropIDs
+            XCTAssertEqual(held, [])
+            await engine.pause()
+        }
+    }
+
+    /// Every kind of row that can be dropped tells an answer about the journal from one about the item.
+    func testAnItemTheJournalCannotTakeRightNowHasNoDrop() async throws {
+        let engine = self.notLoaded()
+        for (reasonCode, canDrop) in [("journal_write_failed", false), ("envelope_invalid", true)] {
+            func snapshot(_ manifest: TransferManifest) -> TransferItemSnapshot {
+                var manifest = manifest
+                manifest.attention = TransferAttentionInfo(
+                    reason: TransferAttentionReason.httpClientErrorCode, shortDetail: "", movedAt: Date(),
+                    journalReasonCode: reasonCode
+                )
+                return TransferItemSnapshot(manifest: manifest, state: .attention, attempts: 1, refusalPaced: false)
+            }
+            func recording(_ source: String) -> TransferManifest {
+                TransferManifest(
+                    itemID: UUID(), source: source, createdAt: Date(),
+                    priority: TransferPriorityInputs(basePriority: .normal, sourceKey: source),
+                    payloadParts: [ObserverAudioTransferEnqueuer.audioPart()],
+                    endpoint: TransferEndpointDescriptor(destinationKind: .observerIngest, path: "/app/devices/ingest"),
+                    meta: .object([:])
+                )
+            }
+
+            let shared = await ShareTransferSnapshotMapper.items(
+                snapshots: [snapshot(TransferCutoverDispatchTests.shareManifest(itemID: UUID(), index: 1))], engine: engine
+            )
+            let watch = await ObserverAudioTransferSnapshotMapper.items(
+                snapshots: [snapshot(recording(ObserverAudioTransferSource.watch))], source: .watch, engine: engine
+            )
+            let phone = await ObserverAudioTransferSnapshotMapper.mobileSegmentItems(
+                snapshots: [snapshot(recording(ObserverAudioTransferSource.mobileSegment))], engine: engine
+            )
+            XCTAssertEqual([shared, watch, phone].map { $0.map(\.canDrop) }, [[canDrop], [canDrop], [canDrop]], reasonCode)
+        }
+    }
+
     /// An upload already under way can still put the item in the journal, so the owner is told what became of it.
     func testAnUploadUnderWayDecidesHowTheDropEnded() async throws {
         for (status, expected) in [(400, OwnerDropOutcome.alreadyInJournal), (500, .removed)] {

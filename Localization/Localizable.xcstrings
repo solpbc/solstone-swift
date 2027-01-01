@@ -28875,6 +28875,106 @@
         }
       }
     },
+    "m696f732e6170702e6f6e7468697370686f6e6564726f7077616974696e67": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "didn't drop \"⁨%1$@⁩\". it's waiting to go into your journal now. once it's in, you can delete it there."
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "didn't drop \"%1$@\". it's waiting to go into your journal now. once it's in, you can delete it there."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "didn't drop \"⁨%1$@⁩\". it's waiting to go into your journal now. once it's in, you can delete it there."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "didn't drop \"⁨%1$@⁩\". it's waiting to go into your journal now. once it's in, you can delete it there."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "didn't drop \"⁨%1$@⁩\". it's waiting to go into your journal now. once it's in, you can delete it there."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "didn't drop \"⁨%1$@⁩\". it's waiting to go into your journal now. once it's in, you can delete it there."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "didn't drop \"⁨%1$@⁩\". it's waiting to go into your journal now. once it's in, you can delete it there."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "didn't drop \"⁨%1$@⁩\". it's waiting to go into your journal now. once it's in, you can delete it there."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "didn't drop \"⁨%1$@⁩\". it's waiting to go into your journal now. once it's in, you can delete it there."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "didn't drop \"⁨%1$@⁩\". it's waiting to go into your journal now. once it's in, you can delete it there."
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "didn't drop \"⁨%1$@⁩\". it's waiting to go into your journal now. once it's in, you can delete it there."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "didn't drop \"⁨%1$@⁩\". it's waiting to go into your journal now. once it's in, you can delete it there."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "didn't drop \"⁨%1$@⁩\". it's waiting to go into your journal now. once it's in, you can delete it there."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "didn't drop \"⁨%1$@⁩\". it's waiting to go into your journal now. once it's in, you can delete it there."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "didn't drop \"⁨%1$@⁩\". it's waiting to go into your journal now. once it's in, you can delete it there."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "didn't drop \"⁨%1$@⁩\". it's waiting to go into your journal now. once it's in, you can delete it there."
+          }
+        }
+      }
+    },
     "m696f732e6170702e6f6e7468697370686f6e65656d707479": {
       "localizations": {
         "de": {

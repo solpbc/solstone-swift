@@ -570,6 +570,12 @@ nonisolated extension TransferAttentionInfo {
         self.importReviewState != nil
     }
 
+    /// True when the journal's answer was about itself or this device, not about what the item holds: it is being
+    /// restored, out of room or an older version, or this device isn't linked to it. The item is still waiting.
+    var isWaitingOnJournal: Bool {
+        self.journalReasonCode.map(TransferReasonCodes.aboutJournalOrDevice.contains) ?? false
+    }
+
     /// True when the item must NEVER be auto-retried on reconnect, 24h elapsed, or version bump.
     var suppressesAutoRetry: Bool {
         self.isImportReview

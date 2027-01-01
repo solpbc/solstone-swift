@@ -17,6 +17,23 @@ nonisolated enum TransferReasonCodes {
     static let attachedNoteUpdateRequired = "attached_note_update_required"
     static let localFileUnreadable = "local_file_unreadable"
     static let glowConflict = "glow_conflict"
+
+    /// The answers that say nothing about the item they were given for.
+    static let aboutJournalOrDevice: Set<String> = [
+        Self.insufficientJournalSpace,
+        Self.journalBusy,
+        Self.attachedNoteUpdateRequired,
+        "journal_write_failed",
+        "protocol_version_required",
+        "protocol_version_malformed",
+        "protocol_version_legacy",
+        "protocol_version_future",
+        "linked_device_required",
+        "malformed_evidence_row",
+        "pairing_identity_unavailable",
+        "foreign_stream_binding",
+        "stream_binding_incomplete",
+    ]
 }
 
 nonisolated enum TransferEndpointPhase: Equatable, Sendable {
@@ -83,6 +100,8 @@ nonisolated enum OwnerDropOutcome: Equatable, Sendable {
     case alreadyInJournal
     /// The removal couldn't be recorded, so the item goes on as before.
     case failed
+    /// It had started waiting to go into the journal again, so nothing was dropped.
+    case waitingAgain
 }
 
 nonisolated enum TransferSuccessKind: Equatable, Sendable {

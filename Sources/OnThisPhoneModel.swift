@@ -150,7 +150,7 @@ nonisolated struct OnThisPhoneItem: Identifiable, Sendable, Equatable {
     let id: String
     let dropGroupID: String?
     let sourceKind: OnThisPhoneSourceKind
-    let sendState: OnThisPhoneSendState
+    private(set) var sendState: OnThisPhoneSendState
     let contentType: String?
     let filename: String?
     let bytes: Int64?
@@ -167,14 +167,16 @@ nonisolated struct OnThisPhoneItem: Identifiable, Sendable, Equatable {
     let locationFixCount: Int?
     let itemCount: Int?
     let vaultName: String?
-    let failureReason: String?
-    let failureAttemptCount: Int?
+    private(set) var failureReason: String?
+    private(set) var failureAttemptCount: Int?
     let sourceLabel: String?
-    let retryAvailable: Bool
+    private(set) var retryAvailable: Bool
     let lastAttemptAt: Date?
     /// The journal turned this away and it is not sent again on every reconnect: the transfer
     /// engine's own decision, carried through unchanged.
     let refusalPaced: Bool
+    /// It needs attention only because the journal can't take anything right now, or not from this device.
+    let waitingOnJournal: Bool
     /// Validated ASCII `YYYYMMDD_HHMMSS` journal import ID for share items, when known.
     let importID: String?
     /// What the journal asked the owner to review, for a `.readyToReview` item.
@@ -207,6 +209,7 @@ nonisolated struct OnThisPhoneItem: Identifiable, Sendable, Equatable {
         retryAvailable: Bool = false,
         lastAttemptAt: Date? = nil,
         refusalPaced: Bool = false,
+        waitingOnJournal: Bool = false,
         importID: String? = nil,
         importPreviewKind: String? = nil
     ) {
@@ -236,6 +239,7 @@ nonisolated struct OnThisPhoneItem: Identifiable, Sendable, Equatable {
         self.retryAvailable = retryAvailable
         self.lastAttemptAt = lastAttemptAt
         self.refusalPaced = refusalPaced
+        self.waitingOnJournal = waitingOnJournal
         self.importID = ShareImportID.validated(importID)
         self.importPreviewKind = importPreviewKind
     }
@@ -244,6 +248,39 @@ nonisolated struct OnThisPhoneItem: Identifiable, Sendable, Equatable {
     /// moves into the queue. Nil for a row that can't be dropped.
     var dropID: UUID? {
         OnThisPhoneItemID(sourceKind: self.sourceKind, id: self.id)?.dropID
+    }
+
+    /// Whether this is only waiting to go into the journal. One with a problem of its own isn't, and the row or
+    /// its page says so.
+    var isWaitingToSend: Bool {
+        switch self.sendState {
+        case .savedOnThisPhone, .sending:
+            !self.retryAvailable
+        case .needsAttention:
+            self.waitingOnJournal
+        case .inYourJournal, .readyToReview, .reviewExpired:
+            false
+        }
+    }
+
+    /// Whether the owner can drop this row here. What is waiting goes into the journal, and is removed there.
+    var canDrop: Bool {
+        self.dropID != nil && !self.isWaitingToSend
+    }
+
+    /// Sending it again would get the same answer, so it isn't on its way into the journal.
+    var isStoppedForGood: Bool {
+        self.sendState == .needsAttention && !self.retryAvailable
+    }
+
+    /// The same item once it has left, for a page still open on it. What last went wrong with it is over.
+    func left(forJournal: Bool) -> OnThisPhoneItem {
+        var item = self
+        if forJournal { item.sendState = .inYourJournal }
+        item.retryAvailable = false
+        item.failureReason = nil
+        item.failureAttemptCount = nil
+        return item
     }
 
     /// The kinds a drop of this row takes, its own included, in the order they are named.

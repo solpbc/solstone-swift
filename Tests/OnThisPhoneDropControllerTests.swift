@@ -379,6 +379,87 @@ final class OnThisPhoneDropControllerTests: XCTestCase {
         ))
     }
 
+    /// What is waiting goes into the journal and is removed there. That includes what the journal turned away for a
+    /// reason of its own.
+    func testOnlyRowsThatAreNotWaitingCanBeDropped() {
+        func item(_ state: OnThisPhoneSendState, stopped: Bool = false, onJournal: Bool = false) -> OnThisPhoneItem {
+            Self.item(
+                id: UUID().uuidString, sourceKind: .share, sendState: state,
+                retryAvailable: stopped, waitingOnJournal: onJournal
+            )
+        }
+
+        for waiting in [
+            item(.savedOnThisPhone), item(.sending), item(.needsAttention, stopped: true, onJournal: true),
+        ] {
+            XCTAssertFalse(waiting.canDrop, waiting.sendState.stateID)
+        }
+        for other in [
+            item(.needsAttention), item(.needsAttention, stopped: true), item(.savedOnThisPhone, stopped: true),
+            item(.inYourJournal), item(.readyToReview), item(.reviewExpired, stopped: true),
+        ] {
+            XCTAssertTrue(other.canDrop, other.sendState.stateID)
+        }
+        XCTAssertFalse(Self.item(
+            id: OnThisPhoneItemID.calendarTransferIDString(itemID: UUID()), sourceKind: .calendar, sendState: .needsAttention
+        ).canDrop)
+    }
+
+    /// What stopped can start waiting again while the owner is being asked about it.
+    func testADropThatNoLongerAppliesDropsNothingAndSaysSo() async throws {
+        for undone in [false, true] {
+            let sleeper = TestSleeper()
+            let asking = TestSleeper()
+            let probe = CommitProbe()
+            let controller = OnThisPhoneDropController(window: .seconds(5), sleep: { duration in
+                try await sleeper.sleep(for: duration)
+            })
+            controller.requestDrop(
+                id: Self.one,
+                descriptor: "note.txt",
+                hold: { probe.record("hold") },
+                release: { probe.record("release") },
+                refusal: {
+                    try? await asking.sleep(for: .zero)
+                    return .waitingAgain
+                },
+                commit: {
+                    probe.record("commit")
+                    return .removed
+                }
+            )
+            await asking.waitForPending(1)
+            if undone { controller.undo(id: Self.one) }
+            asking.fireNext()
+            await probe.waitForCount(2)
+            for _ in 0..<1000 where controller.notice == nil { await Task.yield() }
+
+            XCTAssertEqual(probe.ids, ["hold", "release"])
+            XCTAssertEqual(controller.notice?.outcome, undone ? nil : .waitingAgain)
+            XCTAssertNil(controller.surfaced)
+            XCTAssertEqual(controller.hiddenIDs, [])
+        }
+    }
+
+    /// Only an answer about what the item holds leaves it stopped.
+    func testAnAnswerAboutTheJournalOrThisDeviceLeavesTheItemWaiting() {
+        func info(_ reasonCode: String?) -> TransferAttentionInfo {
+            TransferAttentionInfo(
+                reason: TransferAttentionReason.httpClientErrorCode, shortDetail: "", movedAt: Date(),
+                journalReasonCode: reasonCode
+            )
+        }
+        for code in [
+            "insufficient_journal_space", "journal_write_failed", "protocol_version_legacy", "protocol_version_future",
+            "linked_device_required", "pairing_identity_unavailable", "foreign_stream_binding",
+        ] {
+            XCTAssertTrue(info(code).isWaitingOnJournal, code)
+        }
+        for code in [nil, "envelope_invalid", "segment_invalid", "import_preview_required", "whole_file_checksum_mismatch"] {
+            XCTAssertFalse(info(code).isWaitingOnJournal, code ?? "none")
+        }
+    }
+
     func testMakeRetryCommitReturnsClosureForValidIDsAndNilForInvalidIDs() throws {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("OnThisPhoneRetryControllerTests-\(UUID().uuidString)", isDirectory: true)
@@ -526,6 +607,118 @@ final class OnThisPhoneDropControllerTests: XCTestCase {
 
         XCTAssertEqual(outcome, .removed)
         XCTAssertFalse(FileManager.default.fileExists(atPath: failedDirectory.path))
+    }
+
+    /// A stretch whose audio couldn't be read goes on with its location alone, while the audio's old row is on screen.
+    func testAStretchGoesByHowItStandsNow() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("OnThisPhoneStretchStandingTests-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let uploader = Self.mobileSegmentUploader(root: root)
+        let harness = makeTransferCutoverHarness(rootURL: root.appendingPathComponent(TransferSpool.rootDirectoryName, isDirectory: true))
+        let engine = harness.engine
+        try await engine.initialize()
+        let share = Self.shareHolder(root: root, transferEngine: engine, mirror: harness.mirror)
+
+        for isQueued in [false, true] {
+            let segmentID = UUID()
+            let startedAt = Date(timeIntervalSince1970: 1_780_480_800)
+            var manifest = MobileSegmentManifest(
+                segmentID: segmentID, startedAt: startedAt, openedWithSources: [.audio, .location], activeSourceSetVersion: 1
+            )
+            manifest.audio = MobileSegmentSourceResolution(state: .removed, reason: "test", stage: "source-finalize")
+            manifest.location = MobileSegmentSourceResolution(
+                state: .finalizedArtifact, artifactFilename: "location.jsonl", bytes: 2,
+                startedAt: startedAt, endedAt: startedAt.addingTimeInterval(60), fixCount: 1
+            )
+            manifest.upload = .pending
+            let store = uploader.storeForTransferMigration
+            let directory = store.segmentDirectoryURL(.pending, segmentID: segmentID)
+            if isQueued {
+                _ = try await engine.enqueue(
+                    manifest: ObserverAudioTransferEnqueuer.makeMobileSegmentManifest(
+                        itemID: segmentID, manifest: manifest, now: startedAt.addingTimeInterval(60),
+                        sources: [.location], payloadParts: [ObserverAudioTransferEnqueuer.locationPart()]
+                    ),
+                    payloads: ["location": Data("{}".utf8)]
+                )
+            } else {
+                try store.writeManifest(manifest, in: directory)
+                try Data("{}".utf8).write(to: store.locationURL(in: directory))
+            }
+
+            let audio = Self.item(id: "mobile-segment:\(segmentID.uuidString):audio", sourceKind: .audio, retryAvailable: true)
+            let location = Self.item(id: "mobile-segment:\(segmentID.uuidString):location", sourceKind: .location, retryAvailable: true)
+            for row in [audio, location] {
+                let controller = OnThisPhoneDropController(window: .zero)
+                controller.requestDrop(
+                    of: row, descriptor: "row", share: share, transferEngine: engine, mobileSegmentUploader: uploader
+                )
+                for _ in 0..<1000 where controller.notice == nil { try await Task.sleep(for: .milliseconds(5)) }
+                XCTAssertEqual(controller.notice?.outcome, .waitingAgain, "queued: \(isQueued)")
+            }
+            let isInQueue = await engine.itemSnapshot(itemID: segmentID) != nil
+            XCTAssertEqual(isInQueue, isQueued)
+            XCTAssertEqual(FileManager.default.fileExists(atPath: store.locationURL(in: directory).path), !isQueued)
+
+            func standing(_ row: OnThisPhoneItem) async throws -> OnThisPhoneStanding {
+                try await OnThisPhoneSnapshotAggregator.standing(
+                    of: row, share: share, mobileSegmentUploader: uploader, transferEngine: engine
+                )
+            }
+            let audioStanding = try await standing(audio)
+            XCTAssertEqual(audioStanding, .gone)
+            guard case .here(let row) = try await standing(location) else { return XCTFail("the location is still here") }
+            XCTAssertFalse(row.canDrop)
+        }
+    }
+
+    func testAStretchThatCannotBeReadIsKept() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("OnThisPhoneStretchUnreadableTests-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let uploader = Self.mobileSegmentUploader(root: root)
+        let harness = makeTransferCutoverHarness(rootURL: root.appendingPathComponent(TransferSpool.rootDirectoryName, isDirectory: true))
+        try await harness.engine.initialize()
+        let segmentID = UUID()
+        let directory = try Self.writeFailedMobileSegment(uploader: uploader, segmentID: segmentID)
+        try Data("{".utf8).write(to: uploader.storeForTransferMigration.manifestURL(in: directory))
+
+        let controller = OnThisPhoneDropController(window: .zero)
+        controller.requestDrop(
+            of: Self.item(id: "mobile-segment:\(segmentID.uuidString):location", sourceKind: .location, retryAvailable: true),
+            descriptor: "row",
+            share: Self.shareHolder(root: root, transferEngine: harness.engine, mirror: harness.mirror),
+            transferEngine: harness.engine,
+            mobileSegmentUploader: uploader
+        )
+        for _ in 0..<1000 where controller.notice == nil { try await Task.sleep(for: .milliseconds(5)) }
+
+        XCTAssertEqual(controller.notice?.outcome, .failed)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: directory.path))
+    }
+
+    /// Only a part that was itself on its way can be said to be in the journal.
+    func testAStretchInTheJournalSaysNothingOfAPartThatNeverLeft() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("OnThisPhoneStretchJournalTests-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let uploader = Self.mobileSegmentUploader(root: root)
+        let harness = makeTransferCutoverHarness(rootURL: root.appendingPathComponent(TransferSpool.rootDirectoryName, isDirectory: true))
+        let share = Self.shareHolder(root: root, transferEngine: harness.engine, mirror: harness.mirror)
+        let segmentID = UUID()
+        await harness.engine.noteInJournal(segmentID)
+
+        for (id, expected) in [
+            ("mobile-segment:\(segmentID.uuidString):audio", OnThisPhoneStanding.gone),
+            (OnThisPhoneItemID.mobileSegmentTransferIDString(itemID: segmentID, facet: .audio), .inJournal),
+        ] {
+            let standing = try await OnThisPhoneSnapshotAggregator.standing(
+                of: Self.item(id: id, sourceKind: .audio, retryAvailable: true),
+                share: share, mobileSegmentUploader: uploader, transferEngine: harness.engine
+            )
+            XCTAssertEqual(standing, expected)
+        }
     }
 
     func testMobileTransferRetryCommitRoutesThroughEngine() async throws {
@@ -693,7 +886,8 @@ final class OnThisPhoneDropControllerTests: XCTestCase {
     }
 
     static func item(
-        id: String, sourceKind: OnThisPhoneSourceKind, sendState: OnThisPhoneSendState = .savedOnThisPhone
+        id: String, sourceKind: OnThisPhoneSourceKind, sendState: OnThisPhoneSendState = .savedOnThisPhone,
+        retryAvailable: Bool = false, waitingOnJournal: Bool = false
     ) -> OnThisPhoneItem {
         OnThisPhoneItem(
             id: id,
@@ -710,7 +904,9 @@ final class OnThisPhoneDropControllerTests: XCTestCase {
             day: nil,
             segment: nil,
             deliveredAt: nil,
-            rawFileURL: nil
+            rawFileURL: nil,
+            retryAvailable: retryAvailable,
+            waitingOnJournal: waitingOnJournal
         )
     }
 

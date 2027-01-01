@@ -4654,6 +4654,26 @@
       "selector": null
     },
     {
+      "id": "ios.app.onthisphonedropwaiting",
+      "resource": "m696f732e6170702e6f6e7468697370686f6e6564726f7077616974696e67",
+      "namespace": "ios.app",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "descriptor",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.app.onthisphoneempty",
       "resource": "m696f732e6170702e6f6e7468697370686f6e65656d707479",
       "namespace": "ios.app",

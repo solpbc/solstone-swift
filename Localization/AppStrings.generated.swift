@@ -497,6 +497,7 @@ nonisolated enum AppStrings {
     static func ios_app_onthisphonedropscreencastdescriptor() -> String { render("m696f732e6170702e6f6e7468697370686f6e6564726f7073637265656e6361737464657363726970746f72", []) }
     static func ios_app_onthisphonedropscreencastdescriptor_resource() -> LocalizedStringResource { resource("m696f732e6170702e6f6e7468697370686f6e6564726f7073637265656e6361737464657363726970746f72") }
     static func ios_app_onthisphonedropsnackbar(_ descriptor: String) -> String { render("m696f732e6170702e6f6e7468697370686f6e6564726f70736e61636b626172", [descriptor]) }
+    static func ios_app_onthisphonedropwaiting(_ descriptor: String) -> String { render("m696f732e6170702e6f6e7468697370686f6e6564726f7077616974696e67", [descriptor]) }
     static func ios_app_onthisphoneempty() -> String { render("m696f732e6170702e6f6e7468697370686f6e65656d707479", []) }
     static func ios_app_onthisphoneempty_resource() -> LocalizedStringResource { resource("m696f732e6170702e6f6e7468697370686f6e65656d707479") }
     static func ios_app_onthisphonefailurelasttried(_ datePhrase: String) -> String { render("m696f732e6170702e6f6e7468697370686f6e656661696c7572656c6173747472696564", [datePhrase]) }

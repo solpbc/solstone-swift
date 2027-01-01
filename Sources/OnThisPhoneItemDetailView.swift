@@ -9,6 +9,9 @@ struct OnThisPhoneItemDetailView: View {
     @Environment(AppConfig.self) private var appConfig
     @Environment(ObserverManager.self) private var observerManager
     @Environment(ShareTransferHolder.self) private var shareTransferHolder
+    @Environment(MobileSegmentUploader.self) private var mobileSegmentUploader
+    @Environment(MobileSegmentTransferHolder.self) private var mobileSegmentTransferHolder
+    @Environment(WatchUploaderHolder.self) private var watchUploaderHolder
     @Environment(PendingJournalOpenState.self) private var pendingJournalOpen: PendingJournalOpenState?
 
     private let openedItem: OnThisPhoneItem
@@ -16,6 +19,8 @@ struct OnThisPhoneItemDetailView: View {
     let onRequestRetry: @MainActor (OnThisPhoneItem) async -> Bool
     let onRequestDrop: @MainActor (OnThisPhoneItem) -> Void
     @State private var followedItem: OnThisPhoneItem?
+    /// It isn't here any more, so there is nothing left to do with it, and its last state no longer holds.
+    @State private var isGone = false
     @State private var showingDropConfirm = false
     @State private var awaitingJournalReturn = false
     @State private var isRetrying = false
@@ -37,13 +42,21 @@ struct OnThisPhoneItemDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                self.stateChip
+                if self.isStateKnown {
+                    self.stateChip
+                }
                 self.previewBlock
                 self.summaryCard
-                self.failureBlock
-                self.journalBlock
+                if !self.isGone {
+                    self.failureBlock
+                }
+                if self.isStateKnown, !self.item.isStoppedForGood {
+                    self.journalBlock
+                }
                 self.detailsBlock
-                self.actionsBlock
+                if !self.isGone {
+                    self.actionsBlock
+                }
             }
             .paneColumn()
             .padding()
@@ -51,13 +64,22 @@ struct OnThisPhoneItemDetailView: View {
         }
         .navigationTitle(OnThisPhoneItemDetailPresentation.navigationTitle(for: self.item))
         .navigationBarTitleDisplayMode(.inline)
-        // The list under this page does not hand it a changed item, so a shared file's page reads
-        // its own again: once it is confirmed, expired or sent again, the old state is untrue.
-        .task(id: self.shareCounts) {
-            guard self.openedItem.sourceKind == .share else { return }
-            let current = await self.shareTransferHolder.onThisPhoneSourceSnapshot().items
-            if !Task.isCancelled, let match = current.first(where: { $0.id == self.openedItem.id }) {
-                self.followedItem = match
+        // The list under this page does not hand it a changed item, so the page reads its own again: once it is
+        // confirmed, expired, sent again, waiting again or in the journal, the old state is untrue.
+        .task(id: self.itemCounts) {
+            guard let standing = try? await OnThisPhoneSnapshotAggregator.standing(
+                of: self.item,
+                share: self.shareTransferHolder,
+                mobileSegmentUploader: self.mobileSegmentUploader,
+                transferEngine: self.mobileSegmentTransferHolder.transferEngine
+            ), !Task.isCancelled else { return }
+            switch standing {
+            case .here(let row):
+                self.followedItem = row
+                self.isGone = false
+            case .inJournal, .gone:
+                self.followedItem = self.item.left(forJournal: standing == .inJournal)
+                self.isGone = true
             }
         }
     }
@@ -68,8 +90,18 @@ private extension OnThisPhoneItemDetailView {
         self.followedItem ?? self.openedItem
     }
 
-    var shareCounts: [Int] {
+    var isStateKnown: Bool {
+        !self.isGone || self.item.sendState == .inYourJournal
+    }
+
+    var itemCounts: [Int] {
         [
+            self.mobileSegmentTransferHolder.pendingCount,
+            self.mobileSegmentTransferHolder.failedCount,
+            self.mobileSegmentUploader.pendingCount,
+            self.mobileSegmentUploader.failedCount,
+            self.watchUploaderHolder.pendingCount,
+            self.watchUploaderHolder.failedCount,
             self.shareTransferHolder.pendingCount,
             self.shareTransferHolder.failedCount,
             self.shareTransferHolder.readyToReviewCount,
@@ -254,7 +286,7 @@ private extension OnThisPhoneItemDetailView {
                         .accessibilityIdentifier("onThisPhone.retry.failed")
                 }
             }
-            if self.item.dropID != nil {
+            if self.item.canDrop {
                 self.dropButton
             }
         }
