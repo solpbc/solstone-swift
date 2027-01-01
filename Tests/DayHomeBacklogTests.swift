@@ -72,11 +72,12 @@ final class DayHomeBacklogTests: XCTestCase {
         var screenshots = 0
         var glow = (pending: 0, failed: 0)
         var foldersHoldMore = false
+        var obsidianHoldsMore = false
         var takenIn = true
         let waiting = WaitingSources(
             mobileSegment: mobileHolder, watch: harness.watch, share: shareHolder, safari: safari,
             screenshots: { screenshots }, photos: { photos }, folders: { folders },
-            foldersHoldMore: { foldersHoldMore }, glow: { glow }, keepsGarminGlow: { garmin },
+            foldersHoldMore: { foldersHoldMore }, obsidianHoldsMore: { obsidianHoldsMore }, glow: { glow }, keepsGarminGlow: { garmin },
             journalHasTakenIn: { takenIn }
         )
         func checkEmpty(known: Bool, kept: Bool, line: UInt = #line) {
@@ -110,6 +111,9 @@ final class DayHomeBacklogTests: XCTestCase {
         foldersHoldMore = true
         checkEmpty(known: true, kept: true)
         foldersHoldMore = false
+        obsidianHoldsMore = true
+        checkEmpty(known: true, kept: true)
+        obsidianHoldsMore = false
         checkEmpty(known: true, kept: false)
         takenIn = false
         XCTAssertEqual(waiting.current.quiet, .nothingYet)

@@ -38,6 +38,8 @@ nonisolated struct WaitingSnapshot: Equatable, Sendable {
     var keepsGlow = false
     /// A folder keeps something no count here shows.
     var foldersHoldMore = false
+    /// Obsidian keeps notes that aren't in the send queue yet.
+    var obsidianHoldsMore = false
     /// The paired journal is known to have taken something in from this device.
     var journalHasTakenIn = false
 
@@ -49,7 +51,7 @@ nonisolated struct WaitingSnapshot: Equatable, Sendable {
     var isKnown: Bool { mobileKnown && safariKnown }
     var backlog: WatchAwareBacklog { WatchAwareBacklog(total, known: isKnown) }
     var hasPendingFolderFiles: Bool { foldersCount + hiddenFolders > 0 }
-    var keepsMore: Bool { keepsGlow || hiddenFolders > 0 || foldersHoldMore }
+    var keepsMore: Bool { keepsGlow || hiddenFolders > 0 || foldersHoldMore || obsidianHoldsMore }
     var quiet: WaitingQuiet {
         if keepsMore || !isKnown { return .holding }
         return journalHasTakenIn ? .caughtUp : .nothingYet
@@ -119,6 +121,7 @@ final class WaitingSources {
         photos: @escaping @MainActor () -> Int = { 0 },
         folders: @escaping @MainActor () -> (shown: Int, full: Int) = { (0, 0) },
         foldersHoldMore: @escaping @MainActor () -> Bool = { false },
+        obsidianHoldsMore: @escaping @MainActor () -> Bool = { false },
         glow: @escaping @MainActor () -> (pending: Int, failed: Int) = { (0, 0) },
         keepsGarminGlow: @escaping @MainActor () -> Bool = { false },
         journalHasTakenIn: @escaping @MainActor () -> Bool = { false }
@@ -138,6 +141,7 @@ final class WaitingSources {
             result.safariKnown = safari?.waitingIsKnown != false
             result.keepsGlow = watch.keepsGlow || keepsGarminGlow()
             result.foldersHoldMore = foldersHoldMore()
+            result.obsidianHoldsMore = obsidianHoldsMore()
             result.journalHasTakenIn = journalHasTakenIn()
             return result
         }

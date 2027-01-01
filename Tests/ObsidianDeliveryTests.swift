@@ -584,6 +584,51 @@ final class ObsidianDeliveryTests: XCTestCase {
         await rig.tearDown()
     }
 
+    func testNotesTheSendQueueDoesNotHaveYetAreKeptBack() async throws {
+        let rig = try await ObsidianDeliveryRig(activeVaultID: "now")
+        rig.resolver.set(.unavailable("offline"))
+        let store = ObsidianStore(rootURL: rig.root.appendingPathComponent("Source"))
+        let source = ObsidianSourceEngine(store: store, delivery: ObsidianTransferDelivery(engine: rig.engine))
+        XCTAssertFalse(source.status.keepsUnqueuedNotes)
+        let stamp = ObsidianStamp(epochSeconds: 1_700_000_100, timeZone: TimeZone(identifier: "America/Denver")!)
+        func vault(_ id: String) -> ObsidianVaultState {
+            var vault = ObsidianVaultState(id: id, folderName: "Notes")
+            vault.pendingChanges = [ObsidianPendingChange(change: .changed, vault: "Notes", path: "note.md",
+                changedAt: stamp, observedAt: stamp, text: "note", contentHash: ObsidianWire.sha256Hex(Data("note".utf8)),
+                logicalKey: "logical-note", windowKey: stamp.window.key)]
+            return vault
+        }
+        store.document.vaults["now"] = vault("now")
+        store.document.selectedVaultID = "now"
+        store.document.enabled = true
+        try store.save()
+
+        source.clock = { Date(timeIntervalSince1970: 1_700_000_160) }
+        await source.closeDueWindowsAndDeliver()
+        var queued = await rig.engine.itemSnapshots(sourceKey: "obsidian")
+        XCTAssertTrue(queued.isEmpty)
+        XCTAssertTrue(source.status.keepsUnqueuedNotes, "its window is still open")
+
+        source.clock = { Date() }
+        store.document.paused = true
+        await source.closeDueWindowsAndDeliver()
+        source.refreshStatus()
+        queued = await rig.engine.itemSnapshots(sourceKey: "obsidian")
+        XCTAssertTrue(queued.isEmpty)
+        XCTAssertTrue(source.status.keepsUnqueuedNotes, "paused")
+
+        store.document.paused = false
+        await source.closeDueWindowsAndDeliver()
+        queued = await rig.engine.itemSnapshots(sourceKey: "obsidian")
+        XCTAssertEqual(queued.count, 1)
+        XCTAssertFalse(source.status.keepsUnqueuedNotes, "the queue counts it now")
+
+        store.document.vaults["earlier"] = vault("earlier")
+        source.refreshStatus()
+        XCTAssertTrue(source.status.keepsUnqueuedNotes, "an earlier vault still has notes")
+        await rig.tearDown()
+    }
+
     func testAcknowledgedPayloadSurvivesFailedSourceCommitAndRelaunch() async throws {
         let clock = FakeTransferClock(wall: Date())
         let rig = try await ObsidianDeliveryRig(activeVaultID: "durable", clock: clock)

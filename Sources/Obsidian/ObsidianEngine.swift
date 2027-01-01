@@ -60,6 +60,8 @@ nonisolated struct ObsidianSourceStatus: Equatable, Sendable {
     var totalFoundNotes: Int = 0
     var deliveredNotesCount: Int = 0
     var pendingAndQueuedNotes: Int = 0
+    /// Any vault keeps notes the send queue doesn't have yet, or what they keep can't be read right now.
+    var keepsUnqueuedNotes: Bool = false
 
     var tileState: SourceState {
         if self.attention != nil { return .needsAttention }
@@ -934,6 +936,10 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
         }
         status.hasHeldEarlierVault = heldEarlier || self.transferSnapshots.contains {
             ObsidianTransfer.vaultID(from: $0.manifest) != self.store.document.selectedVaultID
+        }
+        let queuedIDs = Set(self.transferSnapshots.map(\.itemID))
+        status.keepsUnqueuedNotes = self.store.isUnreadable || self.store.document.vaults.values.contains {
+            !$0.pendingChanges.isEmpty || $0.outboxItems.contains { !queuedIDs.contains($0.itemID) }
         }
 
         self.statusValue = status

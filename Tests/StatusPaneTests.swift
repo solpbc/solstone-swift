@@ -323,6 +323,8 @@ nonisolated final class StatusPaneTests: XCTestCase {
             (WaitingSnapshot(hiddenFolders: 1, journalHasTakenIn: true), SourceVocabulary.connectedLabel, nil),
             (WaitingSnapshot(foldersHoldMore: true, journalHasTakenIn: true), SourceVocabulary.connectedLabel, nil),
             (WaitingSnapshot(foldersHoldMore: true), SourceVocabulary.connectedLabel, nil),
+            (WaitingSnapshot(obsidianHoldsMore: true, journalHasTakenIn: true), SourceVocabulary.connectedLabel, nil),
+            (WaitingSnapshot(obsidianHoldsMore: true), SourceVocabulary.connectedLabel, nil),
             (WaitingSnapshot(keepsGlow: true, journalHasTakenIn: true), SourceVocabulary.connectedLabel, nil),
             (WaitingSnapshot(mobileKnown: false, journalHasTakenIn: true), SourceVocabulary.connectedLabel, nil),
         ] as [(WaitingSnapshot, String, String?)] {
@@ -331,6 +333,7 @@ nonisolated final class StatusPaneTests: XCTestCase {
             )
             XCTAssertEqual(lead.headline, headline, "\(waiting)")
             XCTAssertEqual(lead.subline, subline, "\(waiting)")
+            XCTAssertEqual(lead.isHeld, waiting.quiet == .holding, "\(waiting)")
         }
     }
 
