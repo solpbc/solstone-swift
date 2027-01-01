@@ -1636,10 +1636,6 @@ ios.plural.sourcevocabulary.n796 = { $count ->
        *[other] 測位{ $value0 }回
     }
 
-ios.plural.sourcevocabulary.n801 = { $count ->
-       *[other] 区間{ $value0 }個をジャーナルに同期中
-    }
-
 ios.plural.sourcevocabularyfinishsyncing.n36 = { $count ->
        *[other] { $value0 }件が待機中
     }

@@ -9,10 +9,8 @@ nonisolated final class NotificationTapRouterTests: XCTestCase {
     @MainActor
     func testUnknownCategoryRoutesToToday() {
         let route = NotificationTapRouter.route(
-            from: .init(
-                categoryIdentifier: "SOLSTONE_UNKNOWN",
-                userInfo: ["data": ["action": "open_briefing"]]
-            )
+            categoryId: "SOLSTONE_UNKNOWN",
+            userInfo: ["data": ["action": "open_briefing"]]
         )
 
         XCTAssertEqual(route, .today)

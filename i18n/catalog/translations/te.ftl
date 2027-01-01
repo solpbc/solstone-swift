@@ -1,9 +1,3 @@
-ios.app.addmorealreadyonhome = ఇప్పటికే హోమ్‌లో ఉంది
-
-ios.app.addmorefooter = అది ఏమి చేస్తుందో మార్చడానికి, దాని టైల్‌ను చేర్చడానికి లేదా తీసివేయడానికి ఏ మూలాన్నైనా తెరవండి.
-
-ios.app.addmorenotonhome = హోమ్‌లో లేదు
-
 ios.app.addmoresubline = మూలాలు
 
 ios.app.addmoresuggestionsbody = ఇక్కడ మీకు కావాల్సిన ఇతర మూలాలను సూచించండి
@@ -74,11 +68,7 @@ ios.app.checkconnection = కనెక్షన్ తనిఖీ చేయం�
 
 ios.app.confirmthemarkaction = మార్క్‌ను నిర్ధారించండి
 
-ios.app.connectdoorownsubtitle = మీ కంప్యూటర్‌లో నడుస్తున్న మీ జర్నల్‌కు ఈ పరికరాన్ని పెయిరింగ్ చేయండి.
-
 ios.app.connecting = కనెక్ట్ అవుతోంది…
-
-ios.app.connectionlostmessage = మీ జర్నల్‌తో కనెక్షన్ పోయింది. solstone యాప్‌ను తెరిచి ఉంచి మళ్ళీ ప్రయత్నించండి.
 
 ios.app.daytoday = ఈ రోజు
 
@@ -134,15 +124,11 @@ ios.app.gethelp = సహాయం పొందండి
 
 ios.app.gettingready = సిద్ధమవుతోంది…
 
-ios.app.givethisatileonhome = హోమ్‌లో దీనికి ఒక టైల్ చేర్చండి
-
 ios.app.greetingafternoon = శుభ మధ్యాహ్నం
 
 ios.app.greetingevening = శుభ సాయంత్రం
 
 ios.app.greetingmorning = శుభోదయం
-
-ios.app.hidingthisneverturnsitoff = హోమ్ నుంచి టైల్‌ను తీసివేసినా మూలం ఆఫ్ కాదు. మీరు చూసేవి మాత్రమే హోమ్‌లో ఉంటాయి.
 
 ios.app.importfileshint = దిగుమతి చేయడానికి ఫైళ్లను ఎంచుకుంటుంది.
 
@@ -155,8 +141,6 @@ ios.app.importtitle = దిగుమతి
 ios.app.init = పంచుకున్న వాటి చరిత్ర కుదించబడింది
 
 ios.app.inyourjournal = మీ జర్నల్‌లో
-
-ios.app.journalconnected = మీ జర్నల్ · కనెక్ట్ అయి ఉంది
 
 ios.app.journallivesconnectaction = కనెక్ట్ చేయండి
 
@@ -188,11 +172,7 @@ ios.app.journalmarkmismatchemailsupport = ఈమెయిల్ { $url1 }
 
 ios.app.journalmarkmismatchscanagain = మళ్ళీ స్కాన్ చేయండి
 
-ios.app.journaloffline = మీ జర్నల్ · ఆఫ్‌లైన్
-
 ios.app.journaltunnel = ప్రైవేట్ నెట్‌వర్క్
-
-ios.app.lastactiveline = చివరి కార్యకలాపం · { $relative }
 
 ios.app.lastsyncedlabel = చివరి సింక్
 
@@ -213,8 +193,6 @@ ios.app.magicmomentshownsecondary = ఎప్పుడైనా జర్నల�
 ios.app.microphonetakensubtext = ఒక కాల్ లేదా మరో యాప్ మైక్రోఫోన్‌ను తీసుకుంది. అది ఖాళీగా ఉన్నప్పుడు కొనసాగించండి.
 
 ios.app.microphonetakensubtextcompact = మరో యాప్ మైక్రోఫోన్‌ను తీసుకుంది.
-
-ios.app.migrationheadlineuptodate = మీ జర్నల్ తాజాగా ఉంది
 
 ios.app.moreimportshint = మీ జర్నల్ దిగుమతి పేజీని తెరుస్తుంది.
 
@@ -310,8 +288,6 @@ ios.app.onthisphoneobservationslabel = జ్ఞాపకాలు
 
 ios.app.onthisphoneobservedsummary = ఈ పరికరంలో · { $datePhrase }
 
-ios.app.onthisphoneopenaction = ఇక్కడ ఉన్నది చూడండి
-
 ios.app.onthisphonerefusalpacedmessage = మీ జర్నల్ దీన్ని తిరస్కరించింది. ఇది ఈ పరికరంలోనే ఉంటుంది. దాదాపు రోజుకోసారి, యాప్ లేదా మీ జర్నల్ అప్‌డేట్ అయిన తర్వాత, లేదా మీరు { $tryNow } నొక్కినప్పుడు యాప్ మళ్ళీ ప్రయత్నిస్తుంది.
 
 ios.app.onthisphonescope = మీరు పంచుకున్నదంతా, జర్నల్‌ను కనెక్ట్ చేసే వరకు ఈ పరికరంలో.
@@ -344,21 +320,11 @@ ios.app.openthesolstoneapponyourwatch = మీ వాచ్‌లో solstone �
 
 ios.app.openthesolstoneapponyourwatchto = మళ్ళీ స్టార్ట్ చేయడానికి మీ వాచ్‌లో solstone యాప్‌ను తెరవండి.
 
-ios.app.originappnotprovided = ఏ యాప్ నుంచి వచ్చిందో తెలియదు
-
-ios.app.pairingalreadyconnected = ఈ జర్నల్ ఇప్పటికే కనెక్ట్ అయి ఉంది
-
-ios.app.pairinglinked = జర్నల్ కనెక్ట్ అయి ఉంది
-
-ios.app.pairingreconnected = జర్నల్ కనెక్షన్ అప్‌డేట్ అయింది
-
 ios.app.pairingstilltrying = ఇంకా మీ జర్నల్‌తో కనెక్ట్ అవ్వడానికి ప్రయత్నిస్తోంది.
 
 ios.app.pausedsubtext = మీరు దీన్ని పాజ్ చేశారు. స్వీకరణ మళ్ళీ మొదలవడానికి కొనసాగించండి.
 
 ios.app.pausedsubtextcompact = మీరు దీన్ని పాజ్ చేశారు.
-
-ios.app.pendingseam = ఇప్పుడు వేచి ఉన్నది ఏమీ లేదు.
 
 ios.app.positionrow = ప్రస్తుతం
 
@@ -474,8 +440,6 @@ ios.app.screencastreadytext = స్క్రీన్ సిద్ధంగా 
 
 ios.app.screencaststartbutton = స్క్రీన్ పంచుకోండి
 
-ios.app.screencaststopbutton = స్క్రీన్ పంచుకోవడం ఆపండి
-
 ios.app.screencastsystemendedsubtext = స్క్రీన్ పంచుకోవడం ముగిసింది
 
 ios.app.sending = పంపిస్తోంది
@@ -531,8 +495,6 @@ ios.app.trustlineconfigured = మీ జర్నల్‌కు మాత్ర
 ios.app.trynow = ఇప్పుడు ప్రయత్నించండి
 
 ios.app.turnitonanytime = ఎప్పుడైనా ఆన్ చేయండి.
-
-ios.app.turnon = ఆన్ చేయండి
 
 ios.app.unavailable = అందుబాటులో లేదు
 
@@ -662,8 +624,6 @@ ios.app.watchlaststagingdetaillabel = చివరి స్టేజింగ�
 
 ios.app.watchlastsyncdetaillabel = చివరి సింక్ వివరం
 
-ios.app.watchlastsynclabel = చివరి సింక్
-
 ios.app.watchlastsyncnever = ఇంకా సింక్ లేదు
 
 ios.app.watchlastuploaderrorlabel = చివరి అప్‌లోడ్ లోపం
@@ -731,8 +691,6 @@ ios.app.watchpipelinerelaystuckreason = మీ వాచ్‌లో సెగ�
 ios.app.watchpipelinereportedgrouplabel = మీ వాచ్ నివేదించినవి
 
 ios.app.watchpipelinestaleasof = { $relative } నాటికి
-
-ios.app.watchpreparediagnosticshint = వాచ్ డయాగ్నస్టిక్స్ సిద్ధం చేస్తుంది.
 
 ios.app.watchpresenceconnectednow = మీ వాచ్ ఇప్పుడు కనెక్ట్ అయి ఉంది
 
@@ -2711,11 +2669,6 @@ ios.plural.sourcevocabulary.n796 = { $count ->
    *[other] { $value0 } లొకేషన్ కొలతలు
 }
 
-ios.plural.sourcevocabulary.n801 = { $count ->
-    [one] 1 సెగ్మెంట్‌ను మీ జర్నల్‌కు సింక్ చేస్తోంది
-   *[other] { $value0 } సెగ్మెంట్‌లను మీ జర్నల్‌కు సింక్ చేస్తోంది
-}
-
 ios.plural.watchelapsedduration.n23 = { $count ->
     [one] 1 సెకను
    *[other] { $value0 } సెకన్లు
@@ -3031,8 +2984,6 @@ ios.source.attention.spoken = శ్రద్ధ కావాలి.
 ios.frame.homesourcetile.n66 = { $value0 }. { $value1 }
 
 ios.frame.onthisphonemodel.n230 = { $value0 } · { $value1 }
-
-ios.frame.sourcevocabulary.n806 = { $value0 } { $value1 }
 
 ios.frame.tunnelmanager.n247 = { $value0 } · { $value1 }
 

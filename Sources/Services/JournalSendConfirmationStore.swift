@@ -47,7 +47,6 @@ nonisolated final class JournalSendConfirmationStore: @unchecked Sendable {
     private let deleteRecordClosure: @Sendable () throws -> Void
     private let loadMarkerClosure: @Sendable () throws -> Bool
     private let saveMarkerClosure: @Sendable () throws -> Void
-    private let deleteMarkerClosure: @Sendable () throws -> Void
     private let onFailNextRecordWrite: (@Sendable () -> Void)?
     private let onFailNextMarkerWrite: (@Sendable () -> Void)?
 
@@ -57,7 +56,6 @@ nonisolated final class JournalSendConfirmationStore: @unchecked Sendable {
         deleteRecord: @escaping @Sendable () throws -> Void,
         loadMarker: @escaping @Sendable () throws -> Bool,
         saveMarker: @escaping @Sendable () throws -> Void,
-        deleteMarker: @escaping @Sendable () throws -> Void,
         onFailNextRecordWrite: (@Sendable () -> Void)? = nil,
         onFailNextMarkerWrite: (@Sendable () -> Void)? = nil
     ) {
@@ -66,7 +64,6 @@ nonisolated final class JournalSendConfirmationStore: @unchecked Sendable {
         self.deleteRecordClosure = deleteRecord
         self.loadMarkerClosure = loadMarker
         self.saveMarkerClosure = saveMarker
-        self.deleteMarkerClosure = deleteMarker
         self.onFailNextRecordWrite = onFailNextRecordWrite
         self.onFailNextMarkerWrite = onFailNextMarkerWrite
     }
@@ -135,13 +132,6 @@ nonisolated final class JournalSendConfirmationStore: @unchecked Sendable {
                     return
                 }
                 throw JournalSendConfirmationStoreError.secItemError(updateStatus)
-            },
-            deleteMarker: {
-                let query = baseQuery(account: settledAccount)
-                let status = SecItemDelete(query as CFDictionary)
-                if status != errSecSuccess && status != errSecItemNotFound {
-                    throw JournalSendConfirmationStoreError.secItemError(status)
-                }
             }
         )
     }
@@ -246,12 +236,6 @@ nonisolated final class JournalSendConfirmationStore: @unchecked Sendable {
             }
             self.marker = true
         }
-
-        func clearMarker() {
-            self.lock.lock()
-            defer { self.lock.unlock() }
-            self.marker = false
-        }
     }
 
     static func memory(
@@ -274,7 +258,6 @@ nonisolated final class JournalSendConfirmationStore: @unchecked Sendable {
             deleteRecord: { backing.clearRecord() },
             loadMarker: { try backing.readMarker() },
             saveMarker: { try backing.writeMarker() },
-            deleteMarker: { backing.clearMarker() },
             onFailNextRecordWrite: { backing.failNextRecordWrite() },
             onFailNextMarkerWrite: { backing.failNextMarkerWrite() }
         )

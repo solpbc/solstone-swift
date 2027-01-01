@@ -482,6 +482,21 @@ final class ShareTransferHolder {
         return sent
     }
 
+    func pairingCheck(
+        appConfig: AppConfig,
+        tunnel: TunnelManager,
+        instanceID: String,
+        localPort: Int?
+    ) -> @MainActor () -> Bool {
+        {
+            appConfig.isPaired
+                && appConfig.journalSendConfirmed
+                && !self.isPairingRefused
+                && appConfig.deviceID == instanceID
+                && tunnel.activeConnection?.port == localPort
+        }
+    }
+
     /// Safely reconciles `.readyToReview` items and visible recent receipts against
     /// `GET /app/import/api/<id>` when paired, mark-confirmed, connected, and not pairing-refused.
     /// Runs even when `waiting == 0`.

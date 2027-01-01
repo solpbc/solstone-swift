@@ -810,11 +810,7 @@ private extension ObserverBackgroundTunnelSustainTests {
                 )
             },
             inFlight: {
-                uploadInFlight(
-                    mobileSegment: mobileSegmentTransferHolder,
-                    watch: watchHolder,
-                    share: shareTransferHolder
-                )
+                uploadInFlight(mirror: transferMirror)
             },
             backoff: {
                 uploadBackoff(mirror: transferMirror)

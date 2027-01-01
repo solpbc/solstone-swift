@@ -92,24 +92,12 @@ struct SolstoneSwiftApp: App {
 #endif
     @Environment(\.scenePhase) private var scenePhase
 
-    nonisolated private static var isIntegrationTest: Bool {
+    nonisolated static var isIntegrationMode: Bool {
 #if DEBUG
         ProcessInfo.processInfo.arguments.contains("--integration-test")
 #else
         false
 #endif
-    }
-
-    nonisolated private static var isIntegrationTestLive: Bool {
-#if DEBUG
-        ProcessInfo.processInfo.arguments.contains("--integration-test-live")
-#else
-        false
-#endif
-    }
-
-    nonisolated static var isIntegrationMode: Bool {
-        Self.isIntegrationTest || Self.isIntegrationTestLive
     }
 
     private static var isUITest: Bool {
@@ -366,11 +354,6 @@ struct SolstoneSwiftApp: App {
         ShellFont.applyNavigationBarAppearance()
         Self.scheduleLegacyKeychainPurgeIfNeeded()
         InnerTLSOrphanPurgeBarrier.shared.start()
-#if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("--integration-test-onboarding") {
-            Self.resetOnboardingIntegrationState()
-        }
-#endif
         let log = DiagnosticLog(defaults: .standard)
         let appGroupMirror = AppGroupMirror()
         let appConfig = AppConfig(store: SPLRuntime.pairingStore, appGroupMirror: appGroupMirror)
@@ -1543,13 +1526,9 @@ struct SolstoneSwiftApp: App {
                     instanceID: instanceID,
                     isPaired: appConfig.isPaired,
                     markConfirmed: appConfig.journalSendConfirmed,
-                    isPairingCurrent: {
-                        appConfig.isPaired
-                            && appConfig.journalSendConfirmed
-                            && !shareTransferHolder.isPairingRefused
-                            && appConfig.deviceID == instanceID
-                            && tunnel.activeConnection?.port == localPort
-                    }
+                    isPairingCurrent: shareTransferHolder.pairingCheck(
+                        appConfig: appConfig, tunnel: tunnel, instanceID: instanceID, localPort: localPort
+                    )
                 )
                 await foregroundDrainGate.requestDrain()
             },
@@ -1990,13 +1969,9 @@ struct SolstoneSwiftApp: App {
                     instanceID: instanceID,
                     isPaired: appConfig.isPaired,
                     markConfirmed: appConfig.journalSendConfirmed,
-                    isPairingCurrent: {
-                        appConfig.isPaired
-                            && appConfig.journalSendConfirmed
-                            && !shareTransferHolder.isPairingRefused
-                            && appConfig.deviceID == instanceID
-                            && tunnelManager.activeConnection?.port == localPort
-                    }
+                    isPairingCurrent: shareTransferHolder.pairingCheck(
+                        appConfig: appConfig, tunnel: tunnelManager, instanceID: instanceID, localPort: localPort
+                    )
                 )
 #if SOLSTONE_PHOTOS_LIBRARY
                 if self.scenePhase == .active && !Self.isIntegrationMode && !Self.isUITest && self.appConfig.isPaired {
@@ -2027,13 +2002,9 @@ struct SolstoneSwiftApp: App {
                         instanceID: instanceID,
                         isPaired: appConfig.isPaired,
                         markConfirmed: confirmed,
-                        isPairingCurrent: {
-                            appConfig.isPaired
-                                && appConfig.journalSendConfirmed
-                                && !shareTransferHolder.isPairingRefused
-                                && appConfig.deviceID == instanceID
-                                && tunnelManager.activeConnection?.port == localPort
-                        }
+                        isPairingCurrent: shareTransferHolder.pairingCheck(
+                            appConfig: appConfig, tunnel: tunnelManager, instanceID: instanceID, localPort: localPort
+                        )
                     )
 #if SOLSTONE_PHOTOS_LIBRARY
                     if !Self.isIntegrationMode && !Self.isUITest && self.appConfig.isPaired {
@@ -2224,13 +2195,9 @@ struct SolstoneSwiftApp: App {
                     instanceID: instanceID,
                     isPaired: appConfig.isPaired,
                     markConfirmed: appConfig.journalSendConfirmed,
-                    isPairingCurrent: {
-                        appConfig.isPaired
-                            && appConfig.journalSendConfirmed
-                            && !shareTransferHolder.isPairingRefused
-                            && appConfig.deviceID == instanceID
-                            && tunnelManager.activeConnection?.port == localPort
-                    }
+                    isPairingCurrent: shareTransferHolder.pairingCheck(
+                        appConfig: appConfig, tunnel: tunnelManager, instanceID: instanceID, localPort: localPort
+                    )
                 )
             }
             if Self.isIntegrationMode || Self.isUITest {
@@ -2524,22 +2491,9 @@ private extension SolstoneSwiftApp {
         return allSucceeded
     }
 
-    static func resetOnboardingIntegrationState() {
-        let defaults = UserDefaults.standard
-        defaults.removeObject(forKey: "onboarding.step")
-        defaults.removeObject(forKey: "onboarding.completed")
-        defaults.removeObject(forKey: AudioStorageKey.enrolled)
-        defaults.removeObject(forKey: AudioStorageKey.magicMomentFirstSeen)
-        defaults.removeObject(forKey: "push.pendingRegistrationToken")
-        defaults.removeObject(forKey: "push.lastRegisteredToken")
-        defaults.removeObject(forKey: "push.lastRegisteredEnvironment")
-        HeldSocialJoinStore().clear()
-        AppConfig().clearPairing()
-    }
-
     static func makeObserverRecorder(journalEventsDirectory: URL) -> any ObserverRecording {
 #if DEBUG
-        if self.isIntegrationTest {
+        if self.isIntegrationMode {
             return IntegrationTestObserverRecorder()
         }
         if self.isUITest && self.shouldUseUITestObserverRecorder {

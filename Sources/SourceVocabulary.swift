@@ -50,23 +50,6 @@ nonisolated enum SourceState: Codable, Equatable, Sendable {
         }
     }
 
-    func universalSubtext(isJournalPaired: Bool) -> String? {
-        switch self {
-        case .off:
-            SourceVocabulary.offSubtext(isJournalPaired: isJournalPaired)
-        case .enrolling:
-            SourceVocabulary.enrollingSubtext(isJournalPaired: isJournalPaired)
-        case .readyToSetUp, .checking:
-            nil
-        case .active:
-            nil
-        case .paused:
-            SourceVocabulary.pausedSubtext
-        case .needsAttention:
-            nil
-        }
-    }
-
     /// The sub-line under the state word, or `nil` when the state says it all.
     ///
     /// `readyToSetUp` returns `nil` deliberately. A source the owner has never set up
@@ -193,7 +176,6 @@ nonisolated enum SourceVocabulary {
     static let screencastRecentTitle = AppStrings.ios_app_recent()
     static let screencastDeliveryTitle = AppStrings.ios_app_screencastdeliverytitle()
     static let screencastStartButton = AppStrings.ios_app_screencaststartbutton()
-    static let screencastStopButton = AppStrings.ios_app_screencaststopbutton()
     static let screencastOpenSystemSheet = AppStrings.ios_app_screencastopensystemsheet()
     static let screencastReadyText = AppStrings.ios_app_screencastreadytext()
     static let screencastStartingText = AppStrings.ios_app_waitingforthesystemsheet()
@@ -201,8 +183,6 @@ nonisolated enum SourceVocabulary {
     static let screencastUnavailableText = AppStrings.ios_transfer_screencastunavailabletext()
     static let screencastNoVideoText = AppStrings.ios_transfer_screencastnovideotext()
     static let screencastFinalizeFailedText = AppStrings.ios_transfer_screencastfinalizefailedtext()
-    static let screencastFinalizeTimeoutText = AppStrings.ios_transfer_screencastfinalizetimeouttext()
-    static let screencastFilesystemFailedText = AppStrings.ios_transfer_screencastfilesystemfailedtext()
     static let screencastStorageLowText = AppStrings.ios_transfer_screencaststoragelowtext()
     static let screencastSystemEndedSubtext = AppStrings.ios_app_screencastsystemendedsubtext()
     static let screencastPrimerTitle = AppStrings.ios_sourcevocabularyswift_beforeiosasks()
@@ -242,9 +222,6 @@ nonisolated enum SourceVocabulary {
     static let syncingToYourJournal = AppStrings.ios_app_syncingtoyourjournal()
     static let heldOnThisDevice = AppStrings.ios_app_onthisdevice()
 
-    static let addMoreNotOnHome = AppStrings.ios_app_addmorenotonhome()
-    static let addMoreAlreadyOnHome = AppStrings.ios_app_addmorealreadyonhome()
-    static let addMoreFooter = AppStrings.ios_app_addmorefooter()
     static let addMoreSuggestionsTitle = AppStrings.ios_app_addmoresuggestionstitle()
     static let addMoreSuggestionsBody = AppStrings.ios_app_addmoresuggestionsbody()
     static let importTitle = AppStrings.ios_app_importtitle()
@@ -253,9 +230,6 @@ nonisolated enum SourceVocabulary {
     // `anything` is not an honest category: the import surface names photos and files
     // and nothing else, so the tile names those two and stops.
     static let importSubline = AppStrings.ios_app_importsubline()
-    static let giveThisATileOnHome = AppStrings.ios_app_givethisatileonhome()
-    static let hidingThisNeverTurnsItOff =
-        AppStrings.ios_app_hidingthisneverturnsitoff()
     static let whatItAddsTitle = AppStrings.ios_app_whatitaddstitle()
     static let openSettings = AppStrings.ios_location_openiossettings()
     static let statusTitle = AppStrings.ios_app_status()
@@ -361,7 +335,6 @@ nonisolated enum SourceVocabulary {
     static let watchReceivedLabel = AppStrings.ios_app_watchreceivedlabel()
     static let watchNotYetInJournalLabel = AppStrings.ios_app_watchnotyetinjournallabel()
     static let watchHandedToJournalLabel = AppStrings.ios_app_watchhandedtojournallabel()
-    static let watchLastSyncLabel = AppStrings.ios_app_watchlastsynclabel()
     static let watchLastSyncNever = AppStrings.ios_app_watchlastsyncnever()
     static let watchActivationLabel = AppStrings.ios_app_watchactivationlabel()
     static let watchPairedWithPhoneLabel = AppStrings.ios_app_watchpairedwithphonelabel()
@@ -383,7 +356,6 @@ nonisolated enum SourceVocabulary {
     static let watchRelativeJustNow = AppStrings.ios_app_watchrelativejustnow()
     static let watchShareDiagnosticsLabel = AppStrings.ios_app_watchsharediagnosticslabel()
     static let watchShareDiagnosticsHint = AppStrings.ios_app_watchsharediagnosticshint()
-    static let watchPrepareDiagnosticsHint = AppStrings.ios_app_watchpreparediagnosticshint()
     static let watchDiagnosticsExportTitle = AppStrings.ios_app_watchdiagnosticsexporttitle()
     static let watchDiagnosticsExportFileName = "watch-diagnostics.txt"
     static let watchDiagnosticsStageReportEnvironment = AppStrings.ios_app_watchdiagnosticsstagereportenvironment()
@@ -529,7 +501,6 @@ nonisolated enum SourceVocabulary {
         isJournalPaired ? Self.notConnectedRowAffordancePaired : Self.notConnectedRowAffordanceUnpaired
     }
     static let whatItAdds = AppStrings.ios_app_whatitadds()
-    static let pendingSeam = AppStrings.ios_app_pendingseam()
     static let audioEnrollmentValue = AppStrings.ios_app_audioenrollmentvalue()
     static let audioEnrollmentValuePaired = AppStrings.ios_app_audioenrollmentvaluepaired()
 
@@ -541,18 +512,12 @@ nonisolated enum SourceVocabulary {
     static let importFilesRow = AppStrings.ios_app_importfilesrow()
     static let importFilesHint = AppStrings.ios_app_importfileshint()
     static let onThisPhone = AppStrings.ios_app_onthisdevice()
-    // The row that opens the list, named for what it shows rather than for the
-    // section it sits in.
-    static let onThisPhoneOpenAction = AppStrings.ios_app_onthisphoneopenaction()
     static let greetingMorning = AppStrings.ios_app_greetingmorning()
     static let greetingAfternoon = AppStrings.ios_app_greetingafternoon()
     static let greetingLateAfternoon = AppStrings.ios_app_greetinglateafternoon()
     static let greetingEvening = AppStrings.ios_app_greetingevening()
     static let dayLocalityNoJournal = AppStrings.ios_onboarding_ondevice()
     static let notPaired = AppStrings.ios_app_notpaired()
-    static let journalConnected = AppStrings.ios_app_journalconnected()
-    static let journalOffline = AppStrings.ios_app_journaloffline()
-    static let dayToday = AppStrings.ios_app_daytoday()
     static let onThisPhoneScope = AppStrings.ios_app_onthisphonescope()
     static let onThisPhoneScopeConnected = AppStrings.ios_app_onthisphonescopeconnected()
     static let onThisPhoneScopeOfflinePaired = AppStrings.ios_app_onthisphonescopeofflinepaired()
@@ -570,9 +535,6 @@ nonisolated enum SourceVocabulary {
     static let onThisPhoneNotBackedUp = AppStrings.ios_app_onthisphonenotbackedup()
     static let onThisPhoneTurnOnSourceButton = AppStrings.ios_app_onthisphoneturnonsourcebutton()
     static let migrationStageOnThisPhone = AppStrings.ios_app_onthisdevice()
-    static let migrationStageOnItsWay = AppStrings.ios_location_onitsway()
-    static let migrationStageInYourJournal = AppStrings.ios_app_inyourjournal()
-    static let migrationHeadlineUpToDate = AppStrings.ios_app_migrationheadlineuptodate()
     static let syncingPulse = AppStrings.ios_app_syncingtoyourjournal()
     static let syncedHeadline = AppStrings.ios_app_syncedheadline()
     static let syncedBody = AppStrings.ios_app_syncedbody()
@@ -590,7 +552,6 @@ nonisolated enum SourceVocabulary {
     static let yourJournalSection = AppStrings.ios_liveactivity_yourjournalsection()
     static let details = AppStrings.ios_app_details()
     static let notProvided = AppStrings.ios_watch_notprovided()
-    static let originAppNotProvided = AppStrings.ios_app_originappnotprovided()
     static let rawOriginalUnavailable = AppStrings.ios_app_raworiginalunavailable()
     static let openJournalLink = AppStrings.ios_app_openjournallink()
     static let openInJournal = AppStrings.ios_app_openinjournal()
@@ -621,12 +582,6 @@ nonisolated enum SourceVocabulary {
     static let audioPlaybackPlayLabel = AppStrings.ios_app_audioplaybackplaylabel()
     static let audioPlaybackPauseLabel = AppStrings.ios_app_audioplaybackpauselabel()
     static let audioPlaybackHint = AppStrings.ios_app_audioplaybackhint()
-    static let connectDoorOwnTitle = AppStrings.ios_app_yourownjournal()
-    static let connectDoorOwnSubtitle = AppStrings.ios_app_connectdoorownsubtitle()
-    // VPX: functional placeholders pending product voice review.
-    static let pairingLinked = AppStrings.ios_app_pairinglinked()
-    static let pairingAlreadyConnected = AppStrings.ios_app_pairingalreadyconnected()
-    static let pairingReconnected = AppStrings.ios_app_pairingreconnected()
     static let pairingStillTrying = AppStrings.ios_app_pairingstilltrying()
     static let journalMarkConfirmQuestion = AppStrings.ios_app_journalmarkconfirmquestion()
     static let journalMarkConfirmSubtext = AppStrings.ios_app_journalmarkconfirmsubtext()
@@ -680,7 +635,6 @@ nonisolated enum SourceVocabulary {
     static let drop = AppStrings.ios_app_drop()
     static let cancel = AppStrings.ios_migration_picker_cancel()
     static let undo = AppStrings.ios_app_undo()
-    static let turnOn = AppStrings.ios_app_turnon()
     static let pause = AppStrings.ios_photolibrary_pause()
     static let resume = AppStrings.ios_photolibrary_resume()
 
@@ -785,18 +739,6 @@ nonisolated enum SourceVocabulary {
 
     static func onThisPhoneFixCount(count: Int) -> String {
         AppStrings.ios_plural_sourcevocabulary_n796(count, "\(count)")
-    }
-
-    static func migrationHeadlineSyncing(count: Int) -> String {
-        AppStrings.ios_plural_sourcevocabulary_n801(count, "\(count)")
-    }
-
-    static func lastActiveLine(relative: String) -> String {
-        AppStrings.ios_app_lastactiveline("\(relative)")
-    }
-
-    static func migrationStageCount(_ count: Int, stage: String) -> String {
-        AppStrings.ios_frame_sourcevocabulary_n806("\(count)", "\(stage)")
     }
 
     private static func onThisPhoneDatePhrase(relativeDay: String?, shortTime: String?) -> String? {

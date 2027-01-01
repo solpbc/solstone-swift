@@ -1401,13 +1401,9 @@ struct RootShellView: View {
                 instanceID: instanceID,
                 isPaired: isPaired,
                 markConfirmed: markConfirmed,
-                isPairingCurrent: {
-                    appConfig.isPaired
-                        && appConfig.journalSendConfirmed
-                        && !holder.isPairingRefused
-                        && appConfig.deviceID == instanceID
-                        && tunnelManager.activeConnection?.port == port
-                }
+                isPairingCurrent: holder.pairingCheck(
+                    appConfig: appConfig, tunnel: tunnelManager, instanceID: instanceID, localPort: port
+                )
             )
         }
     }

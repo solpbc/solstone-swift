@@ -110,10 +110,8 @@ nonisolated final class AppConfigTests: XCTestCase {
         } else {
             XCTFail("stored pairing missing")
         }
-        XCTAssertEqual(config.loopbackPort, 8676)
         XCTAssertEqual(self.pairingState.load()?.homeLabel, "ui-test-solstone")
         XCTAssertEqual(self.pairingState.load()?.relayEndpoint, "wss://127.0.0.1:8676")
-        XCTAssertNil(config.currentSessionKey())
         XCTAssertEqual(
             self.mirror().snapshot()?.pairing,
             AppGroupMirror.PairingSnapshot(journalName: nil, isPaired: true, identity: config.journalVersion.identity)
@@ -146,7 +144,6 @@ nonisolated final class AppConfigTests: XCTestCase {
             sessionKey: "isolated-ui-token"
         )
 
-        XCTAssertEqual(config.loopbackPort, 8765)
         XCTAssertEqual(config.deviceID, "isolated-ui-device")
         XCTAssertEqual(config.journalRoot, "http://127.0.0.2:8765")
         XCTAssertEqual(

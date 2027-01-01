@@ -36,7 +36,6 @@ final class AppConfig {
     var homeLabel: String
     var clientCertFingerprintHex: String
     var pairedAt: Date?
-    var loopbackPort: Int?
     private var journalSendConfirmationValue: Bool
     /// Mirrors send confirmation into the Safari extension's shared store, which
     /// is what lets Safari take in pages while the app is closed. A failed write
@@ -150,7 +149,6 @@ final class AppConfig {
         self.homeLabel = ""
         self.clientCertFingerprintHex = ""
         self.pairedAt = nil
-        self.loopbackPort = nil
         self.journalSendConfirmationValue = false
 
         self.sourcesCatalog.admitted = { [weak self] in self?.journalSendConfirmed == true }
@@ -468,7 +466,6 @@ final class AppConfig {
         self.homeLabel = ""
         self.clientCertFingerprintHex = ""
         self.pairedAt = nil
-        self.loopbackPort = nil
         self.appGroupMirror.clearPairing()
         // The mark is a property of the pairing, so unpairing is the one and only event that
         // clears it. ⛔ Nothing else may — see `JournalMarkStore`.
@@ -476,10 +473,6 @@ final class AppConfig {
         // The in-app journal's cached pages and remembered port belong to this pairing.
         JournalWebDataStore.forgetPairing()
         appConfigLog.info("pairing cleared")
-    }
-
-    func currentSessionKey() -> String? {
-        nil
     }
 
     /// True when a pairing is stored and the owner has not confirmed the journal's mark.
@@ -506,7 +499,6 @@ final class AppConfig {
         confirmsSend: Bool = true
     ) {
         let endpointPort = endpointPort ?? Self.endpointPort(from: journalRoot)
-            ?? Int(ProcessInfo.processInfo.environment["MOCK_PAIRING_PORT"] ?? "")
             ?? port
         let endpointHost = URL(string: journalRoot)?.host ?? host
         let pairing = StoredPairing(
@@ -537,7 +529,6 @@ final class AppConfig {
         self.journalRoot = journalRoot
         self.host = host
         self.port = endpointPort
-        self.loopbackPort = endpointPort
         self.deviceID = deviceID
 
         if confirmsSend {
@@ -565,7 +556,6 @@ final class AppConfig {
         self.homeLabel = pairing.homeLabel
         self.clientCertFingerprintHex = Self.normalizedFingerprint(pairing.fingerprint)
         self.pairedAt = pairing.pairedAt
-        self.loopbackPort = firstEndpoint?.port
         self.appGroupMirror.writePairing(journalName: nil, identity: self.journalVersion.identity)
     }
 

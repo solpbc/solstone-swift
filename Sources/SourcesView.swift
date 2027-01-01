@@ -74,8 +74,7 @@ nonisolated enum SourcesViewRowBuilder {
         obsidian: Source? = nil,
         screenshots: Source? = nil,
         photos: Source? = nil,
-        folders: Source? = nil,
-        hiddenIDs: Set<String> = []
+        folders: Source? = nil
     ) -> [SourcesViewRow] {
         var canonical = [
             SourcesViewRow(route: .audio, source: audio),
@@ -103,9 +102,7 @@ nonisolated enum SourcesViewRowBuilder {
         if let watch {
             canonical.append(SourcesViewRow(route: .watch, source: watch))
         }
-        let hidden = canonical.filter { !isHomeSourceVisible(id: $0.source.id, hiddenIDs: hiddenIDs) }
-        let visible = canonical.filter { isHomeSourceVisible(id: $0.source.id, hiddenIDs: hiddenIDs) }
-        return hidden + visible
+        return canonical
     }
 
     /// Splits local device rows into off / unconfigured sources first (instant 0-hop setup)

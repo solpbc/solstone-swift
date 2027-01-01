@@ -84,21 +84,13 @@ private final class DurabilityKeychainFake: @unchecked Sendable {
         )
     }
 
-    func clearMarker() throws {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        self.marker = false
-        self.markerAttributes = nil
-    }
-
     func makeConfirmationStore() -> JournalSendConfirmationStore {
         JournalSendConfirmationStore(
             loadRecord: { try self.readRecord() },
             saveRecord: { try self.writeRecord($0) },
             deleteRecord: { try self.clearRecord() },
             loadMarker: { try self.readMarker() },
-            saveMarker: { try self.writeMarker() },
-            deleteMarker: { try self.clearMarker() }
+            saveMarker: { try self.writeMarker() }
         )
     }
 

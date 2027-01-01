@@ -62,28 +62,7 @@ extension Bundle {
     }
 }
 
-nonisolated func isValidOpenPath(_ path: String) -> Bool {
-    PushEnvelope.isValidOpenPath(path)
-}
-
 nonisolated enum PushEnvelope {
-    static func isValidOpenPath(_ path: String) -> Bool {
-        guard path.hasPrefix("/app/") else { return false }
-        guard !path.contains("//") else { return false }
-        guard !path.contains("\\") else { return false }
-
-        let segments = path.split(separator: "/", omittingEmptySubsequences: false)
-        for segment in segments {
-            if segment == "." || segment == ".." {
-                return false
-            }
-        }
-
-        let regex = try? NSRegularExpression(pattern: "^/[A-Za-z0-9._~/-]*$")
-        let range = NSRange(path.startIndex..<path.endIndex, in: path)
-        return regex?.firstMatch(in: path, range: range) != nil
-    }
-
     static func unpadPlaintext(_ paddedBytes: Data) throws -> Data {
         var endIndex = paddedBytes.count
         while endIndex > 0 && paddedBytes[endIndex - 1] == 0x00 {

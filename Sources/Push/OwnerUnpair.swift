@@ -159,20 +159,3 @@ func unpairAndReturnToOnboarding(
     ), appConfig.store.snapshot().pairing == nil else { return }
     onboardingFlow.reset()
 }
-
-@MainActor
-func unpairThisDevice(
-    appConfig: AppConfig,
-    onboardingFlow: OnboardingFlow,
-    tunnelManager: TunnelManager,
-    transport: @escaping @Sendable (URLRequest) async throws -> (Data, URLResponse) = OwnerUnpairTransport.live,
-    timeout: Duration = .seconds(10)
-) async {
-    guard await ownerUnpair(
-        appConfig: appConfig,
-        tunnelManager: tunnelManager,
-        transport: transport,
-        timeout: timeout
-    ), appConfig.store.snapshot().pairing == nil else { return }
-    onboardingFlow.reset()
-}

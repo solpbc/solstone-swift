@@ -583,7 +583,6 @@ final class JournalExportFolderPicker: NSObject, UIDocumentPickerDelegate {
 
 typealias JournalExportFolderPickerPresenter = @MainActor () async -> URL?
 typealias JournalExportVolumeSpaceProbe = @Sendable (_ url: URL) -> Int64?
-typealias JournalExportRequestPreparer = @Sendable (_ request: inout URLRequest) -> Void
 
 /// App-scoped manager owning native journal export downloads on iPhone and iPad.
 /// Streams directly into a resumable sibling `.part` inside the owner's chosen Files folder
@@ -608,7 +607,6 @@ final class JournalExportTransferManager {
     }
 
     @ObservationIgnored private let platformName: String
-    @ObservationIgnored private let prepareRequest: JournalExportRequestPreparer
     @ObservationIgnored private let volumeSpaceProbe: JournalExportVolumeSpaceProbe
     @ObservationIgnored private let onChunkWritten: (@Sendable () async -> Void)?
     @ObservationIgnored var onProbeComplete: (@MainActor () async -> Void)?
@@ -648,7 +646,6 @@ final class JournalExportTransferManager {
 
     init(
         platformName: String = UIDevice.current.userInterfaceIdiom == .pad ? "ipados" : "ios",
-        prepareRequest: @escaping JournalExportRequestPreparer = { _ in },
         volumeSpaceProbe: @escaping JournalExportVolumeSpaceProbe = JournalExportVolumeSpace.availableBytes(for:),
         onChunkWritten: (@Sendable () async -> Void)? = nil,
         onVerifyChunkRead: (@Sendable (Int64) throws -> Void)? = nil,
@@ -656,7 +653,6 @@ final class JournalExportTransferManager {
     ) {
         self.loopback = loopback
         self.platformName = platformName
-        self.prepareRequest = prepareRequest
         self.volumeSpaceProbe = volumeSpaceProbe
         self.onChunkWritten = onChunkWritten
         self.onVerifyChunkRead = onVerifyChunkRead
@@ -1155,7 +1151,6 @@ final class JournalExportTransferManager {
         let partURL = current.partURL
         let folderURL = current.folderURL
         let transportNow = self.lastTransportProvider?()
-        let prepare = self.prepareRequest
         let chunkHook = self.onChunkWritten
         let verifyHook = self.onVerifyChunkRead
 
@@ -1188,7 +1183,6 @@ final class JournalExportTransferManager {
             urlRequest.setValue(range, forHTTPHeaderField: "Range")
             urlRequest.setValue(request.etag, forHTTPHeaderField: "If-Range")
         }
-        prepare(&urlRequest)
 
         let outbound = urlRequest
         current.session = session

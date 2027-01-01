@@ -28,8 +28,6 @@ struct JournalLinkEventTests {
         #expect(reopened.journalLinkReport().contains(JournalLinkEventKind.streamLimitRefused.rawValue))
         #expect(reopened.snapshot(tunnel: TunnelManager()).contains(reopened.journalLinkReport()))
         #expect(reopened.recentJournalLinkEvents(now: now.addingTimeInterval(8 * 24 * 60 * 60)).isEmpty)
-        reopened.clear()
-        #expect(DiagnosticLog(defaults: defaults).recentJournalLinkEvents().isEmpty)
     }
 
     @Test @MainActor func historyIsBoundedToLatestOfEachKind() {

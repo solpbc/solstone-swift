@@ -38,17 +38,9 @@ nonisolated final class JournalWebPresentationTests: XCTestCase {
     }
 
     func testLoadStateMapsFailureToNonEmptyErrorMessage() {
-        let state = JournalWebPresentation.loadState(for: .failed(urlErrorCode: NSURLErrorCannotConnectToHost))
+        let state = JournalWebPresentation.loadState(for: .failed)
 
         guard case .error(let message) = state else {
-            XCTFail("expected error state")
-            return
-        }
-        XCTAssertFalse(message.isEmpty)
-    }
-
-    func testConnectionLostStateHasNonEmptyErrorMessage() {
-        guard case .error(let message) = JournalWebPresentation.connectionLostState else {
             XCTFail("expected error state")
             return
         }

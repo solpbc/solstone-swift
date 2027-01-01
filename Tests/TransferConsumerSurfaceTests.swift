@@ -37,11 +37,6 @@ final class TransferConsumerSurfaceTests: XCTestCase {
             mobileSegment: zeroSurfaces.mobileSegmentHolder,
             watch: harness.watch
         ))
-        XCTAssertEqual(lastSyncedAt(
-            mobileSegment: zeroSurfaces.mobileSegmentHolder,
-            watch: harness.watch,
-            share: zeroSurfaces.shareHolder
-        ), shareDelivery)
     }
 
     func testAC8RealEngineStateFeedsWatchConsumerSurfaces() async throws {
@@ -170,16 +165,7 @@ final class TransferConsumerSurfaceTests: XCTestCase {
         )
         XCTAssertEqual(totals.pending, 3)
         XCTAssertEqual(totals.failed, 2)
-        XCTAssertEqual(uploadInFlight(
-            mobileSegment: zeroSurfaces.mobileSegmentHolder,
-            watch: harness.watch,
-            share: zeroSurfaces.shareHolder
-        ), 1)
-        XCTAssertEqual(lastSyncedAt(
-            mobileSegment: zeroSurfaces.mobileSegmentHolder,
-            watch: harness.watch,
-            share: zeroSurfaces.shareHolder
-        ), clock.wallNow())
+        XCTAssertEqual(uploadInFlight(mirror: harness.mirror), 1)
 
         let syncModel = ConnectionSyncModel(clock: MockObserverClock()) {
             let totals = uploadTotals(
@@ -336,16 +322,7 @@ final class TransferConsumerSurfaceTests: XCTestCase {
             watch: harness.watch,
             share: shareHolder
         ), 1)
-        XCTAssertEqual(uploadInFlight(
-            mobileSegment: mobileHolder,
-            watch: harness.watch,
-            share: shareHolder
-        ), 1)
-        XCTAssertEqual(lastSyncedAt(
-            mobileSegment: mobileHolder,
-            watch: harness.watch,
-            share: shareHolder
-        ), clock.wallNow())
+        XCTAssertEqual(uploadInFlight(mirror: harness.mirror), 1)
         XCTAssertEqual(activeTransferCount(mirror: harness.mirror), 1)
         XCTAssertGreaterThan(aggregateTransferBytesPerSecond(mirror: harness.mirror, now: clock.wallNow()), 0)
 

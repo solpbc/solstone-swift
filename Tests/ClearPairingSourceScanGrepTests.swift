@@ -21,7 +21,6 @@ nonisolated final class ClearPairingSourceScanGrepTests: XCTestCase {
         "Sources/Services/AppConfig.swift:finishPairingClear",
         "Sources/Pairing/PairFlowCoordinator.swift:unpair",
         "Sources/ContentView.swift:body",
-        "Sources/SolstoneSwiftApp.swift:resetOnboardingIntegrationState",
     ]
 
     static func findClearPairingCalls(in contents: String, relativePath: String) -> [ClearCall] {

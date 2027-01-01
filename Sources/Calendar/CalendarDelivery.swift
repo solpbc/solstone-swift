@@ -271,11 +271,6 @@ final class CalendarTransferHolder {
         await SourceSyncStateDetail.build(from: self.transferEngine, sourceKey: CalendarTransfer.sourceKey)
     }
 
-    func onThisPhoneSourceSnapshot() async -> OnThisPhoneSourceResult {
-        let snapshots = await self.transferEngine.itemSnapshots(sourceKey: CalendarTransfer.sourceKey)
-        return .loaded(items: OnThisPhoneItemSort.newestFirst(CalendarTransferHolder.items(snapshots: snapshots)))
-    }
-
     nonisolated static func items(snapshots: [TransferItemSnapshot]) -> [OnThisPhoneItem] {
         snapshots.map { snapshot in
             let manifest = snapshot.manifest

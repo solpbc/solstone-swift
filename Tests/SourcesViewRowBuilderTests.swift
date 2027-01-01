@@ -12,8 +12,7 @@ nonisolated final class SourcesViewRowBuilderTests: XCTestCase {
             location: Self.source(id: "location", kind: .location),
             screencast: Self.source(id: "screencast", kind: .screencast),
             watch: nil,
-            calendar: nil,
-            hiddenIDs: []
+            calendar: nil
         )
 
         XCTAssertEqual(rows.map(\.route), [.audio, .location, .screencast])
@@ -38,24 +37,10 @@ nonisolated final class SourcesViewRowBuilderTests: XCTestCase {
             location: Self.source(id: "location", kind: .location),
             screencast: Self.source(id: "screencast", kind: .screencast),
             watch: Self.source(id: "watch", kind: .watch),
-            calendar: Self.source(id: "calendar", kind: .calendar),
-            hiddenIDs: []
+            calendar: Self.source(id: "calendar", kind: .calendar)
         )
 
         XCTAssertEqual(rows.map(\.route), [.audio, .location, .screencast, .calendar, .watch])
-    }
-
-    func testAddMoreRowsPutHiddenFirstInCanonicalOrder() {
-        let rows = SourcesViewRowBuilder.addMoreRows(
-            audio: Self.source(id: "audio", kind: .observer),
-            location: Self.source(id: "location", kind: .location),
-            screencast: Self.source(id: "screencast", kind: .screencast),
-            watch: Self.source(id: "watch", kind: .watch),
-            calendar: Self.source(id: "calendar", kind: .calendar),
-            hiddenIDs: ["screencast", "audio", "calendar"]
-        )
-
-        XCTAssertEqual(rows.map(\.source.id), ["audio", "screencast", "calendar", "location", "watch"])
     }
 
     func testPartitionedLocalRowsPutAvailableFirstAndActiveSecond() {

@@ -1672,12 +1672,6 @@ ios.plural.sourcevocabulary.n796 = { $count ->
    *[other] { $value0 } posições
 }
 
-ios.plural.sourcevocabulary.n801 = { $count ->
-    [one] sincronizando { $value0 } segmento com o seu diário
-    [many] sincronizando { $value0 } de segmentos com o seu diário
-   *[other] sincronizando { $value0 } segmentos com o seu diário
-}
-
 ios.plural.sourcevocabularyfinishsyncing.n36 = { $count ->
     [one] { $value0 } item aguardando
     [many] { $value0 } de itens aguardando

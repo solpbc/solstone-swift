@@ -58,12 +58,6 @@ ios.addmore.section.thisiphone = tambahkan di iphone ini
 
 ios.addmore.sync.hint = membuka { $name } di jurnal Anda.
 
-ios.app.addmorealreadyonhome = sudah di beranda
-
-ios.app.addmorefooter = buka sumber mana pun untuk mengubah fungsinya, serta menambahkan atau mengeluarkan petaknya.
-
-ios.app.addmorenotonhome = tidak di beranda
-
 ios.app.addmoresubline = sumber
 
 ios.app.addmoresuggestionsbody = sarankan sumber lain yang Anda inginkan di sini
@@ -136,11 +130,7 @@ ios.app.checkconnection = periksa koneksi
 
 ios.app.confirmthemarkaction = konfirmasi tanda
 
-ios.app.connectdoorownsubtitle = pasangkan perangkat ini dengan jurnal Anda yang berjalan di komputer Anda.
-
 ios.app.connecting = menghubungkan…
-
-ios.app.connectionlostmessage = koneksi ke jurnal Anda terputus. biarkan aplikasi solstone terbuka dan coba lagi.
 
 ios.app.daytoday = hari ini
 
@@ -232,15 +222,11 @@ ios.app.gethelp = dapatkan bantuan
 
 ios.app.gettingready = menyiapkan…
 
-ios.app.givethisatileonhome = beri ini petak di beranda
-
 ios.app.greetingafternoon = selamat siang
 
 ios.app.greetingevening = selamat malam
 
 ios.app.greetingmorning = selamat pagi
-
-ios.app.hidingthisneverturnsitoff = menghapus petak dari beranda tidak menonaktifkan sumbernya. ini hanya membuat beranda tetap berisi apa yang benar-benar Anda lihat.
 
 ios.app.importallhistory = semua riwayat impor di jurnal Anda
 
@@ -404,8 +390,6 @@ ios.app.init = riwayat berbagi sudah dirotasi
 
 ios.app.inyourjournal = di jurnal Anda
 
-ios.app.journalconnected = jurnal Anda · terhubung
-
 ios.app.journallivesconnectaction = hubungkan
 
 ios.app.journallivesownbody = pasangkan dengan jurnal Anda di komputer Anda. semua yang sudah Anda bagikan sejauh ini akan masuk.
@@ -436,11 +420,7 @@ ios.app.journalmarkmismatchemailsupport = email { $url1 }
 
 ios.app.journalmarkmismatchscanagain = pindai lagi
 
-ios.app.journaloffline = jurnal Anda · offline
-
 ios.app.journaltunnel = jaringan pribadi
-
-ios.app.lastactiveline = terakhir aktif · { $relative }
 
 ios.app.lastsyncedlabel = terakhir disinkronkan
 
@@ -463,8 +443,6 @@ ios.app.magicmomentshownsecondary = hubungkan jurnal kapan saja →
 ios.app.microphonetakensubtext = panggilan atau aplikasi lain mengambil mikrofon. lanjutkan saat mikrofon sudah tersedia.
 
 ios.app.microphonetakensubtextcompact = aplikasi lain mengambil mikrofon.
-
-ios.app.migrationheadlineuptodate = jurnal Anda sudah terkini
 
 ios.app.moreimportshint = membuka halaman impor jurnal Anda.
 
@@ -560,8 +538,6 @@ ios.app.onthisphoneobservationslabel = kenangan
 
 ios.app.onthisphoneobservedsummary = di perangkat ini · { $datePhrase }
 
-ios.app.onthisphoneopenaction = lihat yang ada di sini
-
 ios.app.onthisphonerefusalpacedmessage = jurnal Anda menolak ini. ini tetap di perangkat ini dan dicoba lagi sekitar sehari sekali, setelah aplikasi atau jurnal Anda diperbarui, atau saat Anda mengetuk { $tryNow }.
 
 ios.app.onthisphonescope = semua yang sudah Anda bagikan, di perangkat ini sampai Anda menghubungkan jurnal.
@@ -594,21 +570,11 @@ ios.app.openthesolstoneapponyourwatch = buka aplikasi solstone di jam tangan And
 
 ios.app.openthesolstoneapponyourwatchto = buka aplikasi solstone di jam tangan Anda untuk memulai lagi.
 
-ios.app.originappnotprovided = aplikasi asal tidak diberikan
-
-ios.app.pairingalreadyconnected = jurnal ini sudah terhubung
-
-ios.app.pairinglinked = jurnal terhubung
-
-ios.app.pairingreconnected = koneksi jurnal diperbarui
-
 ios.app.pairingstilltrying = masih mencoba terhubung ke jurnal Anda.
 
 ios.app.pausedsubtext = Anda menjeda ini. lanjutkan untuk memulai penerimaan lagi.
 
 ios.app.pausedsubtextcompact = Anda menjeda ini.
-
-ios.app.pendingseam = tidak ada yang menunggu saat ini.
 
 ios.app.positionrow = saat ini
 
@@ -724,8 +690,6 @@ ios.app.screencastreadytext = layar siap
 
 ios.app.screencaststartbutton = mulai berbagi layar
 
-ios.app.screencaststopbutton = hentikan layar
-
 ios.app.screencastsystemendedsubtext = berbagi layar berakhir
 
 ios.app.screenretry = aplikasi solstone tidak dapat mengonfirmasi bahwa berbagi layar sudah dimulai. buka lembar sistem untuk berhenti berbagi, lalu coba lagi.
@@ -785,8 +749,6 @@ ios.app.trustlineconfigured = disinkronkan hanya ke jurnal Anda
 ios.app.trynow = coba sekarang
 
 ios.app.turnitonanytime = Anda dapat mengaktifkannya kapan saja.
-
-ios.app.turnon = aktifkan
 
 ios.app.unavailable = tidak tersedia
 
@@ -916,8 +878,6 @@ ios.app.watchlaststagingdetaillabel = detail penyiapan terakhir
 
 ios.app.watchlastsyncdetaillabel = detail sinkronisasi terakhir
 
-ios.app.watchlastsynclabel = sinkronisasi terakhir
-
 ios.app.watchlastsyncnever = belum ada sinkronisasi
 
 ios.app.watchlastuploaderrorlabel = kesalahan unggahan terakhir
@@ -985,8 +945,6 @@ ios.app.watchpipelinerelaystuckreason = jam tangan Anda memiliki segmen yang dis
 ios.app.watchpipelinereportedgrouplabel = dilaporkan oleh jam tangan Anda
 
 ios.app.watchpipelinestaleasof = diperbarui { $relative }
-
-ios.app.watchpreparediagnosticshint = menyiapkan diagnostik jam tangan.
 
 ios.app.watchpresenceconnectednow = jam tangan Anda terhubung saat ini
 
@@ -1659,8 +1617,6 @@ ios.frame.sourcerowview.n63 = { $value0 }. { $value1 }
 ios.frame.sourcevocabulary.n729 = { $value0 } · { $value1 }
 
 ios.frame.sourcevocabulary.n765 = { $value0 } · { $value1 }
-
-ios.frame.sourcevocabulary.n806 = { $value0 } { $value1 }
 
 ios.frame.statuspane.n565 = { $value0 }, { $value1 }
 

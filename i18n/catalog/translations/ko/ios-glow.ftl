@@ -1636,10 +1636,6 @@ ios.plural.sourcevocabulary.n796 = { $count ->
    *[other] 위치 측정값 { $value0 }개
 }
 
-ios.plural.sourcevocabulary.n801 = { $count ->
-   *[other] 내 저널에 구간 { $value0 }개 동기화 중
-}
-
 ios.plural.sourcevocabularyfinishsyncing.n36 = { $count ->
    *[other] 항목 { $value0 }개 대기 중
 }

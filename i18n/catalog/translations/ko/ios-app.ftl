@@ -58,12 +58,6 @@ ios.addmore.section.thisiphone = 이 iphone에서 추가
 
 ios.addmore.sync.hint = 내 저널에서 { $name } 항목을 엽니다.
 
-ios.app.addmorealreadyonhome = 이미 홈에 있음
-
-ios.app.addmorefooter = 아무 소스나 열면 그 소스가 하는 일을 변경하고, 타일을 추가하거나 제거할 수 있습니다.
-
-ios.app.addmorenotonhome = 홈에 없음
-
 ios.app.addmoresubline = 소스
 
 ios.app.addmoresuggestionsbody = 여기에 있었으면 하는 다른 소스를 제안하세요
@@ -138,11 +132,7 @@ ios.app.choiceunsavedretrying = 선택한 내용은 적용됩니다. solstone �
 
 ios.app.confirmthemarkaction = 표식 확인
 
-ios.app.connectdoorownsubtitle = 컴퓨터에서 실행 중인 내 저널에 이 기기를 페어링하세요.
-
 ios.app.connecting = 연결 중…
-
-ios.app.connectionlostmessage = 내 저널과의 연결이 끊어졌습니다. solstone 앱을 열어 둔 채로 다시 시도하세요.
 
 ios.app.daytoday = 오늘
 
@@ -234,15 +224,11 @@ ios.app.gethelp = 도움 받기
 
 ios.app.gettingready = 준비 중…
 
-ios.app.givethisatileonhome = 홈에 이 소스의 타일 추가
-
 ios.app.greetingafternoon = 안녕하세요
 
 ios.app.greetingevening = 안녕하세요
 
 ios.app.greetingmorning = 좋은 아침입니다
-
-ios.app.hidingthisneverturnsitoff = 홈에서 타일을 빼도 소스는 꺼지지 않습니다. 실제로 보는 것만 홈에 남길 뿐입니다.
 
 ios.app.importallhistory = 내 저널의 전체 가져오기 기록
 
@@ -406,8 +392,6 @@ ios.app.init = 공유 기록 순환됨
 
 ios.app.inyourjournal = 내 저널에 있음
 
-ios.app.journalconnected = 내 저널 · 연결됨
-
 ios.app.journallivesconnectaction = 연결
 
 ios.app.journallivesownbody = 컴퓨터에 있는 내 저널에 페어링하세요. 지금까지 공유한 모든 것이 그 저널로 들어갑니다.
@@ -438,11 +422,7 @@ ios.app.journalmarkmismatchemailsupport = { $url1 }으로 이메일 보내기
 
 ios.app.journalmarkmismatchscanagain = 다시 스캔
 
-ios.app.journaloffline = 내 저널 · 오프라인
-
 ios.app.journaltunnel = 비공개 네트워크
-
-ios.app.lastactiveline = 마지막 활동 · { $relative }
 
 ios.app.lastsyncedlabel = 마지막 동기화
 
@@ -465,8 +445,6 @@ ios.app.magicmomentshownsecondary = 원할 때 저널 연결 →
 ios.app.microphonetakensubtext = 통화나 다른 앱이 마이크를 가져갔습니다. 마이크를 다시 쓸 수 있게 되면 재개하세요.
 
 ios.app.microphonetakensubtextcompact = 다른 앱이 마이크를 가져갔습니다.
-
-ios.app.migrationheadlineuptodate = 내 저널이 최신 상태입니다
 
 ios.app.moreimportshint = 내 저널의 가져오기 페이지를 엽니다.
 
@@ -562,8 +540,6 @@ ios.app.onthisphoneobservationslabel = 기억
 
 ios.app.onthisphoneobservedsummary = 이 기기에 있음 · { $datePhrase }
 
-ios.app.onthisphoneopenaction = 여기에 있는 항목 보기
-
 ios.app.onthisphonerefusalpacedmessage = 내 저널이 이 항목을 거부했습니다. 이 항목은 이 기기에 남아 있으며, 하루에 한 번 정도, 앱이나 내 저널이 업데이트된 뒤, 또는 { $tryNow } 버튼을 탭할 때 다시 시도합니다.
 
 ios.app.onthisphonescope = 공유한 모든 것이 저널을 연결할 때까지 이 기기에 있습니다.
@@ -596,21 +572,11 @@ ios.app.openthesolstoneapponyourwatch = 워치에서 solstone 앱 열기
 
 ios.app.openthesolstoneapponyourwatchto = 다시 시작하려면 워치에서 solstone 앱을 여세요.
 
-ios.app.originappnotprovided = 보낸 앱 정보 없음
-
-ios.app.pairingalreadyconnected = 이 저널은 이미 연결되어 있습니다
-
-ios.app.pairinglinked = 저널 연결됨
-
-ios.app.pairingreconnected = 저널 연결 업데이트됨
-
 ios.app.pairingstilltrying = 내 저널에 연결하려고 계속 시도하고 있습니다.
 
 ios.app.pausedsubtext = 직접 일시 중지했습니다. 수신을 다시 시작하려면 재개하세요.
 
 ios.app.pausedsubtextcompact = 직접 일시 중지했습니다.
-
-ios.app.pendingseam = 지금은 대기 중인 항목이 없습니다.
 
 ios.app.positionrow = 현재
 
@@ -726,8 +692,6 @@ ios.app.screencastreadytext = 화면 소스가 준비되었습니다
 
 ios.app.screencaststartbutton = 화면 공유 시작
 
-ios.app.screencaststopbutton = 화면 공유 중지
-
 ios.app.screencastsystemendedsubtext = 화면 공유가 끝났습니다
 
 ios.app.screenretry = solstone 앱은 화면 공유가 시작되었는지 확인할 수 없습니다. 시스템 화면을 열어 공유를 중지한 다음 다시 시도하세요.
@@ -787,8 +751,6 @@ ios.app.trustlineconfigured = 내 저널에만 동기화함
 ios.app.trynow = 지금 시도
 
 ios.app.turnitonanytime = 언제든 켤 수 있습니다.
-
-ios.app.turnon = 켜기
 
 ios.app.unavailable = 사용할 수 없음
 
@@ -918,8 +880,6 @@ ios.app.watchlaststagingdetaillabel = 마지막 준비 단계 세부 정보
 
 ios.app.watchlastsyncdetaillabel = 마지막 동기화 세부 정보
 
-ios.app.watchlastsynclabel = 마지막 동기화
-
 ios.app.watchlastsyncnever = 아직 동기화 없음
 
 ios.app.watchlastuploaderrorlabel = 마지막 업로드 오류
@@ -987,8 +947,6 @@ ios.app.watchpipelinerelaystuckreason = 워치에는 저장된 구간이 있지�
 ios.app.watchpipelinereportedgrouplabel = 워치가 보고한 정보
 
 ios.app.watchpipelinestaleasof = { $relative } 기준
-
-ios.app.watchpreparediagnosticshint = 워치 진단 정보를 준비합니다.
 
 ios.app.watchpresenceconnectednow = 지금 워치가 연결되어 있습니다
 
@@ -1661,8 +1619,6 @@ ios.frame.sourcerowview.n63 = { $value0 }. { $value1 }
 ios.frame.sourcevocabulary.n729 = { $value0 } · { $value1 }
 
 ios.frame.sourcevocabulary.n765 = { $value0 } · { $value1 }
-
-ios.frame.sourcevocabulary.n806 = { $value0 }개 { $value1 }
 
 ios.frame.statuspane.n565 = { $value0 }, { $value1 }
 

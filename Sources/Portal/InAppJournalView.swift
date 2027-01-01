@@ -2333,7 +2333,6 @@ struct InAppJournalView: View {
             break
         }
         guard self.resolvedURL != nil else {
-            if self.webMount == nil { self.keeper.loadState = JournalWebPresentation.connectionLostState }
             Task { await self.tunnelManager.retryNow() }
             return
         }

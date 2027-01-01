@@ -7,13 +7,6 @@ import SwiftUI
 import XCTest
 
 nonisolated final class JournalSendJournalTests: XCTestCase {
-    func testJournalWebPresentationConnectionLostMessage() {
-        XCTAssertEqual(
-            JournalWebPresentation.connectionLostMessage,
-            "lost the connection to your journal. keep the solstone app open and try again."
-        )
-    }
-
     func testShouldLoadWebViewRequiresConfirmationAndURL() {
         let testURL = URL(string: "http://127.0.0.1:7071/")!
 

@@ -1,9 +1,3 @@
-ios.app.addmorealreadyonhome = already on home
-
-ios.app.addmorefooter = open any source to change what it does, and to add or remove its tile.
-
-ios.app.addmorenotonhome = not on home
-
 ios.app.addmoresubline = sources
 
 ios.app.addmoresuggestionsbody = suggest other sources you'd like to have here
@@ -74,11 +68,7 @@ ios.app.checkconnection = check connection
 
 ios.app.confirmthemarkaction = confirm the mark
 
-ios.app.connectdoorownsubtitle = pair this device to your journal running on your computer.
-
 ios.app.connecting = connecting…
-
-ios.app.connectionlostmessage = lost the connection to your journal. keep the solstone app open and try again.
 
 ios.app.daytoday = today
 
@@ -134,15 +124,11 @@ ios.app.gethelp = get help
 
 ios.app.gettingready = getting ready…
 
-ios.app.givethisatileonhome = give this a tile on home
-
 ios.app.greetingafternoon = good afternoon
 
 ios.app.greetingevening = good evening
 
 ios.app.greetingmorning = good morning
-
-ios.app.hidingthisneverturnsitoff = taking a tile off home does not turn the source off. it just keeps home to what you actually look at.
 
 ios.app.importfileshint = chooses files to import.
 
@@ -155,8 +141,6 @@ ios.app.importtitle = import
 ios.app.init = share history rotated
 
 ios.app.inyourjournal = in your journal
-
-ios.app.journalconnected = your journal · connected
 
 ios.app.journallivesconnectaction = connect
 
@@ -189,11 +173,7 @@ ios.app.journalmarkmismatchemailsupport = email { $url1 }
 
 ios.app.journalmarkmismatchscanagain = scan again
 
-ios.app.journaloffline = your journal · offline
-
 ios.app.journaltunnel = private network
-
-ios.app.lastactiveline = last active · { $relative }
 
 ios.app.lastsyncedlabel = last synced
 
@@ -214,8 +194,6 @@ ios.app.magicmomentshownsecondary = connect a journal whenever →
 ios.app.microphonetakensubtext = a call or another app took the microphone. resume when it's free.
 
 ios.app.microphonetakensubtextcompact = another app took the microphone.
-
-ios.app.migrationheadlineuptodate = your journal is up to date
 
 ios.app.moreimportshint = opens your journal's import page.
 
@@ -311,8 +289,6 @@ ios.app.onthisphoneobservationslabel = memories
 
 ios.app.onthisphoneobservedsummary = on this device · { $datePhrase }
 
-ios.app.onthisphoneopenaction = see what is here
-
 ios.app.onthisphonerefusalpacedmessage = your journal turned this away. it stays on this device and tries again about once a day, after the app or your journal updates, or when you tap { $tryNow }.
 
 ios.app.onthisphonescope = everything you've shared, on this device until you connect a journal.
@@ -345,21 +321,11 @@ ios.app.openthesolstoneapponyourwatch = open the solstone app on your watch
 
 ios.app.openthesolstoneapponyourwatchto = open the solstone app on your watch to start again.
 
-ios.app.originappnotprovided = origin app not provided
-
-ios.app.pairingalreadyconnected = this journal is already connected
-
-ios.app.pairinglinked = journal connected
-
-ios.app.pairingreconnected = journal connection updated
-
 ios.app.pairingstilltrying = still trying to reach your journal.
 
 ios.app.pausedsubtext = you paused this. resume to start intake again.
 
 ios.app.pausedsubtextcompact = you paused this.
-
-ios.app.pendingseam = nothing pending right now.
 
 ios.app.positionrow = current
 
@@ -475,8 +441,6 @@ ios.app.screencastreadytext = screen is ready
 
 ios.app.screencaststartbutton = start screen
 
-ios.app.screencaststopbutton = stop screen
-
 ios.app.screencastsystemendedsubtext = screen sharing ended
 
 ios.app.screenretry = the solstone app can't confirm that screen sharing started. open the system sheet to stop sharing, then try again.
@@ -538,8 +502,6 @@ ios.app.trustlineconfigured = syncs only to your journal
 ios.app.trynow = try now
 
 ios.app.turnitonanytime = turn it on any time.
-
-ios.app.turnon = turn on
 
 ios.app.unavailable = unavailable
 
@@ -669,8 +631,6 @@ ios.app.watchlaststagingdetaillabel = last staging detail
 
 ios.app.watchlastsyncdetaillabel = last sync detail
 
-ios.app.watchlastsynclabel = last sync
-
 ios.app.watchlastsyncnever = no sync yet
 
 ios.app.watchlastuploaderrorlabel = last upload error
@@ -738,8 +698,6 @@ ios.app.watchpipelinerelaystuckreason = your watch has segments saved, but this 
 ios.app.watchpipelinereportedgrouplabel = reported by your watch
 
 ios.app.watchpipelinestaleasof = as of { $relative }
-
-ios.app.watchpreparediagnosticshint = prepares watch diagnostics.
 
 ios.app.watchpresenceconnectednow = your watch is connected right now
 
@@ -2932,11 +2890,6 @@ ios.plural.sourcevocabulary.n796 = { $count ->
    *[other] { $value0 } fixes
 }
 
-ios.plural.sourcevocabulary.n801 = { $count ->
-    [one] syncing 1 segment to your journal
-   *[other] syncing { $value0 } segments to your journal
-}
-
 ios.plural.watchelapsedduration.n23 = { $count ->
     [one] 1 second
    *[other] { $value0 } seconds
@@ -3284,8 +3237,6 @@ ios.source.attention.spoken = needs attention.
 ios.frame.homesourcetile.n66 = { $value0 }. { $value1 }
 
 ios.frame.onthisphonemodel.n230 = { $value0 } · { $value1 }
-
-ios.frame.sourcevocabulary.n806 = { $value0 } { $value1 }
 
 ios.frame.tunnelmanager.n247 = { $value0 } · { $value1 }
 

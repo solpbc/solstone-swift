@@ -954,8 +954,7 @@ extension AuthenticatedHomeClient {
     nonisolated static func parseImportStatusResponse(
         statusCode: Int,
         body: Data,
-        expectedImportID: String,
-        loopbackRefused: Bool = false
+        expectedImportID: String
     ) -> ImportStatusFetchResult {
         switch statusCode {
         case 200:
@@ -968,9 +967,6 @@ extension AuthenticatedHomeClient {
         case 404:
             return .notFound
         case 401, 403:
-            if statusCode == 403 && loopbackRefused {
-                return .transientOrUnexpected(statusCode)
-            }
             return .pairingRefused(statusCode)
         default:
             return .transientOrUnexpected(statusCode)
@@ -996,12 +992,10 @@ extension AuthenticatedHomeClient {
         request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
         do {
             let (data, httpResponse) = try await self.fetchCappedData(for: request, timeout: timeout)
-            let loopbackRefused = httpResponse.value(forHTTPHeaderField: "X-SPL-Loopback-Refused") != nil
             return Self.parseImportStatusResponse(
                 statusCode: httpResponse.statusCode,
                 body: data,
-                expectedImportID: validID,
-                loopbackRefused: loopbackRefused
+                expectedImportID: validID
             )
         } catch {
             return .transientOrUnexpected(nil)

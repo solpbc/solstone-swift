@@ -233,16 +233,6 @@ func uploadBackoff(mirror: TransferStatusMirror) -> TransferBackoffStatus {
 }
 
 @MainActor
-func uploadInFlight(
-    mobileSegment: MobileSegmentTransferHolder,
-    watch: WatchUploaderHolder,
-    share: ShareTransferHolder,
-    calendar: CalendarTransferHolder? = nil
-) -> Int {
-    mobileSegment.inFlightCount + watch.inFlightCount + share.inFlightCount + (calendar?.inFlightCount ?? 0)
-}
-
-@MainActor
 func uploadFailedTotal(
     mobileSegment: MobileSegmentTransferHolder,
     watch: WatchUploaderHolder,
@@ -257,19 +247,6 @@ func uploadFailedTotal(
 
 nonisolated func lastSyncedAt(_ dates: [Date?]) -> Date? {
     dates.compactMap { $0 }.max()
-}
-
-@MainActor
-func lastSyncedAt(
-    mobileSegment: MobileSegmentTransferHolder,
-    watch: WatchUploaderHolder,
-    share: ShareTransferHolder
-) -> Date? {
-    lastSyncedAt([
-        mobileSegment.lastUploadAt,
-        watch.lastUploadAt,
-        share.lastUploadAt,
-    ])
 }
 
 @MainActor

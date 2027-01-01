@@ -25,7 +25,7 @@ nonisolated final class UserSettingsHiddenHomeSourceIDsTests: XCTestCase {
         XCTAssertFalse(decoded.contains("location"))
     }
 
-    func testPersistedHiddenIdDropsTileFromHomeFilter() throws {
+    func testHiddenSourceIDsPersistInSettings() throws {
         let suiteName = "hiddenHomeSourceIDs.\(UUID().uuidString)"
         let suite = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         suite.removePersistentDomain(forName: suiteName)
@@ -34,7 +34,5 @@ nonisolated final class UserSettingsHiddenHomeSourceIDsTests: XCTestCase {
         UserSettings.setHiddenHomeSourceIDs(["audio"], in: suite)
         let stored = UserSettings.hiddenHomeSourceIDs(in: suite)
         XCTAssertEqual(stored, ["audio"])
-        XCTAssertFalse(isHomeSourceVisible(id: "audio", hiddenIDs: stored))
-        XCTAssertTrue(isHomeSourceVisible(id: "location", hiddenIDs: stored))
     }
 }

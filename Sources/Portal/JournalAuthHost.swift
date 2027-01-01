@@ -50,13 +50,6 @@ nonisolated enum JournalAuthCustomSchemeTarget: String, Equatable, Sendable, Cas
         }
     }
 
-    var expectedHost: String? {
-        switch self {
-        case .solstoneOAuth: return "oauth"
-        case .appSolstone: return nil
-        }
-    }
-
     var expectedPath: String { "/callback" }
 }
 

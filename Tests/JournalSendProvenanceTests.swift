@@ -80,7 +80,7 @@ nonisolated final class JournalSendProvenanceTests: XCTestCase {
             pushManager: pushManager
         )
 
-        try release.authorize(appConfig, writeMarker: false)
+        try release.authorize(appConfig)
 
         XCTAssertTrue(appConfig.journalSendConfirmed)
         XCTAssertTrue(confirmationStore.allowsSend(pairing: pairing))

@@ -731,7 +731,7 @@ nonisolated final class CalendarDeliveryTests: XCTestCase {
         let coordinator = FinishSyncingCoordinator(
             totals: { sendableUploadTotals(mobileSegment: rig.mobile, watch: rig.watch, share: rig.share, calendar: rig.holder) },
             heldTotals: { uploadTotals(mobileSegment: rig.mobile, watch: rig.watch, share: rig.share, calendar: rig.holder) },
-            inFlight: { uploadInFlight(mobileSegment: rig.mobile, watch: rig.watch, share: rig.share, calendar: rig.holder) },
+            inFlight: { uploadInFlight(mirror: rig.mirror) },
             backoff: {
                 endpointEverHeld = endpointEverHeld || rig.mirror.endpointHeld
                 return uploadBackoff(mirror: rig.mirror)
@@ -772,7 +772,7 @@ nonisolated final class CalendarDeliveryTests: XCTestCase {
         let coordinator = FinishSyncingCoordinator(
             totals: { sendableUploadTotals(mobileSegment: rig.mobile, watch: rig.watch, share: rig.share, calendar: rig.holder) },
             heldTotals: { uploadTotals(mobileSegment: rig.mobile, watch: rig.watch, share: rig.share, calendar: rig.holder) },
-            inFlight: { uploadInFlight(mobileSegment: rig.mobile, watch: rig.watch, share: rig.share, calendar: rig.holder) },
+            inFlight: { uploadInFlight(mirror: rig.mirror) },
             backoff: { uploadBackoff(mirror: rig.mirror) },
             drive: { await rig.engine.kick() },
             setPacingMode: { await rig.engine.setPacingMode($0) },

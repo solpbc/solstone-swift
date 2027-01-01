@@ -22,12 +22,6 @@ ios.about.relative.second = { $count ->
    *[other] { $count } secondi fa
 }
 
-ios.app.addmorealreadyonhome = già nella schermata di inizio
-
-ios.app.addmorefooter = apri una fonte per cambiare cosa fa e aggiungere o rimuovere il suo riquadro.
-
-ios.app.addmorenotonhome = non nella schermata di inizio
-
 ios.app.addmoresubline = fonti
 
 ios.app.addmoresuggestionsbody = suggerisci altre fonti che vorresti avere qui
@@ -98,11 +92,7 @@ ios.app.checkconnection = controlla la connessione
 
 ios.app.confirmthemarkaction = conferma la marca
 
-ios.app.connectdoorownsubtitle = abbina questo dispositivo al tuo diario in esecuzione sul tuo computer.
-
 ios.app.connecting = connessione in corso…
-
-ios.app.connectionlostmessage = connessione al tuo diario persa. tieni aperta l'app di solstone e riprova.
 
 ios.app.daytoday = oggi
 
@@ -158,15 +148,11 @@ ios.app.gethelp = ottieni aiuto
 
 ios.app.gettingready = preparazione in corso…
 
-ios.app.givethisatileonhome = aggiungi un riquadro alla schermata di inizio
-
 ios.app.greetingafternoon = buon pomeriggio
 
 ios.app.greetingevening = buonasera
 
 ios.app.greetingmorning = buongiorno
-
-ios.app.hidingthisneverturnsitoff = rimuovere un riquadro dalla schermata di inizio non disattiva la fonte. nella schermata di inizio resta solo ciò che guardi davvero.
 
 ios.app.importallhistory = tutta la cronologia delle importazioni nel tuo diario
 
@@ -292,8 +278,6 @@ ios.app.init = cronologia delle condivisioni accorciata
 
 ios.app.inyourjournal = nel tuo diario
 
-ios.app.journalconnected = il tuo diario · connesso
-
 ios.app.journallivesconnectaction = connetti
 
 ios.app.journallivesownbody = abbina il diario sul tuo computer. lì arriva tutto ciò che hai condiviso finora.
@@ -324,11 +308,7 @@ ios.app.journalmarkmismatchemailsupport = scrivi a { $url1 }
 
 ios.app.journalmarkmismatchscanagain = scansiona di nuovo
 
-ios.app.journaloffline = il tuo diario · non in linea
-
 ios.app.journaltunnel = rete privata
-
-ios.app.lastactiveline = ultima attività · { $relative }
 
 ios.app.lastsyncedlabel = ultima sincronizzazione
 
@@ -349,8 +329,6 @@ ios.app.magicmomentshownsecondary = connetti un diario quando vuoi →
 ios.app.microphonetakensubtext = una chiamata o un'altra app sta usando il microfono. riprendi quando si libera.
 
 ios.app.microphonetakensubtextcompact = un'altra app sta usando il microfono.
-
-ios.app.migrationheadlineuptodate = il tuo diario è aggiornato
 
 ios.app.moreimportshint = apre la pagina di importazione del tuo diario.
 
@@ -446,8 +424,6 @@ ios.app.onthisphoneobservationslabel = ricordi
 
 ios.app.onthisphoneobservedsummary = su questo dispositivo · { $datePhrase }
 
-ios.app.onthisphoneopenaction = vedi cosa c'è qui
-
 ios.app.onthisphonerefusalpacedmessage = il tuo diario ha rifiutato questo elemento. resta su questo dispositivo. l'app riprova circa una volta al giorno, dopo un aggiornamento dell'app o del tuo diario, o quando tocchi { $tryNow }.
 
 ios.app.onthisphonescope = tutto ciò che hai condiviso, su questo dispositivo finché non connetti un diario.
@@ -480,21 +456,11 @@ ios.app.openthesolstoneapponyourwatch = apri l'app di solstone sul tuo orologio
 
 ios.app.openthesolstoneapponyourwatchto = apri l'app di solstone sul tuo orologio per ricominciare.
 
-ios.app.originappnotprovided = app di origine non fornita
-
-ios.app.pairingalreadyconnected = questo diario è già connesso
-
-ios.app.pairinglinked = diario connesso
-
-ios.app.pairingreconnected = connessione del diario aggiornata
-
 ios.app.pairingstilltrying = sta ancora provando a connettersi al tuo diario.
 
 ios.app.pausedsubtext = hai messo in pausa la ricezione. riprendi per riavviarla.
 
 ios.app.pausedsubtextcompact = hai messo questo in pausa.
-
-ios.app.pendingseam = niente in attesa in questo momento.
 
 ios.app.positionrow = attuale
 
@@ -610,8 +576,6 @@ ios.app.screencastreadytext = lo schermo è pronto
 
 ios.app.screencaststartbutton = condividi lo schermo
 
-ios.app.screencaststopbutton = interrompi la condivisione
-
 ios.app.screencastsystemendedsubtext = condivisione dello schermo terminata
 
 ios.app.sending = invio
@@ -667,8 +631,6 @@ ios.app.trustlineconfigured = si sincronizza solo con il tuo diario
 ios.app.trynow = prova ora
 
 ios.app.turnitonanytime = attivalo quando vuoi.
-
-ios.app.turnon = attiva
 
 ios.app.unavailable = non disponibile
 
@@ -798,8 +760,6 @@ ios.app.watchlaststagingdetaillabel = ultimo dettaglio di preparazione
 
 ios.app.watchlastsyncdetaillabel = ultimo dettaglio di sincronizzazione
 
-ios.app.watchlastsynclabel = ultima sincronizzazione
-
 ios.app.watchlastsyncnever = ancora nessuna sincronizzazione
 
 ios.app.watchlastuploaderrorlabel = ultimo errore di caricamento
@@ -867,8 +827,6 @@ ios.app.watchpipelinerelaystuckreason = il tuo orologio ha dei segmenti salvati,
 ios.app.watchpipelinereportedgrouplabel = riportati dal tuo orologio
 
 ios.app.watchpipelinestaleasof = aggiornato { $relative }
-
-ios.app.watchpreparediagnosticshint = prepara la diagnostica dell'orologio.
 
 ios.app.watchpresenceconnectednow = il tuo orologio è connesso in questo momento
 
@@ -1295,8 +1253,6 @@ ios.frame.sourcerowview.n63 = { $value0 }. { $value1 }
 ios.frame.sourcevocabulary.n729 = { $value0 } · { $value1 }
 
 ios.frame.sourcevocabulary.n765 = { $value0 } · { $value1 }
-
-ios.frame.sourcevocabulary.n806 = { $value0 } { $value1 }
 
 ios.frame.statuspane.n565 = { $value0 }, { $value1 }
 
@@ -2143,14 +2099,6 @@ ios.plural.sourcevocabulary.n796 = { $count ->
     [many] { $value0 } di rilevazioni di posizione
    *[other] { $value0 } rilevazioni di posizione
 }
-
-ios.plural.sourcevocabulary.n801 = { $count ->
-    [one] sincronizzazione in corso di 1 segmento nel tuo diario
-    [many] sincronizzazione in corso di { $value0 } di segmenti nel tuo diario
-   *[other] sincronizzazione in corso di { $value0 } segmenti nel tuo diario
-}
-
-
 
 ios.plural.sourcevocabularyfinishsyncing.n36 = { $count ->
     [one] 1 elemento in attesa

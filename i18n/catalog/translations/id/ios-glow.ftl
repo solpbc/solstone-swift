@@ -1636,10 +1636,6 @@ ios.plural.sourcevocabulary.n796 = { $count ->
    *[other] { $value0 } pembacaan lokasi
 }
 
-ios.plural.sourcevocabulary.n801 = { $count ->
-   *[other] menyinkronkan { $value0 } segmen ke jurnal Anda
-}
-
 ios.plural.sourcevocabularyfinishsyncing.n36 = { $count ->
    *[other] { $value0 } item menunggu
 }

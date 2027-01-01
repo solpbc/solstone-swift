@@ -212,7 +212,6 @@ final class WatchGlowAudioRecorder {
     @ObservationIgnored private var lastClipEndMs = 0
     @ObservationIgnored private var emittedWindowClipIDs: [String] = []
     @ObservationIgnored private var totalWindowVoiceSamples = 0
-    @ObservationIgnored private var windowHadAnyVoice = false
 
     @ObservationIgnored private var stretchIndex = 0
     @ObservationIgnored private var stretchSampleOffset = 0
@@ -630,7 +629,6 @@ final class WatchGlowAudioRecorder {
         try handle.write(contentsOf: pcm)
         self.activeChunkSamples += sampleCount
         self.currentStretchSamples += sampleCount
-        self.windowHadAnyVoice = true
     }
 
     private func openNewActiveChunk() throws {
@@ -796,7 +794,6 @@ final class WatchGlowAudioRecorder {
         self.lastClipEndMs = 0
         self.emittedWindowClipIDs = []
         self.totalWindowVoiceSamples = 0
-        self.windowHadAnyVoice = false
         self.stretchSampleOffset = 0
         self.activeStretchEmittedClipIDs = []
     }
@@ -903,7 +900,6 @@ final class WatchGlowAudioRecorder {
         self.lastClipEndMs = 0
         self.emittedWindowClipIDs = []
         self.totalWindowVoiceSamples = 0
-        self.windowHadAnyVoice = false
         self.stretchSampleOffset = 0
         self.currentStretchSamples = 0
         self.activeStretchEmittedClipIDs = []

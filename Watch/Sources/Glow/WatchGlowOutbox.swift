@@ -17,7 +17,6 @@ final class WatchGlowOutbox {
 
     private struct RetryState {
         var retryCount: Int
-        var lastDeliveredAt: Date
         var nextRetryAt: Date
     }
 
@@ -176,7 +175,6 @@ final class WatchGlowOutbox {
         let delay = Self.backoffSeconds(forRetryCount: nextRetryCount)
         self.retryStates[id] = RetryState(
             retryCount: nextRetryCount,
-            lastDeliveredAt: now,
             nextRetryAt: now.addingTimeInterval(delay)
         )
         self.pendingCount = entries.count

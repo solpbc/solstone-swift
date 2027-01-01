@@ -105,7 +105,6 @@ enum ConnectionStallStoreFactory {
         let lowercasedEnvKeys = Set(environment.keys.map { $0.lowercased() })
         if arguments.contains("--ui-test")
             || arguments.contains("--integration-test")
-            || arguments.contains("--integration-test-live")
             || lowercasedEnvKeys.contains("xctestconfigurationfilepath")
         {
             return InMemoryConnectionStallStore()

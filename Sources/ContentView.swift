@@ -26,7 +26,6 @@ nonisolated enum HeldJournalReAskDecision {
     ) -> Bool {
         let isTestSeeded = arguments.contains("--ui-test")
             || arguments.contains("--integration-test")
-            || arguments.contains("--integration-test-live")
         guard !isTestSeeded else { return false }
         guard scenePhase == .active,
               case .connected = tunnelState,
@@ -102,17 +101,9 @@ struct ContentView: View {
     @State private var pairFlowRouter = PairFlowRouter()
     @State private var showingReinstallNotice = false
     @State private var showingKeyedRevocation = false
-    @State private var lastPort: Int = 0
 #if DEBUG
     @State private var showGenericJournalMarkPreview = false
 #endif
-
-    private var effectivePort: Int {
-        if case .connected(let port, _) = self.tunnelManager.state {
-            return port
-        }
-        return self.lastPort
-    }
 
     private var pairingIdentity: ContentPairingIdentity? {
         guard self.appConfig.isPaired else { return nil }
@@ -191,7 +182,6 @@ struct ContentView: View {
                 }
             }
             if case .connected(let port, _) = newState {
-                self.lastPort = port
                 Task {
                     await self.pushManager.handleTunnelConnected(localPort: port)
                 }
@@ -315,7 +305,6 @@ struct ContentView: View {
                         isSatisfied: !arguments.contains("--ui-test-network-unsatisfied"),
                         isWiFi: true
                     )
-                    self.lastPort = port
                     self.pairFlowRouter.present(.ceremony)
                     self.connectionSyncModel.refreshNow()
                     return
@@ -333,7 +322,6 @@ struct ContentView: View {
                         isWiFi: true
                     )
                     self.tunnelManager.state = .error(.revoked)
-                    self.lastPort = port
                     self.connectionSyncModel.refreshNow()
                     return
                 }
@@ -355,7 +343,6 @@ struct ContentView: View {
                             isWiFi: true
                         )
                     }
-                    self.lastPort = port
                 } else if arguments.contains("--ui-test-network-unsatisfied") {
                     self.tunnelManager.forceNetworkStatus(isSatisfied: false, isWiFi: true)
                 }
@@ -367,22 +354,9 @@ struct ContentView: View {
                 self.appConfig.seedUITestPairing(journalRoot: "http://127.0.0.1:\(mockPort)")
                 self.onboardingFlow.markCompletedForUITest()
                 self.tunnelManager.forceConnected(port: mockPort, via: .lan)
-                self.lastPort = mockPort
                 self.connectionSyncModel.refreshNow()
                 Task {
                     await self.pushManager.handleTunnelConnected(localPort: mockPort)
-                }
-                return
-            }
-            if arguments.contains("--integration-test-live") {
-                let livePort = Int(ProcessInfo.processInfo.environment["LIVE_PORT"] ?? "") ?? 7071
-                self.appConfig.seedUITestPairing(journalRoot: "http://127.0.0.1:\(livePort)")
-                self.onboardingFlow.markCompletedForUITest()
-                self.tunnelManager.forceConnected(port: livePort, via: .lan)
-                self.lastPort = livePort
-                self.connectionSyncModel.refreshNow()
-                Task {
-                    await self.pushManager.handleTunnelConnected(localPort: livePort)
                 }
                 return
             }
@@ -533,7 +507,6 @@ private extension ContentView {
         let arguments = ProcessInfo.processInfo.arguments
         return arguments.contains("--ui-test")
             || arguments.contains("--integration-test")
-            || arguments.contains("--integration-test-live")
     }
 
     private func presentPendingKeyedSlotIfNeeded() {
@@ -575,8 +548,7 @@ private extension ContentView {
     func completeOnboardingIfPaired() {
         let arguments = ProcessInfo.processInfo.arguments
         guard !arguments.contains("--ui-test"),
-              !arguments.contains("--integration-test"),
-              !arguments.contains("--integration-test-live")
+              !arguments.contains("--integration-test")
         else { return }
         if OnboardingPairingReconciliation.shouldComplete(
             isPaired: self.appConfig.isPaired,
@@ -590,8 +562,7 @@ private extension ContentView {
     func startTunnelIfPaired(replacingExistingPairing: Bool = false) {
         let arguments = ProcessInfo.processInfo.arguments
         guard !arguments.contains("--ui-test"),
-              !arguments.contains("--integration-test"),
-              !arguments.contains("--integration-test-live")
+              !arguments.contains("--integration-test")
         else { return }
         guard self.appConfig.isPaired else {
             log.info("ContentView: unpaired shell, skipping tunnel start")
@@ -699,7 +670,6 @@ private extension ContentView {
             log.error("unknown ui-test stall \(value, privacy: .public)")
             return
         }
-        self.lastPort = port
     }
 #endif
 }

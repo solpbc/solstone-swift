@@ -125,7 +125,7 @@ nonisolated final class JournalSendReAskTests: XCTestCase {
         )
 
         // False: test arguments
-        for testArg in ["--ui-test", "--integration-test", "--integration-test-live"] {
+        for testArg in ["--ui-test", "--integration-test"] {
             XCTAssertFalse(
                 HeldJournalReAskDecision.shouldPresent(
                     arguments: [testArg],

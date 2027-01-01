@@ -574,9 +574,6 @@ nonisolated final class ConnectionStallMonitorTests: XCTestCase {
         let integrationStore = ConnectionStallStoreFactory.make(arguments: ["--integration-test"], environment: [:])
         XCTAssertTrue(integrationStore is InMemoryConnectionStallStore)
 
-        let integrationLiveStore = ConnectionStallStoreFactory.make(arguments: ["--integration-test-live"], environment: [:])
-        XCTAssertTrue(integrationLiveStore is InMemoryConnectionStallStore)
-
         let envStore = ConnectionStallStoreFactory.make(arguments: [], environment: ["XCTestConfigurationFilePath": "/path"])
         XCTAssertTrue(envStore is InMemoryConnectionStallStore)
 

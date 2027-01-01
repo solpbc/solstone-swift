@@ -250,7 +250,6 @@ actor NoticeLiveLoop {
     func currentBook() -> NoticeEngine.NoticeBook { self.book }
     func feedRevision() -> UInt64 { self.book.feedRevision }
     func isUnsupported() -> Bool { self.unsupported }
-    func isPolling() -> Bool { self.task != nil }
 
     // MARK: - Main Loop
 

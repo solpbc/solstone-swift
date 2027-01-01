@@ -77,14 +77,6 @@ nonisolated final class DiagnosticLogTests: XCTestCase {
     }
 
     @MainActor
-    func testClear() {
-        self.log.append(category: .tunnel, message: "event")
-        XCTAssertEqual(self.log.events.count, 1)
-        self.log.clear()
-        XCTAssertEqual(self.log.events.count, 0)
-    }
-
-    @MainActor
     func testEventProperties() {
         self.log.append(
             category: .upload,

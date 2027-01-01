@@ -337,8 +337,7 @@ nonisolated final class SourcesCatalogTests: XCTestCase {
             saveRecord: { _ in },
             deleteRecord: {},
             loadMarker: { false },
-            saveMarker: {},
-            deleteMarker: {}
+            saveMarker: {}
         )
         let credStore = PairingCredentialStore(
             confirmationStore: confirmationStore,

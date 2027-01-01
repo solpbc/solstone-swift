@@ -76,12 +76,6 @@ ios.addmore.section.thisiphone = auf diesem iPhone hinzufügen
 
 ios.addmore.sync.hint = öffnet { $name } in deinem Journal.
 
-ios.app.addmorealreadyonhome = schon auf Start
-
-ios.app.addmorefooter = öffne eine Quelle, um ihr Verhalten zu ändern und ihre Kachel hinzuzufügen oder zu entfernen.
-
-ios.app.addmorenotonhome = nicht auf Start
-
 ios.app.addmoresubline = Quellen
 
 ios.app.addmoresuggestionsbody = schlag andere Quellen vor, die du hier haben möchtest
@@ -152,11 +146,7 @@ ios.app.checkconnection = Verbindung prüfen
 
 ios.app.confirmthemarkaction = mark bestätigen
 
-ios.app.connectdoorownsubtitle = kopple dieses Gerät mit deinem Journal, das auf deinem Computer läuft.
-
 ios.app.connecting = wird verbunden…
-
-ios.app.connectionlostmessage = Verbindung zu deinem Journal verloren. lass die solstone-App offen und versuch es noch einmal.
 
 ios.app.daytoday = heute
 
@@ -222,15 +212,11 @@ ios.app.gethelp = Hilfe holen
 
 ios.app.gettingready = wird vorbereitet…
 
-ios.app.givethisatileonhome = Kachel auf Start hinzufügen
-
 ios.app.greetingafternoon = guten Tag
 
 ios.app.greetingevening = guten Abend
 
 ios.app.greetingmorning = guten Morgen
-
-ios.app.hidingthisneverturnsitoff = wenn du eine Kachel von Start entfernst, bleibt die Quelle an. auf Start bleibt nur, was du dir wirklich ansiehst.
 
 ios.app.importallhistory = der gesamte Importverlauf in deinem Journal
 
@@ -402,8 +388,6 @@ ios.app.init = Freigabeverlauf gekürzt
 
 ios.app.inyourjournal = in deinem Journal
 
-ios.app.journalconnected = dein Journal · verbunden
-
 ios.app.journallivesconnectaction = verbinden
 
 ios.app.journallivesownbody = kopple mit deinem Journal auf deinem Computer. alles, was du bisher geteilt hast, fließt hinein.
@@ -434,11 +418,7 @@ ios.app.journalmarkmismatchemailsupport = E-Mail an { $url1 }
 
 ios.app.journalmarkmismatchscanagain = erneut scannen
 
-ios.app.journaloffline = dein Journal · offline
-
 ios.app.journaltunnel = privates Netzwerk
-
-ios.app.lastactiveline = zuletzt aktiv · { $relative }
 
 ios.app.lastsyncedlabel = zuletzt abgeglichen
 
@@ -459,8 +439,6 @@ ios.app.magicmomentshownsecondary = jederzeit ein Journal verbinden →
 ios.app.microphonetakensubtext = ein Anruf oder eine andere App hat das Mikrofon übernommen. setze fort, wenn es frei ist.
 
 ios.app.microphonetakensubtextcompact = eine andere App hat das Mikrofon übernommen.
-
-ios.app.migrationheadlineuptodate = dein Journal ist auf dem neuesten Stand
 
 ios.app.moreimportshint = öffnet die Importseite deines Journals.
 
@@ -556,8 +534,6 @@ ios.app.onthisphoneobservationslabel = Erinnerungen
 
 ios.app.onthisphoneobservedsummary = auf diesem Gerät · { $datePhrase }
 
-ios.app.onthisphoneopenaction = sehen, was hier ist
-
 ios.app.onthisphonerefusalpacedmessage = dein Journal hat das abgewiesen. es bleibt auf diesem Gerät. die App versucht es etwa einmal am Tag erneut, nach einem Update der App oder deines Journals oder wenn du auf { $tryNow } tippst.
 
 ios.app.onthisphonescope = alles, was du geteilt hast, auf diesem Gerät, bis du ein Journal verbindest.
@@ -590,21 +566,11 @@ ios.app.openthesolstoneapponyourwatch = öffne die solstone-App auf deiner Uhr
 
 ios.app.openthesolstoneapponyourwatchto = öffne die solstone-App auf deiner Uhr, um erneut zu starten.
 
-ios.app.originappnotprovided = Ursprungs-App nicht angegeben
-
-ios.app.pairingalreadyconnected = dieses Journal ist schon verbunden
-
-ios.app.pairinglinked = Journal verbunden
-
-ios.app.pairingreconnected = Journalverbindung aktualisiert
-
 ios.app.pairingstilltrying = versucht noch, dein Journal zu erreichen.
 
 ios.app.pausedsubtext = du hast das pausiert. setze die Annahme fort.
 
 ios.app.pausedsubtextcompact = du hast das pausiert.
-
-ios.app.pendingseam = gerade ist nichts ausstehend.
 
 ios.app.positionrow = aktuell
 
@@ -720,8 +686,6 @@ ios.app.screencastreadytext = Bildschirm ist bereit
 
 ios.app.screencaststartbutton = Bildschirm teilen
 
-ios.app.screencaststopbutton = Bildschirmfreigabe beenden
-
 ios.app.screencastsystemendedsubtext = Bildschirmfreigabe beendet
 
 ios.app.sending = wird gesendet
@@ -777,8 +741,6 @@ ios.app.trustlineconfigured = gleicht nur mit deinem Journal ab
 ios.app.trynow = jetzt versuchen
 
 ios.app.turnitonanytime = schalte es jederzeit ein.
-
-ios.app.turnon = einschalten
 
 ios.app.unavailable = nicht verfügbar
 
@@ -908,8 +870,6 @@ ios.app.watchlaststagingdetaillabel = letztes Staging-Detail
 
 ios.app.watchlastsyncdetaillabel = letztes Abgleich-Detail
 
-ios.app.watchlastsynclabel = letzter Abgleich
-
 ios.app.watchlastsyncnever = noch kein Abgleich
 
 ios.app.watchlastuploaderrorlabel = letzter Fehler beim Hochladen
@@ -977,8 +937,6 @@ ios.app.watchpipelinerelaystuckreason = auf deiner Uhr sind Segmente gespeichert
 ios.app.watchpipelinereportedgrouplabel = von deiner Uhr gemeldet
 
 ios.app.watchpipelinestaleasof = Stand { $relative }
-
-ios.app.watchpreparediagnosticshint = bereitet die Uhrdiagnose vor.
 
 ios.app.watchpresenceconnectednow = deine Uhr ist gerade verbunden
 
@@ -1658,8 +1616,6 @@ ios.frame.sourcerowview.n63 = { $value0 }. { $value1 }
 ios.frame.sourcevocabulary.n729 = { $value0 } · { $value1 }
 
 ios.frame.sourcevocabulary.n765 = { $value0 } · { $value1 }
-
-ios.frame.sourcevocabulary.n806 = { $value0 } { $value1 }
 
 ios.frame.statuspane.n565 = { $value0 }, { $value1 }
 
@@ -2602,13 +2558,6 @@ ios.plural.sourcevocabulary.n796 = { $count ->
     [one] 1 Standortmesswert
    *[other] { $value0 } Standortmesswerte
 }
-
-ios.plural.sourcevocabulary.n801 = { $count ->
-    [one] 1 Segment wird mit deinem Journal abgeglichen
-   *[other] { $value0 } Segmente werden mit deinem Journal abgeglichen
-}
-
-
 
 ios.plural.sourcevocabularyfinishsyncing.n36 = { $count ->
     [one] 1 Element wartet

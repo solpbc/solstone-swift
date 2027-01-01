@@ -1,9 +1,3 @@
-ios.app.addmorealreadyonhome = पहले से होम पर है
-
-ios.app.addmorefooter = किसी भी डेटा स्रोत का काम बदलने या उसकी टाइल जोड़ने या हटाने के लिए उसे खोलें।
-
-ios.app.addmorenotonhome = होम पर नहीं
-
 ios.app.addmoresubline = डेटा स्रोत
 
 ios.app.addmoresuggestionsbody = सुझाएँ कि यहाँ और कौन-से डेटा स्रोत होने चाहिए
@@ -74,11 +68,7 @@ ios.app.checkconnection = कनेक्शन जाँचें
 
 ios.app.confirmthemarkaction = निशान की पुष्टि करें
 
-ios.app.connectdoorownsubtitle = इस डिवाइस की जोड़ी अपने कंप्यूटर पर चल रहे जर्नल से बनाएँ।
-
 ios.app.connecting = कनेक्शन बन रहा है…
-
-ios.app.connectionlostmessage = आपके जर्नल से कनेक्शन टूट गया। solstone ऐप खुला रखें और फिर कोशिश करें।
 
 ios.app.daytoday = आज
 
@@ -134,15 +124,11 @@ ios.app.gethelp = मदद लें
 
 ios.app.gettingready = तैयारी जारी है…
 
-ios.app.givethisatileonhome = होम पर इसकी टाइल जोड़ें
-
 ios.app.greetingafternoon = शुभ दोपहर
 
 ios.app.greetingevening = शुभ संध्या
 
 ios.app.greetingmorning = सुप्रभात
-
-ios.app.hidingthisneverturnsitoff = होम से टाइल हटाने पर डेटा स्रोत बंद नहीं होता। इससे होम पर वही दिखता है जिसे आप देखते हैं।
 
 ios.app.importfileshint = इंपोर्ट के लिए फ़ाइलें चुनता है।
 
@@ -155,8 +141,6 @@ ios.app.importtitle = इंपोर्ट
 ios.app.init = शेयर इतिहास रोटेट किया गया
 
 ios.app.inyourjournal = आपके जर्नल में
-
-ios.app.journalconnected = आपका जर्नल · कनेक्शन है
 
 ios.app.journallivesconnectaction = कनेक्ट करें
 
@@ -188,11 +172,7 @@ ios.app.journalmarkmismatchemailsupport = { $url1 } पर ईमेल कर�
 
 ios.app.journalmarkmismatchscanagain = फिर स्कैन करें
 
-ios.app.journaloffline = आपका जर्नल · ऑफ़लाइन
-
 ios.app.journaltunnel = निजी नेटवर्क
-
-ios.app.lastactiveline = आखिरी बार सक्रिय · { $relative }
 
 ios.app.lastsyncedlabel = आखिरी सिंक
 
@@ -213,8 +193,6 @@ ios.app.magicmomentshownsecondary = कभी भी जर्नल से क�
 ios.app.microphonetakensubtext = किसी कॉल या दूसरे ऐप ने माइक्रोफ़ोन इस्तेमाल किया। जब वह खाली हो, फिर शुरू करें।
 
 ios.app.microphonetakensubtextcompact = दूसरे ऐप ने माइक्रोफ़ोन इस्तेमाल किया।
-
-ios.app.migrationheadlineuptodate = आपका जर्नल अपडेट है
 
 ios.app.moreimportshint = आपके जर्नल का इंपोर्ट पेज खोलता है।
 
@@ -310,8 +288,6 @@ ios.app.onthisphoneobservationslabel = यादें
 
 ios.app.onthisphoneobservedsummary = इस डिवाइस पर · { $datePhrase }
 
-ios.app.onthisphoneopenaction = देखें कि यहाँ क्या है
-
 ios.app.onthisphonerefusalpacedmessage = आपके जर्नल ने इसे स्वीकार नहीं किया। यह इस डिवाइस पर रहता है। भेजने की फिर कोशिश करीब रोज़ एक बार, ऐप या आपके जर्नल के अपडेट के बाद, या "{ $tryNow }" पर टैप करने पर होती है।
 
 ios.app.onthisphonescope = आपने जो कुछ साझा किया है, जर्नल से कनेक्ट करने तक वह इस डिवाइस पर है।
@@ -344,21 +320,11 @@ ios.app.openthesolstoneapponyourwatch = अपनी घड़ी पर solston
 
 ios.app.openthesolstoneapponyourwatchto = फिर शुरू करने के लिए अपनी घड़ी पर solstone ऐप खोलें।
 
-ios.app.originappnotprovided = मूल ऐप नहीं बताया गया
-
-ios.app.pairingalreadyconnected = इस जर्नल से पहले से कनेक्शन है
-
-ios.app.pairinglinked = जर्नल से कनेक्शन है
-
-ios.app.pairingreconnected = जर्नल का कनेक्शन अपडेट हुआ
-
 ios.app.pairingstilltrying = आपके जर्नल से कनेक्शन बनाने की कोशिश जारी है।
 
 ios.app.pausedsubtext = आपने इसे रोक दिया था। फिर से डेटा लेने के लिए इसे फिर शुरू करें।
 
 ios.app.pausedsubtextcompact = आपने इसे रोका है।
-
-ios.app.pendingseam = अभी कुछ प्रतीक्षा में नहीं है।
 
 ios.app.positionrow = मौजूदा
 
@@ -474,8 +440,6 @@ ios.app.screencastreadytext = स्क्रीन तैयार है
 
 ios.app.screencaststartbutton = स्क्रीन शुरू करें
 
-ios.app.screencaststopbutton = स्क्रीन रोकें
-
 ios.app.screencastsystemendedsubtext = स्क्रीन साझा करना बंद हुआ
 
 ios.app.sending = भेजा जा रहा है
@@ -531,8 +495,6 @@ ios.app.trustlineconfigured = सिर्फ़ आपके जर्नल �
 ios.app.trynow = अभी कोशिश करें
 
 ios.app.turnitonanytime = इसे किसी भी समय चालू कर सकते हैं।
-
-ios.app.turnon = चालू करें
 
 ios.app.unavailable = उपलब्ध नहीं
 
@@ -662,8 +624,6 @@ ios.app.watchlaststagingdetaillabel = स्टेजिंग का आखि�
 
 ios.app.watchlastsyncdetaillabel = आखिरी सिंक का विवरण
 
-ios.app.watchlastsynclabel = आखिरी सिंक
-
 ios.app.watchlastsyncnever = अभी सिंक नहीं हुआ
 
 ios.app.watchlastuploaderrorlabel = अपलोड की आखिरी त्रुटि
@@ -731,8 +691,6 @@ ios.app.watchpipelinerelaystuckreason = आपकी घड़ी पर खं�
 ios.app.watchpipelinereportedgrouplabel = आपकी घड़ी से मिली रिपोर्ट
 
 ios.app.watchpipelinestaleasof = { $relative } की स्थिति
-
-ios.app.watchpreparediagnosticshint = घड़ी के डायग्नोस्टिक्स तैयार करता है।
 
 ios.app.watchpresenceconnectednow = आपकी घड़ी का अभी कनेक्शन है
 
@@ -2719,11 +2677,6 @@ ios.plural.sourcevocabulary.n796 = { $count ->
     *[other] स्थान की { $value0 } रीडिंग
 }
 
-ios.plural.sourcevocabulary.n801 = { $count ->
-    [one] आपके जर्नल में { $value0 } खंड का सिंक जारी है
-    *[other] आपके जर्नल में { $value0 } खंडों का सिंक जारी है
-}
-
 ios.plural.watchelapsedduration.n23 = { $count ->
     [one] { $value0 } सेकंड
     *[other] { $value0 } सेकंड
@@ -3039,8 +2992,6 @@ ios.source.attention.spoken = ध्यान देने की ज़रू�
 ios.frame.homesourcetile.n66 = { $value0 }। { $value1 }
 
 ios.frame.onthisphonemodel.n230 = { $value0 } · { $value1 }
-
-ios.frame.sourcevocabulary.n806 = { $value0 } { $value1 }
 
 ios.frame.tunnelmanager.n247 = { $value0 } · { $value1 }
 

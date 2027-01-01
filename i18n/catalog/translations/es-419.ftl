@@ -1,9 +1,3 @@
-ios.app.addmorealreadyonhome = ya en inicio
-
-ios.app.addmorefooter = abre una fuente para cambiar qué hace y agregar o quitar su mosaico.
-
-ios.app.addmorenotonhome = fuera de inicio
-
 ios.app.addmoresubline = fuentes
 
 ios.app.addmoresuggestionsbody = sugiere otras fuentes que quieras tener aquí
@@ -74,11 +68,7 @@ ios.app.checkconnection = revisar conexión
 
 ios.app.confirmthemarkaction = confirmar la marca
 
-ios.app.connectdoorownsubtitle = vincula este dispositivo con tu diario en tu computadora.
-
 ios.app.connecting = conectando…
-
-ios.app.connectionlostmessage = se perdió la conexión con tu diario. mantén abierta la app de solstone y vuelve a intentarlo.
 
 ios.app.daytoday = hoy
 
@@ -134,15 +124,11 @@ ios.app.gethelp = obtener ayuda
 
 ios.app.gettingready = preparando…
 
-ios.app.givethisatileonhome = agregar mosaico a inicio
-
 ios.app.greetingafternoon = buenas tardes
 
 ios.app.greetingevening = buenas noches
 
 ios.app.greetingmorning = buenos días
-
-ios.app.hidingthisneverturnsitoff = quitar un mosaico de inicio no desactiva la fuente. solo deja en inicio lo que de verdad miras.
 
 ios.app.importfileshint = elige archivos para importar.
 
@@ -155,8 +141,6 @@ ios.app.importtitle = importar
 ios.app.init = se recortó el historial de envíos
 
 ios.app.inyourjournal = en tu diario
-
-ios.app.journalconnected = tu diario · conectado
 
 ios.app.journallivesconnectaction = conectar
 
@@ -188,11 +172,7 @@ ios.app.journalmarkmismatchemailsupport = enviar correo a { $url1 }
 
 ios.app.journalmarkmismatchscanagain = escanear de nuevo
 
-ios.app.journaloffline = tu diario · sin conexión
-
 ios.app.journaltunnel = red privada
-
-ios.app.lastactiveline = última actividad · { $relative }
 
 ios.app.lastsyncedlabel = última sincronización
 
@@ -213,8 +193,6 @@ ios.app.magicmomentshownsecondary = conecta un diario cuando quieras →
 ios.app.microphonetakensubtext = una llamada u otra app ocupó el micrófono. reanuda cuando se libere.
 
 ios.app.microphonetakensubtextcompact = otra app ocupó el micrófono.
-
-ios.app.migrationheadlineuptodate = tu diario está al día
 
 ios.app.moreimportshint = abre la página de importación de tu diario.
 
@@ -310,8 +288,6 @@ ios.app.onthisphoneobservationslabel = recuerdos
 
 ios.app.onthisphoneobservedsummary = en este dispositivo · { $datePhrase }
 
-ios.app.onthisphoneopenaction = ver qué hay aquí
-
 ios.app.onthisphonerefusalpacedmessage = tu diario rechazó esto. queda en este dispositivo. la app reintenta más o menos una vez al día, al actualizarse la app o tu diario, o cuando tocas { $tryNow }.
 
 ios.app.onthisphonescope = todo lo que compartiste, en este dispositivo hasta que conectes un diario.
@@ -344,21 +320,11 @@ ios.app.openthesolstoneapponyourwatch = abre la app de solstone en tu reloj
 
 ios.app.openthesolstoneapponyourwatchto = abre la app de solstone en tu reloj para empezar de nuevo.
 
-ios.app.originappnotprovided = no se indicó la app de origen
-
-ios.app.pairingalreadyconnected = este diario ya está conectado
-
-ios.app.pairinglinked = diario conectado
-
-ios.app.pairingreconnected = conexión del diario actualizada
-
 ios.app.pairingstilltrying = todavía intentando conectar con tu diario.
 
 ios.app.pausedsubtext = lo pusiste en pausa. reanuda la recepción.
 
 ios.app.pausedsubtextcompact = pausaste esto.
-
-ios.app.pendingseam = nada pendiente ahora.
 
 ios.app.positionrow = actual
 
@@ -474,8 +440,6 @@ ios.app.screencastreadytext = la pantalla está lista
 
 ios.app.screencaststartbutton = compartir pantalla
 
-ios.app.screencaststopbutton = dejar de compartir
-
 ios.app.screencastsystemendedsubtext = terminó la transmisión de pantalla
 
 ios.app.sending = enviando
@@ -531,8 +495,6 @@ ios.app.trustlineconfigured = sincroniza solo con tu diario
 ios.app.trynow = intentar ahora
 
 ios.app.turnitonanytime = actívalo cuando quieras.
-
-ios.app.turnon = activar
 
 ios.app.unavailable = no disponible
 
@@ -662,8 +624,6 @@ ios.app.watchlaststagingdetaillabel = último detalle de preparación
 
 ios.app.watchlastsyncdetaillabel = último detalle de sincronización
 
-ios.app.watchlastsynclabel = última sincronización
-
 ios.app.watchlastsyncnever = todavía sin sincronización
 
 ios.app.watchlastuploaderrorlabel = último error de subida
@@ -731,8 +691,6 @@ ios.app.watchpipelinerelaystuckreason = tu reloj tiene segmentos guardados, pero
 ios.app.watchpipelinereportedgrouplabel = reportado por tu reloj
 
 ios.app.watchpipelinestaleasof = de { $relative }
-
-ios.app.watchpreparediagnosticshint = prepara el diagnóstico del reloj.
 
 ios.app.watchpresenceconnectednow = tu reloj está conectado ahora
 
@@ -2736,12 +2694,6 @@ ios.plural.sourcevocabulary.n796 = { $count ->
    *[other] { $value0 } lecturas de ubicación
 }
 
-ios.plural.sourcevocabulary.n801 = { $count ->
-    [one] sincronizando 1 segmento con tu diario
-    [many] sincronizando { $value0 } de segmentos con tu diario
-   *[other] sincronizando { $value0 } segmentos con tu diario
-}
-
 ios.plural.watchelapsedduration.n23 = { $count ->
     [one] 1 segundo
     [many] { $value0 } de segundos
@@ -3079,8 +3031,6 @@ ios.source.attention.spoken = necesita atención.
 ios.frame.homesourcetile.n66 = { $value0 }. { $value1 }
 
 ios.frame.onthisphonemodel.n230 = { $value0 } · { $value1 }
-
-ios.frame.sourcevocabulary.n806 = { $value0 } { $value1 }
 
 ios.frame.tunnelmanager.n247 = { $value0 } · { $value1 }
 

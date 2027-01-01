@@ -58,12 +58,6 @@ ios.addmore.section.thisiphone = या iphone वर जोडा
 
 ios.addmore.sync.hint = तुमच्या जर्नलमध्ये { $name } उघडते.
 
-ios.app.addmorealreadyonhome = आधीच होमवर आहे
-
-ios.app.addmorefooter = कोणताही स्रोत उघडून तो काय करतो ते बदला आणि त्याची टाइल जोडा किंवा काढा.
-
-ios.app.addmorenotonhome = होमवर नाही
-
 ios.app.addmoresubline = स्रोत
 
 ios.app.addmoresuggestionsbody = येथे हवे असलेले इतर स्रोत सुचवा
@@ -138,11 +132,7 @@ ios.app.choiceunsavedretrying = तुमची निवड लागू आह
 
 ios.app.confirmthemarkaction = खुणेची पुष्टी करा
 
-ios.app.connectdoorownsubtitle = हे डिव्हाइस तुमच्या कॉम्प्युटरवरील जर्नलशी पेअर करा.
-
 ios.app.connecting = कनेक्ट होत आहे…
-
-ios.app.connectionlostmessage = तुमच्या जर्नलशी कनेक्शन तुटले. solstone ॲप उघडे ठेवा आणि पुन्हा प्रयत्न करा.
 
 ios.app.daytoday = आज
 
@@ -234,8 +224,6 @@ ios.app.gethelp = मदत घ्या
 
 ios.app.gettingready = तयार होत आहे…
 
-ios.app.givethisatileonhome = होमवर याची टाइल ठेवा
-
 ios.app.greetingafternoon = नमस्कार
 
 ios.app.greetingevening = शुभ संध्याकाळ
@@ -243,8 +231,6 @@ ios.app.greetingevening = शुभ संध्याकाळ
 ios.app.greetinglateafternoon = नमस्कार
 
 ios.app.greetingmorning = सुप्रभात
-
-ios.app.hidingthisneverturnsitoff = होमवरून टाइल काढून टाकल्याने स्रोत बंद होत नाही. तुम्ही जे प्रत्यक्ष पाहता तेवढेच होमवर राहते.
 
 ios.app.importallhistory = तुमच्या जर्नलमधील सर्व इंपोर्ट इतिहास
 
@@ -415,8 +401,6 @@ ios.app.init = शेअर इतिहासातील जुन्या �
 
 ios.app.inyourjournal = तुमच्या जर्नलमध्ये
 
-ios.app.journalconnected = तुमचे जर्नल · कनेक्ट झाले
-
 ios.app.journallivesconnectaction = कनेक्ट करा
 
 ios.app.journallivesownbody = तुमच्या कॉम्प्युटरवरील जर्नलशी पेअर करा. तुम्ही आतापर्यंत शेअर केलेले सर्व त्यात येते.
@@ -447,11 +431,7 @@ ios.app.journalmarkmismatchemailsupport = { $url1 } वर ईमेल कर�
 
 ios.app.journalmarkmismatchscanagain = पुन्हा स्कॅन करा
 
-ios.app.journaloffline = तुमचे जर्नल · ऑफलाइन
-
 ios.app.journaltunnel = खाजगी नेटवर्क
-
-ios.app.lastactiveline = शेवटचे सक्रिय · { $relative }
 
 ios.app.lastsyncedlabel = शेवटचे सिंक
 
@@ -474,8 +454,6 @@ ios.app.magicmomentshownsecondary = कधीही जर्नल कनेक
 ios.app.microphonetakensubtext = कॉल किंवा दुसऱ्या ॲपने मायक्रोफोन घेतला. तो मोकळा झाल्यावर पुन्हा सुरू करा.
 
 ios.app.microphonetakensubtextcompact = दुसऱ्या ॲपने मायक्रोफोन घेतला.
-
-ios.app.migrationheadlineuptodate = तुमचे जर्नल अद्ययावत आहे
 
 ios.app.moreimportshint = तुमच्या जर्नलचे इंपोर्ट पेज उघडते.
 
@@ -571,8 +549,6 @@ ios.app.onthisphoneobservationslabel = आठवणी
 
 ios.app.onthisphoneobservedsummary = या डिव्हाइसवर · { $datePhrase }
 
-ios.app.onthisphoneopenaction = येथे काय आहे ते पहा
-
 ios.app.onthisphonerefusalpacedmessage = तुमच्या जर्नलने हे नाकारले. ते या डिव्हाइसवर राहते आणि साधारण दिवसातून एकदा, ॲप किंवा तुमचे जर्नल अपडेट झाल्यावर, किंवा तुम्ही { $tryNow } वर टॅप केल्यावर पुन्हा प्रयत्न केला जातो.
 
 ios.app.onthisphonescope = तुम्ही शेअर केलेले सर्व, तुम्ही जर्नल कनेक्ट करेपर्यंत या डिव्हाइसवर.
@@ -605,21 +581,11 @@ ios.app.openthesolstoneapponyourwatch = तुमच्या वॉचवर so
 
 ios.app.openthesolstoneapponyourwatchto = पुन्हा सुरू करण्यासाठी तुमच्या वॉचवर solstone ॲप उघडा.
 
-ios.app.originappnotprovided = मूळ ॲप दिलेले नाही
-
-ios.app.pairingalreadyconnected = हे जर्नल आधीच कनेक्ट आहे
-
-ios.app.pairinglinked = जर्नल कनेक्ट झाले
-
-ios.app.pairingreconnected = जर्नल कनेक्शन अपडेट झाले
-
 ios.app.pairingstilltrying = अजूनही तुमच्या जर्नलशी संपर्क साधण्याचा प्रयत्न करत आहे.
 
 ios.app.pausedsubtext = तुम्ही हे पॉज केले आहे. डेटा घेण्यासाठी पुन्हा सुरू करा.
 
 ios.app.pausedsubtextcompact = तुम्ही हे पॉज केले आहे.
-
-ios.app.pendingseam = आत्ता काहीही प्रतीक्षेत नाही.
 
 ios.app.positionrow = सध्याचे
 
@@ -735,8 +701,6 @@ ios.app.screencastreadytext = स्क्रीन तयार आहे
 
 ios.app.screencaststartbutton = स्क्रीन सुरू करा
 
-ios.app.screencaststopbutton = स्क्रीन थांबवा
-
 ios.app.screencastsystemendedsubtext = स्क्रीन शेअरिंग संपले
 
 ios.app.screenretry = स्क्रीन शेअरिंग सुरू झाले असल्याची solstone ॲप खात्री करू शकत नाही. शेअरिंग थांबवण्यासाठी सिस्टमचे शीट उघडा आणि पुन्हा प्रयत्न करा.
@@ -796,8 +760,6 @@ ios.app.trustlineconfigured = फक्त तुमच्या जर्नल
 ios.app.trynow = आता प्रयत्न करा
 
 ios.app.turnitonanytime = कधीही चालू करा.
-
-ios.app.turnon = चालू करा
 
 ios.app.unavailable = उपलब्ध नाही
 
@@ -927,8 +889,6 @@ ios.app.watchlaststagingdetaillabel = तयारीचा शेवटचा �
 
 ios.app.watchlastsyncdetaillabel = सिंकचा शेवटचा तपशील
 
-ios.app.watchlastsynclabel = शेवटचे सिंक
-
 ios.app.watchlastsyncnever = अजून सिंक झाले नाही
 
 ios.app.watchlastuploaderrorlabel = शेवटची अपलोड त्रुटी
@@ -996,8 +956,6 @@ ios.app.watchpipelinerelaystuckreason = तुमच्या वॉचवर �
 ios.app.watchpipelinereportedgrouplabel = तुमच्या वॉचने कळवलेले
 
 ios.app.watchpipelinestaleasof = { $relative } पर्यंतची स्थिती
-
-ios.app.watchpreparediagnosticshint = वॉच डायग्नोस्टिक्स तयार करते.
 
 ios.app.watchpresenceconnectednow = तुमचे वॉच आत्ता कनेक्ट आहे
 
@@ -1715,8 +1673,6 @@ ios.frame.sourcerowview.n63 = { $value0 }. { $value1 }
 ios.frame.sourcevocabulary.n729 = { $value0 } · { $value1 }
 
 ios.frame.sourcevocabulary.n765 = { $value0 } · { $value1 }
-
-ios.frame.sourcevocabulary.n806 = { $value0 } { $value1 }
 
 ios.frame.statuspane.n565 = { $value0 }, { $value1 }
 

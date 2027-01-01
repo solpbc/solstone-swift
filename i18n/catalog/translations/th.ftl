@@ -72,12 +72,6 @@ ios.addmore.section.thisiphone = เพิ่มบน iphone เครื่อ
 
 ios.addmore.sync.hint = เปิด { $name } ใน journal ของคุณ
 
-ios.app.addmorealreadyonhome = อยู่หน้าหลักแล้ว
-
-ios.app.addmorefooter = เปิดแหล่งข้อมูลใดก็ได้เพื่อปรับการทำงาน และเพิ่มหรือนำไทล์ออก
-
-ios.app.addmorenotonhome = ไม่อยู่บนหน้าหลัก
-
 ios.app.addmoresubline = แหล่งข้อมูล
 
 ios.app.addmoresuggestionsbody = เสนอแหล่งข้อมูลอื่นที่คุณอยากให้มีที่นี่
@@ -148,11 +142,7 @@ ios.app.checkconnection = ตรวจสอบการเชื่อมต่
 
 ios.app.confirmthemarkaction = ยืนยันเครื่องหมาย
 
-ios.app.connectdoorownsubtitle = จับคู่อุปกรณ์นี้กับ journal ที่ทำงานอยู่บนคอมพิวเตอร์ของคุณ
-
 ios.app.connecting = กำลังเชื่อมต่อ…
-
-ios.app.connectionlostmessage = ขาดการเชื่อมต่อกับ journal ของคุณ เปิดแอป solstone ค้างไว้แล้วลองอีกครั้ง
 
 ios.app.daytoday = วันนี้
 
@@ -218,15 +208,11 @@ ios.app.gethelp = ขอความช่วยเหลือ
 
 ios.app.gettingready = กำลังเตรียม…
 
-ios.app.givethisatileonhome = เพิ่มไทล์นี้บนหน้าหลัก
-
 ios.app.greetingafternoon = สวัสดีตอนบ่าย
 
 ios.app.greetingevening = สวัสดีตอนเย็น
 
 ios.app.greetingmorning = สวัสดีตอนเช้า
-
-ios.app.hidingthisneverturnsitoff = การนำไทล์ออกจากหน้าหลักไม่ได้ปิดแหล่งข้อมูล เพียงให้หน้าหลักเหลือสิ่งที่คุณดูจริง ๆ
 
 ios.app.importallhistory = ประวัติการนำเข้าทั้งหมดใน journal ของคุณ
 
@@ -390,8 +376,6 @@ ios.app.init = หมุนเวียนประวัติการแช�
 
 ios.app.inyourjournal = อยู่ใน journal ของคุณ
 
-ios.app.journalconnected = journal ของคุณ · เชื่อมต่อแล้ว
-
 ios.app.journallivesconnectaction = เชื่อมต่อ
 
 ios.app.journallivesownbody = จับคู่กับ journal บนคอมพิวเตอร์ของคุณ ทุกอย่างที่แชร์ไว้จะส่งเข้าไป
@@ -422,11 +406,7 @@ ios.app.journalmarkmismatchemailsupport = ส่งอีเมลถึง { $u
 
 ios.app.journalmarkmismatchscanagain = สแกนอีกครั้ง
 
-ios.app.journaloffline = journal ของคุณ · ออฟไลน์
-
 ios.app.journaltunnel = เครือข่ายส่วนตัว
-
-ios.app.lastactiveline = ใช้งานล่าสุด · { $relative }
 
 ios.app.lastsyncedlabel = ซิงก์ล่าสุด
 
@@ -447,8 +427,6 @@ ios.app.magicmomentshownsecondary = เชื่อมต่อกับ journal
 ios.app.microphonetakensubtext = สายโทรเข้าหรือแอปอื่นใช้ไมโครโฟนอยู่ ทำต่อได้เมื่อไมโครโฟนว่าง
 
 ios.app.microphonetakensubtextcompact = แอปอื่นใช้ไมโครโฟนอยู่
-
-ios.app.migrationheadlineuptodate = journal ของคุณเป็นเวอร์ชันล่าสุด
 
 ios.app.moreimportshint = เปิดหน้านำเข้าของ journal ของคุณ
 
@@ -544,8 +522,6 @@ ios.app.onthisphoneobservationslabel = ความทรงจำ
 
 ios.app.onthisphoneobservedsummary = บนอุปกรณ์นี้ · { $datePhrase }
 
-ios.app.onthisphoneopenaction = ดูสิ่งที่อยู่ที่นี่
-
 ios.app.onthisphonerefusalpacedmessage = journal ของคุณปฏิเสธรายการนี้ รายการยังอยู่บนอุปกรณ์นี้และจะลองส่งอีกครั้งประมาณวันละครั้ง หลังอัปเดตแอปหรือ journal หรือเมื่อคุณแตะ "{ $tryNow }"
 
 ios.app.onthisphonescope = ทุกอย่างที่คุณแชร์จะอยู่บนอุปกรณ์นี้จนกว่าจะเชื่อมต่อกับ journal
@@ -578,21 +554,11 @@ ios.app.openthesolstoneapponyourwatch = เปิดแอป solstone บนน
 
 ios.app.openthesolstoneapponyourwatchto = เปิดแอป solstone บนนาฬิกาของคุณเพื่อเริ่มอีกครั้ง
 
-ios.app.originappnotprovided = ไม่ได้ระบุแอปต้นทาง
-
-ios.app.pairingalreadyconnected = journal นี้เชื่อมต่ออยู่แล้ว
-
-ios.app.pairinglinked = เชื่อมต่อกับ journal แล้ว
-
-ios.app.pairingreconnected = อัปเดตการเชื่อมต่อกับ journal แล้ว
-
 ios.app.pairingstilltrying = ยังพยายามเชื่อมต่อกับ journal ของคุณ
 
 ios.app.pausedsubtext = คุณพักการรับข้อมูลไว้ เลือกทำต่อเพื่อเริ่มรับข้อมูลอีกครั้ง
 
 ios.app.pausedsubtextcompact = คุณพักไว้
-
-ios.app.pendingseam = ตอนนี้ไม่มีรายการค้างอยู่
 
 ios.app.positionrow = ปัจจุบัน
 
@@ -708,8 +674,6 @@ ios.app.screencastreadytext = พร้อมแชร์หน้าจอ
 
 ios.app.screencaststartbutton = เริ่มแชร์หน้าจอ
 
-ios.app.screencaststopbutton = หยุดแชร์หน้าจอ
-
 ios.app.screencastsystemendedsubtext = การแชร์หน้าจอสิ้นสุดแล้ว
 
 ios.app.sending = กำลังส่ง
@@ -765,8 +729,6 @@ ios.app.trustlineconfigured = ซิงก์ไปยัง journal ของ�
 ios.app.trynow = ลองตอนนี้
 
 ios.app.turnitonanytime = คุณเปิดใช้ได้ทุกเมื่อ
-
-ios.app.turnon = เปิด
 
 ios.app.unavailable = ใช้งานไม่ได้
 
@@ -896,8 +858,6 @@ ios.app.watchlaststagingdetaillabel = รายละเอียดการเ
 
 ios.app.watchlastsyncdetaillabel = รายละเอียดการซิงก์ล่าสุด
 
-ios.app.watchlastsynclabel = ซิงก์ล่าสุด
-
 ios.app.watchlastsyncnever = ยังไม่ได้ซิงก์
 
 ios.app.watchlastuploaderrorlabel = ข้อผิดพลาดล่าสุดในการอัปโหลด
@@ -965,8 +925,6 @@ ios.app.watchpipelinerelaystuckreason = นาฬิกาของคุณม�
 ios.app.watchpipelinereportedgrouplabel = รายงานโดยนาฬิกาของคุณ
 
 ios.app.watchpipelinestaleasof = ข้อมูล ณ { $relative }
-
-ios.app.watchpreparediagnosticshint = เตรียมข้อมูลการวินิจฉัยนาฬิกา
 
 ios.app.watchpresenceconnectednow = นาฬิกาของคุณเชื่อมต่ออยู่ตอนนี้
 
@@ -1621,8 +1579,6 @@ ios.frame.sourcerowview.n63 = { $value0 }. { $value1 }
 ios.frame.sourcevocabulary.n729 = { $value0 } · { $value1 }
 
 ios.frame.sourcevocabulary.n765 = { $value0 } · { $value1 }
-
-ios.frame.sourcevocabulary.n806 = { $value0 } { $value1 }
 
 ios.frame.statuspane.n565 = { $value0 }, { $value1 }
 
@@ -2540,12 +2496,6 @@ ios.plural.sourcevocabulary.n774 = { $count ->
 ios.plural.sourcevocabulary.n796 = { $count ->
     *[other] ข้อมูลตำแหน่ง { $value0 } จุด
 }
-
-ios.plural.sourcevocabulary.n801 = { $count ->
-    *[other] กำลังซิงก์ { $value0 } ช่วงไปยัง journal ของคุณ
-}
-
-
 
 ios.plural.sourcevocabularyfinishsyncing.n36 = { $count ->
    *[other] รออยู่ { $value0 } รายการ

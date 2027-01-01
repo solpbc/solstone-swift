@@ -351,7 +351,7 @@ final class JournalWebNavigationSession {
             self.unkeyedCallbacksSealed = true
         }
         self.attemptPhase = .terminalError
-        self.setState(JournalWebPresentation.loadState(for: .failed(urlErrorCode: nsError.code)))
+        self.setState(JournalWebPresentation.loadState(for: .failed))
     }
 
     func webContentProcessDidTerminate() {
@@ -368,7 +368,7 @@ final class JournalWebNavigationSession {
         self.expectedNavigation = nil
         self.unkeyedCallbacksSealed = true
         self.attemptPhase = .terminalError
-        self.setState(JournalWebPresentation.loadState(for: .failed(urlErrorCode: NSURLErrorUnknown)))
+        self.setState(JournalWebPresentation.loadState(for: .failed))
     }
 
     func teardown() {
@@ -421,7 +421,7 @@ final class JournalWebNavigationSession {
                 detail: AppStrings.ios_portal_armbound_native("\(generation)", "\(self.generation)")
             )
             self.boundTask = nil
-            self.setState(JournalWebPresentation.loadState(for: .failed(urlErrorCode: NSURLErrorTimedOut)))
+            self.setState(JournalWebPresentation.loadState(for: .failed))
         }
     }
 

@@ -43,7 +43,7 @@ func completeJournalSend(
     onComplete: @MainActor () -> Void
 ) -> Bool {
     do {
-        try release.authorize(appConfig, writeMarker: false)
+        try release.authorize(appConfig)
     } catch {
         return false
     }

@@ -16,7 +16,6 @@ import XCTest
         XCTAssertEqual(SourceVocabulary.screencastRecentTitle, "recent")
         XCTAssertEqual(SourceVocabulary.screencastDeliveryTitle, "delivery")
         XCTAssertEqual(SourceVocabulary.screencastStartButton, "start screen")
-        XCTAssertEqual(SourceVocabulary.screencastStopButton, "stop screen")
         XCTAssertEqual(SourceVocabulary.screencastOpenSystemSheet, "open system sheet")
         XCTAssertEqual(SourceVocabulary.screencastReadyText, "screen is ready")
         XCTAssertEqual(SourceVocabulary.screencastStartingText, "waiting for the system sheet")
@@ -24,8 +23,6 @@ import XCTest
         XCTAssertEqual(SourceVocabulary.screencastUnavailableText, "screen is unavailable")
         XCTAssertEqual(SourceVocabulary.screencastNoVideoText, "no screen video was saved")
         XCTAssertEqual(SourceVocabulary.screencastFinalizeFailedText, "screen video could not be saved")
-        XCTAssertEqual(SourceVocabulary.screencastFinalizeTimeoutText, "screen video timed out while saving")
-        XCTAssertEqual(SourceVocabulary.screencastFilesystemFailedText, "screen video could not be stored")
         XCTAssertEqual(SourceVocabulary.screencastStorageLowText, "screen stopped. this device is low on storage.")
         XCTAssertEqual(SourceVocabulary.screencastSystemEndedSubtext, "screen sharing ended")
         XCTAssertEqual(
@@ -133,7 +130,6 @@ import XCTest
         SourceVocabulary.screencastRecentTitle,
         SourceVocabulary.screencastDeliveryTitle,
         SourceVocabulary.screencastStartButton,
-        SourceVocabulary.screencastStopButton,
         SourceVocabulary.screencastOpenSystemSheet,
         SourceVocabulary.screencastReadyText,
         SourceVocabulary.screencastStartingText,
@@ -141,8 +137,6 @@ import XCTest
         SourceVocabulary.screencastUnavailableText,
         SourceVocabulary.screencastNoVideoText,
         SourceVocabulary.screencastFinalizeFailedText,
-        SourceVocabulary.screencastFinalizeTimeoutText,
-        SourceVocabulary.screencastFilesystemFailedText,
         SourceVocabulary.screencastStorageLowText,
         SourceVocabulary.screencastSystemEndedSubtext,
         SourceVocabulary.screencastPrimerBody,

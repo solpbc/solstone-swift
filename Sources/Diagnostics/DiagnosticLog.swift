@@ -95,12 +95,6 @@ final class DiagnosticLog {
         ))
     }
 
-    func clear() {
-        self.events.removeAll()
-        self.journalLinkEvents.removeAll()
-        self.defaults?.removeObject(forKey: Self.journalLinkKey)
-    }
-
     func filtered(by categories: Set<DiagnosticCategory>) -> [DiagnosticEvent] {
         if categories.count == DiagnosticCategory.allCases.count {
             return self.events

@@ -1,9 +1,3 @@
-ios.app.addmorealreadyonhome = 已在主页
-
-ios.app.addmorefooter = 打开任意来源，即可更改它的作用，并添加或移除它的卡片。
-
-ios.app.addmorenotonhome = 不在主页
-
 ios.app.addmoresubline = 来源
 
 ios.app.addmoresuggestionsbody = 还想在这里看到哪些来源？欢迎提出建议。
@@ -74,11 +68,7 @@ ios.app.checkconnection = 检查连接
 
 ios.app.confirmthemarkaction = 确认标记
 
-ios.app.connectdoorownsubtitle = 把这台设备配对到你电脑上正在运行的 journal。
-
 ios.app.connecting = 正在连接…
-
-ios.app.connectionlostmessage = 与你的 journal 失去了连接。保持 solstone 应用打开，然后重试。
 
 ios.app.daytoday = 今天
 
@@ -134,15 +124,11 @@ ios.app.gethelp = 获取帮助
 
 ios.app.gettingready = 正在准备…
 
-ios.app.givethisatileonhome = 为这项在主页上添加卡片
-
 ios.app.greetingafternoon = 下午好
 
 ios.app.greetingevening = 晚上好
 
 ios.app.greetingmorning = 早上好
-
-ios.app.hidingthisneverturnsitoff = 从主页拿掉卡片不会关闭这个来源。主页只保留你真正会看的内容。
 
 ios.app.importfileshint = 选择要导入的文件。
 
@@ -155,8 +141,6 @@ ios.app.importtitle = 导入
 ios.app.init = 已轮换分享历史，移除了较早的条目
 
 ios.app.inyourjournal = 在你的 journal 里
-
-ios.app.journalconnected = 你的 journal · 已连接
 
 ios.app.journallivesconnectaction = 连接
 
@@ -188,11 +172,7 @@ ios.app.journalmarkmismatchemailsupport = 发邮件给 { $url1 }
 
 ios.app.journalmarkmismatchscanagain = 再次扫描
 
-ios.app.journaloffline = 你的 journal · 离线
-
 ios.app.journaltunnel = 专用网络
-
-ios.app.lastactiveline = 最近活动 · { $relative }
 
 ios.app.lastsyncedlabel = 上次同步
 
@@ -213,8 +193,6 @@ ios.app.magicmomentshownsecondary = 随时连接 journal →
 ios.app.microphonetakensubtext = 通话或其他应用占用了麦克风。空闲后继续。
 
 ios.app.microphonetakensubtextcompact = 其他应用占用了麦克风。
-
-ios.app.migrationheadlineuptodate = 你的 journal 已是最新
 
 ios.app.moreimportshint = 打开你的 journal 的导入页。
 
@@ -310,8 +288,6 @@ ios.app.onthisphoneobservationslabel = 记忆
 
 ios.app.onthisphoneobservedsummary = 在这台设备上 · { $datePhrase }
 
-ios.app.onthisphoneopenaction = 查看这里的内容
-
 ios.app.onthisphonerefusalpacedmessage = 你的 journal 拒绝了这项内容。它留在这台设备上，大约每天重试一次，也会在应用或你的 journal 更新之后重试，或在你轻点 { $tryNow } 时重试。
 
 ios.app.onthisphonescope = 你分享的一切都在这台设备上，直到你连接 journal。
@@ -344,21 +320,11 @@ ios.app.openthesolstoneapponyourwatch = 在手表上打开 solstone 应用
 
 ios.app.openthesolstoneapponyourwatchto = 在手表上打开 solstone 应用即可重新开始。
 
-ios.app.originappnotprovided = 未提供来源应用
-
-ios.app.pairingalreadyconnected = 这个 journal 已连接
-
-ios.app.pairinglinked = journal 已连接
-
-ios.app.pairingreconnected = journal 连接已更新
-
 ios.app.pairingstilltrying = 仍在尝试连上你的 journal。
 
 ios.app.pausedsubtext = 你暂停了这项。继续，以重新开始接收。
 
 ios.app.pausedsubtextcompact = 你暂停了这项。
-
-ios.app.pendingseam = 现在没有待处理的。
 
 ios.app.positionrow = 当前
 
@@ -474,8 +440,6 @@ ios.app.screencastreadytext = 屏幕分享已就绪
 
 ios.app.screencaststartbutton = 开始屏幕分享
 
-ios.app.screencaststopbutton = 停止屏幕分享
-
 ios.app.screencastsystemendedsubtext = 屏幕分享已结束
 
 ios.app.sending = 正在发送
@@ -531,8 +495,6 @@ ios.app.trustlineconfigured = 只同步到你的 journal
 ios.app.trynow = 立即重试
 
 ios.app.turnitonanytime = 你可以随时打开。
-
-ios.app.turnon = 打开
 
 ios.app.unavailable = 不可用
 
@@ -662,8 +624,6 @@ ios.app.watchlaststagingdetaillabel = 上次暂存详细信息
 
 ios.app.watchlastsyncdetaillabel = 上次同步详细信息
 
-ios.app.watchlastsynclabel = 上次同步
-
 ios.app.watchlastsyncnever = 还没有同步
 
 ios.app.watchlastuploaderrorlabel = 上次上传错误
@@ -731,8 +691,6 @@ ios.app.watchpipelinerelaystuckreason = 手表上有已保存的内容段，但�
 ios.app.watchpipelinereportedgrouplabel = 由你的手表报告
 
 ios.app.watchpipelinestaleasof = 截至 { $relative }
-
-ios.app.watchpreparediagnosticshint = 准备手表诊断。
 
 ios.app.watchpresenceconnectednow = 你的手表现在已连接
 
@@ -2703,10 +2661,6 @@ ios.plural.sourcevocabulary.n796 = { $count ->
    *[other] { $value0 } 个位置读数
 }
 
-ios.plural.sourcevocabulary.n801 = { $count ->
-   *[other] 正在同步 { $value0 } 段到你的 journal
-}
-
 ios.plural.watchelapsedduration.n23 = { $count ->
    *[other] { $value0 } 秒
 }
@@ -3007,8 +2961,6 @@ ios.source.attention.spoken = 需要处理。
 ios.frame.homesourcetile.n66 = { $value0 }。{ $value1 }
 
 ios.frame.onthisphonemodel.n230 = { $value0 } · { $value1 }
-
-ios.frame.sourcevocabulary.n806 = { $value0 } { $value1 }
 
 ios.frame.tunnelmanager.n247 = { $value0 } · { $value1 }
 

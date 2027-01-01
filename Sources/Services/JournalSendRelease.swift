@@ -42,24 +42,18 @@ final class JournalSendRelease {
         }
     }
 
-    func authorize(_ appConfig: AppConfig, writeMarker: Bool = false) throws {
+    func authorize(_ appConfig: AppConfig) throws {
         let snapshot = self.credentialStore.snapshot()
         guard let pairing = snapshot.pairing,
               snapshot.deviceOwnerID != nil,
-              self.credentialStore.hasActiveOwner,
-              let key = journalSendConfirmationKey(for: pairing)
-        else {
+              self.credentialStore.hasActiveOwner else {
             releaseLog.error("\(JournalSendConfirmationStore.confirmFailedCode, privacy: .public)")
             throw JournalSendConfirmationStoreError.confirmFailed
         }
 
         do {
             try self.credentialStore.performOnKeychainQueue {
-                if writeMarker {
-                    try self.confirmationStore.grandfather(key: key)
-                } else {
-                    try self.confirmationStore.writeRecord(for: pairing)
-                }
+                try self.confirmationStore.writeRecord(for: pairing)
             }
         } catch {
             releaseLog.error("\(JournalSendConfirmationStore.confirmFailedCode, privacy: .public)")

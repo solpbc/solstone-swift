@@ -2,16 +2,12 @@
 // Copyright (c) 2026 sol pbc
 
 import SwiftUI
-import os
-
-private let onboardingWelcomeLog = Logger(subsystem: "app.solstone.swift", category: "onboarding")
 
 struct WelcomeScreen: View {
     @Environment(OnboardingFlow.self) private var onboardingFlow
     @Environment(AppConfig.self) private var appConfig
     @Environment(\.colorScheme) private var scheme
     @State private var isShowingPairFlow = false
-    @State private var didAutoAdvance = false
 
     private var pairStart: PairFlowView.PairFlowStart {
         if self.appConfig.pendingKeyedMark { return .resumeKeyed }
@@ -72,13 +68,6 @@ struct WelcomeScreen: View {
             )
         }
         .navigationTitle("")
-        .onAppear {
-            guard !self.didAutoAdvance else { return }
-            guard ProcessInfo.processInfo.arguments.contains("--integration-test-onboarding") else { return }
-            self.didAutoAdvance = true
-            onboardingWelcomeLog.info("onboarding auto-advancing welcome")
-            WelcomeSetup.notNow(onboarding: self.onboardingFlow)
-        }
     }
 }
 

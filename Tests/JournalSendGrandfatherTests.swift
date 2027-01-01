@@ -551,12 +551,6 @@ private final class GrandfatherBacking: @unchecked Sendable {
         self.marker = true
     }
 
-    func deleteMarker() {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        self.marker = false
-    }
-
     func readRecord() throws -> String? {
         self.lock.lock()
         defer { self.lock.unlock() }
@@ -581,8 +575,7 @@ private final class GrandfatherBacking: @unchecked Sendable {
             saveRecord: { try self.writeRecord($0) },
             deleteRecord: { self.deleteRecord() },
             loadMarker: { try self.readMarker() },
-            saveMarker: { try self.writeMarker() },
-            deleteMarker: { self.deleteMarker() }
+            saveMarker: { try self.writeMarker() }
         )
     }
 }

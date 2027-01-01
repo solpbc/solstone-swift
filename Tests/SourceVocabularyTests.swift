@@ -58,11 +58,6 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
         XCTAssertEqual(SourceVocabulary.addMoreSubline, "sources")
         XCTAssertEqual(SourceVocabulary.importTitle, "import")
         XCTAssertEqual(SourceVocabulary.importSubline, "photos and files")
-        XCTAssertEqual(SourceVocabulary.giveThisATileOnHome, "give this a tile on home")
-        XCTAssertEqual(
-            SourceVocabulary.hidingThisNeverTurnsItOff,
-            "taking a tile off home does not turn the source off. it just keeps home to what you actually look at."
-        )
         XCTAssertEqual(SourceVocabulary.whatItAddsTitle, "what it adds")
         XCTAssertEqual(SourceVocabulary.openSettings, "open ios settings")
         XCTAssertEqual(
@@ -87,20 +82,13 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
         XCTAssertEqual(SourceVocabulary.transferRateLabel, "transfer rate")
         XCTAssertEqual(SourceVocabulary.transferRateIdle, "idle")
         XCTAssertEqual(SourceVocabulary.details, "details")
-        XCTAssertEqual(SourceVocabulary.journalConnected, "your journal · connected")
-        XCTAssertEqual(SourceVocabulary.journalOffline, "your journal · offline")
         XCTAssertEqual(SourceVocabulary.openInJournal, "open in journal")
-        XCTAssertEqual(SourceVocabulary.connectDoorOwnTitle, "your own journal")
-        XCTAssertEqual(SourceVocabulary.connectDoorOwnSubtitle, "pair this device to your journal running on your computer.")
         XCTAssertEqual(SourceVocabulary.journalLivesTitle, "where your journal lives")
         XCTAssertEqual(SourceVocabulary.journalLivesOwnTitle, "your own journal")
         XCTAssertEqual(
             SourceVocabulary.journalLivesOwnBody,
             "pair to your journal on your computer. everything you've shared so far flows in."
         )
-        XCTAssertEqual(SourceVocabulary.pairingLinked, "journal connected")
-        XCTAssertEqual(SourceVocabulary.pairingAlreadyConnected, "this journal is already connected")
-        XCTAssertEqual(SourceVocabulary.pairingReconnected, "journal connection updated")
         XCTAssertEqual(SourceVocabulary.pairingStillTrying, "still trying to reach your journal.")
         XCTAssertEqual(
             SourceVocabulary.onThisPhoneScope,
@@ -134,20 +122,10 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
         )
         XCTAssertEqual(SourceVocabulary.onThisPhoneTurnOnSourceButton, "turn on a source")
         XCTAssertEqual(SourceVocabulary.migrationStageOnThisPhone, "on this device")
-        XCTAssertEqual(SourceVocabulary.migrationStageOnItsWay, "on its way")
-        XCTAssertEqual(SourceVocabulary.migrationStageInYourJournal, "in your journal")
-        XCTAssertEqual(SourceVocabulary.migrationHeadlineUpToDate, "your journal is up to date")
         XCTAssertEqual(SourceVocabulary.syncingPulse, "syncing to your journal…")
         XCTAssertEqual(SourceVocabulary.syncedHeadline, "all caught up")
         XCTAssertEqual(SourceVocabulary.syncedBody, "everything is in your journal")
         XCTAssertEqual(SourceVocabulary.offlineSafeLine, "on this device")
-        XCTAssertEqual(SourceVocabulary.migrationHeadlineSyncing(count: 1), "syncing 1 segment to your journal")
-        XCTAssertEqual(SourceVocabulary.migrationHeadlineSyncing(count: 2), "syncing 2 segments to your journal")
-        XCTAssertEqual(SourceVocabulary.lastActiveLine(relative: "just now"), "last active · just now")
-        XCTAssertEqual(
-            SourceVocabulary.migrationStageCount(12, stage: SourceVocabulary.migrationStageOnItsWay),
-            "12 on its way"
-        )
         XCTAssertEqual(SourceVocabulary.magicMomentShownHeadline, "it's on this device now")
         XCTAssertEqual(
             SourceVocabulary.magicMomentShownBody,
@@ -403,7 +381,6 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
         XCTAssertEqual(SourceVocabulary.watchReceivedLabel, "received")
         XCTAssertEqual(SourceVocabulary.watchNotYetInJournalLabel, "not yet in your journal")
         XCTAssertEqual(SourceVocabulary.watchHandedToJournalLabel, "handed to your journal")
-        XCTAssertEqual(SourceVocabulary.watchLastSyncLabel, "last sync")
         XCTAssertEqual(SourceVocabulary.watchLastSyncNever, "no sync yet")
         XCTAssertEqual(SourceVocabulary.watchActivationLabel, "activation")
         XCTAssertEqual(SourceVocabulary.watchPairedWithPhoneLabel, "paired with this device")
@@ -425,7 +402,6 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
         XCTAssertEqual(SourceVocabulary.watchRelativeJustNow, "just now")
         XCTAssertEqual(SourceVocabulary.watchShareDiagnosticsLabel, "share diagnostics")
         XCTAssertEqual(SourceVocabulary.watchShareDiagnosticsHint, "shares watch diagnostics.")
-        XCTAssertEqual(SourceVocabulary.watchPrepareDiagnosticsHint, "prepares watch diagnostics.")
         XCTAssertEqual(SourceVocabulary.watchDiagnosticsExportTitle, "watch diagnostics")
         XCTAssertEqual(SourceVocabulary.watchDiagnosticsExportFileName, "watch-diagnostics.txt")
         XCTAssertEqual(SourceVocabulary.problemReportsToggle, "keep problem reports")
@@ -539,7 +515,6 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
             SourceState.enrolling.voiceOverText(activeSubtext: SourceVocabulary.observerActiveSubtext, isJournalPaired: true),
             "setting up. getting ready…"
         )
-        XCTAssertNil(SourceState.readyToSetUp.universalSubtext(isJournalPaired: true))
         // ⛔ The state word is the whole message. It used to speak the source's *running*
         // line underneath it — "ready to set up. on." — which is the defect, not the spec.
         XCTAssertNil(SourceState.readyToSetUp.subtext(activeSubtext: SourceVocabulary.observerActiveSubtext, isJournalPaired: true))
@@ -550,7 +525,6 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
             SourceState.readyToSetUp.voiceOverText(activeSubtext: SourceVocabulary.observerActiveSubtext, isJournalPaired: true),
             "ready to set up"
         )
-        XCTAssertNil(SourceState.checking.universalSubtext(isJournalPaired: true))
         XCTAssertEqual(
             SourceState.checking.voiceOverText(activeSubtext: SourceVocabulary.observerActiveSubtext, isJournalPaired: true),
             "checking."
@@ -769,7 +743,6 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
             SourceVocabulary.watchReceivedLabel,
             SourceVocabulary.watchNotYetInJournalLabel,
             SourceVocabulary.watchHandedToJournalLabel,
-            SourceVocabulary.watchLastSyncLabel,
             SourceVocabulary.watchLastSyncNever,
             SourceVocabulary.watchActivationLabel,
             SourceVocabulary.watchPairedWithPhoneLabel,
@@ -790,7 +763,6 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
             SourceVocabulary.watchRelativeJustNow,
             SourceVocabulary.watchShareDiagnosticsLabel,
             SourceVocabulary.watchShareDiagnosticsHint,
-            SourceVocabulary.watchPrepareDiagnosticsHint,
             SourceVocabulary.watchDiagnosticsExportTitle,
             SourceVocabulary.onThisPhoneWatchAudioSourceLabel,
         ]
@@ -890,14 +862,10 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
             SourceVocabulary.onThisPhoneEmpty,
             SourceVocabulary.onThisPhoneTruthLine,
             SourceVocabulary.onThisPhoneConnectJournalButton,
-            SourceVocabulary.migrationHeadlineUpToDate,
             SourceVocabulary.syncingPulse,
             SourceVocabulary.syncedHeadline,
             SourceVocabulary.syncedBody,
             SourceVocabulary.offlineSafeLine,
-            SourceVocabulary.migrationHeadlineSyncing(count: 1),
-            SourceVocabulary.migrationHeadlineSyncing(count: 2),
-            SourceVocabulary.lastActiveLine(relative: "just now"),
             SourceVocabulary.onThisPhoneFailureRetryableMessage(count: 1),
             SourceVocabulary.onThisPhoneFailureRetryableMessage(count: 5),
             SourceVocabulary.onThisPhoneFailurePermanentMessage(reason: SourceVocabulary.onThisPhoneFailureReasonNetwork),
@@ -950,8 +918,6 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
             SourceVocabulary.addMoreSubline,
             SourceVocabulary.importTitle,
             SourceVocabulary.importSubline,
-            SourceVocabulary.giveThisATileOnHome,
-            SourceVocabulary.hidingThisNeverTurnsItOff,
             SourceVocabulary.whatItAddsTitle,
             SourceVocabulary.openSettings,
             SourceVocabulary.trustLineConfigured,
@@ -986,14 +952,11 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
             SourceVocabulary.watchSetupStepActive,
             SourceVocabulary.watchSetupStepComplete,
             SourceVocabulary.whatItAdds,
-            SourceVocabulary.pendingSeam,
             SourceVocabulary.importerWhatItAdds,
             SourceVocabulary.importFilesRow,
             SourceVocabulary.importFilesHint,
             SourceVocabulary.onThisPhone,
             SourceVocabulary.dayLocalityNoJournal,
-            SourceVocabulary.journalConnected,
-            SourceVocabulary.journalOffline,
             SourceVocabulary.onThisPhoneScope,
             SourceVocabulary.onThisPhoneScopeConnected,
             SourceVocabulary.onThisPhoneScopeOfflinePaired,
@@ -1005,17 +968,10 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
             SourceVocabulary.onThisPhoneNotBackedUp,
             SourceVocabulary.onThisPhoneTurnOnSourceButton,
             SourceVocabulary.migrationStageOnThisPhone,
-            SourceVocabulary.migrationStageOnItsWay,
-            SourceVocabulary.migrationStageInYourJournal,
-            SourceVocabulary.migrationHeadlineUpToDate,
             SourceVocabulary.syncingPulse,
             SourceVocabulary.syncedHeadline,
             SourceVocabulary.syncedBody,
             SourceVocabulary.offlineSafeLine,
-            SourceVocabulary.migrationHeadlineSyncing(count: 1),
-            SourceVocabulary.migrationHeadlineSyncing(count: 2),
-            SourceVocabulary.lastActiveLine(relative: "just now"),
-            SourceVocabulary.migrationStageCount(2, stage: SourceVocabulary.migrationStageOnItsWay),
             SourceVocabulary.onThisPhoneAgedBacklog(count: 2),
             SourceVocabulary.onThisPhoneLocationRowLabel(count: 2),
             SourceVocabulary.yourJournalSection,
@@ -1023,7 +979,6 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
             SourceVocabulary.transferRateIdle,
             SourceVocabulary.details,
             SourceVocabulary.notProvided,
-            SourceVocabulary.originAppNotProvided,
             SourceVocabulary.rawOriginalUnavailable,
             SourceVocabulary.openJournalLink,
             SourceVocabulary.openInJournal,
@@ -1067,8 +1022,6 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
             SourceVocabulary.onThisPhoneShareSummary(originApp: "Files", relativeDay: "today", shortTime: "9:30 AM"),
             SourceVocabulary.onThisPhoneFileDetail(filename: "item.pdf", size: "2 KB"),
             SourceVocabulary.onThisPhoneFixCount(count: 2),
-            SourceVocabulary.connectDoorOwnTitle,
-            SourceVocabulary.connectDoorOwnSubtitle,
             SourceVocabulary.journalLivesTitle,
             SourceVocabulary.journalLivesOwnTitle,
             SourceVocabulary.journalLivesOwnBody,
@@ -1081,14 +1034,10 @@ nonisolated final class SourceVocabularyTests: XCTestCase {
             SourceVocabulary.journalSetupDataLine,
             SourceVocabulary.journalLivesConnectAction,
             SourceVocabulary.stallPairAgainLabel,
-            SourceVocabulary.pairingLinked,
-            SourceVocabulary.pairingAlreadyConnected,
-            SourceVocabulary.pairingReconnected,
             SourceVocabulary.pairingStillTrying,
             SourceVocabulary.drop,
             SourceVocabulary.cancel,
             SourceVocabulary.undo,
-            SourceVocabulary.turnOn,
             SourceVocabulary.pause,
             SourceVocabulary.resume,
             SourceVocabulary.journalTunnel,

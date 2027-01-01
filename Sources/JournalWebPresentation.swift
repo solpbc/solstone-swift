@@ -14,7 +14,7 @@ nonisolated enum JournalWebPresentation {
         case started
         case committed
         case finished
-        case failed(urlErrorCode: Int)
+        case failed
     }
 
     /// Resolves the live loopback journal URL at present time. Thin wrapper over
@@ -37,9 +37,5 @@ nonisolated enum JournalWebPresentation {
         }
     }
 
-    /// Tunnel/connection dropped while the view is open.
-    static let connectionLostState: LoadState = .error(message: Self.connectionLostMessage)
-
     static let loadFailureMessage = AppStrings.ios_app_loadfailuremessage()
-    static let connectionLostMessage = AppStrings.ios_app_connectionlostmessage()
 }

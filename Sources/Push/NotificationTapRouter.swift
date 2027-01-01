@@ -36,11 +36,6 @@ final class NotificationTapRouter: NSObject, UNUserNotificationCenterDelegate, @
     nonisolated static let observerActivityRearmCategoryIdentifier = NoticeRecovery.observerActivityRearmCategoryIdentifier
     nonisolated static let screencastUnconfirmedCategoryIdentifier = NoticeRecovery.screencastUnconfirmedCategoryIdentifier
 
-    nonisolated struct TapPayload {
-        let categoryIdentifier: String
-        let userInfo: [AnyHashable: Any]
-    }
-
     private let isPaired: @Sendable () -> Bool
     private let onRoute: @MainActor @Sendable (NotificationRoute) -> Void
     private let onNotice: @MainActor @Sendable (NoticeIntake) -> Void
@@ -159,23 +154,6 @@ final class NotificationTapRouter: NSObject, UNUserNotificationCenterDelegate, @
         userInfo: [AnyHashable: Any]
     ) async -> UNNotificationPresentationOptions {
         await self.presentForeground(category, identifier, userInfo)
-    }
-
-    nonisolated static func route(from response: UNNotificationResponse, isPaired: Bool = false) -> NotificationRoute {
-        let content = response.notification.request.content
-        return self.route(
-            categoryId: content.categoryIdentifier,
-            userInfo: content.userInfo,
-            isPaired: isPaired
-        )
-    }
-
-    nonisolated static func route(from payload: TapPayload, isPaired: Bool = false) -> NotificationRoute {
-        self.route(
-            categoryId: payload.categoryIdentifier,
-            userInfo: payload.userInfo,
-            isPaired: isPaired
-        )
     }
 
     /// Local actions only. A raw `solstone.open` is not a destination: the sealed envelope is.

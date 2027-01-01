@@ -1,9 +1,3 @@
-ios.app.addmorealreadyonhome = ပင်မတွင် ရှိပြီးသား
-
-ios.app.addmorefooter = ရင်းမြစ်တစ်ခုကို ဖွင့်ပြီး လုပ်ဆောင်ပုံကို ပြောင်းနိုင်သလို ၎င်း၏ အကွက်ကို ထည့်နိုင်၊ ဖယ်ရှားနိုင်သည်။
-
-ios.app.addmorenotonhome = ပင်မတွင် မရှိ
-
 ios.app.addmoresubline = ရင်းမြစ်များ
 
 ios.app.addmoresuggestionsbody = ဤနေရာတွင် ထည့်လိုသည့် အခြားရင်းမြစ်များကို အကြံပြုပါ။
@@ -74,11 +68,7 @@ ios.app.checkconnection = ချိတ်ဆက်မှု စစ်ဆေး
 
 ios.app.confirmthemarkaction = အမှတ်အသား အတည်ပြု
 
-ios.app.connectdoorownsubtitle = ဤစက်ကို ကွန်ပျူတာပေါ်တွင် အလုပ်လုပ်နေသည့် သင့်ဂျာနယ်နှင့် တွဲချိတ်ပါ။
-
 ios.app.connecting = ချိတ်ဆက်နေသည်…
-
-ios.app.connectionlostmessage = သင့်ဂျာနယ်နှင့် ချိတ်ဆက်မှုပြတ်သွားသည်။ solstone အက်ပ်ကို ဖွင့်ထားပြီး ထပ်စမ်းပါ။
 
 ios.app.daytoday = ယနေ့
 
@@ -134,15 +124,11 @@ ios.app.gethelp = အကူအညီ ရယူ
 
 ios.app.gettingready = ပြင်ဆင်နေသည်…
 
-ios.app.givethisatileonhome = ပင်မတွင် ဤအကွက်ကို ထည့်
-
 ios.app.greetingafternoon = နေ့လယ်ခင်း မင်္ဂလာပါ
 
 ios.app.greetingevening = ညနေခင်း မင်္ဂလာပါ
 
 ios.app.greetingmorning = မနက်ခင်း မင်္ဂလာပါ
-
-ios.app.hidingthisneverturnsitoff = ပင်မမှ အကွက်ဖယ်ရှားလျှင် ရင်းမြစ် ပိတ်သွားမည်မဟုတ်ပါ။ ကြည့်ဖြစ်သည့် အကွက်များသာ ပင်မတွင် ကျန်သည်။
 
 ios.app.importfileshint = ထည့်သွင်းရန် ဖိုင်များကို ရွေးသည်။
 
@@ -155,8 +141,6 @@ ios.app.importtitle = ထည့်သွင်း
 ios.app.init = မျှဝေမှတ်တမ်း အဟောင်းများကို ချုံ့ဖယ်ပြီး
 
 ios.app.inyourjournal = သင့်ဂျာနယ်ထဲတွင် ရှိသည်
-
-ios.app.journalconnected = သင့်ဂျာနယ် · ချိတ်ဆက်ထားသည်
 
 ios.app.journallivesconnectaction = ချိတ်ဆက်
 
@@ -188,11 +172,7 @@ ios.app.journalmarkmismatchemailsupport = { $url1 } သို့ အီးမေ
 
 ios.app.journalmarkmismatchscanagain = ထပ်စကင်ဖတ်
 
-ios.app.journaloffline = သင့်ဂျာနယ် · အော့ဖ်လိုင်း
-
 ios.app.journaltunnel = သီးသန့်ကွန်ရက်
-
-ios.app.lastactiveline = နောက်ဆုံး အသုံးပြုခဲ့ချိန် · { $relative }
 
 ios.app.lastsyncedlabel = နောက်ဆုံး ထပ်တူညှိချိန်
 
@@ -213,8 +193,6 @@ ios.app.magicmomentshownsecondary = အဆင်ပြေချိန် ဂျ�
 ios.app.microphonetakensubtext = ဖုန်းခေါ်ဆိုမှု သို့မဟုတ် အခြားအက်ပ်က မိုက်ခရိုဖုန်းကို သုံးနေသည်။ အသုံးပြုနိုင်ချိန် ဆက်လုပ်ပါ။
 
 ios.app.microphonetakensubtextcompact = အခြားအက်ပ်က မိုက်ခရိုဖုန်းကို သုံးနေသည်။
-
-ios.app.migrationheadlineuptodate = သင့်ဂျာနယ်က နောက်ဆုံးအခြေအနေတွင် ရှိသည်
 
 ios.app.moreimportshint = ဂျာနယ်ရှိ ထည့်သွင်းမှုစာမျက်နှာကို ဖွင့်သည်။
 
@@ -310,8 +288,6 @@ ios.app.onthisphoneobservationslabel = အမှတ်တရများ
 
 ios.app.onthisphoneobservedsummary = ဤစက်တွင် · { $datePhrase }
 
-ios.app.onthisphoneopenaction = ဤနေရာတွင် ရှိသည်ကို ကြည့်
-
 ios.app.onthisphonerefusalpacedmessage = သင့်ဂျာနယ်က ယင်းကို လက်မခံခဲ့ပါ။ ဤစက်တွင်သာ ရှိမည်။ တစ်နေ့ တစ်ကြိမ်ခန့်၊ အက်ပ် သို့မဟုတ် ဂျာနယ် အပ်ဒိတ်လုပ်ပြီးချိန်၊ သို့မဟုတ် { $tryNow } ကို နှိပ်ချိန်တွင် ထပ်စမ်းမည်။
 
 ios.app.onthisphonescope = မျှဝေခဲ့သမျှ ဂျာနယ် မချိတ်ဆက်မချင်း ဤစက်တွင် ရှိသည်။
@@ -344,21 +320,11 @@ ios.app.openthesolstoneapponyourwatch = လက်ပတ်နာရီတွင�
 
 ios.app.openthesolstoneapponyourwatchto = ပြန်စတင်ရန် လက်ပတ်နာရီတွင် solstone အက်ပ် ဖွင့်ပါ။
 
-ios.app.originappnotprovided = မူလအက်ပ်ကို မဖော်ပြထားပါ
-
-ios.app.pairingalreadyconnected = ဤဂျာနယ်နှင့် ချိတ်ဆက်ပြီးသား
-
-ios.app.pairinglinked = ဂျာနယ်နှင့် ချိတ်ဆက်ထားသည်
-
-ios.app.pairingreconnected = ဂျာနယ်ချိတ်ဆက်မှုကို အပ်ဒိတ်လုပ်ပြီး
-
 ios.app.pairingstilltrying = သင့်ဂျာနယ်ကို ဆက်သွယ်ရန် ကြိုးစားနေဆဲဖြစ်သည်။
 
 ios.app.pausedsubtext = ခဏရပ်ထားသည်။ ပြန်လက်ခံရန် ဆက်လုပ်ပါ။
 
 ios.app.pausedsubtextcompact = ယင်းကို ခဏရပ်ထားသည်။
-
-ios.app.pendingseam = ယခု စောင့်နေသည့်အရာ မရှိပါ။
 
 ios.app.positionrow = လက်ရှိ
 
@@ -474,8 +440,6 @@ ios.app.screencastreadytext = မျက်နှာပြင် အသင့်�
 
 ios.app.screencaststartbutton = မျက်နှာပြင် စ
 
-ios.app.screencaststopbutton = မျက်နှာပြင် ရပ်
-
 ios.app.screencastsystemendedsubtext = မျက်နှာပြင် မျှဝေမှု ပြီးဆုံးသွားသည်
 
 ios.app.sending = ပို့နေသည်
@@ -531,8 +495,6 @@ ios.app.trustlineconfigured = သင့်ဂျာနယ်ထဲသို့�
 ios.app.trynow = ယခု စမ်းပါ
 
 ios.app.turnitonanytime = အချိန်မရွေး ဖွင့်နိုင်သည်။
-
-ios.app.turnon = ဖွင့်
 
 ios.app.unavailable = မရနိုင်ပါ
 
@@ -662,8 +624,6 @@ ios.app.watchlaststagingdetaillabel = နောက်ဆုံး ကြို�
 
 ios.app.watchlastsyncdetaillabel = နောက်ဆုံး ထပ်တူညှိမှု အသေးစိတ်
 
-ios.app.watchlastsynclabel = နောက်ဆုံး ထပ်တူညှိချိန်
-
 ios.app.watchlastsyncnever = ထပ်တူ မညှိရသေးပါ
 
 ios.app.watchlastuploaderrorlabel = နောက်ဆုံး အပ်လုဒ်အမှား
@@ -731,8 +691,6 @@ ios.app.watchpipelinerelaystuckreason = လက်ပတ်နာရီတွင�
 ios.app.watchpipelinereportedgrouplabel = လက်ပတ်နာရီက တင်ပြသည်
 
 ios.app.watchpipelinestaleasof = { $relative } အထိ
-
-ios.app.watchpreparediagnosticshint = လက်ပတ်နာရီ အခြေအနေစစ်ဆေးချက်များကို ပြင်ဆင်သည်။
 
 ios.app.watchpresenceconnectednow = လက်ပတ်နာရီ ယခု ချိတ်ဆက်ထားသည်
 
@@ -2718,11 +2676,6 @@ ios.plural.sourcevocabulary.n796 =
        *[other] တည်နေရာတိုင်းတာချက် { $value0 } ခု
     }
 
-ios.plural.sourcevocabulary.n801 =
-    { $count ->
-       *[other] အပိုင်း { $value0 } ခု သင့်ဂျာနယ်ထဲ ပို့နေသည်
-        }
-
 ios.plural.watchelapsedduration.n23 =
     { $count ->
        *[other] { $value0 } စက္ကန့်
@@ -3038,8 +2991,6 @@ ios.source.attention.spoken = စစ်ဆေးရန်လိုသည်။
 ios.frame.homesourcetile.n66 = { $value0 }။ { $value1 }
 
 ios.frame.onthisphonemodel.n230 = { $value0 } · { $value1 }
-
-ios.frame.sourcevocabulary.n806 = { $value0 } { $value1 }
 
 ios.frame.tunnelmanager.n247 = { $value0 } · { $value1 }
 

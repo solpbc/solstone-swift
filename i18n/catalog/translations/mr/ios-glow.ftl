@@ -1675,11 +1675,6 @@ ios.plural.sourcevocabulary.n796 = { $count ->
    *[other] स्थानाची { $value0 } वाचने
 }
 
-ios.plural.sourcevocabulary.n801 = { $count ->
-    [one] 1 भाग तुमच्या जर्नलमध्ये सिंक होत आहे
-   *[other] { $value0 } भाग तुमच्या जर्नलमध्ये सिंक होत आहेत
-}
-
 ios.plural.sourcevocabularyfinishsyncing.n36 = { $count ->
     [one] 1 आयटम प्रतीक्षेत
    *[other] { $value0 } आयटम प्रतीक्षेत

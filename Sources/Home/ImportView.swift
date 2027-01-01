@@ -543,13 +543,9 @@ struct ImportView: View {
                     instanceID: instanceID,
                     isPaired: appConfig.isPaired,
                     markConfirmed: appConfig.journalSendConfirmed,
-                    isPairingCurrent: {
-                        appConfig.isPaired
-                            && appConfig.journalSendConfirmed
-                            && !shareTransferHolder.isPairingRefused
-                            && appConfig.deviceID == instanceID
-                            && tunnelManager.activeConnection?.port == localPort
-                    }
+                    isPairingCurrent: shareTransferHolder.pairingCheck(
+                        appConfig: appConfig, tunnel: tunnelManager, instanceID: instanceID, localPort: localPort
+                    )
                 )
             }
         }

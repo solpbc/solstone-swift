@@ -3,6 +3,8 @@
 
 @testable import solstone_swift
 import Foundation
+import SolstoneSPL
+import os
 import WebKit
 import XCTest
 
@@ -965,17 +967,37 @@ final class ImportOXTests: XCTestCase {
             deliveredAt: baseDate.addingTimeInterval(-10)
         )
 
-        let pairingCurrent = MainActorFlag(true)
+        let saved = OSAllocatedUnfairLock<StoredPairing?>(initialState: nil)
+        let confirmation = JournalSendConfirmationStore.memory()
+        let credentials = PairingCredentialStore(
+            confirmationStore: confirmation,
+            migrationStore: .memory(),
+            loadPairing: { saved.withLock { $0 } },
+            savePairing: { pairing in saved.withLock { $0 = pairing } },
+            deletePairing: { saved.withLock { $0 = nil } }
+        )
+        let root = self.tempRoot!
+        let config = AppConfig(
+            confirmationStore: confirmation, store: credentials,
+            appGroupMirror: AppGroupMirror(rootURLProvider: { root })
+        )
+        config.seedUITestPairing(deviceID: "journal-a")
+        let tunnel = TunnelManager(transport: MockCFTunnelTransport(), store: credentials)
+        tunnel.forceConnected(port: 7071, via: .lan)
+        let pairingCurrent = holder.pairingCheck(
+            appConfig: config, tunnel: tunnel, instanceID: "journal-a", localPort: 7071
+        )
+        XCTAssertTrue(pairingCurrent())
         let queriedBox = LockedArray<String>()
         await holder.reconcileReadyToReview(
             localPort: 7071,
             instanceID: "journal-a",
             isPaired: true,
             markConfirmed: true,
-            isPairingCurrent: { pairingCurrent.value },
+            isPairingCurrent: pairingCurrent,
             fetchStatus: { _, importID in
                 queriedBox.append(importID)
-                await MainActor.run { pairingCurrent.value = false }
+                await MainActor.run { config.deviceID = "journal-b" }
                 return .ok(ImportStatusPollPayload(status: "success", timestamp: importID))
             }
         )
@@ -986,18 +1008,20 @@ final class ImportOXTests: XCTestCase {
         XCTAssertFalse(holder.isPairingRefused)
 
         // Pairing changing in flight on a 401 response must also discard without flagging pairing refusal
-        let pairingCurrentAuth = MainActorFlag(true)
+        config.deviceID = "journal-a"
+        XCTAssertTrue(pairingCurrent())
         await holder.reconcileReadyToReview(
             localPort: 7071,
             instanceID: "journal-a",
             isPaired: true,
             markConfirmed: true,
-            isPairingCurrent: { pairingCurrentAuth.value },
+            isPairingCurrent: pairingCurrent,
             fetchStatus: { _, _ in
-                await MainActor.run { pairingCurrentAuth.value = false }
+                await MainActor.run { tunnel.forceConnected(port: 7072, via: .lan) }
                 return .pairingRefused(401)
             }
         )
+        XCTAssertFalse(pairingCurrent())
         XCTAssertFalse(holder.isPairingRefused)
     }
 
@@ -1387,14 +1411,5 @@ private nonisolated final class LockedArray<Element: Sendable>: @unchecked Senda
         self.lock.lock()
         defer { self.lock.unlock() }
         return self.storage
-    }
-}
-
-@MainActor
-private final class MainActorFlag {
-    var value: Bool
-
-    init(_ value: Bool) {
-        self.value = value
     }
 }

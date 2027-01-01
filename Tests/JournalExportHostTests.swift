@@ -69,7 +69,6 @@ final class JournalExportHostTests: XCTestCase {
     func testDeviceSpaceOmitsFreeBytesWhenProviderWithholdsCapacity() async throws {
         let manager = JournalExportTransferManager(
             platformName: "ios",
-            prepareRequest: { _ in },
             volumeSpaceProbe: { _ in nil }
         )
         let host = try XCTUnwrap(JournalImportHost(
@@ -106,7 +105,6 @@ final class JournalExportHostTests: XCTestCase {
 
         let manager = JournalExportTransferManager(
             platformName: "ios",
-            prepareRequest: { _ in },
             volumeSpaceProbe: { _ in nil }
         )
         let host = try XCTUnwrap(JournalImportHost(
@@ -154,7 +152,6 @@ final class JournalExportHostTests: XCTestCase {
         let exportID = "exp_ios_low_1"
         let manager = JournalExportTransferManager(
             platformName: "ipados",
-            prepareRequest: { _ in },
             volumeSpaceProbe: { _ in 1024 }
         )
         let host = try XCTUnwrap(JournalImportHost(
@@ -340,7 +337,6 @@ final class JournalExportHostTests: XCTestCase {
 
         let manager = JournalExportTransferManager(
             platformName: "ios",
-            prepareRequest: { _ in },
             volumeSpaceProbe: { _ in 100_000_000 },
             onChunkWritten: {
                 let part = JournalExportTransferManager.discoverExistingPartFile(
@@ -406,7 +402,6 @@ final class JournalExportHostTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: folder) }
         let manager = JournalExportTransferManager(
             platformName: "ios",
-            prepareRequest: { _ in },
             volumeSpaceProbe: { _ in 100_000_000 }
         )
         let host = try XCTUnwrap(JournalImportHost(
@@ -463,7 +458,6 @@ final class JournalExportHostTests: XCTestCase {
 
         let manager = JournalExportTransferManager(
             platformName: "ios",
-            prepareRequest: { _ in },
             volumeSpaceProbe: { _ in 100_000_000 }
         )
         let host = try XCTUnwrap(JournalImportHost(
@@ -627,7 +621,6 @@ final class JournalExportHostTests: XCTestCase {
 
         let manager = JournalExportTransferManager(
             platformName: "ios",
-            prepareRequest: { _ in },
             volumeSpaceProbe: { _ in 100_000_000 }
         )
         let host = try XCTUnwrap(JournalImportHost(
@@ -678,7 +671,6 @@ final class JournalExportHostTests: XCTestCase {
 
         let manager = JournalExportTransferManager(
             platformName: "ios",
-            prepareRequest: { _ in },
             volumeSpaceProbe: { _ in 512 * 1024 * 1024 },
             onChunkWritten: {
                 try? await Task.sleep(for: .milliseconds(2))
@@ -736,7 +728,6 @@ final class JournalExportHostTests: XCTestCase {
 
         let manager = JournalExportTransferManager(
             platformName: "ios",
-            prepareRequest: { _ in },
             volumeSpaceProbe: { _ in 100_000_000 }
         )
         let host = try XCTUnwrap(JournalImportHost(
@@ -796,7 +787,6 @@ final class JournalExportHostTests: XCTestCase {
         let chunkGate = ExportChunkGate()
         let manager = JournalExportTransferManager(
             platformName: "ios",
-            prepareRequest: { _ in },
             volumeSpaceProbe: { _ in 100_000_000 },
             onChunkWritten: {
                 await chunkGate.chunkWritten()
@@ -1169,7 +1159,6 @@ final class JournalExportHostTests: XCTestCase {
         let cancelIssued = DispatchSemaphore(value: 0)
         let manager = JournalExportTransferManager(
             platformName: "ios",
-            prepareRequest: { _ in },
             volumeSpaceProbe: { _ in 10 * 1024 * 1024 * 1024 },
             onVerifyChunkRead: { offset in
                 if verifyBox.fireOnceAtOrAbove(256 * 1024, offset: offset) {
@@ -1278,7 +1267,6 @@ final class JournalExportHostTests: XCTestCase {
             // 4 MiB free refuses with required_bytes == 5 MiB and keeps partial intact.
             let tightManager = JournalExportTransferManager(
                 platformName: "ipados",
-                prepareRequest: { _ in },
                 volumeSpaceProbe: { _ in 4 * 1024 * 1024 }
             )
             let tightHost = try XCTUnwrap(JournalImportHost(
@@ -1308,7 +1296,6 @@ final class JournalExportHostTests: XCTestCase {
             // Fresh manager with exactly 5 MiB free credits the 12 MiB partial and resumes via Range + If-Range.
             let freshManager = JournalExportTransferManager(
                 platformName: "ipados",
-                prepareRequest: { _ in },
                 volumeSpaceProbe: { _ in fiveMiB }
             )
             let freshHost = try XCTUnwrap(JournalImportHost(
@@ -1365,7 +1352,6 @@ final class JournalExportHostTests: XCTestCase {
 
             let manager = JournalExportTransferManager(
                 platformName: "ipados",
-                prepareRequest: { _ in },
                 volumeSpaceProbe: { _ in 1 * 1024 * 1024 }
             )
             let host = try XCTUnwrap(JournalImportHost(
@@ -1418,7 +1404,6 @@ final class JournalExportHostTests: XCTestCase {
 
             let manager = JournalExportTransferManager(
                 platformName: "ios",
-                prepareRequest: { _ in },
                 volumeSpaceProbe: { _ in 1 * 1024 * 1024 }
             )
             let host = try XCTUnwrap(JournalImportHost(
@@ -1567,7 +1552,6 @@ final class JournalExportHostTests: XCTestCase {
 
             let manager = JournalExportTransferManager(
                 platformName: "ipados",
-                prepareRequest: { _ in },
                 volumeSpaceProbe: { _ in 1 * 1024 * 1024 }
             )
             let host = try XCTUnwrap(JournalImportHost(
@@ -1625,7 +1609,6 @@ final class JournalExportHostTests: XCTestCase {
 
             let manager = JournalExportTransferManager(
                 platformName: "ios",
-                prepareRequest: { _ in },
                 volumeSpaceProbe: { _ in 1 * 1024 * 1024 }
             )
             let host = try XCTUnwrap(JournalImportHost(
@@ -1682,7 +1665,6 @@ final class JournalExportHostTests: XCTestCase {
 
             let manager = JournalExportTransferManager(
                 platformName: "ipados",
-                prepareRequest: { _ in },
                 volumeSpaceProbe: { _ in 1 * 1024 * 1024 }
             )
             let host = try XCTUnwrap(JournalImportHost(
@@ -1737,7 +1719,6 @@ final class JournalExportHostTests: XCTestCase {
 
             let manager = JournalExportTransferManager(
                 platformName: "ios",
-                prepareRequest: { _ in },
                 volumeSpaceProbe: { _ in 1 * 1024 * 1024 }
             )
             let host = try XCTUnwrap(JournalImportHost(

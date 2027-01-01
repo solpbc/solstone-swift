@@ -88,7 +88,6 @@ final class PushNotificationManager {
     @ObservationIgnored private let register: @MainActor @Sendable () -> Void
     @ObservationIgnored private let isSimulator: Bool
     @ObservationIgnored private let profileBytes: @Sendable () -> Data?
-    @ObservationIgnored private var tokenContinuations: [UUID: AsyncStream<String>.Continuation] = [:]
     @ObservationIgnored private var registrationGeneration: UInt64 = 0
     @ObservationIgnored private let noticeLive: (any NoticeLiveTunneling)?
 
@@ -225,23 +224,6 @@ final class PushNotificationManager {
     func requestAuthorization() async {
         self.requestingPermission = true
         defer { self.requestingPermission = false }
-#if DEBUG
-        if let granted = self.integrationTestAuthorizationDecision {
-            self.permissionState = granted ? .authorized : .denied
-            if granted {
-                if self.activeLocalPort == nil,
-                   let localPort = Self.integrationTestPairingPort
-                {
-                    self.activeLocalPort = localPort
-                }
-                log.info("push authorization granted (integration)")
-                await self.submitToken(Self.integrationTestToken())
-            } else {
-                log.info("push authorization denied (integration)")
-            }
-            return
-        }
-#endif
         do {
             let granted = try await UNUserNotificationCenter.current().requestAuthorization(
                 options: [.alert, .sound, .badge]
@@ -265,7 +247,6 @@ final class PushNotificationManager {
         self.deviceToken = hexToken
         if !hexToken.isEmpty {
             self.systemToken = hexToken
-            self.yieldDeviceToken(hexToken)
         }
 
         guard self.ownerEnabled else {
@@ -474,21 +455,6 @@ final class PushNotificationManager {
         let detail = error.localizedDescription
         self.registrationState = .failed(reason: detail)
         log.error("remote registration failed: \(detail, privacy: .public)")
-    }
-
-    func deviceTokenStream() -> AsyncStream<String> {
-        AsyncStream { continuation in
-            let id = UUID()
-            self.tokenContinuations[id] = continuation
-            if let deviceToken = self.deviceToken, !deviceToken.isEmpty {
-                continuation.yield(deviceToken)
-            }
-            continuation.onTermination = { @Sendable _ in
-                Task { @MainActor [weak self] in
-                    self?.tokenContinuations.removeValue(forKey: id)
-                }
-            }
-        }
     }
 
     nonisolated static func apsEnvironment(fromProfile profile: Data) -> String? {
@@ -796,33 +762,8 @@ private extension PushNotificationManager {
         return try? JSONSerialization.data(withJSONObject: payload)
     }
 
-    var integrationTestAuthorizationDecision: Bool? {
-        let arguments = ProcessInfo.processInfo.arguments
-        if arguments.contains("--integration-test-onboarding-grant-notifications") {
-            return true
-        }
-        if arguments.contains("--integration-test-onboarding-deny-notifications") {
-            return false
-        }
-        return nil
-    }
-
-    static var integrationTestPairingPort: Int? {
-        Int(ProcessInfo.processInfo.environment["MOCK_PAIRING_PORT"] ?? "")
-    }
-
-    static func integrationTestToken() -> Data {
-        Data("integration-push-token".utf8)
-    }
-
     static func hexEncode(_ token: Data) -> String {
         token.map { String(format: "%02x", $0) }.joined()
-    }
-
-    func yieldDeviceToken(_ token: String) {
-        for continuation in self.tokenContinuations.values {
-            continuation.yield(token)
-        }
     }
 }
 

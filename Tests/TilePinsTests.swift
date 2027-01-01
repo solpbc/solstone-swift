@@ -174,7 +174,7 @@ nonisolated final class TilePinsTests: XCTestCase {
         )
         let confirmationStore = JournalSendConfirmationStore(
             loadRecord: { nil }, saveRecord: { _ in }, deleteRecord: {},
-            loadMarker: { false }, saveMarker: {}, deleteMarker: {}
+            loadMarker: { false }, saveMarker: {}
         )
         let credStore = PairingCredentialStore(
             confirmationStore: confirmationStore,

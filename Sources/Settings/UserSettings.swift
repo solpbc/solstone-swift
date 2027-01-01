@@ -79,7 +79,3 @@ enum UserSettings: Sendable {
         return Set(ids)
     }
 }
-
-nonisolated func isHomeSourceVisible(id: String, hiddenIDs: Set<String>) -> Bool {
-    !hiddenIDs.contains(id)
-}

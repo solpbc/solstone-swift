@@ -839,7 +839,7 @@ private struct UnpairThisDeviceAlert: ViewModifier {
     }
 
     private func unpair() async {
-        await unpairThisDevice(
+        await unpairAndReturnToOnboarding(
             appConfig: self.appConfig,
             onboardingFlow: self.onboardingFlow,
             tunnelManager: self.tunnelManager

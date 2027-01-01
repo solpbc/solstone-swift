@@ -929,7 +929,7 @@ extension TransferRefusalPacingTests {
         var disconnected = 0
         await BackgroundDrainCoordinator(
             totals: { sendableUploadTotals(mobileSegment: mobile, watch: watch, share: share) },
-            inFlight: { uploadInFlight(mobileSegment: mobile, watch: watch, share: share) },
+            inFlight: { uploadInFlight(mirror: mirror) },
             backoff: { uploadBackoff(mirror: mirror) },
             isSustaining: { false },
             isConnected: { true },

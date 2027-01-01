@@ -79,6 +79,24 @@ final class AuthenticatedHomeClientTests: XCTestCase {
         super.tearDown()
     }
 
+    func testImportStatusDistinguishesBridgeRefusalFromJournalRefusal() async {
+        let cases: [(Int, [String: String], ImportStatusFetchResult)] = [
+            (403, [:], .pairingRefused(403)),
+            (403, ["X-SPL-Loopback-Refused": "missing"], .transientOrUnexpected(nil)),
+            (401, [:], .pairingRefused(401)),
+        ]
+        for (status, headers, expected) in cases {
+            MockURLProtocol.requestHandler = { request in
+                let response = HTTPURLResponse(
+                    url: try XCTUnwrap(request.url), statusCode: status, httpVersion: nil, headerFields: headers
+                )
+                return (try XCTUnwrap(response), Data())
+            }
+            let result = await self.makeTestClient().fetchImportStatus(localPort: 7071, importID: "20261122_140500")
+            XCTAssertEqual(result, expected)
+        }
+    }
+
     /// Only the journal's own answer says that there is no PIN. Anything near it says nothing.
     func testOnlyAWholeAnswerSaysWhetherThereIsAPIN() async throws {
         let cases: [(Int, String, AuthenticatedHomeClient.DashboardPIN?)] = [

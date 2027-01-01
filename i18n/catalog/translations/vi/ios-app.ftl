@@ -58,12 +58,6 @@ ios.addmore.section.thisiphone = thêm trên iphone này
 
 ios.addmore.sync.hint = mở { $name } trong nhật ký của bạn.
 
-ios.app.addmorealreadyonhome = đã có trên trang chính
-
-ios.app.addmorefooter = mở bất kỳ nguồn nào để thay đổi cách hoạt động, và thêm hoặc gỡ ô của nguồn đó.
-
-ios.app.addmorenotonhome = chưa có trên trang chính
-
 ios.app.addmoresubline = nguồn
 
 ios.app.addmoresuggestionsbody = đề xuất thêm nguồn khác mà bạn muốn có ở đây
@@ -138,11 +132,7 @@ ios.app.choiceunsavedretrying = lựa chọn của bạn đã có hiệu lực. 
 
 ios.app.confirmthemarkaction = xác nhận dấu nhận biết
 
-ios.app.connectdoorownsubtitle = ghép nối thiết bị này với nhật ký đang chạy trên máy tính của bạn.
-
 ios.app.connecting = đang kết nối…
-
-ios.app.connectionlostmessage = đã mất kết nối tới nhật ký của bạn. giữ ứng dụng solstone mở rồi thử lại.
 
 ios.app.daytoday = hôm nay
 
@@ -234,8 +224,6 @@ ios.app.gethelp = nhận trợ giúp
 
 ios.app.gettingready = đang chuẩn bị…
 
-ios.app.givethisatileonhome = thêm ô này lên trang chính
-
 ios.app.greetingafternoon = chào buổi chiều
 
 ios.app.greetingevening = chào buổi tối
@@ -243,8 +231,6 @@ ios.app.greetingevening = chào buổi tối
 ios.app.greetinglateafternoon = chào buổi chiều
 
 ios.app.greetingmorning = chào buổi sáng
-
-ios.app.hidingthisneverturnsitoff = bỏ ô khỏi trang chính không tắt nguồn dữ liệu đó. việc này chỉ giữ trang chính gọn với những gì bạn thường xem.
 
 ios.app.importallhistory = toàn bộ lịch sử nhập trong nhật ký của bạn
 
@@ -408,8 +394,6 @@ ios.app.init = đã xoay vòng lịch sử chia sẻ
 
 ios.app.inyourjournal = trong nhật ký của bạn
 
-ios.app.journalconnected = nhật ký của bạn · đã kết nối
-
 ios.app.journallivesconnectaction = kết nối
 
 ios.app.journallivesownbody = ghép nối với nhật ký trên máy tính của bạn. mọi thứ bạn đã chia sẻ sẽ đi vào.
@@ -440,11 +424,7 @@ ios.app.journalmarkmismatchemailsupport = gửi email tới { $url1 }
 
 ios.app.journalmarkmismatchscanagain = quét lại
 
-ios.app.journaloffline = nhật ký của bạn · ngoại tuyến
-
 ios.app.journaltunnel = mạng riêng
-
-ios.app.lastactiveline = hoạt động lần cuối · { $relative }
 
 ios.app.lastsyncedlabel = đồng bộ lần cuối
 
@@ -467,8 +447,6 @@ ios.app.magicmomentshownsecondary = kết nối nhật ký bất cứ lúc nào 
 ios.app.microphonetakensubtext = một cuộc gọi hoặc ứng dụng khác đang dùng micrô. tiếp tục khi micrô rảnh.
 
 ios.app.microphonetakensubtextcompact = ứng dụng khác đang dùng micrô.
-
-ios.app.migrationheadlineuptodate = nhật ký của bạn đã là bản mới nhất
 
 ios.app.moreimportshint = mở trang nhập trong nhật ký của bạn.
 
@@ -564,8 +542,6 @@ ios.app.onthisphoneobservationslabel = ký ức
 
 ios.app.onthisphoneobservedsummary = trên thiết bị này · { $datePhrase }
 
-ios.app.onthisphoneopenaction = xem có gì ở đây
-
 ios.app.onthisphonerefusalpacedmessage = nhật ký của bạn đã từ chối mục này. mục này vẫn ở trên thiết bị này và sẽ thử lại khoảng mỗi ngày một lần, sau khi ứng dụng hoặc nhật ký cập nhật, hoặc khi bạn nhấn { $tryNow }.
 
 ios.app.onthisphonescope = mọi thứ bạn đã chia sẻ, giữ trên thiết bị này cho đến khi bạn kết nối nhật ký.
@@ -598,21 +574,11 @@ ios.app.openthesolstoneapponyourwatch = mở ứng dụng solstone trên đồng
 
 ios.app.openthesolstoneapponyourwatchto = mở ứng dụng solstone trên đồng hồ của bạn để bắt đầu lại.
 
-ios.app.originappnotprovided = không rõ ứng dụng nguồn
-
-ios.app.pairingalreadyconnected = nhật ký này đã được kết nối
-
-ios.app.pairinglinked = đã kết nối nhật ký
-
-ios.app.pairingreconnected = đã cập nhật kết nối nhật ký
-
 ios.app.pairingstilltrying = vẫn đang cố kết nối tới nhật ký của bạn.
 
 ios.app.pausedsubtext = bạn đã tạm dừng mục này. tiếp tục để bắt đầu nhận lại.
 
 ios.app.pausedsubtextcompact = bạn đã tạm dừng mục này.
-
-ios.app.pendingseam = hiện không có gì đang chờ.
 
 ios.app.positionrow = hiện tại
 
@@ -728,8 +694,6 @@ ios.app.screencastreadytext = màn hình đã sẵn sàng
 
 ios.app.screencaststartbutton = bắt đầu chia sẻ màn hình
 
-ios.app.screencaststopbutton = dừng chia sẻ màn hình
-
 ios.app.screencastsystemendedsubtext = đã dừng chia sẻ màn hình
 
 ios.app.screenretry = ứng dụng solstone không xác nhận được việc chia sẻ màn hình đã bắt đầu. mở bảng của hệ thống để dừng chia sẻ, rồi thử lại.
@@ -793,8 +757,6 @@ ios.app.trustlineconfigured = chỉ đồng bộ tới nhật ký của bạn
 ios.app.trynow = thử ngay
 
 ios.app.turnitonanytime = bật lúc nào cũng được.
-
-ios.app.turnon = bật
 
 ios.app.unavailable = không có sẵn
 
@@ -924,8 +886,6 @@ ios.app.watchlaststagingdetaillabel = chi tiết chuẩn bị gần nhất
 
 ios.app.watchlastsyncdetaillabel = chi tiết đồng bộ gần nhất
 
-ios.app.watchlastsynclabel = đồng bộ lần cuối
-
 ios.app.watchlastsyncnever = chưa đồng bộ
 
 ios.app.watchlastuploaderrorlabel = lỗi tải lên gần nhất
@@ -993,8 +953,6 @@ ios.app.watchpipelinerelaystuckreason = đồng hồ của bạn có các đoạ
 ios.app.watchpipelinereportedgrouplabel = do đồng hồ của bạn báo về
 
 ios.app.watchpipelinestaleasof = tính đến { $relative }
-
-ios.app.watchpreparediagnosticshint = chuẩn bị chẩn đoán đồng hồ.
 
 ios.app.watchpresenceconnectednow = đồng hồ của bạn hiện đã kết nối
 
@@ -1687,8 +1645,6 @@ ios.frame.sourcerowview.n63 = { $value0 }. { $value1 }
 ios.frame.sourcevocabulary.n729 = { $value0 } · { $value1 }
 
 ios.frame.sourcevocabulary.n765 = { $value0 } · { $value1 }
-
-ios.frame.sourcevocabulary.n806 = { $value0 } { $value1 }
 
 ios.frame.statuspane.n565 = { $value0 }, { $value1 }
 

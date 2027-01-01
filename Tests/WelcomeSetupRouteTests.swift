@@ -114,7 +114,7 @@ final class WelcomeSetupRouteTests: XCTestCase {
             pushManager: pushManager
         )
 
-        try release.authorize(appConfig, writeMarker: false)
+        try release.authorize(appConfig)
         XCTAssertTrue(appConfig.journalSendConfirmed)
 
         let finished = WelcomeSetup.finishIfMarkConfirmed(onboarding: onboarding, appConfig: appConfig)

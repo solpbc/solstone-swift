@@ -307,22 +307,6 @@ private struct PushVector: Decodable {
         XCTAssertTrue(PushEnvelope.fallbackContent(preserving: invalid).userInfo.isEmpty)
     }
 
-    func testOpenPathValidation() {
-        XCTAssertTrue(isValidOpenPath("/app/health"))
-        XCTAssertTrue(isValidOpenPath("/app/network/devices"))
-
-        XCTAssertFalse(isValidOpenPath("/"))
-        XCTAssertFalse(isValidOpenPath("/entries/2026-09-24"))
-        XCTAssertFalse(isValidOpenPath("/search?q=journal#heading"))
-        XCTAssertFalse(isValidOpenPath(""))
-        XCTAssertFalse(isValidOpenPath("relative/path"))
-        XCTAssertFalse(isValidOpenPath("https://evil.com"))
-        XCTAssertFalse(isValidOpenPath("//evil.com"))
-        XCTAssertFalse(isValidOpenPath("/app/../evil"))
-        XCTAssertFalse(isValidOpenPath("/app/./bar"))
-        XCTAssertFalse(isValidOpenPath("/app/foo\\bar"))
-    }
-
     func testMutateContentWithKnownPresentation() throws {
         let key = Data(0..<32)
         let payload = """

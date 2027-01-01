@@ -533,16 +533,6 @@ final class ObsidianTransferHolder {
         self.notesNeedingAttention = activeSnapshots.filter { $0.state == .attention }.reduce(0) { $0 + ObsidianTransfer.noteCount($1.manifest) }
     }
 
-    func onThisPhoneSourceSnapshot() async -> OnThisPhoneSourceResult {
-        guard let activeID = self.activeVaultID else {
-            return .loaded(items: [])
-        }
-        let snapshots = await self.transferEngine.itemSnapshots(sourceKey: ObsidianTransfer.sourceKey)
-        self.publishSnapshots?(snapshots)
-        let activeSnapshots = snapshots.filter { ObsidianTransfer.vaultID(from: $0.manifest) == activeID }
-        return .loaded(items: OnThisPhoneItemSort.newestFirst(Self.items(snapshots: activeSnapshots)))
-    }
-
     nonisolated static func items(snapshots: [TransferItemSnapshot]) -> [OnThisPhoneItem] {
         snapshots.map { snapshot in
             let manifest = snapshot.manifest

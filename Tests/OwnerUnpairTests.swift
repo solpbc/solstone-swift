@@ -504,50 +504,7 @@ nonisolated final class OwnerUnpairTests: XCTestCase {
             XCTAssertEqual(transport.callCount, 1)
         }
 
-        // 2. unpairThisDevice
-        do {
-            let store = MemoryPairingStore(pairing: Self.makeFixturePairing())
-            let confirmationStore = JournalSendConfirmationStore.memory()
-            let credentials = PairingCredentialStore(
-                confirmationStore: confirmationStore,
-                migrationStore: .memory(),
-                loadPairing: { store.load() },
-                savePairing: { store.save($0) },
-                deletePairing: { store.delete() }
-            )
-            let appConfig = AppConfig(
-                confirmationStore: confirmationStore,
-                store: credentials,
-                endpointCache: EndpointCache(fileURL: Self.tempFileURL()),
-                appGroupMirror: AppGroupMirror(rootURLProvider: { Self.tempDir() })
-            )
-            try appConfig.applyPairing(Self.makeFixturePairing())
-            let tunnel = TunnelManager(
-                transport: MockCFTunnelTransport(),
-                endpointCache: EndpointCache(fileURL: Self.tempFileURL()),
-                loadPairing: { store.load() },
-                savePairing: { store.save($0) },
-                deletePairing: { store.delete() },
-                store: appConfig.store
-            )
-            tunnel.forceConnected(port: 9090, via: .lan)
-            let onboarding = OnboardingFlow()
-            let transport = MockUnpairTransport()
-            transport.responseStatus = 200
-
-            await unpairThisDevice(
-                appConfig: appConfig,
-                onboardingFlow: onboarding,
-                tunnelManager: tunnel,
-                transport: { try await transport.send(request: $0) }
-            )
-            XCTAssertFalse(appConfig.isPaired)
-            XCTAssertEqual(tunnel.state, .disconnected)
-            XCTAssertEqual(onboarding.step, .welcome)
-            XCTAssertEqual(transport.callCount, 1)
-        }
-
-        // 3. tearDownMismatchedPairing
+        // 2. tearDownMismatchedPairing
         do {
             let store = MemoryPairingStore(pairing: Self.makeFixturePairing())
             let confirmationStore = JournalSendConfirmationStore.memory()

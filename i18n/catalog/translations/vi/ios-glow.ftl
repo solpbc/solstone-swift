@@ -1638,10 +1638,6 @@ ios.plural.sourcevocabulary.n796 = { $count ->
    *[other] { $value0 } lần xác định vị trí
 }
 
-ios.plural.sourcevocabulary.n801 = { $count ->
-   *[other] đang đồng bộ { $value0 } đoạn tới nhật ký của bạn
-}
-
 ios.plural.sourcevocabularyfinishsyncing.n36 = { $count ->
    *[other] { $value0 } mục đang chờ
 }

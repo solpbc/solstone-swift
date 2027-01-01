@@ -1,9 +1,3 @@
-ios.app.addmorealreadyonhome = déjà à l’accueil
-
-ios.app.addmorefooter = ouvre une source pour modifier son fonctionnement et ajouter ou retirer sa tuile.
-
-ios.app.addmorenotonhome = pas à l’accueil
-
 ios.app.addmoresubline = sources
 
 ios.app.addmoresuggestionsbody = propose d’autres sources que tu aimerais voir ici
@@ -74,11 +68,7 @@ ios.app.checkconnection = vérifier la connexion
 
 ios.app.confirmthemarkaction = confirmer la marque
 
-ios.app.connectdoorownsubtitle = associe cet appareil à ton journal qui tourne sur ton ordinateur.
-
 ios.app.connecting = connexion en cours…
-
-ios.app.connectionlostmessage = connexion à ton journal perdue. laisse l’app solstone ouverte et réessaie.
 
 ios.app.daytoday = aujourd’hui
 
@@ -134,15 +124,11 @@ ios.app.gethelp = obtenir de l’aide
 
 ios.app.gettingready = préparation en cours…
 
-ios.app.givethisatileonhome = ajouter une tuile à l’accueil
-
 ios.app.greetingafternoon = bonjour
 
 ios.app.greetingevening = bonsoir
 
 ios.app.greetingmorning = bonjour
-
-ios.app.hidingthisneverturnsitoff = retirer une tuile de l’accueil ne désactive pas la source. l’accueil n’affiche ainsi que ce que tu consultes.
 
 ios.app.importfileshint = choisit les fichiers à importer.
 
@@ -155,8 +141,6 @@ ios.app.importtitle = importation
 ios.app.init = rotation de l’historique des partages
 
 ios.app.inyourjournal = dans ton journal
-
-ios.app.journalconnected = ton journal · connecté
 
 ios.app.journallivesconnectaction = connecter
 
@@ -188,11 +172,7 @@ ios.app.journalmarkmismatchemailsupport = écrire à { $url1 }
 
 ios.app.journalmarkmismatchscanagain = scanner à nouveau
 
-ios.app.journaloffline = ton journal · hors ligne
-
 ios.app.journaltunnel = réseau privé
-
-ios.app.lastactiveline = dernière activité · { $relative }
 
 ios.app.lastsyncedlabel = dernière synchronisation
 
@@ -213,8 +193,6 @@ ios.app.magicmomentshownsecondary = connecter un journal à tout moment →
 ios.app.microphonetakensubtext = un appel ou une autre app utilise le micro. reprends quand il se libère.
 
 ios.app.microphonetakensubtextcompact = une autre app utilise le micro.
-
-ios.app.migrationheadlineuptodate = ton journal est à jour
 
 ios.app.moreimportshint = ouvre la page d’importation de ton journal.
 
@@ -310,8 +288,6 @@ ios.app.onthisphoneobservationslabel = souvenirs
 
 ios.app.onthisphoneobservedsummary = sur cet appareil · { $datePhrase }
 
-ios.app.onthisphoneopenaction = voir le contenu
-
 ios.app.onthisphonerefusalpacedmessage = ton journal a refusé cet élément. il reste sur cet appareil et réessaie environ une fois par jour, après une mise à jour de l’app ou de ton journal, ou si tu appuies sur { $tryNow }.
 
 ios.app.onthisphonescope = tout ce que tu as partagé est sur cet appareil jusqu’à la connexion à un journal.
@@ -344,21 +320,11 @@ ios.app.openthesolstoneapponyourwatch = ouvre l’app solstone sur ta montre
 
 ios.app.openthesolstoneapponyourwatchto = ouvre l’app solstone sur ta montre pour reprendre.
 
-ios.app.originappnotprovided = app d’origine non fournie
-
-ios.app.pairingalreadyconnected = ce journal est déjà connecté
-
-ios.app.pairinglinked = journal connecté
-
-ios.app.pairingreconnected = connexion au journal actualisée
-
 ios.app.pairingstilltrying = on essaie toujours de joindre ton journal.
 
 ios.app.pausedsubtext = tu as mis cette source en pause. reprends-la pour relancer la réception.
 
 ios.app.pausedsubtextcompact = tu as mis en pause.
-
-ios.app.pendingseam = rien en attente pour le moment.
 
 ios.app.positionrow = actuelle
 
@@ -474,8 +440,6 @@ ios.app.screencastreadytext = partage d’écran prêt
 
 ios.app.screencaststartbutton = lancer le partage d’écran
 
-ios.app.screencaststopbutton = arrêter le partage d’écran
-
 ios.app.screencastsystemendedsubtext = partage d’écran terminé
 
 ios.app.sending = envoi en cours
@@ -531,8 +495,6 @@ ios.app.trustlineconfigured = se synchronise uniquement avec ton journal
 ios.app.trynow = essayer maintenant
 
 ios.app.turnitonanytime = tu peux l’activer à tout moment.
-
-ios.app.turnon = activer
 
 ios.app.unavailable = indisponible
 
@@ -662,8 +624,6 @@ ios.app.watchlaststagingdetaillabel = dernier détail de préparation
 
 ios.app.watchlastsyncdetaillabel = détail de la dernière synchronisation
 
-ios.app.watchlastsynclabel = dernière synchronisation
-
 ios.app.watchlastsyncnever = aucune synchronisation pour l’instant
 
 ios.app.watchlastuploaderrorlabel = dernière erreur d’envoi
@@ -731,8 +691,6 @@ ios.app.watchpipelinerelaystuckreason = ta montre a des segments enregistrés, m
 ios.app.watchpipelinereportedgrouplabel = signalés par ta montre
 
 ios.app.watchpipelinestaleasof = relevé { $relative }
-
-ios.app.watchpreparediagnosticshint = prépare les diagnostics de la montre.
 
 ios.app.watchpresenceconnectednow = ta montre est connectée en ce moment
 
@@ -2736,12 +2694,6 @@ ios.plural.sourcevocabulary.n796 = { $count ->
    *[other] { $value0 } positions
 }
 
-ios.plural.sourcevocabulary.n801 = { $count ->
-    [one] synchronisation de { $value0 } segment vers ton journal
-    [many] synchronisation de { $value0 } de segments vers ton journal
-   *[other] synchronisation de { $value0 } segments vers ton journal
-}
-
 ios.plural.watchelapsedduration.n23 = { $count ->
     [one] { $value0 } seconde
     [many] { $value0 } de secondes
@@ -3079,8 +3031,6 @@ ios.source.attention.spoken = à vérifier.
 ios.frame.homesourcetile.n66 = { $value0 }. { $value1 }
 
 ios.frame.onthisphonemodel.n230 = { $value0 } · { $value1 }
-
-ios.frame.sourcevocabulary.n806 = { $value0 } { $value1 }
 
 ios.frame.tunnelmanager.n247 = { $value0 } · { $value1 }
 
