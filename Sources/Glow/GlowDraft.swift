@@ -2,6 +2,9 @@
 // Copyright (c) 2026 sol pbc
 
 import Foundation
+import os
+
+nonisolated private let glowDraftLog = Logger(subsystem: "app.solstone.swift", category: "glow")
 
 /// One session, serialized on the capture queue. Only the current writing is recoverable.
 nonisolated struct GlowDraft {
@@ -343,13 +346,17 @@ nonisolated struct GlowDraft {
 
     // Dispatch and producer recovery meet here. No POST may start while an
     // independently recoverable producer exists, including after a crash.
+    // They often meet at the same moment. Each moves to a name of its own, so
+    // the later one finds only that the draft has gone, which is what it wanted.
     static func retire(_ id: UUID, session: UUID? = nil, root: URL = Self.root) throws {
         let parent = session.map { root.appendingPathComponent($0.uuidString).appendingPathComponent("packed") } ?? root
+        let retired = root.appendingPathComponent("retired-\(UUID().uuidString)")
         do {
-            let retired = root.appendingPathComponent("retired-\(id.uuidString)")
             try FileManager.default.moveItem(at: parent.appendingPathComponent(id.uuidString), to: retired)
-            try FileManager.default.removeItem(at: retired)
         } catch CocoaError.fileNoSuchFile { return }
+        // Out of recovery's reach now. Recovery sweeps whatever this leaves.
+        do { try FileManager.default.removeItem(at: retired) }
+        catch { glowDraftLog.error("retired glow draft not deleted error=\(DiagnosticErrorCode.describe(error), privacy: .public)") }
     }
 }
 

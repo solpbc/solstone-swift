@@ -132,7 +132,15 @@ final class GlowSession {
                             continue
                         }
                         do { try await enqueueDraft(url, engine) }
-                        catch { issue = GlowCapture.saveNotice(error) }
+                        catch {
+                            // Only retire takes a draft away, when nothing in it is left to save.
+                            // Dispatch does that to a glow already in the queue, even while it's read here.
+                            guard FileManager.default.fileExists(atPath: url.path) else {
+                                glowSessionLog.notice("glow draft retired during recovery error=\(DiagnosticErrorCode.describe(error), privacy: .public)")
+                                continue
+                            }
+                            issue = GlowCapture.saveNotice(error)
+                        }
                     }
                 } catch { issue = GlowCapture.saveNotice(error) }
                 return issue

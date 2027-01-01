@@ -620,6 +620,95 @@ nonisolated final class GlowTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path))
     }
 
+    // Handing a glow to the queue and sending it both take its draft away, often at the same moment.
+    func testRetiringOneGlowFromSeveralPlacesAtOnceSucceedsEverywhere() throws {
+        let root = try self.scratch()
+        for round in 0..<20 {
+            let id = UUID()
+            let session = round.isMultiple(of: 2) ? nil : UUID()
+            let parent = session.map { root.appendingPathComponent($0.uuidString).appendingPathComponent("packed") } ?? root
+            let folder = parent.appendingPathComponent(id.uuidString)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            for file in 0..<50 { try Data().write(to: folder.appendingPathComponent("\(file)")) }
+            let failures = OSAllocatedUnfairLock(initialState: [String]())
+            DispatchQueue.concurrentPerform(iterations: 8) { _ in
+                do { try GlowDraft.retire(id, session: session, root: root) }
+                catch { failures.withLock { $0.append(String(describing: error)) } }
+            }
+            XCTAssertEqual(failures.withLock { $0 }, [], session == nil ? "a whole glow" : "a part of a split glow")
+            XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path))
+        }
+    }
+
+    @MainActor
+    func testRecoveryReportsASaveFailureOnlyWhileTheDraftIsStillHere() async throws {
+        let root = try self.scratch()
+        let draftRoot = root.appendingPathComponent("drafts", isDirectory: true)
+        let sent = UUID(), stuck = UUID()
+        let storageFails = OSAllocatedUnfairLock(initialState: true)
+        let mirror = TransferStatusMirror()
+        let engine = TransferEngine(
+            spool: TransferSpool(rootURL: root.appendingPathComponent("spool", isDirectory: true)),
+            transport: TransferTransport(sessionConfiguration: makeTransferTestURLSessionConfiguration()),
+            endpointResolver: TransferEndpointResolverStub(.unavailable("offline")),
+            statusMirror: mirror
+        )
+        let session = GlowSession(
+            engine: engine,
+            mirror: mirror,
+            draftRoot: draftRoot,
+            isEnabled: { true },
+            enqueueDraft: { url, engine in
+                if url.lastPathComponent == sent.uuidString {
+                    // The queue already has this one, and sending it takes the draft away mid-read.
+                    try GlowDraft.retire(sent, root: draftRoot)
+                    _ = try GlowDraft(recovering: url)
+                } else if storageFails.withLock({ $0 }) {
+                    throw CocoaError(.fileWriteNoPermission)
+                } else {
+                    for (manifest, files) in try GlowDraft(recovering: url).freeze() {
+                        _ = try await engine.enqueueIfAbsent(manifest: manifest, payloadFileURLs: files)
+                    }
+                    try GlowDraft.retire(stuck, root: draftRoot)
+                }
+            }
+        )
+        func keep(_ id: UUID) throws {
+            var draft = try GlowDraft(id: id, opened: Date(timeIntervalSince1970: 100), root: draftRoot, zone: .gmt)
+            try draft.edit(text: "synthetic", typing: true, at: 1200)
+            try draft.close(at: 1700)
+        }
+
+        try keep(sent)
+        await session.recoverAndWait()
+        XCTAssertNil(session.issue, "a glow on its way to the journal is not a save failure")
+
+        try keep(stuck)
+        let folder = draftRoot.appendingPathComponent(stuck.uuidString)
+        await session.recoverAndWait()
+        XCTAssertEqual(session.issue, AppStrings.ios_glow_state_savefailed_generic())
+        XCTAssertNoThrow(try GlowDraft(recovering: folder), "the owner's words are still here")
+
+        session.issue = nil
+        storageFails.withLock { $0 = false }
+        await session.recoverAndWait()
+        XCTAssertNil(session.issue)
+        let queued = await engine.queuedItems
+        XCTAssertEqual(Array(queued.keys), [stuck])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path))
+    }
+
+    // A request may only start once the draft is out of recovery's reach, so this failure can't be quiet.
+    func testRetireFailsWhenTheDraftCannotBeMoved() throws {
+        let root = try self.scratch()
+        let id = UUID()
+        _ = try GlowDraft(id: id, opened: Date(timeIntervalSince1970: 100), root: root, zone: .gmt)
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: root.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: root.path) }
+        XCTAssertThrowsError(try GlowDraft.retire(id, root: root))
+        XCTAssertNoThrow(try GlowDraft(recovering: root.appendingPathComponent(id.uuidString)))
+    }
+
     func testLiteralSlashesAndLargeWritingRoundTrip() throws {
         let root = try self.scratch()
         var builder = GlowWire.Builder(id: UUID(), directory: root)
