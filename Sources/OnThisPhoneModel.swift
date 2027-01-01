@@ -175,6 +175,8 @@ nonisolated struct OnThisPhoneItem: Identifiable, Sendable, Equatable {
     /// The journal turned this away and it is not sent again on every reconnect: the transfer
     /// engine's own decision, carried through unchanged.
     let refusalPaced: Bool
+    /// Nothing sends it again on this journal until the owner asks.
+    let startsOnlyWithOwner: Bool
     /// It needs attention only because the journal can't take anything right now, or not from this device.
     let waitingOnJournal: Bool
     /// Validated ASCII `YYYYMMDD_HHMMSS` journal import ID for share items, when known.
@@ -209,6 +211,7 @@ nonisolated struct OnThisPhoneItem: Identifiable, Sendable, Equatable {
         retryAvailable: Bool = false,
         lastAttemptAt: Date? = nil,
         refusalPaced: Bool = false,
+        startsOnlyWithOwner: Bool = false,
         waitingOnJournal: Bool = false,
         importID: String? = nil,
         importPreviewKind: String? = nil
@@ -239,6 +242,7 @@ nonisolated struct OnThisPhoneItem: Identifiable, Sendable, Equatable {
         self.retryAvailable = retryAvailable
         self.lastAttemptAt = lastAttemptAt
         self.refusalPaced = refusalPaced
+        self.startsOnlyWithOwner = startsOnlyWithOwner
         self.waitingOnJournal = waitingOnJournal
         self.importID = ShareImportID.validated(importID)
         self.importPreviewKind = importPreviewKind

@@ -1274,7 +1274,7 @@ private extension TransferRefusalPacingTests {
         let items = await ObserverAudioTransferSnapshotMapper.mobileSegmentItems(snapshots: [snapshot], engine: engine)
         let item = try XCTUnwrap(items.first)
         let legibility = try XCTUnwrap(OnThisPhoneItemDetailPresentation.failureLegibility(for: item, now: Self.baseDate))
-        return DetailMessage(message: legibility.message, attempts: snapshot.attempts, paced: item.refusalPaced)
+        return try DetailMessage(message: XCTUnwrap(legibility.message), attempts: snapshot.attempts, paced: item.refusalPaced)
     }
 
     /// Settled refusals stored under exactly the conditions a default test engine reports.

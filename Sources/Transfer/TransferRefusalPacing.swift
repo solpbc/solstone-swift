@@ -189,9 +189,10 @@ nonisolated enum TransferRefusalPacing {
         if attention.suppressesAutoRetry {
             return .paced
         }
-        guard let recorded = attention.refusedUnder else { return .unsettled }
+        // An earlier version stopped a file for room without a record, so the day alone paces that one.
+        guard attention.refusedUnder != nil || attention.isOutOfRoom else { return .unsettled }
         var reasons: [TransferRefusalReoffer] = []
-        if let current {
+        if let recorded = attention.refusedUnder, let current {
             reasons.append(contentsOf: recorded.changes(to: current).map { .changed($0) })
         }
         if now.timeIntervalSince(attention.movedAt) >= Self.recheckInterval {

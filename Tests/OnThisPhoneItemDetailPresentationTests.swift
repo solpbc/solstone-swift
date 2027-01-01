@@ -259,6 +259,27 @@ nonisolated final class OnThisPhoneItemDetailPresentationTests: XCTestCase {
         XCTAssertEqual(waiting.message, SourceVocabulary.onThisPhoneWaitingExplain)
     }
 
+    /// It still says when it was last tried, and nothing about trying again.
+    func testAnItemOnlyTheOwnerCanRestartPromisesNoRetry() throws {
+        let now = Self.date(year: 2026, month: 6, day: 14, hour: 12, minute: 0)
+        for attempts in [nil, 2] as [Int?] {
+            let page = try XCTUnwrap(OnThisPhoneItemDetailPresentation.failureLegibility(
+                for: Self.item(
+                    sourceKind: .share,
+                    sendState: .needsAttention,
+                    failureAttemptCount: attempts,
+                    retryAvailable: true,
+                    lastAttemptAt: now,
+                    refusalPaced: true,
+                    startsOnlyWithOwner: true
+                ),
+                now: now
+            ))
+            XCTAssertNil(page.message)
+            XCTAssertNotNil(page.lastTried)
+        }
+    }
+
     func testAnItemStillOnItsWayNeverSaysItCannotGo() throws {
         for sendState in [OnThisPhoneSendState.savedOnThisPhone, .sending] {
             let item = Self.item(sourceKind: .audio, sendState: sendState, failureAttemptCount: 1)
@@ -838,6 +859,8 @@ private extension OnThisPhoneItemDetailPresentationTests {
         sourceLabel: String? = nil,
         retryAvailable: Bool = false,
         lastAttemptAt: Date? = nil,
+        refusalPaced: Bool = false,
+        startsOnlyWithOwner: Bool = false,
         importID: String? = nil,
         importPreviewKind: String? = nil
     ) -> OnThisPhoneItem {
@@ -866,6 +889,8 @@ private extension OnThisPhoneItemDetailPresentationTests {
             sourceLabel: sourceLabel,
             retryAvailable: retryAvailable,
             lastAttemptAt: lastAttemptAt,
+            refusalPaced: refusalPaced,
+            startsOnlyWithOwner: startsOnlyWithOwner,
             importID: importID,
             importPreviewKind: importPreviewKind
         )

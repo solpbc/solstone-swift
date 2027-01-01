@@ -1131,12 +1131,12 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
         XCTAssertEqual(held.state, .attention)
         XCTAssertEqual(held.manifest.attention?.journalReasonCode, TransferReasonCodes.insufficientJournalSpace)
         XCTAssertEqual(held.manifest.attention?.isRetryableAttention, true)
-        XCTAssertEqual(held.manifest.attention?.suppressesAutoRetry, true)
+        XCTAssertTrue(held.refusalPaced)
         XCTAssertEqual(held.manifest.saveThenStart?.resumable?.remoteOffset, 64 * 1024)
         let payloadURLAfter507 = await engine.payloadFileURL(itemID: itemID, partID: "file")
         XCTAssertNotNil(payloadURLAfter507)
 
-        // Reconnect must NOT auto-retry a 507 attention item.
+        // A reconnect the same day must NOT auto-retry a 507 attention item.
         await engine.noteNewConnectionEstablished(pairingIdentity: "pairing-A")
         await engine.kick()
         try await Task.sleep(for: .milliseconds(100))
@@ -1212,6 +1212,283 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
         XCTAssertEqual(snap.saveCount, 0, "once advertised, 404 upload_not_found must NEVER fall back to /save")
         XCTAssertEqual(snap.createCount, 3)
         await engine.pause()
+    }
+
+    // MARK: - No room in the journal: offered again about once a day
+
+    /// The usual answer: the journal checks its space before it takes any of the file.
+    @MainActor
+    func testAFileRefusedForRoomBeforeItStartsIsSentADayLater() async throws {
+        let rig = try await self.fullJournalRig(id: 20)
+        XCTAssertEqual(rig.journal.withLock { $0.refusedCreateCount }, 1)
+        let stopped = try await XCTUnwrapAsync(await rig.engine.itemSnapshot(itemID: rig.itemID))
+        XCTAssertNotNil(stopped.manifest.attention?.refusedUnder)
+        XCTAssertTrue(stopped.refusalPaced)
+
+        rig.journal.withLock { $0.hasRoom = true }
+        rig.clock.advanceWall(by: TransferRefusalPacing.recheckInterval - 60)
+        try await self.reconnect(rig.engine)
+        let sameDay = await rig.engine.snapshot().counters
+        XCTAssertEqual(sameDay.attentionCount, 1)
+        XCTAssertEqual(rig.journal.withLock { $0.createCount + $0.refusedCreateCount }, 1, "nothing is asked the same day")
+
+        rig.clock.advanceWall(by: 60)
+        try await self.reconnect(rig.engine)
+        try await self.waitForDelivery(rig.engine)
+        XCTAssertEqual(rig.journal.withLock { $0.assembledSHA256[rig.key] }, rig.sha256)
+        await rig.engine.pause()
+    }
+
+    /// The round a new connection starts by itself, with nothing else asking for it.
+    @MainActor
+    func testAPartSentFileStoppedForRoomPicksUpWhereItStoppedADayLater() async throws {
+        let rig = try await self.fullJournalRig(id: 21, hasRoom: true, fullAtOffset: 64 * 1024)
+        let stopped = try await XCTUnwrapAsync(await rig.engine.itemSnapshot(itemID: rig.itemID))
+        XCTAssertEqual(stopped.manifest.saveThenStart?.resumable?.remoteOffset, 64 * 1024)
+
+        rig.clock.advanceWall(by: TransferRefusalPacing.recheckInterval)
+        await rig.engine.noteNewConnectionEstablished(pairingIdentity: "pairing-A")
+        await rig.engine.kick()
+        try await self.waitForDelivery(rig.engine)
+        let journal = rig.journal.withLock { $0 }
+        XCTAssertEqual(journal.createCount, 1)
+        XCTAssertEqual(journal.putOffsets.filter { $0 == 0 }.count, 1, "the part already there isn't sent again")
+        XCTAssertEqual(journal.assembledSHA256[rig.key], rig.sha256)
+        await rig.engine.pause()
+    }
+
+    @MainActor
+    func testADailyOfferToAJournalThatIsStillFullSendsOneChunkAndWaitsAnotherDay() async throws {
+        let rig = try await self.fullJournalRig(id: 22, hasRoom: true, fullAtOffset: 64 * 1024)
+        rig.journal.withLock { $0.hasRoom = false }
+        for day in 1...3 {
+            let before = rig.journal.withLock { $0.putCallCount }
+            rig.clock.advanceWall(by: TransferRefusalPacing.recheckInterval)
+            try await self.reconnect(rig.engine)
+            try await self.waitForStop(rig.engine)
+            XCTAssertEqual(rig.journal.withLock { $0.putCallCount }, before + 1, "day \(day)")
+            try await self.reconnect(rig.engine)
+            let sameDay = await rig.engine.snapshot().counters
+            XCTAssertEqual(sameDay.attentionCount, 1)
+            XCTAssertEqual(rig.journal.withLock { $0.putCallCount }, before + 1, "day \(day), again")
+        }
+        await rig.engine.pause()
+    }
+
+    @MainActor
+    func testAFileStoppedForRoomIsOfferedTheSameDayAfterAnUpdate() async throws {
+        let journalUpdate = try await self.fullJournalRig(id: 23, journalVersion: "2.0.0")
+        journalUpdate.journal.withLock { $0.hasRoom = true }
+        await journalUpdate.engine.noteJournalVersion("2.0.1")
+        try await self.waitForDelivery(journalUpdate.engine)
+        await journalUpdate.engine.pause()
+
+        let spool = TransferSpool(rootURL: self.tempDirectory.appendingPathComponent("AppUpdate", isDirectory: true))
+        let appUpdate = try await self.fullJournalRig(id: 24, spool: spool)
+        await appUpdate.engine.pause()
+        appUpdate.journal.withLock { $0.hasRoom = true }
+        let updated = self.makeEngine(spool: spool, clock: appUpdate.clock, appBuild: "401")
+        try await updated.start()
+        try await self.reconnect(updated)
+        try await self.waitForDelivery(updated)
+        await updated.pause()
+    }
+
+    @MainActor
+    func testTheOwnerCanSendAFileStoppedForRoomAtAnyTime() async throws {
+        let rig = try await self.fullJournalRig(id: 25)
+        rig.journal.withLock { $0.hasRoom = true }
+        let retried = try await rig.engine.retryAttention(itemID: rig.itemID)
+        XCTAssertTrue(retried)
+        try await self.waitForDelivery(rig.engine)
+        await rig.engine.pause()
+    }
+
+    /// An earlier version kept no record of what the stop happened under, so its date alone paces it.
+    @MainActor
+    func testAFileAnEarlierVersionStoppedForRoomIsPacedByItsDate() async throws {
+        for (index, age) in [TransferRefusalPacing.recheckInterval - 60, TransferRefusalPacing.recheckInterval, -2 * 86_400].enumerated() {
+            let spool = TransferSpool(rootURL: self.tempDirectory.appendingPathComponent("Earlier-\(index)", isDirectory: true))
+            let journal = self.installJournal(hasRoom: true)
+            try self.seedStoppedShare(
+                spool: spool, itemID: Self.uuid(30 + index), code: TransferReasonCodes.insufficientJournalSpace,
+                movedAt: Self.stoppedAt.addingTimeInterval(-age)
+            )
+            let engine = self.makeEngine(spool: spool, clock: FakeTransferClock(wall: Self.stoppedAt))
+            try await engine.start()
+            let waits = index == 0
+            let source = await engine.snapshot().sources[ObserverAudioTransferSource.share]
+            XCTAssertEqual(source?.refusalPacedCount, waits ? 1 : 0, "age \(age)")
+            try await self.reconnect(engine)
+            if waits {
+                let counters = await engine.snapshot().counters
+                XCTAssertEqual(counters.attentionCount, 1)
+                XCTAssertEqual(journal.withLock { $0.createCount }, 0)
+            } else {
+                try await self.waitForDelivery(engine)
+            }
+            await engine.pause()
+        }
+    }
+
+    /// Starting any of these over can send the whole file again, or one the owner discarded in the journal.
+    @MainActor
+    func testWhatOnlyTheOwnerCanRestartStaysPutADayLater() async throws {
+        let spool = self.makeSpool()
+        let journal = self.installJournal(hasRoom: true)
+        let codes: [(String, TransferImportReviewState?, Bool?)] = [
+            (TransferReasonCodes.uploadNotFound, nil, true),
+            (TransferReasonCodes.wholeFileChecksumMismatch, nil, true),
+            (TransferReasonCodes.chunkChecksumMismatch, nil, true),
+            (TransferReasonCodes.localFileUnreadable, nil, false),
+            (TransferReasonCodes.importPreviewRequired, nil, true),
+            (TransferReasonCodes.importPreviewRequired, .readyToReview, false),
+        ]
+        for (index, code) in codes.enumerated() {
+            try self.seedStoppedShare(
+                spool: spool, itemID: Self.uuid(40 + index), code: code.0, reviewState: code.1, retryable: code.2,
+                movedAt: Self.stoppedAt.addingTimeInterval(-3 * 86_400)
+            )
+        }
+        let engine = self.makeEngine(spool: spool, clock: FakeTransferClock(wall: Self.stoppedAt))
+        try await engine.start()
+        try await self.reconnect(engine)
+        await engine.noteJournalVersion("9.9.9")
+        try await self.reconnect(engine)
+        let counters = await engine.snapshot().counters
+        XCTAssertEqual(counters.attentionCount, codes.count)
+        XCTAssertEqual(journal.withLock { $0.createCount + $0.saveCount + $0.startCount + $0.putCallCount }, 0)
+
+        let snapshots = await engine.itemSnapshots(sourceKey: ObserverAudioTransferSource.share)
+        let items = await ShareTransferSnapshotMapper.items(snapshots: snapshots, engine: engine)
+        XCTAssertEqual(items.count, codes.count)
+        XCTAssertTrue(items.allSatisfy(\.startsOnlyWithOwner))
+        await engine.pause()
+    }
+
+    @MainActor
+    func testOnlyAFileThatWillBeOfferedAgainSaysItTriesAgain() async throws {
+        let rig = try await self.fullJournalRig(id: 26)
+        let snapshots = await rig.engine.itemSnapshots(sourceKey: ObserverAudioTransferSource.share)
+        let items = await ShareTransferSnapshotMapper.items(snapshots: snapshots, engine: rig.engine)
+        let item = try XCTUnwrap(items.first)
+        XCTAssertFalse(item.startsOnlyWithOwner)
+        let page = OnThisPhoneItemDetailPresentation.failureLegibility(for: item, now: Self.stoppedAt)
+        XCTAssertEqual(page?.message, SourceVocabulary.onThisPhoneRefusalPacedMessage)
+        await rig.engine.pause()
+    }
+
+    /// Any other refusal of a large file keeps no record and is offered on the next connection.
+    @MainActor
+    func testAnotherRefusalOfALargeFileIsOfferedOnTheNextConnection() async throws {
+        let rig = try await self.fullJournalRig(id: 27, hasRoom: true, refusesCreateAsBad: true)
+        let stopped = try await XCTUnwrapAsync(await rig.engine.itemSnapshot(itemID: rig.itemID))
+        XCTAssertNil(stopped.manifest.attention?.refusedUnder)
+        XCTAssertFalse(stopped.refusalPaced)
+        rig.journal.withLock { $0.refusesCreateAsBad = false }
+        try await self.reconnect(rig.engine)
+        try await self.waitForDelivery(rig.engine)
+        await rig.engine.pause()
+    }
+
+    private struct FullJournalRig {
+        let engine: TransferEngine
+        let clock: FakeTransferClock
+        let journal: OSAllocatedUnfairLock<MockResumableJournalState>
+        let itemID: UUID
+        let sha256: String
+        var key: String { self.itemID.uuidString.lowercased() }
+    }
+
+    private static let stoppedAt = Date(timeIntervalSince1970: 1_780_480_800)
+
+    /// One large file, sent once and stopped by the journal.
+    @MainActor
+    private func fullJournalRig(
+        id: Int,
+        spool: TransferSpool? = nil,
+        hasRoom: Bool = false,
+        fullAtOffset: Int64? = nil,
+        refusesCreateAsBad: Bool = false,
+        journalVersion: String? = nil
+    ) async throws -> FullJournalRig {
+        let journal = self.installJournal(hasRoom: hasRoom)
+        journal.withLock {
+            $0.inject507AtPutOffsets = Set([fullAtOffset].compactMap(\.self))
+            $0.refusesCreateAsBad = refusesCreateAsBad
+        }
+        let itemID = Self.uuid(id)
+        let payload = Self.deterministicData(count: 192 * 1024, seed: UInt8(id))
+        let clock = FakeTransferClock(wall: Self.stoppedAt)
+        let engine = self.makeEngine(
+            spool: spool ?? TransferSpool(rootURL: self.tempDirectory.appendingPathComponent("Full-\(id)", isDirectory: true)),
+            clock: clock,
+            appBuild: "400"
+        )
+        try await engine.start()
+        await engine.noteJournalVersion(journalVersion)
+        await engine.noteNewConnectionEstablished(pairingIdentity: "pairing-A")
+        _ = try await engine.enqueue(
+            manifest: self.shareFileManifest(itemID: itemID, filename: "big.zip", byteCount: payload.count),
+            payloads: ["file": payload]
+        )
+        try await self.waitForStop(engine)
+        return FullJournalRig(
+            engine: engine, clock: clock, journal: journal, itemID: itemID, sha256: ResumableFileReader.sha256Hex(of: payload)
+        )
+    }
+
+    private func installJournal(hasRoom: Bool) -> OSAllocatedUnfairLock<MockResumableJournalState> {
+        let journal = OSAllocatedUnfairLock<MockResumableJournalState>(initialState: MockResumableJournalState(
+            advertiseCapability: true, thresholdBytes: 64 * 1024, chunkBytes: 64 * 1024, hasRoom: hasRoom
+        ))
+        TransferURLProtocol.handler = { request, body in
+            Self.handleMockJournal(request: request, body: body, state: journal)
+        }
+        return journal
+    }
+
+    /// A large file an earlier run stopped, with no record of what it was stopped under.
+    private func seedStoppedShare(
+        spool: TransferSpool,
+        itemID: UUID,
+        code: String,
+        reviewState: TransferImportReviewState? = nil,
+        retryable: Bool? = true,
+        movedAt: Date
+    ) throws {
+        let payload = Self.deterministicData(count: 128 * 1024, seed: 30)
+        let queued = try spool.commitStagedItem(itemID: spool.stage(
+            manifest: self.shareFileManifest(itemID: itemID, filename: "big.zip", byteCount: payload.count),
+            payloads: ["file": payload]
+        ).item.manifest.itemID)
+        _ = try spool.moveQueuedItemToAttention(
+            queued,
+            reason: TransferAttentionReason.resumableFaultCode,
+            detail: "stopped",
+            journalReasonCode: code,
+            importReviewState: reviewState,
+            retryable: retryable,
+            now: movedAt
+        )
+        try spool.recordFollowedPairing("pairing-A")
+    }
+
+    /// A new connection to the same journal, and the round it starts.
+    private func reconnect(_ engine: TransferEngine) async throws {
+        await engine.noteNewConnectionEstablished(pairingIdentity: "pairing-A")
+        try await engine.retryAttention()
+    }
+
+    private func waitForDelivery(_ engine: TransferEngine) async throws {
+        try await transferTestWaitFor("delivered") { await engine.snapshot().counters.deliveredCount == 1 }
+    }
+
+    private func waitForStop(_ engine: TransferEngine) async throws {
+        try await transferTestWaitFor("stopped") {
+            let counters = await engine.snapshot().counters
+            return counters.attentionCount == 1 && counters.queuedCount == 0 && counters.inFlightCount == 0
+        }
     }
 
     /// A share whose own file has gone, found missing at each of the two places that store its name.
@@ -1610,6 +1887,7 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
         retrySteps: [TimeInterval] = [0.01, 0.02, 0.05],
         loopback: LoopbackGuard = .shared,
         clock: any TransferClock = LiveTransferClock(),
+        appBuild: String? = nil,
         journalDeliveries: JournalDeliveryRecord? = nil,
         diagnosticsSink: @escaping TransferDiagnosticSink = { _ in }
     ) -> TransferEngine {
@@ -1628,6 +1906,7 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
             resumableImportProbe: effectiveProbe,
             resumableRetryLadder: ResumableRetryLadder(stepsSeconds: retrySteps),
             deviceNoun: "ipad",
+            appBuild: appBuild,
             journalDeliveries: journalDeliveries
         )
     }
@@ -1705,6 +1984,9 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
         var thresholdBytes: Int64
         var chunkBytes: Int
         var advertiseAttachedNotes = false
+        /// Off: no upload can be created and no chunk is taken, as when the journal's disk is full.
+        var hasRoom = true
+        var refusesCreateAsBad = false
         var injectChunkChecksum422AtOffsets: Set<Int64> = []
         var injectBodyless409AtCallIndex: Int? = nil
         var inject503AtPutOffsets: Set<Int64> = []
@@ -1716,6 +1998,7 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
 
         var saveCount = 0
         var createCount = 0
+        var refusedCreateCount = 0
         var statusGetCount = 0
         var commitCount = 0
         var startCount = 0
@@ -1728,6 +2011,8 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
         var recentCommittedByUploadID: [String: String] = [:]
         var assembledSHA256: [String: String] = [:]
     }
+
+    private static let noRoomBody = Data(#"{"error":"journal full","reason_code":"insufficient_journal_space"}"#.utf8)
 
     private static func handleMockJournal(
         request: URLRequest,
@@ -1783,6 +2068,14 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
             let deviceNoun = json["device_noun"] as? String
             let importedVia = json["imported_via"] as? String
             let result = state.withLock { st -> (Int, Data) in
+                guard st.hasRoom else {
+                    st.refusedCreateCount += 1
+                    return (507, Self.noRoomBody)
+                }
+                guard !st.refusesCreateAsBad else {
+                    st.refusedCreateCount += 1
+                    return (400, Data(#"{"error":"bad request","reason_code":"invalid_request_value"}"#.utf8))
+                }
                 st.createCount += 1
                 if st.recentCommittedByUploadID.values.contains(clientItemID) {
                     let resp = #"{"status":"already_staged","replay":true,"save_response":{"status":"staged","replay":true,"client_item_id":"\#(clientItemID)","recommended_action":"start","path":"/imports/replay","timestamp":"20261125_120200"}}"#
@@ -1900,8 +2193,8 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
                     if st.inject401AtPutOffsets.remove(offset) != nil {
                         return (401, Data(#"{"error":"unauthorized"}"#.utf8))
                     }
-                    if st.inject507AtPutOffsets.remove(offset) != nil {
-                        return (507, Data(#"{"error":"journal full","reason_code":"insufficient_journal_space"}"#.utf8))
+                    if !st.hasRoom || st.inject507AtPutOffsets.remove(offset) != nil {
+                        return (507, Self.noRoomBody)
                     }
                     if st.inject503AtPutOffsets.remove(offset) != nil {
                         return (503, Data())

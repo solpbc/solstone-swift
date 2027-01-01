@@ -1398,6 +1398,7 @@ extension TransferEngine {
             item = self.queuedItems[itemID] ?? item
         }
         let detail = self.shortDetail(for: reason)
+        let isOutOfRoom = reason.journalReasonCode == TransferReasonCodes.insufficientJournalSpace
         self.noteError(sourceKey: item.manifest.sourceKey, detail: self.exportedDetail(detail, for: reason))
         let savedInstanceID = endpoint?.dispatchOwner?.journalInstanceID
             ?? item.manifest.saveThenStart?.savedInstanceID
@@ -1405,7 +1406,7 @@ extension TransferEngine {
             item: item,
             reason: reason,
             detail: detail,
-            refusedUnder: nil,
+            refusedUnder: isOutOfRoom ? self.currentRefusalConditions(for: item.manifest) : nil,
             savedInstanceID: savedInstanceID
         )
         self.lastEventSummary = AppStrings.ios_transfer_needsattention()

@@ -517,7 +517,7 @@ nonisolated struct TransferAttentionInfo: Codable, Equatable, Sendable {
 
     /// A `refusedUnder` that cannot be read is dropped rather than failing the record: an
     /// unreadable manifest is skipped by the spool's scan, and pacing must never be able to
-    /// hide an item. Without it the item is simply offered on every connection, as before.
+    /// hide an item. Without it the item is offered on every connection, or once a day if the journal had no room for it.
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.reason = try container.decode(String.self, forKey: .reason)
@@ -576,11 +576,16 @@ nonisolated extension TransferAttentionInfo {
         self.journalReasonCode.map(TransferReasonCodes.aboutJournalOrDevice.contains) ?? false
     }
 
-    /// True when the item must NEVER be auto-retried on reconnect, 24h elapsed, or version bump.
+    /// True when the journal had no room for the item. It can get room again, so the item is offered about once a day.
+    var isOutOfRoom: Bool {
+        self.journalReasonCode == TransferReasonCodes.insufficientJournalSpace
+    }
+
+    /// True when only the owner can start the item again on this journal: never on reconnect, after a day, or after
+    /// an update. Starting over can mean sending the whole file, or sending one the owner discarded in the journal.
     var suppressesAutoRetry: Bool {
         self.isImportReview
             || self.journalReasonCode == TransferReasonCodes.importPreviewRequired
-            || self.journalReasonCode == TransferReasonCodes.insufficientJournalSpace
             || self.journalReasonCode == TransferReasonCodes.wholeFileChecksumMismatch
             || self.journalReasonCode == TransferReasonCodes.uploadNotFound
             || self.journalReasonCode == TransferReasonCodes.chunkChecksumMismatch

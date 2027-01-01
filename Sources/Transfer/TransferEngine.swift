@@ -1789,9 +1789,7 @@ actor TransferEngine {
                 }
                 continue
             }
-            if item.manifest.attention?.suppressesAutoRetry == true
-                || (item.manifest.attention?.refusedUnder != nil && self.refusalVerdict(for: item, now: now) == .paced)
-            {
+            if self.refusalVerdict(for: item, now: now) == .paced {
                 pacedBySource[sourceKey, default: 0] += 1
             }
         }
@@ -2581,7 +2579,7 @@ actor TransferEngine {
             } else {
                 self.noteError(sourceKey: item.manifest.sourceKey, detail: detail)
             }
-            let refusedUnder = TransferRefusalPacing.isSettled(reason, phase: phase)
+            let refusedUnder = TransferRefusalPacing.isSettled(reason, phase: phase) && item.manifest.observerIngest != nil
                 ? self.currentRefusalConditions(for: item.manifest)
                 : nil
             let savedInstanceID = endpoint.dispatchOwner?.journalInstanceID
@@ -3168,19 +3166,19 @@ extension TransferEngine {
         )
     }
 
-    /// What a refusal of this item received now would be recorded under. `nil` for an item
-    /// without observer-ingest metadata, which is never a settled refusal.
-    func currentRefusalConditions(for manifest: TransferManifest) -> TransferRefusalConditions? {
-        guard let ingest = manifest.observerIngest else { return nil }
+    /// What a refusal of this item received now would be recorded under. A shared file has no day
+    /// or segment of its own, so those stay empty.
+    func currentRefusalConditions(for manifest: TransferManifest) -> TransferRefusalConditions {
+        let ingest = manifest.observerIngest
         return TransferRefusalConditions(
             appBuild: self.appBuild,
             pairingIdentity: self.connectedPairingIdentity ?? self.followedPairingIdentity,
             journalVersion: self.journalVersion,
             endpointPath: manifest.endpoint.path,
             source: manifest.source,
-            day: ingest.day,
-            segment: ingest.segment,
-            ingestProtocolVersion: ingest.ingestProtocolVersion
+            day: ingest?.day ?? "",
+            segment: ingest?.segment ?? "",
+            ingestProtocolVersion: ingest?.ingestProtocolVersion
         )
     }
 

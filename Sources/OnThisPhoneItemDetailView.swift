@@ -168,10 +168,12 @@ private extension OnThisPhoneItemDetailView {
     var failureBlock: some View {
         if let failure = OnThisPhoneItemDetailPresentation.failureLegibility(for: self.item, now: Date()) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(failure.message)
-                    .font(.subheadline)
-                    .foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
+                if let message = failure.message {
+                    Text(message)
+                        .font(.subheadline)
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if let lastTried = failure.lastTried {
                     Text(lastTried)
                         .font(.footnote)

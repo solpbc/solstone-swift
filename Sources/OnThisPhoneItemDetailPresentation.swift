@@ -34,7 +34,8 @@ nonisolated struct OnThisPhoneJournalAvailability: Equatable, Sendable {
 }
 
 nonisolated struct OnThisPhoneFailureLegibility: Equatable, Sendable {
-    let message: String
+    /// What happens next. Nil when nothing does until the owner tries again; the reason and `try now` say so.
+    let message: String?
     let lastTried: String?
 }
 
@@ -280,8 +281,10 @@ nonisolated enum OnThisPhoneItemDetailPresentation {
             || item.sendState == .needsAttention
         guard shouldExplain else { return nil }
 
-        let message: String
-        if item.retryAvailable, item.refusalPaced {
+        let message: String?
+        if item.retryAvailable, item.startsOnlyWithOwner {
+            message = nil
+        } else if item.retryAvailable, item.refusalPaced {
             message = SourceVocabulary.onThisPhoneRefusalPacedMessage
         } else if item.retryAvailable {
             if let failureAttemptCount = item.failureAttemptCount {
