@@ -60,7 +60,8 @@ nonisolated struct ObsidianSourceStatus: Equatable, Sendable {
     var totalFoundNotes: Int = 0
     var deliveredNotesCount: Int = 0
     var pendingAndQueuedNotes: Int = 0
-    /// Any vault keeps notes the send queue doesn't have yet, or what they keep can't be read right now.
+    /// Notes the send queue doesn't have yet, which go by themselves or once the owner resumes. What's left
+    /// after turning off, or in an earlier vault, goes only if the owner chooses it again.
     var keepsUnqueuedNotes: Bool = false
 
     var tileState: SourceState {
@@ -908,6 +909,9 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
             status.attention = .accessLost
         }
 
+        // Whether it's on is in the store too, so one that can't be read right now counts until it is.
+        status.keepsUnqueuedNotes = self.store.isUnreadable
+
         if let vaultID = self.store.document.selectedVaultID,
            let vault = self.store.document.vaults[vaultID]
         {
@@ -922,6 +926,10 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
             status.pendingAndQueuedNotes = vault.pendingChanges.count
                 + vault.outboxItems.filter { !adoptedIDs.contains($0.itemID) }.reduce(0) { $0 + $1.lineCount }
                 + activeTransfers.reduce(0) { $0 + ObsidianTransfer.noteCount($1.manifest) }
+            if self.store.document.enabled {
+                status.keepsUnqueuedNotes = !vault.pendingChanges.isEmpty
+                    || vault.outboxItems.contains { !adoptedIDs.contains($0.itemID) }
+            }
         }
 
         // Check if any earlier vault has held data
@@ -936,10 +944,6 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
         }
         status.hasHeldEarlierVault = heldEarlier || self.transferSnapshots.contains {
             ObsidianTransfer.vaultID(from: $0.manifest) != self.store.document.selectedVaultID
-        }
-        let queuedIDs = Set(self.transferSnapshots.map(\.itemID))
-        status.keepsUnqueuedNotes = self.store.isUnreadable || self.store.document.vaults.values.contains {
-            !$0.pendingChanges.isEmpty || $0.outboxItems.contains { !queuedIDs.contains($0.itemID) }
         }
 
         self.statusValue = status

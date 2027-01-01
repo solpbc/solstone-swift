@@ -38,7 +38,7 @@ nonisolated struct WaitingSnapshot: Equatable, Sendable {
     var keepsGlow = false
     /// A folder keeps something no count here shows.
     var foldersHoldMore = false
-    /// Obsidian keeps notes that aren't in the send queue yet.
+    /// Obsidian is on and keeps notes that aren't in the send queue yet.
     var obsidianHoldsMore = false
     /// The paired journal is known to have taken something in from this device.
     var journalHasTakenIn = false

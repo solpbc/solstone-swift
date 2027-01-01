@@ -623,9 +623,27 @@ final class ObsidianDeliveryTests: XCTestCase {
         XCTAssertEqual(queued.count, 1)
         XCTAssertFalse(source.status.keepsUnqueuedNotes, "the queue counts it now")
 
-        store.document.vaults["earlier"] = vault("earlier")
+        // Notes left behind when it's turned off go only if it's turned on again.
+        store.document.vaults["now"] = vault("now")
         source.refreshStatus()
-        XCTAssertTrue(source.status.keepsUnqueuedNotes, "an earlier vault still has notes")
+        XCTAssertTrue(source.status.keepsUnqueuedNotes)
+        source.turnOff()
+        XCTAssertEqual(store.document.vaults["now"]?.pendingChanges.count, 1)
+        XCTAssertFalse(source.status.keepsUnqueuedNotes, "off")
+
+        // Those of a vault that isn't the chosen one go only if it's chosen again.
+        store.document.vaults["other"] = ObsidianVaultState(id: "other", folderName: "Other")
+        store.document.selectedVaultID = "other"
+        store.document.enabled = true
+        await source.closeDueWindowsAndDeliver()
+        queued = await rig.engine.itemSnapshots(sourceKey: "obsidian")
+        XCTAssertEqual(queued.count, 1)
+        XCTAssertEqual(store.document.vaults["now"]?.pendingChanges.count, 1)
+        XCTAssertTrue(source.status.hasHeldEarlierVault)
+        XCTAssertFalse(source.status.keepsUnqueuedNotes, "another vault")
+        store.document.selectedVaultID = "now"
+        source.refreshStatus()
+        XCTAssertTrue(source.status.keepsUnqueuedNotes, "chosen again")
         await rig.tearDown()
     }
 
