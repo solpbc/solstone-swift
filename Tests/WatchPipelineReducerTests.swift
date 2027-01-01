@@ -696,12 +696,19 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
         let unavailable = Self.steadyVerdict(input(terminalReason: nil, terminalDisposition: nil), queueReady: false)
         XCTAssertEqual(unavailable.kind, .quiet)
         XCTAssertEqual(unavailable.detailsSummary, glow.detailsSummary)
-        let cannotSay = Self.steadyVerdict(
-            input(terminalReason: nil, terminalDisposition: nil),
-            facts: Self.facts(watchAppCheckedIn: true),
-            canSayCaughtUp: false
-        )
-        XCTAssertEqual(cannotSay.kind, .quiet, "this phone keeps something, or the journal took nothing in from it yet")
+        for (waiting, isCaughtUp) in [
+            (WaitingSnapshot(journalHasTakenIn: true, journalHasTakenInFromWatch: true), true),
+            // Something went in from this phone, but nothing from a watch.
+            (WaitingSnapshot(journalHasTakenIn: true), false),
+            (WaitingSnapshot(keepsGlow: true, journalHasTakenIn: true, journalHasTakenInFromWatch: true), false),
+        ] {
+            let verdict = Self.steadyVerdict(
+                input(terminalReason: nil, terminalDisposition: nil),
+                facts: Self.facts(watchAppCheckedIn: true),
+                canSayCaughtUp: waiting.canSayWatchCaughtUp
+            )
+            XCTAssertEqual(verdict.kind, isCaughtUp ? .caughtUp : .quiet, "\(waiting)")
+        }
     }
 
     func testSteadyVerdictReceivingReusesReceivingSubtext() {

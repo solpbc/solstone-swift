@@ -4260,6 +4260,39 @@ nonisolated final class TransferTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testOnlyWatchAudioCountsAsComingFromTheWatch() async throws {
+        let body = "{\"status\":\"ok\",\"file_descriptors\":[{\"submitted\":\"audio.m4a\",\"size\":5,\"sha256\":\""
+            + GlowWire.digest(Data("audio".utf8)) + "\",\"disposition\":\"written\"}]}"
+        TransferURLProtocol.handler = { request, _ in
+            (Self.response(for: request, statusCode: 200), Data(body.utf8))
+        }
+        let journal = JournalDeliveryFixture(self)
+        let engine = self.makeEngine(
+            spool: TransferSpool(rootURL: self.tempDirectory.appendingPathComponent("from-watch", isDirectory: true)),
+            resolver: TransferEndpointResolverStub(.available(TransferResolvedEndpoint(
+                baseURL: URL(string: "http://127.0.0.1:7071")!,
+                dispatchOwner: TransferDispatchOwner(
+                    pairingGeneration: 1, ownerID: UUID(), credentialCID: "cid-a", journalInstanceID: "journal-a"
+                )
+            ))),
+            journalDeliveries: journal.record
+        )
+        try await engine.start()
+        _ = try await engine.enqueue(
+            manifest: self.makeManifest(itemID: Self.uuid(880), source: ObserverAudioTransferSource.mobileSegment),
+            payloads: self.audioPayloads()
+        )
+        try await self.waitFor("phone audio counted") { await journal.hasTakenIn }
+        XCTAssertFalse(journal.hasTakenInFromWatch)
+        _ = try await engine.enqueue(
+            manifest: self.makeManifest(itemID: Self.uuid(881), source: ObserverAudioTransferSource.watch),
+            payloads: self.audioPayloads()
+        )
+        try await self.waitFor("watch audio counted") { await journal.hasTakenInFromWatch }
+        await engine.pause()
+    }
+
     func testObserverIngest500SegmentRemovedConfirmsAndDeletesTheCopy() async throws {
         let root = self.tempDirectory.appendingPathComponent("segment-removed", isDirectory: true)
         let spool = TransferSpool(rootURL: root)

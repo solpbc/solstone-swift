@@ -42,6 +42,8 @@ nonisolated struct WaitingSnapshot: Equatable, Sendable {
     var obsidianHoldsMore = false
     /// The paired journal is known to have taken something in from this device.
     var journalHasTakenIn = false
+    /// The same, for what came from a watch.
+    var journalHasTakenInFromWatch = false
 
     var total: Int {
         mobileAggregateCount + watchCount + calendarCount + obsidianCount + screenshotsCount
@@ -56,6 +58,8 @@ nonisolated struct WaitingSnapshot: Equatable, Sendable {
         if keepsMore || !isKnown { return .holding }
         return journalHasTakenIn ? .caughtUp : .nothingYet
     }
+    /// Nothing is kept back, and what came from a watch is known to have gone in too.
+    var canSayWatchCaughtUp: Bool { quiet == .caughtUp && journalHasTakenInFromWatch }
     var fullPending: Int { total + hiddenFolders }
     var heldTotals: (failed: Int, pending: Int) { (failed, fullPending) }
     var confirmationCount: Int? { isKnown ? fullPending : nil }
@@ -124,7 +128,8 @@ final class WaitingSources {
         obsidianHoldsMore: @escaping @MainActor () -> Bool = { false },
         glow: @escaping @MainActor () -> (pending: Int, failed: Int) = { (0, 0) },
         keepsGarminGlow: @escaping @MainActor () -> Bool = { false },
-        journalHasTakenIn: @escaping @MainActor () -> Bool = { false }
+        journalHasTakenIn: @escaping @MainActor () -> Bool = { false },
+        journalHasTakenInFromWatch: @escaping @MainActor () -> Bool = { false }
     ) {
         self.mobileSegment = mobileSegment
         self.read = {
@@ -143,6 +148,7 @@ final class WaitingSources {
             result.foldersHoldMore = foldersHoldMore()
             result.obsidianHoldsMore = obsidianHoldsMore()
             result.journalHasTakenIn = journalHasTakenIn()
+            result.journalHasTakenInFromWatch = journalHasTakenInFromWatch()
             return result
         }
     }

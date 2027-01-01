@@ -1491,7 +1491,7 @@ extension TransferEngine {
             state.counters.deliveredCount += 1
         }
         try? self.spool.removeCommittedItem(item)
-        if successKind != .removedInJournal { self.noteTakenIn(by: endpoint.dispatchOwner?.journalInstanceID) }
+        if successKind != .removedInJournal { self.noteTakenIn(item.manifest, by: endpoint.dispatchOwner?.journalInstanceID) }
         self.emit(
             item: item,
             previousState: .dispatching,

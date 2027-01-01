@@ -160,6 +160,7 @@ nonisolated final class WatchGlowSegmentComposerAndGateTests: XCTestCase {
             reason.begin()
             try await transferTestWaitFor("delivered: \(what)") { await engine.snapshot().counters.deliveredCount == 1 }
             try await transferTestWaitFor("counted: \(what)") { await journal.hasTakenIn }
+            XCTAssertEqual(journal.hasTakenInFromWatch, isWatch, what)
             await engine.pause()
             reason.end()
         }

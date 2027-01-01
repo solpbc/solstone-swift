@@ -467,7 +467,7 @@ private extension WatchSourceDetailView {
     }
 
     var watchPipelineAssembly: WatchPipelineAssembly {
-        self.watchPipelineInputs.assembly(now: self.now, canSayCaughtUp: self.waiting?.current.quiet == .caughtUp)
+        self.watchPipelineInputs.assembly(now: self.now, canSayCaughtUp: self.waiting?.current.canSayWatchCaughtUp == true)
     }
 
     var watchFactsSnapshot: WatchSourceFacts.Snapshot {

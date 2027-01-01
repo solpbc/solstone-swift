@@ -41,7 +41,7 @@ extension WatchWaitingBreakdown {
 }
 
 nonisolated enum WatchSteadyVerdictReducer {
-    /// `canSayCaughtUp`: the journal has taken something in from this phone, and the phone keeps nothing back.
+    /// `canSayCaughtUp`: the journal has taken something in from a watch, and the phone keeps nothing back.
     static func reduce(
         _ input: WatchPipelineInput,
         waiting: WatchWaitingBreakdown,

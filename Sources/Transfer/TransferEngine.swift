@@ -287,6 +287,8 @@ actor TransferEngine {
     private(set) var heldForDropIDs: Set<UUID> = []
     /// What the journal has taken since this launch.
     private var deliveredItemIDs: Set<UUID> = []
+    /// Watch glows the journal has just taken. Their manifests stop naming the watch then.
+    private var receivedWatchGlowIDs: Set<UUID> = []
     private var attemptWaiters: [UUID: [CheckedContinuation<Void, Never>]] = [:]
     private var conflictedItemIDs: Set<UUID> = []
     var attemptCountByItemID: [UUID: Int] = [:]
@@ -1325,7 +1327,7 @@ actor TransferEngine {
         self.counters.attentionCount -= 1
         self.counters.deliveredCount += 1
         self.noteInJournal(itemID)
-        self.noteTakenIn(by: expectedInstanceID)
+        self.noteTakenIn(current.manifest, by: expectedInstanceID)
         let deliveredAt = self.clock.wallNow()
         self.updateSourceState(current.manifest.sourceKey) { state in
             state.counters.attentionCount -= 1
@@ -1557,9 +1559,11 @@ actor TransferEngine {
     }
 
     /// Call it once the item's own bytes are let go.
-    func noteTakenIn(by journal: String?) {
+    func noteTakenIn(_ manifest: TransferManifest, by journal: String?) {
+        let isWatchGlow = self.receivedWatchGlowIDs.remove(manifest.itemID) != nil
         guard let journal, let journalDeliveries else { return }
-        Task { @MainActor in journalDeliveries.note(journal) }
+        let fromWatch = isWatchGlow || manifest.sourceKey == ObserverAudioTransferSource.watch
+        Task { @MainActor in journalDeliveries.note(journal, fromWatch: fromWatch) }
     }
 
     private func endDrop(_ itemID: UUID) {
@@ -2539,7 +2543,7 @@ actor TransferEngine {
                 state.counters.deliveredCount += 1
             }
             try? self.spool.removeCommittedItem(item)
-            if successKind != .removedInJournal { self.noteTakenIn(by: endpoint.dispatchOwner?.journalInstanceID) }
+            if successKind != .removedInJournal { self.noteTakenIn(item.manifest, by: endpoint.dispatchOwner?.journalInstanceID) }
             self.emit(
                 item: item,
                 previousState: .dispatching,
@@ -3595,6 +3599,7 @@ extension TransferEngine {
                     if let session { progress["session"] = .string(session.uuidString.lowercased()) }
                     if isWatchGlow { progress["device"] = .string(GlowWire.Device.watch.rawValue) }
                     if isOpusGlow { progress["codec"] = .string(GlowWire.opus) }
+                    if finish && receipt && isWatchGlow { self.receivedWatchGlowIDs.insert(id) }
                     manifest.meta = finish && receipt ? .string("received") : .object(progress)
                     self.setQueuedItem(try self.spool.updateQueuedManifest(manifest, directoryURL: item.directoryURL))
                     if !finish && receipt {

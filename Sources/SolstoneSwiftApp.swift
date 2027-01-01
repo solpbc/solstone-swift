@@ -1090,7 +1090,8 @@ struct SolstoneSwiftApp: App {
                 return (session?.pendingCount ?? 0, session?.failedCount ?? 0)
             },
             keepsGarminGlow: { garminWatchRef?.keptGlow.isEmpty == false },
-            journalHasTakenIn: { journalDeliveries.pairedJournalHasTakenIn }
+            journalHasTakenIn: { journalDeliveries.pairedJournalHasTakenIn },
+            journalHasTakenInFromWatch: { journalDeliveries.pairedJournalHasTakenInFromWatch }
         )
         self.waiting = waiting
         let connectionSyncModel = ConnectionSyncModel(clock: observerClock) {

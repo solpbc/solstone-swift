@@ -22,6 +22,7 @@ final class JournalDeliveryFixture {
     }
 
     var hasTakenIn: Bool { self.record.pairedJournalHasTakenIn }
+    var hasTakenInFromWatch: Bool { self.record.pairedJournalHasTakenInFromWatch }
 
     /// Start the app again on what was stored.
     func reopen() {
@@ -54,6 +55,27 @@ final class JournalDeliveryRecordTests: XCTestCase {
         journal.record.note("journal-a")
         journal.reopen()
         XCTAssertTrue(journal.hasTakenIn)
+    }
+
+    func testWhatCameFromAWatchIsKeptByItself() {
+        let journal = JournalDeliveryFixture(self)
+        journal.record.note("journal-a")
+        XCTAssertTrue(journal.hasTakenIn)
+        XCTAssertFalse(journal.hasTakenInFromWatch, "only this device's own things went in")
+        journal.record.note("journal-a", fromWatch: true)
+        XCTAssertTrue(journal.hasTakenInFromWatch)
+        journal.reopen()
+        XCTAssertTrue(journal.hasTakenInFromWatch)
+
+        journal.paired = "journal-b"
+        XCTAssertFalse(journal.hasTakenInFromWatch)
+        journal.record.note("journal-b")
+        XCTAssertTrue(journal.hasTakenIn)
+        XCTAssertFalse(journal.hasTakenInFromWatch, "the watch's things went to another journal")
+        journal.record.note("journal-b", fromWatch: true)
+        XCTAssertTrue(journal.hasTakenInFromWatch)
+        journal.paired = ""
+        XCTAssertFalse(journal.hasTakenInFromWatch)
     }
 
     func testAnAnswerFromAnEarlierJournalIsNotCountedForTheOnePairedNow() {
@@ -91,5 +113,6 @@ final class JournalDeliveryRecordTests: XCTestCase {
         try accept(by: "journal-a")
         store.noteAcceptedImports(in: journal.record)
         XCTAssertTrue(journal.hasTakenIn)
+        XCTAssertFalse(journal.hasTakenInFromWatch, "an import didn't come from a watch")
     }
 }
