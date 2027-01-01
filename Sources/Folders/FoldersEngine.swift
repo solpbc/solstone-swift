@@ -665,7 +665,7 @@ final class FoldersEngine {
             if !folder.canDeliver, self.waiting(in: folder) > 0 { return true }
             guard self.folderPhotosCapabilityListed != false, folder.sharedPhotoPathActive else { return false }
             let photos = self.savedPhotoState(folderID: folder.id)
-            return photos?.pendingWanted.isEmpty == false || self.keepsChosenPhotos(stopped: folder, photos?.lastStatus)
+            return (photos?.eligibleWantedCount ?? 0) > 0 || self.keepsChosenPhotos(stopped: folder, photos?.statusSummary?.rawStatus)
         }
     }
 

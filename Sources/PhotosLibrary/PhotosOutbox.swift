@@ -119,6 +119,11 @@ nonisolated final class PhotosTransferOutbox: PhotosOutbox {
             .count
     }
 
+    func refusedItemIDs() async -> Set<UUID> {
+        let items = await self.engine.itemSnapshots(sourceKey: PhotosLibraryWire.sourceKey)
+        return Set(items.filter { $0.state == .attention && $0.refusalPaced }.map(\.itemID))
+    }
+
     func holds(assetID: String) async -> Bool {
         await self.engine.itemSnapshot(itemID: PhotosOutboxWire.itemID(assetID: assetID)) != nil
     }

@@ -1084,6 +1084,7 @@ struct SolstoneSwiftApp: App {
             screenshots: { screenshotsSource.waitingCount }, photos: photosOutboxPending,
             folders: { (foldersEngine.displayWaitingCount, foldersEngine.waitingCount) },
             foldersHoldMore: { foldersEngine.holdsUncounted },
+            photosHoldMore: { photosOutboxSource?.holdsUncounted == true },
             obsidianHoldsMore: { obsidianSource.status.keepsUnqueuedNotes },
             glow: { [weak appConfig] in
                 let session = appConfig?.glowSession
@@ -2333,9 +2334,11 @@ struct SolstoneSwiftApp: App {
                     photosLibraryEngine.noteOutboxDelivered(assetID: assetID, successKind: successKind)
                 }
             }
-            await transferEngine.registerAttentionHook(sourceKey: PhotosLibraryWire.sourceKey) { [photosLibraryEngine] _ in
+            await transferEngine.registerAttentionHook(sourceKey: PhotosLibraryWire.sourceKey) { [photosLibraryEngine, weak transferEngine] manifest in
+                let refused = await transferEngine?.itemSnapshot(itemID: manifest.itemID)?.refusalPaced == true
+                let assetID = refused ? PhotosOutboxWire.assetID(manifest) : nil
                 await MainActor.run {
-                    photosLibraryEngine.noteOutboxAttention()
+                    photosLibraryEngine.noteOutboxAttention(assetID: assetID)
                 }
             }
         }

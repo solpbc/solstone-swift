@@ -8,6 +8,8 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- status could say "all caught up" while photos from your library were still waiting on this device. it now says "connected" while they wait, even if you pause photos.
+- a folder photo your journal couldn't take could still count as waiting. the app now sets that copy aside.
 - on iphone and ipad, status, the widgets, "on this device" and your watch's page could say everything was in your journal when you had just connected a new one and nothing from this device had gone into it. now they say "connected" or "nothing waiting to sync" until something goes in, and your watch's page says "quiet right now" until something from your watch goes in. if you were already connected, you may see this until the next thing goes in. the app also no longer says you're caught up while a folder or an Obsidian vault you paused still has something to send.
 - on apple watch, solstone could quit by itself after your iphone sent it something, and any audio that was on stopped and stayed off. this release fixes a cause of that.
 

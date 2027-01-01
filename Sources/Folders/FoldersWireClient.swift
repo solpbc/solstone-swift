@@ -777,9 +777,12 @@ nonisolated final class AuthenticatedFoldersClient: FoldersTransport, @unchecked
             return .retryable(statusCode: nil, retryAfterMs: nil)
         }
 
-        // Preserve non-2xx JSON body so `409` / `400` / `200` `pixel_receipt_ack` always parses!
-        if let ack = try? FolderPhotoIngestAckParser.parsePixelReceiptAck(from: data) {
-            return .ack(ack)
+        do {
+            if let ack = try FolderPhotoHTTPClassifier.pixelAck(statusCode: code, body: data) {
+                return .ack(ack)
+            }
+        } catch {
+            return .retryable(statusCode: code, retryAfterMs: nil)
         }
         struct EmptyAck: Decodable, Sendable {}
         switch FolderPhotoHTTPClassifier.classify(statusCode: code, body: data, retryAfterHeader: retryAfter, as: EmptyAck.self) {
