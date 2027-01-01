@@ -3,10 +3,12 @@
 # Copyright (c) 2026 sol pbc
 """Capture synthetic App Store candidates on disposable simulators."""
 import argparse
-import json
+import hashlib
+import os
 from pathlib import Path
 import plistlib
 import subprocess
+import tempfile
 import time
 import uuid
 
@@ -31,12 +33,30 @@ def capture(device, output, name):
     (output / (name + ".json")).write_text(run("axe", "describe-ui", "--udid", device) + "\n")
 
 
+def install_axe(folder):
+    # AXe 1.8 supports Device Hub. Keep this copy private to the capture run.
+    archive = folder / "axe.tar.gz"
+    run("curl", "-fsSL", "--max-time", "150", "-o", str(archive),
+        "https://github.com/cameroncooke/AXe/releases/download/v1.8.0/AXe-macOS-v1.8.0-universal.tar.gz")
+    if hashlib.sha256(archive.read_bytes()).hexdigest() != "7b76340b72e90d0f211bc7c4636f15009076eff07acef2f2b632b175debd8834":
+        raise ValueError("AXe 1.8.0 checksum mismatch")
+    run("tar", "-xzf", str(archive), "-C", str(folder))
+    binary, = (p for p in folder.rglob("axe") if p.is_file() and os.access(p, os.X_OK))
+    os.environ["PATH"] = str(binary.parent) + os.pathsep + os.environ["PATH"]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--derived", default="DerivedData")
     parser.add_argument("--output", default="build/app-store-shots")
     parser.add_argument("--family", choices=["all", "iphone", "ipad", "watch"], default="all")
     args = parser.parse_args()
+    with tempfile.TemporaryDirectory() as tools:
+        install_axe(Path(tools))
+        capture_families(args)
+
+
+def capture_families(args):
     output = Path(args.output).resolve()
     output.mkdir(parents=True, exist_ok=True)
     products = Path(args.derived).resolve() / "Build/Products"
@@ -59,7 +79,6 @@ def main():
         try:
             sim("boot", device)
             sim("bootstatus", device, "-b")
-            run("open", "-a", "Simulator", "--args", "-CurrentDeviceUDID", device)
             if family != "watch":
                 sim("ui", device, "appearance", "light")
                 sim("status_bar", device, "override", "--time", time.strftime("%H:41"), "--batteryState", "charged",
@@ -73,8 +92,8 @@ def main():
             else:
                 states = [("01-home", ["--ui-test-open-pane=source:audio"]),
                           ("02-audio", ["--ui-test-open-pane=source:audio"]),
-                          ("03-memory-detail", ["--ui-test-open-pane=import"]),
-                          ("04-on-this-device", ["--ui-test-open-pane=import"])]
+                          ("03-memory-detail", ["--ui-test-open-pane=status"]),
+                          ("04-on-this-device", ["--ui-test-open-pane=status"])]
                 common = ["--ui-test", "--app-store-screenshots", "--ui-test-no-journal", "--ui-test-seed-audio-magic",
                           "--ui-test-seed-audio-magic-duration=185", "--ui-test-observer-recorder"]
             for index, (name, flags) in enumerate(states):
@@ -88,10 +107,10 @@ def main():
                     if family == "iphone":
                         run("axe", "tap", "--udid", device, "--id", "BackButton", "--post-delay", "3")
                     else:
-                        run("axe", "tap", "--udid", device, "--id", "dayHome.importEntry", "--post-delay", "3")
-                        run("axe", "tap", "--udid", device, "--id", "import.onThisDeviceEntry", "--post-delay", "3")
+                        run("axe", "tap", "--udid", device, "--id", "dayHome.statusPill", "--post-delay", "3")
+                        run("axe", "tap", "--udid", device, "--id", "status.localWaiting", "--post-delay", "3")
                 if name in ("03-memory-detail", "04-on-this-device"):
-                    run("axe", "tap", "--udid", device, "--id", "import.onThisDeviceEntry", "--post-delay", "3")
+                    run("axe", "tap", "--udid", device, "--id", "status.localWaiting", "--post-delay", "3")
                 if name == "03-memory-detail":
                     run("axe", "tap", "--udid", device, "--id",
                         "onThisPhone.row.transfer:mobile-segment:A4C3E712-809A-578F-83ED-C903935D5B14:audio",
