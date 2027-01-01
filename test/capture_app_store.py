@@ -88,7 +88,7 @@ def capture_families(args):
             time.sleep(30)  # Let first-boot system notifications finish before opening the app.
             if family == "watch":
                 states = [("01-capturing", []), ("02-saved-for-phone", ["--screenshot-saved"])]
-                common = ["--app-store-screenshots"]
+                common = ["--app-store-screenshots", "--watch-face-scrolled"]
             else:
                 states = [("01-home", ["--ui-test-open-pane=source:audio"]),
                           ("02-audio", ["--ui-test-open-pane=source:audio"]),
