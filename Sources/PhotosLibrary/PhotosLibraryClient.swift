@@ -10,12 +10,14 @@ nonisolated final class AuthenticatedPhotosLibraryClient: PhotosLibraryTransport
     private let homeClient: AuthenticatedHomeClient
     private let localPortProvider: @Sendable () async -> Int?
     private let admitSend: @Sendable () async -> Bool
+    private let journalDeliveries: JournalDeliveryRecord?
     private let sessionFactory: @Sendable (Duration) -> URLSession
 
     init(
         homeClient: AuthenticatedHomeClient = AuthenticatedHomeClient(),
         localPortProvider: @escaping @Sendable () async -> Int?,
         admitSend: @escaping @Sendable () async -> Bool,
+        journalDeliveries: JournalDeliveryRecord? = nil,
         sessionFactory: @escaping @Sendable (Duration) -> URLSession = { timeout in
             let config = URLSessionConfiguration.ephemeral
             let secs = AuthenticatedPhotosLibraryClient.timeoutSeconds(timeout)
@@ -27,6 +29,7 @@ nonisolated final class AuthenticatedPhotosLibraryClient: PhotosLibraryTransport
         self.homeClient = homeClient
         self.localPortProvider = localPortProvider
         self.admitSend = admitSend
+        self.journalDeliveries = journalDeliveries
         self.sessionFactory = sessionFactory
     }
 
@@ -94,8 +97,19 @@ nonisolated final class AuthenticatedPhotosLibraryClient: PhotosLibraryTransport
     }
 
     func postCopy(_ payload: PhotosCopyUploadPayload) async throws -> PhotosCopyReceipt {
+        let journal = await self.journalDeliveries?.pairedJournal
         let data = try await self.postJSON(path: "/app/devices/photos-library/copy", payload: payload, timeout: .seconds(60))
-        return try PhotosCopyReceipt.decode(data, submittedStatus: payload.status)
+        let receipt = try PhotosCopyReceipt.decode(data, submittedStatus: payload.status)
+        if Self.tookPhotoIn(receipt) { await self.journalDeliveries?.note(sentTo: journal) }
+        return receipt
+    }
+
+    /// The others settle a photo the journal left out, or that this device no longer has or hasn't got yet.
+    static func tookPhotoIn(_ receipt: PhotosCopyReceipt) -> Bool {
+        switch receipt {
+        case .received, .landed, .alreadyReceived: true
+        case .leftOut, .acknowledgedGone, .deferred, .gone, .icloudWaiting: false
+        }
     }
 
     func fetchDashboardState() async -> PhotosJournalDashboardSummary? {

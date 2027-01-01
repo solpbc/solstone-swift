@@ -538,6 +538,7 @@ nonisolated enum SourceVocabulary {
     static let syncingPulse = AppStrings.ios_app_syncingtoyourjournal()
     static let syncedHeadline = AppStrings.ios_app_syncedheadline()
     static let syncedBody = AppStrings.ios_app_syncedbody()
+    static let nothingWaitingToSync = AppStrings.ios_app_nothingwaitingtosync()
     static let offlineSafeLine = AppStrings.ios_app_onthisdevice()
     static let magicMomentShownHeadline = AppStrings.ios_app_magicmomentshownheadline()
     static let magicMomentShownBody = AppStrings.ios_app_magicmomentshownbody()

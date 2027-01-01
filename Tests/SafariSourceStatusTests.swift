@@ -57,8 +57,9 @@ final class SafariSourceStatusTests: XCTestCase {
         XCTAssertFalse(source.waitingIsKnown)
         for state in [HomeStatusPillState.caughtUp, .syncing, .waiting] {
             let lead = StatusPaneLead.resolve(pillState: state, waitingTotal: 0,
-                showsConnectionDetails: true, waitingIsKnown: source.waitingIsKnown)
+                showsConnectionDetails: true, quiet: WaitingSnapshot(safariKnown: source.waitingIsKnown).quiet)
             XCTAssertEqual(lead.lead, .headline(SourceVocabulary.connectedLabel))
+            XCTAssertNil(lead.subline)
         }
         local = self.snapshot()
         source.refresh()
@@ -71,7 +72,7 @@ final class SafariSourceStatusTests: XCTestCase {
         for state in states {
             for knownWaiting in [0, 2] {
                 let presentation = StatusPaneLead.resolve(pillState: state, waitingTotal: knownWaiting,
-                    showsConnectionDetails: true, waitingIsKnown: false)
+                    showsConnectionDetails: true, quiet: .holding)
                 if case .count(let count, _, _) = presentation.lead {
                     XCTAssertEqual(count, knownWaiting)
                     XCTAssertGreaterThan(count, 0)

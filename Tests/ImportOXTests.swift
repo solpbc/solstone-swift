@@ -402,7 +402,8 @@ final class ImportOXTests: XCTestCase {
         ]
         let badID = try store(20, id: malformed)
         _ = try store(21, journal: "")
-        let engine = makeTransferCutoverHarness(rootURL: root).engine
+        let journal = JournalDeliveryFixture(self)
+        let engine = makeTransferCutoverHarness(rootURL: root, journalDeliveries: journal.record).engine
         try await engine.initialize()
         let listed = await engine.readyToReviewCandidates(sourceKey: "share", instanceID: "journal-a")
         XCTAssertEqual(listed.map(\.itemID), [fallback, legacy, full])
@@ -425,6 +426,7 @@ final class ImportOXTests: XCTestCase {
             let bytes = try await engine.waitingPayload(itemID: itemID, partID: "file")
             XCTAssertEqual(bytes, Data("payload".utf8))
         }
+        XCTAssertFalse(journal.hasTakenIn, "nothing was confirmed")
         for candidate in listed {
             let dir = spool.attentionDirectoryURL.appendingPathComponent(candidate.itemID.uuidString)
             let confirmed = try await engine.confirmReadyToReviewItem(
@@ -437,6 +439,7 @@ final class ImportOXTests: XCTestCase {
             XCTAssertTrue(confirmed)
             XCTAssertFalse(FileManager.default.fileExists(atPath: dir.path))
         }
+        try await transferTestWaitFor("a confirmed review counts for its journal") { await journal.hasTakenIn }
     }
 
     func testReviewIsRecheckedAfterWritingTheReceipt() async throws {

@@ -170,7 +170,7 @@ nonisolated struct StatusPaneLead: Equatable, Sendable {
     }
 
     var lead: Lead
-    let subline: String?
+    var subline: String?
     let region: Region
     let showsStandingSyncFootnote: Bool
 
@@ -192,17 +192,26 @@ nonisolated struct StatusPaneLead: Equatable, Sendable {
         pillState: HomeStatusPillState,
         waitingTotal: Int,
         showsConnectionDetails: Bool,
-        waitingIsKnown: Bool = true,
-        keepsMore: Bool = false
+        quiet: WaitingQuiet = .nothingYet
     ) -> StatusPaneLead {
         var resolved = Self.resolveLead(
             pillState: pillState,
             waitingTotal: waitingTotal,
             showsConnectionDetails: showsConnectionDetails
         )
-        if waitingTotal == 0, keepsMore || !waitingIsKnown,
-           pillState == .caughtUp || pillState == .syncing || pillState == .waiting {
-            resolved.lead = .headline(SourceVocabulary.connectedLabel)
+        guard waitingTotal == 0 else { return resolved }
+        switch quiet {
+        case .caughtUp:
+            break
+        case .nothingYet:
+            if pillState == .caughtUp {
+                resolved.lead = .headline(SourceVocabulary.connectedLabel)
+                resolved.subline = SourceVocabulary.nothingWaitingToSync
+            }
+        case .holding:
+            if pillState == .caughtUp || pillState == .syncing || pillState == .waiting {
+                resolved.lead = .headline(SourceVocabulary.connectedLabel)
+            }
         }
         return resolved
     }
@@ -427,8 +436,7 @@ struct StatusPane: View {
             pillState: self.pillState,
             waitingTotal: self.waitingTotal,
             showsConnectionDetails: self.showsConnectionDetails,
-            waitingIsKnown: self.waitingIsKnown,
-            keepsMore: self.waiting.current.keepsMore
+            quiet: self.waiting.current.quiet
         )
     }
 

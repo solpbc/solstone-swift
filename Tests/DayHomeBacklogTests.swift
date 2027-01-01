@@ -71,10 +71,13 @@ final class DayHomeBacklogTests: XCTestCase {
         var photos = 0
         var screenshots = 0
         var glow = (pending: 0, failed: 0)
+        var foldersHoldMore = false
+        var takenIn = true
         let waiting = WaitingSources(
             mobileSegment: mobileHolder, watch: harness.watch, share: shareHolder, safari: safari,
             screenshots: { screenshots }, photos: { photos }, folders: { folders },
-            glow: { glow }, keepsGarminGlow: { garmin }
+            foldersHoldMore: { foldersHoldMore }, glow: { glow }, keepsGarminGlow: { garmin },
+            journalHasTakenIn: { takenIn }
         )
         func checkEmpty(known: Bool, kept: Bool, line: UInt = #line) {
             let value = waiting.current
@@ -84,7 +87,7 @@ final class DayHomeBacklogTests: XCTestCase {
             XCTAssertEqual(value.confirmationCount, known ? 0 : nil, line: line)
             XCTAssertTrue(value.rows.isEmpty, line: line)
             let lead = StatusPaneLead.resolve(pillState: .caughtUp, waitingTotal: value.total,
-                showsConnectionDetails: false, waitingIsKnown: value.isKnown, keepsMore: value.keepsMore)
+                showsConnectionDetails: false, quiet: value.quiet)
             XCTAssertEqual(lead.headline, known && !kept ? SourceVocabulary.syncedHeadline : SourceVocabulary.connectedLabel,
                            line: line)
         }
@@ -104,7 +107,14 @@ final class DayHomeBacklogTests: XCTestCase {
         garmin = true
         checkEmpty(known: true, kept: true)
         garmin = false
+        foldersHoldMore = true
+        checkEmpty(known: true, kept: true)
+        foldersHoldMore = false
         checkEmpty(known: true, kept: false)
+        takenIn = false
+        XCTAssertEqual(waiting.current.quiet, .nothingYet)
+        XCTAssertFalse(waiting.current.canConfirmDelivery, "nothing says anything reached this journal")
+        takenIn = true
 
         folders = (0, 4)
         XCTAssertTrue(waiting.current.keepsMore)

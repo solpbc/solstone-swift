@@ -603,6 +603,64 @@ final class FolderPhotosTests: XCTestCase {
         XCTAssertEqual(transport.uploadedPixels[1].meta.renditionKind, .original)
     }
 
+    func testAFolderPhotoCountsForItsJournalOnlyWhenItWentInAndIsKeptBackUntilThen() async throws {
+        for (answer, tookIn) in [(.delivered, true), (.notWanted, false)] as [(PhotoPixelReceiptClientClass, Bool)] {
+            let root = try self.makeTempDir("counts-\(answer.rawValue)")
+            let folderDir = root.appendingPathComponent("Trips", isDirectory: true)
+            try FileManager.default.createDirectory(at: folderDir, withIntermediateDirectories: true)
+            try self.makeJPEG().write(to: folderDir.appendingPathComponent("IMG_001.jpg"))
+            let transport = FolderPhotosStubTransport()
+            let engine = FoldersEngine(
+                store: FoldersStore(fileURL: root.appendingPathComponent("ledger.json")), transport: transport,
+                clock: FolderPhotosStubClock(ms: 1_796_700_000_000)
+            )
+            engine.isPairedProvider = { true }
+            await engine.refreshJournalMetadata()
+            let picked = await engine.handlePickedFolder(url: folderDir)
+            let fid = try XCTUnwrap(picked)
+            _ = await engine.confirmFolder(folderID: fid, range: .everything)
+            await engine.awaitPhotoSyncTasks()
+            let candidateID = try XCTUnwrap(transport.scanBatches.first?.candidates.first?.candidateID)
+            let journal = JournalDeliveryFixture(self)
+            engine.journalDeliveries = journal.record
+            XCTAssertFalse(engine.holdsUncounted)
+
+            // The journal asks for the photo, and the first try doesn't get through.
+            transport.wantedQueue = [
+                FolderPhotoWantedResponse(
+                    collection: .folder(deviceCID: "cid-ios-test", folderID: fid),
+                    wanted: [
+                        PhotoWantedContractItem(
+                            candidateID: candidateID,
+                            capturedAt: "2026-07-14T10:00:00Z",
+                            reasonKind: "initial_range",
+                            deliveryMode: "preview_512",
+                            maxEdge: 512,
+                            maxBytes: 262_144,
+                            selectionRevision: "srev-1",
+                            wantedRevision: "wrev-1",
+                            canReportGone: true
+                        ),
+                    ]
+                ),
+            ]
+            transport.pixelUploadResultOverride = .retryable(statusCode: 503, retryAfterMs: nil)
+            await engine.syncFolderPhotos(folderID: fid, allowRemote: false)
+            XCTAssertEqual(transport.uploadedPixels.count, 1)
+            XCTAssertTrue(engine.holdsUncounted, answer.rawValue)
+            XCTAssertFalse(journal.hasTakenIn, answer.rawValue)
+
+            transport.pixelUploadResultOverride = .ack(PhotoPixelReceiptAck(
+                collection: .folder(deviceCID: "cid-ios-test", folderID: fid), candidateID: candidateID,
+                wantedRevision: "wrev-1", clientClass: answer, receiptID: "rcpt-1"
+            ))
+            await engine.syncFolderPhotos(folderID: fid, allowRemote: false)
+            XCTAssertEqual(transport.uploadedPixels.count, 2)
+            XCTAssertFalse(engine.holdsUncounted, answer.rawValue)
+            XCTAssertEqual(journal.hasTakenIn, tookIn, answer.rawValue)
+        }
+    }
+
     func testExistingFolderOptInDowngradesQueuedPhotoAndScanOlderPhotoHistoryKeepsRangeNone() async throws {
         let root = try self.makeTempDir("existing-optin")
         let folderDir = root.appendingPathComponent("Archive", isDirectory: true)

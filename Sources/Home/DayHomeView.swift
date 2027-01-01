@@ -131,7 +131,7 @@ private struct AppGroupSnapshotInputs: Equatable {
     let bundle: HomeSourceBundle
     let backlogCount: WatchAwareBacklog
     let hasPendingFolderFiles: Bool
-    let keepsGlow: Bool
+    let canSayCaughtUp: Bool
     let safariHasLoaded: Bool
     let pairing: AppGroupMirror.PairingSnapshot
     let microphonePermission: AppGroupMirror.MicrophonePermissionSnapshot
@@ -151,7 +151,7 @@ func writeObserverWidgetSnapshot(
     awaitingMarkConfirmation: Bool,
     backlogKnown: Bool = true,
     hasPendingFolderFiles: Bool = false,
-    keepsGlow: Bool = false,
+    canSayCaughtUp: Bool = false,
     returningToApp: Bool = false
 ) -> Result<Void, AppGroupMirror.StorageError> {
     mirror.updateSessionAndSources(
@@ -164,7 +164,7 @@ func writeObserverWidgetSnapshot(
         backlogKnown: backlogKnown,
         backlogMinimum: !backlogKnown,
         hasPendingFolderFiles: hasPendingFolderFiles,
-        keepsGlow: keepsGlow,
+        canSayCaughtUp: canSayCaughtUp,
         returningToApp: returningToApp
     )
 }
@@ -684,7 +684,7 @@ struct DayHomeView: View {
             awaitingMarkConfirmation: self.appConfig.awaitingMarkConfirmation,
             backlogKnown: self.backlogCount.isKnown,
             hasPendingFolderFiles: self.hasPendingFolderFiles,
-            keepsGlow: self.keepsGlow,
+            canSayCaughtUp: self.canSayCaughtUp,
             returningToApp: returningToApp
         )
     }
@@ -760,7 +760,7 @@ private extension DayHomeView {
             bundle: bundle,
             backlogCount: self.backlogCount,
             hasPendingFolderFiles: self.hasPendingFolderFiles,
-            keepsGlow: self.keepsGlow,
+            canSayCaughtUp: self.canSayCaughtUp,
             safariHasLoaded: self.safariSource?.hasLoaded != false,
             pairing: self.appGroupPairing,
             microphonePermission: self.appGroupMicrophonePermission,
@@ -1409,7 +1409,7 @@ private extension DayHomeView {
     }
 
     var hasPendingFolderFiles: Bool { self.waiting.current.hasPendingFolderFiles }
-    var keepsGlow: Bool { self.waiting.current.keepsGlow }
+    var canSayCaughtUp: Bool { self.waiting.current.quiet == .caughtUp }
     var backlogCount: WatchAwareBacklog { self.waiting.current.backlog }
 
     var importSummary: HomeImportSummary {

@@ -44,7 +44,7 @@ struct WatchPipelineInputReader: DynamicProperty {
         self
     }
 
-    func assembly(now: Date, keepsMore: Bool) -> WatchPipelineAssembly {
+    func assembly(now: Date, canSayCaughtUp: Bool) -> WatchPipelineAssembly {
         let factsSnapshot = self.watchSourceFacts.snapshot
         let iphoneEnvironment = WatchDiagnosticsIPhoneEnvironment.current()
         let watchRecentUploadError = self.watchUploaderHolder.recentError(now: now)
@@ -114,7 +114,7 @@ struct WatchPipelineInputReader: DynamicProperty {
             waiting: waiting,
             facts: factsSnapshot,
             calendar: .current,
-            keepsMore: keepsMore || self.watchUploaderHolder.keepsGlow,
+            canSayCaughtUp: canSayCaughtUp,
             queueReady: self.watchUploaderHolder.queueReady,
             hasWatchGlow: self.watchUploaderHolder.hasWatchGlow
         )

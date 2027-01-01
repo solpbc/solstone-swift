@@ -1037,6 +1037,68 @@ final class FoldersTests: XCTestCase {
             FoldersWire.classifyUploadReply(statusCode: 503, body: Data(#"{"reason_code":"journal_read_failed"}"#.utf8)),
             .hold
         )
+        XCTAssertEqual(
+            FoldersWire.classifyUploadReply(statusCode: 500, body: Data(#"{"status":"failed","reason_code":"segment_removed"}"#.utf8)),
+            .removedInJournal
+        )
+    }
+
+    // MARK: - What a folder says of its journal
+
+    @MainActor
+    func testAFolderCountsForItsJournalOnlyWhatItTookIn() async throws {
+        for (outcome, tookIn, left) in [
+            (.delivered, true, 0),
+            (.deliveredWithRefusedContent(["other.md"]), true, 0),
+            (.removedInJournal, false, 0),
+            (.hold, false, 1),
+            (.timeCalled, false, 1),
+        ] as [(FolderDeliveryOutcome, Bool, Int)] {
+            let f = try await NoteFolder(in: self.makeTempDir(), "first")
+            let journal = JournalDeliveryFixture(self)
+            f.engine.journalDeliveries = journal.record
+            try await f.save("a.md", "second")
+            f.nextWindow()
+            f.transport.nextOutcomes = [outcome]
+            await f.engine.drainPending()
+            XCTAssertEqual(journal.hasTakenIn, tookIn, "\(outcome)")
+            XCTAssertEqual(f.engine.waitingCount, left, "\(outcome)")
+        }
+    }
+
+    @MainActor
+    func testAFolderReplyAfterAnotherJournalIsPairedCountsForNeither() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "first")
+        let journal = JournalDeliveryFixture(self)
+        f.engine.journalDeliveries = journal.record
+        try await f.save("a.md", "second")
+        f.nextWindow()
+        f.duringTheNextUpload { journal.paired = "journal-b" }
+        await f.engine.drainPending()
+        XCTAssertFalse(journal.hasTakenIn)
+        journal.paired = "journal-a"
+        XCTAssertFalse(journal.hasTakenIn)
+    }
+
+    @MainActor
+    func testAPausedFolderKeepsBackWhatItFinds() async throws {
+        let f = try await NoteFolder(in: self.makeTempDir(), "first")
+        XCTAssertFalse(f.engine.holdsUncounted)
+        f.engine.pause(folderID: f.id)
+        XCTAssertFalse(f.engine.holdsUncounted, "it has found nothing yet")
+        try await f.save("a.md", "second")
+        f.nextWindow()
+        XCTAssertEqual(f.engine.displayWaitingCount, 0)
+        XCTAssertEqual(f.engine.waitingCount, 0)
+        XCTAssertTrue(f.engine.holdsUncounted)
+
+        await f.engine.resume(folderID: f.id)
+        XCTAssertFalse(f.engine.holdsUncounted)
+        f.engine.pause(folderID: f.id)
+        try await f.save("a.md", "third")
+        XCTAssertTrue(f.engine.holdsUncounted)
+        f.engine.turnOff(folderID: f.id)
+        XCTAssertFalse(f.engine.holdsUncounted, "a folder that is off sends nothing later")
     }
 
     // MARK: - End-to-End Engine Scenarios (Real Temp Directories)

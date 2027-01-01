@@ -8,6 +8,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- on iphone and ipad, status, the widgets, "on this device" and your watch's page could say everything was in your journal when you had just connected a new one and nothing from this device had gone into it. now they say "connected" or "nothing waiting to sync" until something goes in. if you were already connected, you may see this until your next memory goes in. the app also no longer says you're caught up while a folder you paused still has something to send.
 - on iphone and ipad, files dragged onto the journal while dashboard lock covered it could still be accepted for import. now dragged files are ignored while dashboard lock covers it.
 - on iphone and ipad, waiting calendar events and Obsidian notes on "on this device" showed a raw internal filename in the list, on their own page and in VoiceOver. now they show how many events or notes are waiting, and for Obsidian notes, that page lists the vault name when it's known.
 - on iphone and ipad, if solstone quit while audio was on, control center could still say audio was on even after you opened the app again. now when you reopen solstone, the audio button shows off. until you open the app, both the lock screen and control center can still say audio is on after audio stops.

@@ -1679,6 +1679,7 @@ final class MobileSegmentReconcileTests: XCTestCase {
             session: .notLive,
             sourceStates: [.observer: .active],
             backlogCount: backlogCount,
+            canSayCaughtUp: true,
             awaitingMarkConfirmation: awaitingMarkConfirmation
         )
     }

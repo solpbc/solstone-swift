@@ -1275,8 +1275,11 @@ nonisolated struct FolderSegmentDelivery: Equatable, Sendable {
 
 /// Outcome of delivering one five-minute folder segment to the journal.
 nonisolated enum FolderDeliveryOutcome: Equatable, Sendable {
-    /// Segment accepted (`ok`, `duplicate`, `collision`, or `segment_removed`).
+    /// Segment accepted (`ok`, `duplicate` or `collision`).
     case delivered
+    /// The owner removed this segment from the journal (`segment_removed`). Settled here like one it accepted,
+    /// but nothing went in.
+    case removedInJournal
     /// Segment accepted (`200 ok`), with specific relative paths whose content was refused.
     case deliveredWithRefusedContent([String])
     /// Every content file failed per-file validation (`400 folder_file_invalid`).
@@ -1287,6 +1290,14 @@ nonisolated enum FolderDeliveryOutcome: Equatable, Sendable {
     case hold
     /// Nothing was sent: iOS had called time and nothing else kept the app running. Not a try.
     case timeCalled
+
+    /// Whether the journal took something in.
+    var tookSomethingIn: Bool {
+        switch self {
+        case .delivered, .deliveredWithRefusedContent: true
+        case .removedInJournal, .allFilesRefused, .invalidPermanent, .hold, .timeCalled: false
+        }
+    }
 }
 
 /// Deterministic SHA-256 hex digest helper.

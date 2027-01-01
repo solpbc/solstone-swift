@@ -92,6 +92,7 @@ struct WatchSourceDetailView: View {
     @Environment(WatchSourceFacts.self) private var watchSourceFacts
     @Environment(WatchLink.self) private var watchLink
     @Environment(GarminWatchManager.self) private var garminWatchManager: GarminWatchManager?
+    @Environment(WaitingSources.self) private var waiting: WaitingSources?
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @State private var now = Date()
@@ -466,7 +467,7 @@ private extension WatchSourceDetailView {
     }
 
     var watchPipelineAssembly: WatchPipelineAssembly {
-        self.watchPipelineInputs.assembly(now: self.now, keepsMore: self.garminWatchManager?.keptGlow.isEmpty == false)
+        self.watchPipelineInputs.assembly(now: self.now, canSayCaughtUp: self.waiting?.current.quiet == .caughtUp)
     }
 
     var watchFactsSnapshot: WatchSourceFacts.Snapshot {

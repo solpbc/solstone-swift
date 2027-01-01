@@ -75,7 +75,8 @@ final class AudioInterruptionStatusTests: XCTestCase {
             let lead = StatusPaneLead.resolve(
                 pillState: pill,
                 waitingTotal: waiting,
-                showsConnectionDetails: true
+                showsConnectionDetails: true,
+                quiet: .caughtUp
             )
             XCTAssertEqual(lead.headline, SourceVocabulary.syncedHeadline)
             XCTAssertNil(lead.buttonTitle)
@@ -271,7 +272,8 @@ final class AudioInterruptionStatusTests: XCTestCase {
         let lead = StatusPaneLead.resolve(
             pillState: pill,
             waitingTotal: 0,
-            showsConnectionDetails: true
+            showsConnectionDetails: true,
+            quiet: .caughtUp
         )
         XCTAssertEqual(lead.headline, SourceVocabulary.syncedHeadline)
         XCTAssertNil(lead.subline)
@@ -373,7 +375,8 @@ final class AudioInterruptionStatusTests: XCTestCase {
             session: .notLive,
             sourceStates: [.observer: .active],
             backlogCount: 0,
-            awaitingMarkConfirmation: false
+            awaitingMarkConfirmation: false,
+            canSayCaughtUp: true
         ) else {
             return XCTFail("expected app group mirror write to succeed")
         }
@@ -404,9 +407,9 @@ final class AudioInterruptionStatusTests: XCTestCase {
         }
         """.utf8)
         let decoded = try JSONDecoder().decode(AppGroupMirror.Snapshot.self, from: fixture)
-        XCTAssertEqual(ObserverStatusPresentations.small(snapshot: decoded, sourceKind: .observer), .caughtUp)
-        XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: decoded), .caughtUp)
-        XCTAssertEqual(ObserverStatusPresentations.circular(snapshot: decoded), .caughtUp)
+        XCTAssertEqual(ObserverStatusPresentations.small(snapshot: decoded, sourceKind: .observer), .connected)
+        XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: decoded), .connected)
+        XCTAssertEqual(ObserverStatusPresentations.circular(snapshot: decoded), .connected)
 
         let reencoded = try JSONEncoder().encode(decoded)
         let object = try XCTUnwrap(JSONSerialization.jsonObject(with: reencoded) as? [String: Any])
@@ -492,6 +495,7 @@ final class AudioInterruptionStatusTests: XCTestCase {
             session: .notLive,
             sourceStates: [.observer: .active],
             backlogCount: backlogCount,
+            canSayCaughtUp: true,
             awaitingMarkConfirmation: awaitingMarkConfirmation
         )
     }

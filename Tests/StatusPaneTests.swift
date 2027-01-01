@@ -314,11 +314,35 @@ nonisolated final class StatusPaneTests: XCTestCase {
         XCTAssertFalse(stalledLead.showsStandingSyncFootnote)
     }
 
-    func testPendingFolderWithNoSealedWorkShowsConnected() {
-        let lead = StatusPaneLead.resolve(
-            pillState: .caughtUp, waitingTotal: 0, showsConnectionDetails: true, keepsMore: true
-        )
-        XCTAssertEqual(lead.headline, SourceVocabulary.connectedLabel)
+    func testStatusSaysCaughtUpOnlyForAJournalThatTookSomethingInWithNothingKeptBack() {
+        for (waiting, headline, subline) in [
+            (WaitingSnapshot(journalHasTakenIn: true), SourceVocabulary.syncedHeadline, nil),
+            (WaitingSnapshot(), SourceVocabulary.connectedLabel, SourceVocabulary.nothingWaitingToSync),
+            // Something is kept back, so "nothing waiting" would be untrue too.
+            (WaitingSnapshot(hiddenFolders: 1, journalHasTakenIn: true), SourceVocabulary.connectedLabel, nil),
+            (WaitingSnapshot(foldersHoldMore: true, journalHasTakenIn: true), SourceVocabulary.connectedLabel, nil),
+            (WaitingSnapshot(foldersHoldMore: true), SourceVocabulary.connectedLabel, nil),
+            (WaitingSnapshot(keepsGlow: true, journalHasTakenIn: true), SourceVocabulary.connectedLabel, nil),
+            (WaitingSnapshot(mobileKnown: false, journalHasTakenIn: true), SourceVocabulary.connectedLabel, nil),
+        ] as [(WaitingSnapshot, String, String?)] {
+            let lead = StatusPaneLead.resolve(
+                pillState: .caughtUp, waitingTotal: waiting.total, showsConnectionDetails: true, quiet: waiting.quiet
+            )
+            XCTAssertEqual(lead.headline, headline, "\(waiting)")
+            XCTAssertEqual(lead.subline, subline, "\(waiting)")
+        }
+    }
+
+    func testAJournalThatTookNothingInChangesOnlyTheCaughtUpLead() {
+        for state in [HomeStatusPillState.syncing, .waiting, .offline, .connecting, .stalled, .refused,
+                      .awaitingMarkConfirmation, .importsNeedAttention, .importsReadyToReview(1)] {
+            for waiting in [0, 2] {
+                XCTAssertEqual(
+                    StatusPaneLead.resolve(pillState: state, waitingTotal: waiting, showsConnectionDetails: true, quiet: .nothingYet),
+                    StatusPaneLead.resolve(pillState: state, waitingTotal: waiting, showsConnectionDetails: true, quiet: .caughtUp)
+                )
+            }
+        }
     }
 
     func testStatusPaneLeadSeparatesActiveSyncingFromCalmWaiting() {

@@ -24,6 +24,7 @@ final class ObserverStatusPresentationTests: XCTestCase {
             session: .notLive,
             sourceStates: sourceStates,
             backlogCount: backlogCount,
+            canSayCaughtUp: true,
             awaitingMarkConfirmation: awaitingMarkConfirmation
         )
     }

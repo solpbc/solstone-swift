@@ -117,7 +117,7 @@ nonisolated final class ObserverCaptureControlMirrorWriterTests: XCTestCase {
             backlogCount: 2,
             awaitingMarkConfirmation: false,
             hasPendingFolderFiles: true,
-            keepsGlow: true
+            canSayCaughtUp: true
         ) else {
             return XCTFail("expected initial app group mirror write to succeed")
         }
@@ -134,7 +134,7 @@ nonisolated final class ObserverCaptureControlMirrorWriterTests: XCTestCase {
         XCTAssertEqual(mirror.snapshot()?.sourceStates, [.observer: .active, .location: .active])
         XCTAssertEqual(mirror.snapshot()?.backlogKnown, true)
         XCTAssertEqual(mirror.snapshot()?.hasPendingFolderFiles, true)
-        XCTAssertEqual(mirror.snapshot()?.keepsGlow, true)
+        XCTAssertEqual(mirror.snapshot()?.canSayCaughtUp, true)
         XCTAssertEqual(controls.kinds, [observerCaptureControlKind])
 
         guard case .success = ObserverCaptureControlMirrorWriter.update(
@@ -276,7 +276,7 @@ nonisolated final class ObserverCaptureControlMirrorWriterTests: XCTestCase {
         try writeObserverWidgetSnapshot(
             mirror: mirror, pairing: pairing, microphonePermission: .granted, session: .notLive,
             sourceStates: [.location: .active], backlogCount: 5, awaitingMarkConfirmation: false,
-            backlogKnown: false, hasPendingFolderFiles: true, keepsGlow: true
+            backlogKnown: false, hasPendingFolderFiles: true, canSayCaughtUp: true
         ).get()
         clock.value = now.addingTimeInterval(90)
         try ObserverCaptureControlMirrorWriter.update(
@@ -286,7 +286,7 @@ nonisolated final class ObserverCaptureControlMirrorWriterTests: XCTestCase {
         let widget = try XCTUnwrap(mirror.widgetSnapshot())
         XCTAssertEqual(widget.countedAt, now)
         XCTAssertEqual(widget.sourceStates, [.observer: .active])
-        XCTAssertTrue(widget.keepsGlow)
+        XCTAssertTrue(widget.canSayCaughtUp)
         XCTAssertTrue(widget.hasPendingFolderFiles)
         XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: widget), .waiting(count: 5, minimum: true))
         clock.value = now.addingTimeInterval(86_401)

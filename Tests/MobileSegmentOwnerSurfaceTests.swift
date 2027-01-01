@@ -217,11 +217,19 @@ nonisolated final class MobileSegmentOwnerSurfaceTests: XCTestCase {
         fileSystem.failManifestWrites = true
         let harness = self.makeHarness(fileSystem: fileSystem)
         let waiting = WaitingSources(mobileSegment: harness.mobileSegmentHolder, watch: harness.watchHolder,
-                                     share: harness.shareHolder)
-        XCTAssertEqual(onThisPhoneQuietFallback(waiting.current), AppStrings.ios_liveactivity_unavailablelabel())
+                                     share: harness.shareHolder, journalHasTakenIn: { true })
+        XCTAssertEqual(onThisPhoneQuietFallback(waiting.current, isConnected: true), AppStrings.ios_liveactivity_unavailablelabel())
         try await harness.transferEngine.start()
         await harness.transferEngine.pause()
-        XCTAssertNil(onThisPhoneQuietFallback(waiting.current))
+        XCTAssertNil(onThisPhoneQuietFallback(waiting.current, isConnected: true))
+        for (kept, connected, line) in [
+            (WaitingSnapshot(), true, SourceVocabulary.nothingWaitingToSync),
+            (WaitingSnapshot(), false, SourceVocabulary.nothingWaitingToSync),
+            (WaitingSnapshot(foldersHoldMore: true, journalHasTakenIn: true), true, SourceVocabulary.connectedLabel),
+            (WaitingSnapshot(foldersHoldMore: true, journalHasTakenIn: true), false, SourceVocabulary.heldOnThisDevice),
+        ] {
+            XCTAssertEqual(onThisPhoneQuietFallback(kept, isConnected: connected), line)
+        }
         let segmentID = UUID()
         try self.writeMixedBundle(store: harness.store, segmentID: segmentID, lifecycle: .pending)
 
@@ -233,7 +241,7 @@ nonisolated final class MobileSegmentOwnerSurfaceTests: XCTestCase {
         let snapshots = await harness.transferEngine.itemSnapshots(sourceKey: ObserverAudioTransferSource.mobileSegment)
         XCTAssertTrue(snapshots.isEmpty)
         XCTAssertTrue(waiting.current.isKnown)
-        XCTAssertEqual(onThisPhoneQuietFallback(waiting.current), SourceVocabulary.waitingToSync)
+        XCTAssertEqual(onThisPhoneQuietFallback(waiting.current, isConnected: true), SourceVocabulary.waitingToSync)
         let totals = uploadTotals(
             mobileSegment: harness.mobileSegmentHolder,
             watch: harness.watchHolder,

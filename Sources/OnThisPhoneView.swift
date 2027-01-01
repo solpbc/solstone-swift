@@ -64,10 +64,15 @@ nonisolated func onThisPhoneEmptyInviteBranch(
 }
 
 /// The item list can lag the queue or lack a row for a recording still in the local store.
-nonisolated func onThisPhoneQuietFallback(_ waiting: WaitingSnapshot) -> String? {
+/// `nil` only when everything is known to be in the journal.
+nonisolated func onThisPhoneQuietFallback(_ waiting: WaitingSnapshot, isConnected: Bool) -> String? {
     guard waiting.isKnown else { return AppStrings.ios_liveactivity_unavailablelabel() }
     if waiting.total > 0 { return SourceVocabulary.waitingToSync }
-    return waiting.keepsMore ? SourceVocabulary.connectedLabel : nil
+    switch waiting.quiet {
+    case .caughtUp: return nil
+    case .nothingYet: return SourceVocabulary.nothingWaitingToSync
+    case .holding: return isConnected ? SourceVocabulary.connectedLabel : SourceVocabulary.heldOnThisDevice
+    }
 }
 
 nonisolated func onThisPhoneScopeLine(
@@ -159,7 +164,9 @@ struct OnThisPhoneMomentsView: View {
         self.waiting.current.isKnown
     }
 
-    private var quietFallback: String? { onThisPhoneQuietFallback(self.waiting.current) }
+    private var quietFallback: String? {
+        onThisPhoneQuietFallback(self.waiting.current, isConnected: self.tunnelManager.state.isConnected)
+    }
 
     init(
         onTurnOnSource: @escaping () -> Void = {},

@@ -4243,6 +4243,18 @@
       "selector": null
     },
     {
+      "id": "ios.app.nothingwaitingtosync",
+      "resource": "m696f732e6170702e6e6f7468696e6777616974696e67746f73796e63",
+      "namespace": "ios.app",
+      "owner": "ios",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "ios.app.notpaired",
       "resource": "m696f732e6170702e6e6f74706169726564",
       "namespace": "ios.app",

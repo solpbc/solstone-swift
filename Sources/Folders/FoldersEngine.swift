@@ -122,6 +122,7 @@ final class FoldersEngine {
     private var pairingGeneration: UInt64 = 0
     var isPairedProvider: @MainActor () -> Bool = { false }
     var isConnectedProvider: @MainActor () -> Bool = { true }
+    @ObservationIgnored var journalDeliveries: JournalDeliveryRecord?
     /// Notified on the main actor after each uploaded folder segment settles so background
     /// progress observers advance monotonically during multi-segment folder drains.
     @ObservationIgnored var onProgressChanged: (@MainActor () -> Void)? = nil
@@ -646,7 +647,23 @@ final class FoldersEngine {
         _ = self.revision
         return self.store.ledger.folders
             .filter(\.canDeliver)
-            .reduce(0) { $0 + $1.pending.count + (self.holdsPhotos($1) ? self.photosWaitingForAnswer[$1.id] ?? 0 : 0) }
+            .reduce(0) { $0 + self.waiting(in: $1) }
+    }
+
+    private func waiting(in folder: FolderRecord) -> Int {
+        folder.pending.count + (self.holdsPhotos(folder) ? self.photosWaitingForAnswer[folder.id] ?? 0 : 0)
+    }
+
+    /// Whether a folder keeps something `waitingCount` leaves out: what a paused folder found, or photos the
+    /// journal asked for that haven't gone.
+    var holdsUncounted: Bool {
+        _ = self.revision
+        return self.store.ledger.folders.contains { folder in
+            guard folder.mode != .off else { return false }
+            if !folder.canDeliver, self.waiting(in: folder) > 0 { return true }
+            return self.folderPhotosCapabilityListed == true && folder.sharedPhotoPathActive
+                && self.photoStates[folder.id]?.pendingWanted.isEmpty == false
+        }
     }
 
     /// Before pairing the count opens the local inventory. After pairing show only closed
@@ -3894,7 +3911,7 @@ final class FoldersEngine {
         let ids = Set(matching.map(\.id))
 
         switch outcome {
-        case .delivered, .deliveredWithRefusedContent:
+        case .delivered, .deliveredWithRefusedContent, .removedInJournal:
             let refusedPaths: Set<String>
             if case .deliveredWithRefusedContent(let paths) = outcome {
                 refusedPaths = Set(paths)
@@ -4212,6 +4229,7 @@ final class FoldersEngine {
                 self.isUploadStopped = false
                 self.bump()
                 let generation = self.pairingGeneration
+                let journal = self.journalDeliveries?.pairedJournal
                 let outcome = await self.transport.uploadSegment(
                     delivery,
                     supported: supported,
@@ -4246,6 +4264,7 @@ final class FoldersEngine {
                 // Changed while it was prepared, so nothing went. That isn't a failed try: prepare it again.
                 if outcome == .hold, self.isUploadStopped, !self.isCurrent(delivery, path: fallbackPath) { continue }
                 self.recordOutcome(delivery: delivery, outcome: outcome)
+                if outcome.tookSomethingIn { self.journalDeliveries?.note(sentTo: journal) }
                 self.onProgressChanged?()
                 if outcome == .hold || outcome == .timeCalled {
                     break
@@ -4386,7 +4405,7 @@ final class FoldersEngine {
         guard self.folderPhotosCapabilityListed == true else { return }
 
         let ids = self.store.ledger.pendingPhotoTurnOffs.sorted()
-        let adapter = IOSFolderPhotoTransportAdapter(transport: self.transport)
+        let adapter = IOSFolderPhotoTransportAdapter(transport: self.transport, journalDeliveries: self.journalDeliveries)
         await FolderPhotoSyncRunner.flushPendingTurnOffs(
             folderIDs: ids,
             transport: adapter,
@@ -4492,7 +4511,7 @@ final class FoldersEngine {
                 supported: self.supported,
                 counters: self.photoIOCounters
             )
-            let adapter = IOSFolderPhotoTransportAdapter(transport: self.transport)
+            let adapter = IOSFolderPhotoTransportAdapter(transport: self.transport, journalDeliveries: self.journalDeliveries)
             await FolderPhotoSyncRunner.runPass(
                 deviceName: self.deviceNameProvider(),
                 deviceKind: self.deviceKind,
@@ -4727,6 +4746,7 @@ final class FoldersEngine {
 /// Thin iOS transport binding bridging `FoldersTransport` to `FolderPhotoSyncTransport`.
 private nonisolated struct IOSFolderPhotoTransportAdapter: FolderPhotoSyncTransport {
     let transport: any FoldersTransport
+    let journalDeliveries: JournalDeliveryRecord?
 
     private static func mapResult<T>(_ result: FolderPhotoHTTPResult<T>) -> FolderPhotoRouteOutcome<T> {
         switch result {
@@ -4780,6 +4800,7 @@ private nonisolated struct IOSFolderPhotoTransportAdapter: FolderPhotoSyncTransp
         capturedAt: String?,
         isCurrent: @escaping @concurrent @Sendable () async -> Bool
     ) async -> FolderPhotoPixelUploadOutcome {
+        let journal = await self.journalDeliveries?.pairedJournal
         switch await self.transport.uploadFolderPhotoPixels(
             filename: filename,
             bytes: bytes,
@@ -4787,7 +4808,10 @@ private nonisolated struct IOSFolderPhotoTransportAdapter: FolderPhotoSyncTransp
             capturedAt: capturedAt,
             canSend: { await isCurrent() }
         ) {
-        case .ack(let ack): return .ack(ack)
+        case .ack(let ack):
+            // The journal also answers this way to say it doesn't want the photo, or can't take it.
+            if ack.clientClass == .delivered { await self.journalDeliveries?.note(sentTo: journal) }
+            return .ack(ack)
         case .folderPhotosDisabled: return .disabled
         case .scanRestartRequired: return .scanRestart
         case .retryable(_, let ms):

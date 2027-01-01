@@ -50,7 +50,9 @@ final class AppGroupMirror {
         var countedAt: Date? = nil
         var backlogMinimum: Bool = false
         var hasPendingFolderFiles: Bool = false
-        var keepsGlow: Bool = false
+        /// Only the app can tell. Without its word, as in a file from before it was written here, a widget
+        /// says "connected".
+        var canSayCaughtUp: Bool = false
         var awaitingMarkConfirmation: Bool = false
     }
 
@@ -153,7 +155,7 @@ final class AppGroupMirror {
         backlogKnown: Bool = true,
         backlogMinimum: Bool = false,
         hasPendingFolderFiles: Bool = false,
-        keepsGlow: Bool = false,
+        canSayCaughtUp: Bool = false,
         carriedCount: Snapshot? = nil,
         returningToApp: Bool = false
     ) -> Result<Void, StorageError> {
@@ -169,7 +171,7 @@ final class AppGroupMirror {
                 && existing.snapshot.backlogKnown == backlogKnown
                 && existing.snapshot.backlogMinimum == backlogMinimum
                 && existing.snapshot.hasPendingFolderFiles == hasPendingFolderFiles
-                && existing.snapshot.keepsGlow == keepsGlow
+                && existing.snapshot.canSayCaughtUp == canSayCaughtUp
                 && existing.snapshot.pairing == pairing
                 && existing.snapshot.microphonePermission == microphonePermission
                 && existing.snapshot.awaitingMarkConfirmation == awaitingMarkConfirmation
@@ -187,7 +189,7 @@ final class AppGroupMirror {
             snapshot.backlogKnown = backlogKnown
             snapshot.backlogMinimum = backlogMinimum
             snapshot.hasPendingFolderFiles = hasPendingFolderFiles
-            snapshot.keepsGlow = keepsGlow
+            snapshot.canSayCaughtUp = canSayCaughtUp
             snapshot.awaitingMarkConfirmation = awaitingMarkConfirmation
             snapshot.writtenAt = now
 
@@ -260,7 +262,7 @@ nonisolated extension AppGroupMirror.Snapshot: Codable {
         case backlogMinimum
         case countedAt
         case hasPendingFolderFiles
-        case keepsGlow
+        case canSayCaughtUp
         case awaitingMarkConfirmation
     }
 
@@ -277,7 +279,7 @@ nonisolated extension AppGroupMirror.Snapshot: Codable {
         self.backlogMinimum = try container.decodeIfPresent(Bool.self, forKey: .backlogMinimum) ?? false
         self.backlogKnown = try container.decodeIfPresent(Bool.self, forKey: .backlogKnown) ?? true
         self.hasPendingFolderFiles = try container.decodeIfPresent(Bool.self, forKey: .hasPendingFolderFiles) ?? false
-        self.keepsGlow = try container.decodeIfPresent(Bool.self, forKey: .keepsGlow) ?? false
+        self.canSayCaughtUp = try container.decodeIfPresent(Bool.self, forKey: .canSayCaughtUp) ?? false
         // For up to 60s after upgrade (`Snapshot.maximumAge`) a pre-upgrade file with no key
         // reads as not awaiting; past `maximumAge`, `snapshot()` is nil anyway. Accepted.
         self.awaitingMarkConfirmation = try container.decodeIfPresent(Bool.self, forKey: .awaitingMarkConfirmation) ?? false
@@ -296,7 +298,7 @@ nonisolated extension AppGroupMirror.Snapshot: Codable {
         try container.encodeIfPresent(self.countedAt, forKey: .countedAt)
         if self.backlogMinimum { try container.encode(true, forKey: .backlogMinimum) }
         try container.encode(self.hasPendingFolderFiles, forKey: .hasPendingFolderFiles)
-        try container.encode(self.keepsGlow, forKey: .keepsGlow)
+        try container.encode(self.canSayCaughtUp, forKey: .canSayCaughtUp)
         try container.encode(self.awaitingMarkConfirmation, forKey: .awaitingMarkConfirmation)
     }
 }

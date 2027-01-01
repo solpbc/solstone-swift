@@ -26375,6 +26375,106 @@
         }
       }
     },
+    "m696f732e6170702e6e6f7468696e6777616974696e67746f73796e63": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nothing waiting to sync"
+          }
+        },
+        "en-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nothing waiting to sync"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nothing waiting to sync"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nothing waiting to sync"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nothing waiting to sync"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nothing waiting to sync"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nothing waiting to sync"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nothing waiting to sync"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nothing waiting to sync"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nothing waiting to sync"
+          }
+        },
+        "my": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nothing waiting to sync"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nothing waiting to sync"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nothing waiting to sync"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nothing waiting to sync"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nothing waiting to sync"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nothing waiting to sync"
+          }
+        }
+      }
+    },
     "m696f732e6170702e6e6f74706169726564": {
       "localizations": {
         "de": {

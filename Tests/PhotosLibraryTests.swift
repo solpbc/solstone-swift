@@ -1197,6 +1197,38 @@ final class PhotosLibraryTests: XCTestCase {
         XCTAssertEqual(transport.statusCount, 2, "4 overlapping foreground calls must coalesce into one follow-up pass")
     }
 
+    func testAPhotoCountsForItsJournalOnlyWhenItWentIn() async throws {
+        TransferURLProtocol.reset()
+        defer { TransferURLProtocol.reset() }
+        let kept = #""day":"20260420","stream":"photos","segment":"120000_1","receipt_id":"r1""#
+        for (sent, reply, tookIn) in [
+            ("ok", #"{"status":"received","# + kept + "}", true),
+            ("ok", #"{"status":"received","duplicate":true,"# + kept + "}", true),
+            ("ok", #"{"status":"landed"}"#, true),
+            ("ok", #"{"status":"already_received"}"#, true),
+            ("ok", #"{"status":"left_out","reason":"noise"}"#, false),
+            ("gone", #"{"status":"gone","ok":true}"#, false),
+            ("gone", #"{"ok":true}"#, false),
+            ("gone", #"{"status":"deferred","ok":true}"#, false),
+            ("icloud_waiting", #"{"ok":true}"#, false),
+        ] {
+            TransferURLProtocol.handler = { request, _ in
+                (transferTestResponse(for: request, statusCode: 200), Data(reply.utf8))
+            }
+            let journal = JournalDeliveryFixture(self)
+            let client = AuthenticatedPhotosLibraryClient(
+                localPortProvider: { 18421 },
+                admitSend: { true },
+                journalDeliveries: journal.record,
+                sessionFactory: { _ in URLSession(configuration: makeTransferTestURLSessionConfiguration()) }
+            )
+            _ = try await client.postCopy(PhotosCopyUploadPayload(
+                assetID: "photo-1", cloudID: nil, status: sent, jpegBase64: sent == "ok" ? "AA==" : nil, receiptMode: nil
+            ))
+            XCTAssertEqual(journal.hasTakenIn, tookIn, reply)
+        }
+    }
+
     func testAuthenticatedClientPostTurnOffPostsExpectedRouteDecodesOffAndThrowsOnError() async throws {
         TransferURLProtocol.reset()
         defer { TransferURLProtocol.reset() }

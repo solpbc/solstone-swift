@@ -4218,6 +4218,48 @@ nonisolated final class TransferTests: XCTestCase {
         )
     }
 
+    @MainActor
+    func testOnlyAnAnswerThatTookTheItemInCountsForItsJournal() async throws {
+        let taken = "\"file_descriptors\":[{\"submitted\":\"audio.m4a\",\"size\":5,\"sha256\":\""
+            + GlowWire.digest(Data("audio".utf8)) + "\",\"disposition\":\"written\"}]}"
+        for (index, (status, body, tookIn)) in [
+            (200, #"{"status":"ok","# + taken, true),
+            (200, #"{"status":"duplicate","# + taken, true),
+            (500, #"{"status":"failed","reason_code":"segment_removed"}"#, false),
+            (409, #"{"status":"failed","reason_code":"content_conflict"}"#, false),
+        ].enumerated() {
+            TransferURLProtocol.handler = { request, _ in
+                (Self.response(for: request, statusCode: status), Data(body.utf8))
+            }
+            let journal = JournalDeliveryFixture(self)
+            let engine = self.makeEngine(
+                spool: TransferSpool(rootURL: self.tempDirectory.appendingPathComponent("took-in-\(index)", isDirectory: true)),
+                resolver: TransferEndpointResolverStub(.available(TransferResolvedEndpoint(
+                    baseURL: URL(string: "http://127.0.0.1:7071")!,
+                    dispatchOwner: TransferDispatchOwner(
+                        pairingGeneration: 1, ownerID: UUID(), credentialCID: "cid-a", journalInstanceID: "journal-a"
+                    )
+                ))),
+                journalDeliveries: journal.record
+            )
+            try await engine.start()
+            _ = try await engine.enqueue(manifest: self.makeManifest(itemID: Self.uuid(870 + index)), payloads: self.audioPayloads())
+            try await self.waitFor("settled: \(body)") {
+                let counters = await engine.snapshot().counters
+                return counters.deliveredCount + counters.attentionCount == 1
+            }
+            if tookIn {
+                try await self.waitFor("counted: \(body)") { await journal.hasTakenIn }
+                journal.paired = "journal-b"
+                XCTAssertFalse(journal.hasTakenIn, body)
+            } else {
+                try await Task.sleep(for: .milliseconds(100))
+                XCTAssertFalse(journal.hasTakenIn, body)
+            }
+            await engine.pause()
+        }
+    }
+
     func testObserverIngest500SegmentRemovedConfirmsAndDeletesTheCopy() async throws {
         let root = self.tempDirectory.appendingPathComponent("segment-removed", isDirectory: true)
         let spool = TransferSpool(rootURL: root)
@@ -5485,6 +5527,7 @@ private extension TransferTests {
         loopback: LoopbackGuard = .shared,
         bodyBuilder: @escaping TransferBodyBuilder = DefaultTransferBodyBuilder.build,
         resumableImportProbe: (any ResumableImportCapabilityProbing)? = nil,
+        journalDeliveries: JournalDeliveryRecord? = nil,
         statusCoalescingDelay: Duration = .milliseconds(250)
     ) -> TransferEngine {
         let configuration = URLSessionConfiguration.ephemeral
@@ -5502,6 +5545,7 @@ private extension TransferTests {
             maxConcurrent: maxConcurrent,
             bodyBuilder: bodyBuilder,
             resumableImportProbe: resumableImportProbe,
+            journalDeliveries: journalDeliveries,
             statusCoalescingDelay: statusCoalescingDelay
         )
     }

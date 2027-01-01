@@ -489,6 +489,8 @@ ios.app.syncedbody = everything is in your journal
 
 ios.app.syncedheadline = all caught up
 
+ios.app.nothingwaitingtosync = nothing waiting to sync
+
 ios.app.syncinglabel = syncing
 
 ios.app.syncingtoyourjournal = syncing to your journal…

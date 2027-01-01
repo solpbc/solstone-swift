@@ -10,7 +10,8 @@ nonisolated enum ObserverStatusPresentation: Equatable, Sendable {
     case waiting(count: Int, minimum: Bool = false)
     case awaitingMarkConfirmation(count: Int, minimum: Bool = false)
     case waitingToSync
-    /// Nothing is on its way, and this device keeps something. Nothing says that all is synced.
+    /// Nothing is on its way, and nothing says that all is synced: this device keeps something, or the journal
+    /// hasn't taken anything in from it yet.
     case connected
     case caughtUp
 
@@ -87,7 +88,7 @@ nonisolated enum ObserverStatusPresentation: Equatable, Sendable {
 nonisolated enum ObserverStatusPresentations {
     private static func withoutBacklog(_ snapshot: AppGroupMirror.Snapshot) -> ObserverStatusPresentation {
         if snapshot.hasPendingFolderFiles { return .waitingToSync }
-        return snapshot.keepsGlow ? .connected : .caughtUp
+        return snapshot.canSayCaughtUp ? .caughtUp : .connected
     }
 
     static func small(snapshot: AppGroupMirror.Snapshot?, sourceKind: SourceKind?) -> ObserverStatusPresentation {

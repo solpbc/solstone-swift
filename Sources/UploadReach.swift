@@ -5,6 +5,16 @@ import Foundation
 import Observation
 import SolstonePhotosCore
 
+/// What can be said of a connected journal once no count shows anything waiting.
+nonisolated enum WaitingQuiet: Equatable, Sendable {
+    /// Everything this device had for the journal is in it.
+    case caughtUp
+    /// Nothing waits, and nothing is known to have gone in from here yet.
+    case nothingYet
+    /// This device keeps something, or can't tell.
+    case holding
+}
+
 /// A single read of what this device holds. A mobile interval can have three
 /// parts, but contributes just one to the total. Glow has no status row.
 nonisolated struct WaitingSnapshot: Equatable, Sendable {
@@ -26,6 +36,10 @@ nonisolated struct WaitingSnapshot: Equatable, Sendable {
     var mobileKnown = true
     var safariKnown = true
     var keepsGlow = false
+    /// A folder keeps something no count here shows.
+    var foldersHoldMore = false
+    /// The paired journal is known to have taken something in from this device.
+    var journalHasTakenIn = false
 
     var total: Int {
         mobileAggregateCount + watchCount + calendarCount + obsidianCount + screenshotsCount
@@ -35,11 +49,15 @@ nonisolated struct WaitingSnapshot: Equatable, Sendable {
     var isKnown: Bool { mobileKnown && safariKnown }
     var backlog: WatchAwareBacklog { WatchAwareBacklog(total, known: isKnown) }
     var hasPendingFolderFiles: Bool { foldersCount + hiddenFolders > 0 }
-    var keepsMore: Bool { keepsGlow || hiddenFolders > 0 }
+    var keepsMore: Bool { keepsGlow || hiddenFolders > 0 || foldersHoldMore }
+    var quiet: WaitingQuiet {
+        if keepsMore || !isKnown { return .holding }
+        return journalHasTakenIn ? .caughtUp : .nothingYet
+    }
     var fullPending: Int { total + hiddenFolders }
     var heldTotals: (failed: Int, pending: Int) { (failed, fullPending) }
     var confirmationCount: Int? { isKnown ? fullPending : nil }
-    var canConfirmDelivery: Bool { isKnown && !keepsGlow && fullPending == 0 && failed == 0 }
+    var canConfirmDelivery: Bool { quiet == .caughtUp && fullPending == 0 && failed == 0 }
 
     var rows: [WaitingRow] {
         [
@@ -100,8 +118,10 @@ final class WaitingSources {
         screenshots: @escaping @MainActor () -> Int = { 0 },
         photos: @escaping @MainActor () -> Int = { 0 },
         folders: @escaping @MainActor () -> (shown: Int, full: Int) = { (0, 0) },
+        foldersHoldMore: @escaping @MainActor () -> Bool = { false },
         glow: @escaping @MainActor () -> (pending: Int, failed: Int) = { (0, 0) },
-        keepsGarminGlow: @escaping @MainActor () -> Bool = { false }
+        keepsGarminGlow: @escaping @MainActor () -> Bool = { false },
+        journalHasTakenIn: @escaping @MainActor () -> Bool = { false }
     ) {
         self.mobileSegment = mobileSegment
         self.read = {
@@ -117,6 +137,8 @@ final class WaitingSources {
             result.mobileKnown = mobileSegment.waitingIsKnown
             result.safariKnown = safari?.waitingIsKnown != false
             result.keepsGlow = watch.keepsGlow || keepsGarminGlow()
+            result.foldersHoldMore = foldersHoldMore()
+            result.journalHasTakenIn = journalHasTakenIn()
             return result
         }
     }

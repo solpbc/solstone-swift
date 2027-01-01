@@ -59,12 +59,15 @@ nonisolated final class WatchGlowSegmentComposerAndGateTests: XCTestCase {
         watchGlowCapability: TransferEngine.GlowCapability? = { _ in true },
         glowWithdrawn: @escaping @MainActor @Sendable (TransferDispatchOwner) async -> Void = { _ in },
         loopback: LoopbackGuard = .shared,
-        clock: any TransferClock = LiveTransferClock()
+        clock: any TransferClock = LiveTransferClock(),
+        journalDeliveries: JournalDeliveryRecord? = nil
     ) -> (TransferEngine, TransferSpool) {
         let resolvedEndpoint = endpoint ?? TransferResolvedEndpoint(
             baseURL: URL(string: "http://127.0.0.1:7071")!,
             port: 7071,
-            dispatchOwner: TransferDispatchOwner(pairingGeneration: 1, ownerID: UUID(), credentialCID: "test")
+            dispatchOwner: TransferDispatchOwner(
+                pairingGeneration: 1, ownerID: UUID(), credentialCID: "test", journalInstanceID: "journal-a"
+            )
         )
         let spool = TransferSpool(rootURL: root.appendingPathComponent("Transfers", isDirectory: true))
         let engine = TransferEngine(
@@ -77,7 +80,8 @@ nonisolated final class WatchGlowSegmentComposerAndGateTests: XCTestCase {
             sourceGate: sourceGate,
             glowCapability: glowCapability,
             watchGlowCapability: watchGlowCapability,
-            glowWithdrawn: glowWithdrawn
+            glowWithdrawn: glowWithdrawn,
+            journalDeliveries: journalDeliveries
         )
         return (engine, spool)
     }
@@ -124,12 +128,14 @@ nonisolated final class WatchGlowSegmentComposerAndGateTests: XCTestCase {
             defer { TransferURLProtocol.reset() }
 
             let clock = FakeTransferClock(wall: Date())
+            let journal = JournalDeliveryFixture(self)
             let (engine, _) = self.makeEngine(
                 root: root,
                 glowCapability: isWatch ? taken : ask,
                 watchGlowCapability: ask,
                 loopback: loopback,
-                clock: clock
+                clock: clock,
+                journalDeliveries: journal.record
             )
             try await engine.start()
             var builder = GlowWire.Builder(id: id, directory: root.appendingPathComponent("made-up", isDirectory: true))
@@ -148,10 +154,12 @@ nonisolated final class WatchGlowSegmentComposerAndGateTests: XCTestCase {
             let attempts = await engine.attemptCountByItemID[manifest.itemID]
             XCTAssertNil(attempts, "\(what): it counted as an attempt")
             XCTAssertEqual(clock.sleepDurations, [], "\(what): a timer ran")
+            XCTAssertFalse(journal.hasTakenIn, what)
 
             let reason = loopback.reason(.backgroundGrant)
             reason.begin()
             try await transferTestWaitFor("delivered: \(what)") { await engine.snapshot().counters.deliveredCount == 1 }
+            try await transferTestWaitFor("counted: \(what)") { await journal.hasTakenIn }
             await engine.pause()
             reason.end()
         }

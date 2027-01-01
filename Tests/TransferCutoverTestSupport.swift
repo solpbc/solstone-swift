@@ -133,7 +133,8 @@ extension XCTestCase {
         maxConcurrent: Int = 3,
         bodyBuilder: @escaping TransferBodyBuilder = DefaultTransferBodyBuilder.build,
         beforeAdmission: @escaping @Sendable () async -> Void = {},
-        appBuild: String? = nil
+        appBuild: String? = nil,
+        journalDeliveries: JournalDeliveryRecord? = nil
     ) -> (
         engine: TransferEngine,
         mirror: TransferStatusMirror,
@@ -158,7 +159,8 @@ extension XCTestCase {
             statusMirror: mirror,
             maxConcurrent: maxConcurrent,
             bodyBuilder: bodyBuilder,
-            appBuild: appBuild
+            appBuild: appBuild,
+            journalDeliveries: journalDeliveries
         )
         // Own engine teardown on the harness so unpaused engines cannot leak in-flight
         // requests across tearDown() (URLProtocol reset / temp-dir cleanup) into later tests.

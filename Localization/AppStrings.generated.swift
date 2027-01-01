@@ -452,6 +452,8 @@ nonisolated enum AppStrings {
     static func ios_app_notconnectedrowaffordancepaired_resource() -> LocalizedStringResource { resource("m696f732e6170702e6e6f74636f6e6e6563746564726f776166666f7264616e6365706169726564") }
     static func ios_app_notconnectedrowaffordanceunpaired() -> String { render("m696f732e6170702e6e6f74636f6e6e6563746564726f776166666f7264616e6365756e706169726564", []) }
     static func ios_app_notconnectedrowaffordanceunpaired_resource() -> LocalizedStringResource { resource("m696f732e6170702e6e6f74636f6e6e6563746564726f776166666f7264616e6365756e706169726564") }
+    static func ios_app_nothingwaitingtosync() -> String { render("m696f732e6170702e6e6f7468696e6777616974696e67746f73796e63", []) }
+    static func ios_app_nothingwaitingtosync_resource() -> LocalizedStringResource { resource("m696f732e6170702e6e6f7468696e6777616974696e67746f73796e63") }
     static func ios_app_notpaired() -> String { render("m696f732e6170702e6e6f74706169726564", []) }
     static func ios_app_notpaired_resource() -> LocalizedStringResource { resource("m696f732e6170702e6e6f74706169726564") }
     static func ios_app_notreachable() -> String { render("m696f732e6170702e6e6f74726561636861626c65", []) }

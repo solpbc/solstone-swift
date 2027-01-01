@@ -342,6 +342,7 @@ actor TransferEngine {
     private let watchGlowCapability: GlowCapability?
     private let opusGlowCapability: GlowCapability?
     private let glowWithdrawn: @MainActor @Sendable (TransferDispatchOwner) async -> Void
+    private let journalDeliveries: JournalDeliveryRecord?
     private var deliveredHooks: [String: TransferDeliveredHook] = [:]
     private var obsidianAcknowledgementCommit: ObsidianAcknowledgementCommit?
     private var screenshotCheck: (@Sendable (TransferManifest) async -> ScreenshotsAdmission?)?
@@ -390,6 +391,7 @@ actor TransferEngine {
         watchGlowCapability: GlowCapability? = TransferEngine.liveWatchGlowProbe(),
         opusGlowCapability: GlowCapability? = TransferEngine.liveOpusGlowProbe(),
         glowWithdrawn: @escaping @MainActor @Sendable (TransferDispatchOwner) async -> Void = { _ in },
+        journalDeliveries: JournalDeliveryRecord? = nil,
         audioInspector: PhoneAudioInspector = .live,
         statusCoalescingDelay: Duration = .milliseconds(250)
     ) {
@@ -415,6 +417,7 @@ actor TransferEngine {
         self.watchGlowCapability = watchGlowCapability
         self.opusGlowCapability = opusGlowCapability
         self.glowWithdrawn = glowWithdrawn
+        self.journalDeliveries = journalDeliveries
         self.audioInspector = audioInspector
         self.statusCoalescingDelay = statusCoalescingDelay
     }
@@ -1322,6 +1325,7 @@ actor TransferEngine {
         self.counters.attentionCount -= 1
         self.counters.deliveredCount += 1
         self.noteInJournal(itemID)
+        self.noteTakenIn(by: expectedInstanceID)
         let deliveredAt = self.clock.wallNow()
         self.updateSourceState(current.manifest.sourceKey) { state in
             state.counters.attentionCount -= 1
@@ -1550,6 +1554,12 @@ actor TransferEngine {
     func noteInJournal(_ itemID: UUID) {
         self.deliveredItemIDs.insert(itemID)
         self.spool.clearAskedDrop(itemID)
+    }
+
+    /// Call it once the item's own bytes are let go.
+    func noteTakenIn(by journal: String?) {
+        guard let journal, let journalDeliveries else { return }
+        Task { @MainActor in journalDeliveries.note(journal) }
     }
 
     private func endDrop(_ itemID: UUID) {
@@ -2529,6 +2539,7 @@ actor TransferEngine {
                 state.counters.deliveredCount += 1
             }
             try? self.spool.removeCommittedItem(item)
+            if successKind != .removedInJournal { self.noteTakenIn(by: endpoint.dispatchOwner?.journalInstanceID) }
             self.emit(
                 item: item,
                 previousState: .dispatching,

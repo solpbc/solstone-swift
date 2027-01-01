@@ -299,8 +299,10 @@ nonisolated enum FoldersWire {
 
         let reasonCode = json?["reason_code"] as? String
         switch reasonCode {
-        case "segment_removed", "duplicate", "collision":
+        case "duplicate", "collision":
             return .delivered
+        case "segment_removed":
+            return .removedInJournal
         case "folder_file_invalid":
             return .allFilesRefused(refusedPaths)
         case "folder_invalid":

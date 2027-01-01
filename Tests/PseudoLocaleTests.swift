@@ -106,6 +106,7 @@ nonisolated final class PseudoLocaleTests: XCTestCase {
         scenarios.insert("state.home.happy")
         record("state.home.happy", SourceVocabulary.syncedHeadline)
         record("state.home.happy.body", AppStrings.ios_app_syncedbody())
+        record("state.home.nothingyet.body", SourceVocabulary.nothingWaitingToSync)
 
         scenarios.insert("state.home.unpaired")
         record("state.home.unpaired.title", AppStrings.ios_onboarding_body7())
@@ -188,7 +189,7 @@ nonisolated final class PseudoLocaleTests: XCTestCase {
             firstSegmentCelebrationShown: true
         )
         let unknownWaiting = WatchWaitingBreakdown(watch: .unknown, phone: PhoneSideWaiting(count: 0), leading: nil)
-        let unknownVerdict = WatchSteadyVerdictReducer.reduce(baseInput, waiting: unknownWaiting, facts: facts, calendar: calendar)
+        let unknownVerdict = WatchSteadyVerdictReducer.reduce(baseInput, waiting: unknownWaiting, facts: facts, calendar: calendar, canSayCaughtUp: true)
         scenarios.insert("state.watch.unknown")
         record("state.watch.unknown.headline", unknownVerdict.headline)
         record("state.watch.unknown.sentence", unknownVerdict.sentence)
@@ -196,7 +197,7 @@ nonisolated final class PseudoLocaleTests: XCTestCase {
 
         let staleAsOf = now.addingTimeInterval(-3600)
         let staleWaiting = WatchWaitingBreakdown(watch: .reported(count: 0, freshness: .stale(asOf: staleAsOf, age: 3600)), phone: PhoneSideWaiting(count: 0), leading: nil)
-        let staleVerdict = WatchSteadyVerdictReducer.reduce(baseInput, waiting: staleWaiting, facts: facts, calendar: calendar)
+        let staleVerdict = WatchSteadyVerdictReducer.reduce(baseInput, waiting: staleWaiting, facts: facts, calendar: calendar, canSayCaughtUp: true)
         scenarios.insert("state.watch.stale")
         record("state.watch.stale.headline", staleVerdict.headline)
         record("state.watch.stale.sentence", staleVerdict.sentence)

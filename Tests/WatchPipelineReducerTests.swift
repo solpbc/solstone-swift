@@ -696,12 +696,12 @@ nonisolated final class WatchPipelineReducerTests: XCTestCase {
         let unavailable = Self.steadyVerdict(input(terminalReason: nil, terminalDisposition: nil), queueReady: false)
         XCTAssertEqual(unavailable.kind, .quiet)
         XCTAssertEqual(unavailable.detailsSummary, glow.detailsSummary)
-        let keepsMore = Self.steadyVerdict(
+        let cannotSay = Self.steadyVerdict(
             input(terminalReason: nil, terminalDisposition: nil),
             facts: Self.facts(watchAppCheckedIn: true),
-            keepsMore: true
+            canSayCaughtUp: false
         )
-        XCTAssertEqual(keepsMore.kind, .quiet, "something from another watch is still on this phone")
+        XCTAssertEqual(cannotSay.kind, .quiet, "this phone keeps something, or the journal took nothing in from it yet")
     }
 
     func testSteadyVerdictReceivingReusesReceivingSubtext() {
@@ -1582,7 +1582,7 @@ private extension WatchPipelineReducerTests {
             firstSegmentCelebrationShown: false
         ),
         calendar: Calendar = Calendar(identifier: .gregorian),
-        keepsMore: Bool = false,
+        canSayCaughtUp: Bool = true,
         queueReady: Bool = true,
         hasWatchGlow: Bool = false
     ) -> WatchSteadyVerdict {
@@ -1591,7 +1591,7 @@ private extension WatchPipelineReducerTests {
             waiting: waiting ?? WatchPipelineReducer.waitingBreakdown(input),
             facts: facts,
             calendar: calendar,
-            keepsMore: keepsMore,
+            canSayCaughtUp: canSayCaughtUp,
             queueReady: queueReady,
             hasWatchGlow: hasWatchGlow
         )

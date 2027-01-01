@@ -127,7 +127,7 @@ enum ObserverCaptureControlMirrorWriter {
             backlogKnown: backlogKnown,
             backlogMinimum: hasCount && prior?.backlogMinimum == true,
             hasPendingFolderFiles: hasCount && prior?.hasPendingFolderFiles == true,
-            keepsGlow: hasCount && prior?.keepsGlow == true,
+            canSayCaughtUp: hasCount && prior?.canSayCaughtUp == true,
             carriedCount: prior
         )
         controls.reloadControls(ofKind: observerCaptureControlKind)

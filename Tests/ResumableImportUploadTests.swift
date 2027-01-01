@@ -306,11 +306,12 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
             return (Self.response(for: request, statusCode: 200), Data(body.utf8))
         }
 
+        let journal = JournalDeliveryFixture(paired: "journal-A", self)
         let engine = self.makeEngine(probe: StaticResumableProbe(result: .supported(ResumableImportConfig(
             thresholdBytes: 64 * 1024,
             chunkBytes: 64 * 1024,
             maxFileBytes: ResumableImportDefaults.maxFileBytes
-        ))))
+        ))), journalDeliveries: journal.record)
         await engine.registerDeliveredHook(sourceKey: ObserverAudioTransferSource.share) { _, kind in
             deliveredKinds.withLock { $0.append(kind) }
         }
@@ -327,6 +328,7 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
             deliveredKinds.withLock { $0.first },
             .alreadyStartedOrComplete(serverPath: nil, serverTimestamp: "20261125_120002")
         )
+        try await transferTestWaitFor("an import it already had counts") { await journal.hasTakenIn }
         await engine.pause()
     }
 
@@ -1608,6 +1610,7 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
         retrySteps: [TimeInterval] = [0.01, 0.02, 0.05],
         loopback: LoopbackGuard = .shared,
         clock: any TransferClock = LiveTransferClock(),
+        journalDeliveries: JournalDeliveryRecord? = nil,
         diagnosticsSink: @escaping TransferDiagnosticSink = { _ in }
     ) -> TransferEngine {
         let transport = TransferTransport(sessionConfiguration: makeTransferTestURLSessionConfiguration(), loopback: loopback)
@@ -1624,7 +1627,8 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
             bodyBuilder: Self.shareBodyBuilder,
             resumableImportProbe: effectiveProbe,
             resumableRetryLadder: ResumableRetryLadder(stepsSeconds: retrySteps),
-            deviceNoun: "ipad"
+            deviceNoun: "ipad",
+            journalDeliveries: journalDeliveries
         )
     }
 

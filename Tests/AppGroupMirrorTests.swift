@@ -231,7 +231,7 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
             self.assertSuccess(mirror.updateSessionAndSources(
                 pairing: self.pairedPairing, microphonePermission: .granted,
                 session: .notLive, sourceStates: [.observer: .active], backlogCount: 0,
-                awaitingMarkConfirmation: false, hasPendingFolderFiles: pending
+                awaitingMarkConfirmation: false, hasPendingFolderFiles: pending, canSayCaughtUp: !pending
             ))
             var stored = try XCTUnwrap(mirror.snapshot())
             XCTAssertTrue(stored.backlogKnown)
@@ -248,16 +248,16 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
     }
 
     @MainActor
-    func testAKeptGlowIsNeverCalledCaughtUp() throws {
+    func testAWidgetSaysCaughtUpOnlyWhenTheAppSaidSo() throws {
         let mirror = self.makeMirror()
-        for (keeps, backlog) in [(true, 0), (true, 2), (false, 0)] {
+        for (canSay, backlog) in [(false, 0), (false, 2), (true, 2), (true, 0)] {
             self.assertSuccess(mirror.updateSessionAndSources(
                 pairing: self.pairedPairing, microphonePermission: .granted,
                 session: .notLive, sourceStates: [.observer: .active], backlogCount: backlog,
-                awaitingMarkConfirmation: false, keepsGlow: keeps
+                awaitingMarkConfirmation: false, canSayCaughtUp: canSay
             ))
             let stored = try XCTUnwrap(mirror.snapshot())
-            let expected: ObserverStatusPresentation = backlog > 0 ? .waiting(count: backlog) : keeps ? .connected : .caughtUp
+            let expected: ObserverStatusPresentation = backlog > 0 ? .waiting(count: backlog) : canSay ? .caughtUp : .connected
             XCTAssertEqual(ObserverStatusPresentations.small(snapshot: stored, sourceKind: .observer), expected)
             XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: stored), expected)
             XCTAssertEqual(ObserverStatusPresentations.circular(snapshot: stored), expected)
@@ -288,9 +288,9 @@ nonisolated final class AppGroupMirrorTests: XCTestCase {
         try preUpgradeJSON.write(to: self.snapshotURL)
 
         let decoded = try XCTUnwrap(mirror.snapshot())
-        XCTAssertEqual(ObserverStatusPresentations.small(snapshot: decoded, sourceKind: .observer), .caughtUp)
-        XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: decoded), .caughtUp)
-        XCTAssertEqual(ObserverStatusPresentations.circular(snapshot: decoded), .caughtUp)
+        XCTAssertEqual(ObserverStatusPresentations.small(snapshot: decoded, sourceKind: .observer), .connected)
+        XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: decoded), .connected)
+        XCTAssertEqual(ObserverStatusPresentations.circular(snapshot: decoded), .connected)
 
         let reencoded = try JSONEncoder().encode(decoded)
         let jsonObject = try XCTUnwrap(JSONSerialization.jsonObject(with: reencoded) as? [String: Any])

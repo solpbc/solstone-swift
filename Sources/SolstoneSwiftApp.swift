@@ -517,6 +517,7 @@ struct SolstoneSwiftApp: App {
             await transferEndpointResolver.startRequest(endpoint, start: start)
         })
         let resumableImportProbe = JournalResumableImportCapabilityProbe(transport: transferTransport)
+        let journalDeliveries = JournalDeliveryRecord { [weak appConfig] in appConfig?.deviceID ?? "" }
         let transferEngine = TransferEngine(
             spool: transferSpool,
             transport: transferTransport,
@@ -548,7 +549,8 @@ struct SolstoneSwiftApp: App {
             glowWithdrawn: { [weak appConfig] owner in
                 guard let appConfig, appConfig.store.snapshot().pairingGeneration == owner.pairingGeneration else { return }
                 await appConfig.glow.withdrawn(ownerID: owner.ownerID)
-            }
+            },
+            journalDeliveries: journalDeliveries
         )
         if GlowFeature.enabled { appConfig.glowSession = GlowSession(engine: transferEngine, mirror: transferStatusMirror) }
         if let watchGlowGate {
@@ -809,6 +811,7 @@ struct SolstoneSwiftApp: App {
             }
         )
         shareImportStore.intake = sourceIntakeStore
+        shareImportStore.noteAcceptedImports(in: journalDeliveries)
         let shareTransferHolder = ShareTransferHolder(
             transferEngine: transferEngine,
             mirror: transferStatusMirror,
@@ -900,7 +903,8 @@ struct SolstoneSwiftApp: App {
                     SPLRuntime.pairingStore.hasActiveOwner
                         && SPLRuntime.confirmationStore.allowsSend(pairing: SPLRuntime.pairingStore.snapshot().pairing)
                 }
-            }
+            },
+            journalDeliveries: journalDeliveries
         )
         let photosOutbox: (any PhotosOutbox)? = photosIngestGate.map { gate in
             PhotosTransferOutbox(
@@ -1040,6 +1044,7 @@ struct SolstoneSwiftApp: App {
         foldersEngine.isConnectedProvider = { [weak tunnel] in
             tunnel?.state.isConnected ?? false
         }
+        foldersEngine.journalDeliveries = journalDeliveries
 #if DEBUG
         if Self.isUITest,
            let flagIndex = ProcessInfo.processInfo.arguments.firstIndex(of: "--ui-test-folders-state"),
@@ -1078,11 +1083,13 @@ struct SolstoneSwiftApp: App {
             calendar: calendarTransferHolder, safari: safariSource, obsidian: obsidianTransferHolder,
             screenshots: { screenshotsSource.waitingCount }, photos: photosOutboxPending,
             folders: { (foldersEngine.displayWaitingCount, foldersEngine.waitingCount) },
+            foldersHoldMore: { foldersEngine.holdsUncounted },
             glow: { [weak appConfig] in
                 let session = appConfig?.glowSession
                 return (session?.pendingCount ?? 0, session?.failedCount ?? 0)
             },
-            keepsGarminGlow: { garminWatchRef?.keptGlow.isEmpty == false }
+            keepsGarminGlow: { garminWatchRef?.keptGlow.isEmpty == false },
+            journalHasTakenIn: { journalDeliveries.pairedJournalHasTakenIn }
         )
         self.waiting = waiting
         let connectionSyncModel = ConnectionSyncModel(clock: observerClock) {
