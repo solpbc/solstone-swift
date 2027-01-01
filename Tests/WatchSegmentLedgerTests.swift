@@ -428,6 +428,281 @@ final class WatchSegmentLedgerTests: XCTestCase {
         )).diagnosticsRows
         XCTAssertFalse(rowsWithoutError.contains { $0.label == SourceVocabulary.watchLastLedgerDetailLabel })
     }
+
+    func testRefusedWatchSegmentResolvesToQuietWithoutHandoffStuckAndQueuedNegativeTwin() async throws {
+        TransferURLProtocol.reset()
+        defer { TransferURLProtocol.reset() }
+
+        let t0 = Date(timeIntervalSince1970: 20_000)
+        let ledgerURL = self.ledgerFileURL("refused-quiet")
+        let resolver = TransferEndpointResolverStub(.available(Self.endpoint()))
+        let harness = makeTransferCutoverHarness(
+            rootURL: self.tempDirectory.appendingPathComponent("refused-quiet-transfer", isDirectory: true),
+            sessionConfiguration: makeTransferTestURLSessionConfiguration(),
+            endpointResolver: resolver
+        )
+        let pipeline = makeWatchPhonePipeline(
+            transferEngine: harness.engine,
+            transferStatusMirror: harness.mirror,
+            transferEnqueuer: harness.enqueuer,
+            watchConnectivitySession: MockWatchConnectivitySession(),
+            watchSourceFacts: Self.watchSourceFacts(),
+            ledgerFileURL: ledgerURL,
+            ledgerClock: { t0 },
+            drainStagingRootURL: self.tempDirectory.appendingPathComponent("refused-quiet-drain", isDirectory: true),
+            receiverStagingRootURL: self.tempDirectory.appendingPathComponent("refused-quiet-receiver", isDirectory: true),
+            watchGlowInboxRootURL: self.tempDirectory.appendingPathComponent("refused-quiet-glow", isDirectory: true)
+        )
+        let mobileUploader = MobileSegmentUploader(
+            transferEngine: harness.engine,
+            store: MobileSegmentStore(rootURL: self.tempDirectory.appendingPathComponent("refused-quiet-mobile", isDirectory: true)),
+            clock: MockObserverClock()
+        )
+        let mobileHolder = MobileSegmentTransferHolder(
+            transferEngine: harness.engine,
+            mirror: harness.mirror,
+            uploader: mobileUploader
+        )
+        let shareHolder = ShareTransferHolder(
+            transferEngine: harness.engine,
+            mirror: harness.mirror,
+            store: ShareImportStore(cacheRootURL: self.tempDirectory.appendingPathComponent("refused-quiet-share", isDirectory: true))
+        )
+        let waiting = WaitingSources(
+            mobileSegment: mobileHolder,
+            watch: pipeline.watchUploaderHolder,
+            share: shareHolder,
+            journalHasTakenIn: { true },
+            journalHasTakenInFromWatch: { true }
+        )
+
+        // Allow pipeline hook registration Task to run before starting the engine.
+        try await Task.sleep(for: .milliseconds(50))
+        TransferURLProtocol.handler = { request, _ in
+            (
+                Self.response(for: request, statusCode: 400),
+                Data(#"{"error":"Ingest request refused","reason_code":"segment_invalid","detail":""}"#.utf8)
+            )
+        }
+        self.addTeardownBlock { await harness.engine.pause() }
+        try await harness.engine.start()
+        await pipeline.watchGlowComposer?.composeAllPending()
+
+        // 1. Segment A arrives on phone and is refused by the journal into TransferEngine.attention.
+        let refusedID = UUID()
+        pipeline.watchSegmentLedger.recordReceived(id: refusedID)
+        XCTAssertEqual(pipeline.watchSegmentLedger.nonTerminalCount, 1)
+        _ = try await harness.enqueuer.enqueueWatchSegment(
+            manifest: Self.watchManifest(id: refusedID, index: 1, now: t0),
+            audioData: Data("refused-watch-audio".utf8),
+            locationData: nil
+        )
+        try await self.waitFor("refused watch segment settles in attention and clears active handoff count") {
+            pipeline.watchUploaderHolder.failedCount == 1
+                && pipeline.watchUploaderHolder.pendingCount == 0
+                && pipeline.watchSegmentLedger.nonTerminalCount == 0
+        }
+
+        XCTAssertNil(pipeline.watchSegmentLedger.oldestNonTerminalReceivedAt)
+        XCTAssertEqual(WatchSegmentLedger(fileURL: ledgerURL).nonTerminalCount, 0)
+        XCTAssertEqual(waiting.current.quiet, .nothingYet)
+        XCTAssertFalse(waiting.current.canSayWatchCaughtUp)
+
+        // Advance past handoffStuckThreshold (600s) and orphanStuckThreshold (1800s).
+        let later = t0.addingTimeInterval(WatchPipelineReducer.orphanStuckThreshold + 120)
+        let watchStatus = WatchStatusContext(
+            phase: .idle,
+            sessionID: nil,
+            startedAt: nil,
+            asOf: later,
+            seq: 2,
+            queuedCount: 0,
+            transferringCount: 0
+        )
+        let facts = WatchSourceFacts.Snapshot(
+            watchAppCheckedIn: true,
+            segmentFileReceived: true,
+            installTapped: false,
+            firstSegmentCelebrationShown: true
+        )
+        func buildInput(now: Date) -> WatchPipelineInput {
+            WatchPipelineInput(
+                now: now,
+                watchStatus: watchStatus,
+                lifetimeReceived: pipeline.watchSegmentLedger.lifetimeReceived,
+                lifetimeHanded: pipeline.watchSegmentLedger.lifetimeHanded,
+                nonTerminalCount: pipeline.watchSegmentLedger.nonTerminalCount,
+                lastHandedAt: pipeline.watchSegmentLedger.lastHandedAt,
+                oldestNonTerminalReceivedAt: pipeline.watchSegmentLedger.oldestNonTerminalReceivedAt,
+                lastLedgerError: pipeline.watchSegmentLedger.lastLedgerError,
+                pendingCount: pipeline.watchUploaderHolder.pendingCount,
+                failedCount: pipeline.watchUploaderHolder.failedCount,
+                inFlightCount: pipeline.watchUploaderHolder.inFlightCount,
+                lastUploadAt: pipeline.watchUploaderHolder.lastUploadAt,
+                lastUploadError: nil,
+                lastReceivedAt: t0,
+                lastStagingError: nil,
+                isPaired: true,
+                isWatchAppInstalled: true,
+                activationState: .activated,
+                isReachable: false,
+                isJournalReachable: true,
+                phoneLedgerSnapshot: pipeline.watchSegmentLedger.readSnapshot(asOf: now),
+                phoneSessionHistory: .unavailable(reason: "not provided")
+            )
+        }
+
+        let refusedInput = buildInput(now: later)
+        XCTAssertFalse(WatchPipelineReducer.isHandoffStuck(refusedInput))
+        XCTAssertFalse(WatchPipelineReducer.isOrphanStuck(refusedInput))
+        XCTAssertEqual(WatchPipelineReducer.stuckState(refusedInput), .none)
+        XCTAssertEqual(WatchPipelineReducer.diagnosticStuck(refusedInput), .none)
+        let refusedVerdict = WatchSteadyVerdictReducer.reduce(
+            refusedInput,
+            waiting: WatchPipelineReducer.waitingBreakdown(refusedInput),
+            facts: facts,
+            calendar: Calendar(identifier: .gregorian),
+            canSayCaughtUp: waiting.current.canSayWatchCaughtUp,
+            queueReady: pipeline.watchUploaderHolder.queueReady,
+            hasWatchGlow: pipeline.watchUploaderHolder.hasWatchGlow
+        )
+        XCTAssertEqual(refusedVerdict.kind, .quiet)
+
+        // 2. Negative twin: a genuinely queued watch segment (pendingCount == 1) still resolves to .phoneSyncing.
+        await harness.engine.pause()
+        let queuedID = UUID()
+        pipeline.watchSegmentLedger.recordReceived(id: queuedID)
+        _ = try await harness.enqueuer.enqueueWatchSegment(
+            manifest: Self.watchManifest(id: queuedID, index: 2, now: later),
+            audioData: Data("queued-watch-audio".utf8),
+            locationData: nil
+        )
+        try await self.waitFor("queued watch segment reflected in holder") {
+            pipeline.watchUploaderHolder.pendingCount == 1
+                && pipeline.watchSegmentLedger.nonTerminalCount == 1
+        }
+        let queuedInput = buildInput(now: later)
+        let queuedVerdict = WatchSteadyVerdictReducer.reduce(
+            queuedInput,
+            waiting: WatchPipelineReducer.waitingBreakdown(queuedInput),
+            facts: facts,
+            calendar: Calendar(identifier: .gregorian),
+            canSayCaughtUp: waiting.current.canSayWatchCaughtUp,
+            queueReady: pipeline.watchUploaderHolder.queueReady,
+            hasWatchGlow: pipeline.watchUploaderHolder.hasWatchGlow
+        )
+        XCTAssertEqual(queuedVerdict.kind, .phoneSyncing)
+
+        // 3. Refusal persistence survives relaunch, and pre-change JSON without refusedAt decodes cleanly.
+        let reloaded = WatchSegmentLedger(fileURL: ledgerURL)
+        XCTAssertEqual(reloaded.nonTerminalCount, 1)
+
+        let legacyURL = self.ledgerFileURL("legacy-no-refusedAt")
+        let legacyID = UUID()
+        let legacyJSON = """
+        {"entries":{"\(legacyID.uuidString)":{"receivedAt":"2026-07-15T12:00:00Z"}},"lifetimeHanded":0,"lifetimeReceived":1}
+        """
+        try FileManager.default.createDirectory(at: legacyURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(legacyJSON.utf8).write(to: legacyURL)
+        let legacyLedger = WatchSegmentLedger(fileURL: legacyURL)
+        XCTAssertEqual(legacyLedger.nonTerminalCount, 1)
+    }
+
+    func testWatchRefusalReconcilerHandlesRequeueRapidConvergenceAndGarminExclusion() async throws {
+        TransferURLProtocol.reset()
+        defer { TransferURLProtocol.reset() }
+
+        let t0 = Date(timeIntervalSince1970: 30_000)
+        let ledgerURL = self.ledgerFileURL("reconciler-convergence")
+        let resolver = TransferEndpointResolverStub(.available(Self.endpoint()))
+        let harness = makeTransferCutoverHarness(
+            rootURL: self.tempDirectory.appendingPathComponent("reconciler-transfer", isDirectory: true),
+            sessionConfiguration: makeTransferTestURLSessionConfiguration(),
+            endpointResolver: resolver
+        )
+        let pipeline = makeWatchPhonePipeline(
+            transferEngine: harness.engine,
+            transferStatusMirror: harness.mirror,
+            transferEnqueuer: harness.enqueuer,
+            watchConnectivitySession: MockWatchConnectivitySession(),
+            watchSourceFacts: Self.watchSourceFacts(),
+            ledgerFileURL: ledgerURL,
+            ledgerClock: { t0 },
+            drainStagingRootURL: self.tempDirectory.appendingPathComponent("reconciler-drain", isDirectory: true),
+            receiverStagingRootURL: self.tempDirectory.appendingPathComponent("reconciler-receiver", isDirectory: true),
+            watchGlowInboxRootURL: self.tempDirectory.appendingPathComponent("reconciler-glow", isDirectory: true)
+        )
+        self.addTeardownBlock { await harness.engine.pause() }
+
+        try await Task.sleep(for: .milliseconds(50))
+        TransferURLProtocol.handler = { request, _ in
+            (
+                Self.response(for: request, statusCode: 400),
+                Data(#"{"error":"Ingest request refused","reason_code":"segment_invalid","detail":""}"#.utf8)
+            )
+        }
+        try await harness.engine.start()
+
+        let segID = UUID()
+        pipeline.watchSegmentLedger.recordReceived(id: segID)
+        let enqueuedItemID = try await harness.enqueuer.enqueueWatchSegment(
+            manifest: Self.watchManifest(id: segID, index: 1, now: t0),
+            audioData: Data("watch-audio-reconcile".utf8),
+            locationData: nil
+        )
+        try await self.waitFor("segment moves to attention and clears nonTerminalCount") {
+            pipeline.watchUploaderHolder.failedCount == 1
+                && pipeline.watchSegmentLedger.nonTerminalCount == 0
+        }
+
+        // 1. Requeue while paused clears refusedAt via requeuedHook -> reconciler.
+        await harness.engine.pause()
+        let requeued = try await harness.engine.retryAttention(itemID: enqueuedItemID)
+        XCTAssertTrue(requeued)
+        try await self.waitFor("requeued segment restores nonTerminalCount") {
+            pipeline.watchUploaderHolder.pendingCount == 1
+                && pipeline.watchSegmentLedger.nonTerminalCount == 1
+        }
+
+        // 2. Rapid attention -> queued -> attention converges back to nonTerminalCount == 0.
+        await harness.engine.resume()
+        try await self.waitFor("rapid re-refusal converges back to nonTerminalCount == 0") {
+            pipeline.watchUploaderHolder.failedCount == 1
+                && pipeline.watchUploaderHolder.pendingCount == 0
+                && pipeline.watchSegmentLedger.nonTerminalCount == 0
+        }
+
+        // 3. Cold-launch reconcileNow() marks pre-existing refused segments in a freshly loaded ledger lacking refusedAt.
+        let coldLedgerURL = self.ledgerFileURL("cold-reconcile")
+        let coldLedger = WatchSegmentLedger(fileURL: coldLedgerURL, clock: { t0 })
+        coldLedger.recordReceived(id: segID)
+        XCTAssertEqual(coldLedger.nonTerminalCount, 1)
+        let coldReconciler = WatchLedgerRefusalReconciler(ledger: coldLedger, transferEngine: harness.engine)
+        await coldReconciler.reconcileNow()
+        XCTAssertEqual(coldLedger.nonTerminalCount, 0)
+
+        // 4. WatchSegmentDrain.reconcileLedgerRefusals ignores Garmin manifests sharing the watch source key.
+        let rawSnapshots = await harness.engine.itemSnapshots(sourceKey: ObserverAudioTransferSource.watch)
+        var garminSnapshot = try XCTUnwrap(rawSnapshots.first)
+        garminSnapshot.manifest.observerIngest?.platform = "garmin"
+        garminSnapshot.state = .attention
+
+        let garminCheckLedger = WatchSegmentLedger(fileURL: self.ledgerFileURL("garmin-excl"), clock: { t0 })
+        garminCheckLedger.recordReceived(id: segID)
+        WatchSegmentDrain.reconcileLedgerRefusals(ledger: garminCheckLedger, from: [garminSnapshot])
+        XCTAssertEqual(garminCheckLedger.nonTerminalCount, 1, "garmin snapshots must not alter Apple Watch ledger refusals")
+
+        var watchAttentionSnapshot = garminSnapshot
+        watchAttentionSnapshot.manifest.observerIngest?.platform = "watchos"
+        watchAttentionSnapshot.state = .attention
+        WatchSegmentDrain.reconcileLedgerRefusals(ledger: garminCheckLedger, from: [watchAttentionSnapshot])
+        XCTAssertEqual(garminCheckLedger.nonTerminalCount, 0)
+
+        var watchQueuedSnapshot = watchAttentionSnapshot
+        watchQueuedSnapshot.state = .queued
+        WatchSegmentDrain.reconcileLedgerRefusals(ledger: garminCheckLedger, from: [watchQueuedSnapshot])
+        XCTAssertEqual(garminCheckLedger.nonTerminalCount, 1)
+    }
 }
 
 private extension WatchSegmentLedgerTests {

@@ -12,11 +12,13 @@ nonisolated struct WatchSegmentLedgerStore: Codable, Equatable, Sendable {
         var receivedAt: Date?
         var handedAt: Date?
         var droppedAt: Date?
+        var refusedAt: Date?
 
-        init(receivedAt: Date? = nil, handedAt: Date? = nil, droppedAt: Date? = nil) {
+        init(receivedAt: Date? = nil, handedAt: Date? = nil, droppedAt: Date? = nil, refusedAt: Date? = nil) {
             self.receivedAt = receivedAt
             self.handedAt = handedAt
             self.droppedAt = droppedAt
+            self.refusedAt = refusedAt
         }
 
         var isTerminal: Bool {
@@ -136,13 +138,13 @@ final class WatchSegmentLedger {
 
     var nonTerminalCount: Int {
         self.store.entries.values.filter { entry in
-            entry.receivedAt != nil && !entry.isTerminal
+            entry.receivedAt != nil && !entry.isTerminal && entry.refusedAt == nil
         }.count
     }
 
     var oldestNonTerminalReceivedAt: Date? {
         var oldest: Date?
-        for entry in self.store.entries.values where entry.receivedAt != nil && !entry.isTerminal {
+        for entry in self.store.entries.values where entry.receivedAt != nil && !entry.isTerminal && entry.refusedAt == nil {
             guard let receivedAt = entry.receivedAt else {
                 continue
             }
@@ -221,6 +223,7 @@ final class WatchSegmentLedger {
                 self.store.lifetimeReceived += 1
             }
             entry.handedAt = now
+            entry.refusedAt = nil
             self.store.lifetimeHanded += 1
         }
 
@@ -244,12 +247,63 @@ final class WatchSegmentLedger {
 
         if entry.droppedAt == nil {
             entry.droppedAt = now
+            entry.refusedAt = nil
             if wasUnknown {
                 self.store.lifetimeReceived += 1
             }
         }
 
         self.store.entries[key] = entry
+        self.pruneAndPersist(from: before)
+    }
+
+    /// Records that the transfer engine set this segment aside in needs attention.
+    /// The entry stays non-terminal so a later retry delivery or owner drop settles cleanly,
+    /// while no longer counting as an actively-syncing handoff.
+    func recordRefused(id: UUID) {
+        let before = self.store
+        let key = id.uuidString
+        let now = self.clock()
+        var entry = self.store.entries[key] ?? WatchSegmentLedgerStore.Entry()
+        let wasUnknown = self.store.entries[key] == nil
+        guard !entry.isTerminal else { return }
+        if entry.receivedAt == nil {
+            entry.receivedAt = now
+            if wasUnknown {
+                self.store.lifetimeReceived += 1
+            }
+        }
+        if entry.refusedAt == nil {
+            entry.refusedAt = now
+        }
+        self.store.entries[key] = entry
+        self.pruneAndPersist(from: before)
+    }
+
+    /// Clears a prior refusal marker when a segment returns to the active send queue.
+    func clearRefused(id: UUID) {
+        let before = self.store
+        let key = id.uuidString
+        guard var entry = self.store.entries[key], !entry.isTerminal, entry.refusedAt != nil else { return }
+        entry.refusedAt = nil
+        self.store.entries[key] = entry
+        self.pruneAndPersist(from: before)
+    }
+
+    /// Synchronizes ledger refusal markers with the transfer engine's current watch items.
+    func reconcileRefused(attentionIDs: Set<UUID>, queuedIDs: Set<UUID>) {
+        let before = self.store
+        let now = self.clock()
+        for (key, var entry) in self.store.entries {
+            guard !entry.isTerminal, let id = UUID(uuidString: key) else { continue }
+            if attentionIDs.contains(id), entry.refusedAt == nil {
+                entry.refusedAt = now
+                self.store.entries[key] = entry
+            } else if queuedIDs.contains(id), entry.refusedAt != nil {
+                entry.refusedAt = nil
+                self.store.entries[key] = entry
+            }
+        }
         self.pruneAndPersist(from: before)
     }
 

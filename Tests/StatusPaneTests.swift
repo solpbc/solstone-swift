@@ -322,8 +322,13 @@ nonisolated final class StatusPaneTests: XCTestCase {
             // Something is kept back, so "nothing waiting" would be untrue too.
             (WaitingSnapshot(hiddenFolders: 1, journalHasTakenIn: true), SourceVocabulary.connectedLabel, nil),
             (WaitingSnapshot(foldersHoldMore: true, journalHasTakenIn: true), SourceVocabulary.connectedLabel, nil),
-            (WaitingSnapshot(hasRefusedFolderPhoto: true, journalHasTakenIn: true), SourceVocabulary.connectedLabel, SourceVocabulary.nothingWaitingToSync),
-            (WaitingSnapshot(photosHoldMore: true, hasRefusedFolderPhoto: true, journalHasTakenIn: true), SourceVocabulary.connectedLabel, nil),
+            (WaitingSnapshot(hasRefusedItem: true, journalHasTakenIn: true), SourceVocabulary.connectedLabel, SourceVocabulary.nothingWaitingToSync),
+            (WaitingSnapshot(photosHoldMore: true, hasRefusedItem: true, journalHasTakenIn: true), SourceVocabulary.connectedLabel, nil),
+            (WaitingSnapshot(failed: 1, journalHasTakenIn: true), SourceVocabulary.connectedLabel, SourceVocabulary.nothingWaitingToSync),
+            (WaitingSnapshot(screenshotsHoldMore: true, journalHasTakenIn: true), SourceVocabulary.connectedLabel, nil),
+            (WaitingSnapshot(calendarHoldsMore: true, journalHasTakenIn: true), SourceVocabulary.connectedLabel, nil),
+            (WaitingSnapshot(failed: 1, hasRefusedItem: true, screenshotsHoldMore: true, journalHasTakenIn: true), SourceVocabulary.connectedLabel, nil),
+            (WaitingSnapshot(failed: 1, hasRefusedItem: true, calendarHoldsMore: true, journalHasTakenIn: true), SourceVocabulary.connectedLabel, nil),
             (WaitingSnapshot(photosHoldMore: true, journalHasTakenIn: true), SourceVocabulary.connectedLabel, nil),
             (WaitingSnapshot(foldersHoldMore: true), SourceVocabulary.connectedLabel, nil),
             (WaitingSnapshot(obsidianHoldsMore: true, journalHasTakenIn: true), SourceVocabulary.connectedLabel, nil),
@@ -477,6 +482,104 @@ nonisolated final class StatusPaneTests: XCTestCase {
             inFlightCount: 0
         )
         XCTAssertEqual(pendingOverExpired, AppStrings.ios_app_importwaitingdetail())
+    }
+
+    @MainActor
+    func testWaitingQuietPrecedenceDeliveryConfirmationWatchAndWidgetPresentations() throws {
+        // 1. Holding outranks nothingYet (failed / hasRefusedItem / !journalHasTakenIn) and caughtUp.
+        let holdingCases: [WaitingSnapshot] = [
+            WaitingSnapshot(keepsGlow: true, journalHasTakenIn: true, journalHasTakenInFromWatch: true),
+            WaitingSnapshot(hiddenFolders: 1, journalHasTakenIn: true, journalHasTakenInFromWatch: true),
+            WaitingSnapshot(failed: 1, foldersHoldMore: true, hasRefusedItem: true, journalHasTakenIn: true, journalHasTakenInFromWatch: true),
+            WaitingSnapshot(failed: 1, photosHoldMore: true, hasRefusedItem: true, journalHasTakenIn: true, journalHasTakenInFromWatch: true),
+            WaitingSnapshot(failed: 1, hasRefusedItem: true, obsidianHoldsMore: true, journalHasTakenIn: true, journalHasTakenInFromWatch: true),
+            WaitingSnapshot(failed: 1, hasRefusedItem: true, screenshotsHoldMore: true, journalHasTakenIn: true, journalHasTakenInFromWatch: true),
+            WaitingSnapshot(failed: 1, hasRefusedItem: true, calendarHoldsMore: true, journalHasTakenIn: true, journalHasTakenInFromWatch: true),
+            WaitingSnapshot(failed: 1, mobileKnown: false, hasRefusedItem: true, journalHasTakenIn: true, journalHasTakenInFromWatch: true),
+            WaitingSnapshot(safariKnown: false, journalHasTakenIn: true, journalHasTakenInFromWatch: true),
+        ]
+        for snapshot in holdingCases {
+            XCTAssertEqual(snapshot.quiet, .holding, "\(snapshot)")
+            XCTAssertFalse(snapshot.canSayWatchCaughtUp, "\(snapshot)")
+            XCTAssertFalse(snapshot.canConfirmDelivery, "\(snapshot)")
+        }
+
+        // 2. Refused or failed items prevent caughtUp, watch caughtUp, and delivery confirmation.
+        let quietNothingYetCases: [WaitingSnapshot] = [
+            WaitingSnapshot(journalHasTakenIn: false, journalHasTakenInFromWatch: true),
+            WaitingSnapshot(failed: 1, journalHasTakenIn: true, journalHasTakenInFromWatch: true),
+            WaitingSnapshot(hasRefusedItem: true, journalHasTakenIn: true, journalHasTakenInFromWatch: true),
+            WaitingSnapshot(failed: 1, hasRefusedItem: true, journalHasTakenIn: true, journalHasTakenInFromWatch: true),
+        ]
+        for snapshot in quietNothingYetCases {
+            XCTAssertEqual(snapshot.quiet, .nothingYet, "\(snapshot)")
+            XCTAssertFalse(snapshot.canSayWatchCaughtUp, "\(snapshot)")
+            XCTAssertFalse(snapshot.canConfirmDelivery, "\(snapshot)")
+        }
+
+        // 3. Cleared state with delivery enables caughtUp, watch caughtUp, and delivery confirmation.
+        let clear = WaitingSnapshot(journalHasTakenIn: true, journalHasTakenInFromWatch: true)
+        XCTAssertEqual(clear.quiet, .caughtUp)
+        XCTAssertTrue(clear.canSayWatchCaughtUp)
+        XCTAssertTrue(clear.canConfirmDelivery)
+
+        // 4. Imports needing attention keep precedence in StatusPaneLead over quiet states.
+        for quiet in [WaitingQuiet.caughtUp, .nothingYet, .holding] {
+            let lead = StatusPaneLead.resolve(
+                pillState: .importsNeedAttention,
+                waitingTotal: 0,
+                showsConnectionDetails: true,
+                quiet: quiet
+            )
+            XCTAssertEqual(lead.headline, AppStrings.ios_app_importstatusleadattention(), "\(quiet)")
+            XCTAssertEqual(lead.subline, AppStrings.ios_app_importstatusleadattentionsubline(), "\(quiet)")
+            XCTAssertFalse(lead.isHeld, "\(quiet)")
+        }
+
+        // 5. Widget snapshot presentation reflects refused -> .connected and cleared -> .caughtUp.
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("StatusPaneWidgetTest-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let mirror = AppGroupMirror(rootURLProvider: { root }, reloadTimelines: {})
+        let pairing = AppGroupMirror.PairingSnapshot(journalName: "Home", isPaired: true)
+        let sources: [SourceKind: SourceState] = [.observer: .off]
+
+        let refusedSnapshot = WaitingSnapshot(hasRefusedItem: true, journalHasTakenIn: true)
+        XCTAssertEqual(refusedSnapshot.quiet, .nothingYet)
+        try writeObserverWidgetSnapshot(
+            mirror: mirror,
+            pairing: pairing,
+            microphonePermission: .granted,
+            session: .notLive,
+            sourceStates: sources,
+            backlogCount: refusedSnapshot.total,
+            awaitingMarkConfirmation: false,
+            backlogKnown: refusedSnapshot.isKnown,
+            hasPendingFolderFiles: refusedSnapshot.hasPendingFolderFiles,
+            canSayCaughtUp: refusedSnapshot.quiet == .caughtUp
+        ).get()
+        let refusedStored = mirror.snapshot()
+        XCTAssertEqual(ObserverStatusPresentations.small(snapshot: refusedStored, sourceKind: .observer), .connected)
+        XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: refusedStored), .connected)
+        XCTAssertEqual(ObserverStatusPresentations.circular(snapshot: refusedStored), .connected)
+
+        try writeObserverWidgetSnapshot(
+            mirror: mirror,
+            pairing: pairing,
+            microphonePermission: .granted,
+            session: .notLive,
+            sourceStates: sources,
+            backlogCount: clear.total,
+            awaitingMarkConfirmation: false,
+            backlogKnown: clear.isKnown,
+            hasPendingFolderFiles: clear.hasPendingFolderFiles,
+            canSayCaughtUp: clear.quiet == .caughtUp
+        ).get()
+        let clearedStored = mirror.snapshot()
+        XCTAssertEqual(ObserverStatusPresentations.small(snapshot: clearedStored, sourceKind: .observer), .caughtUp)
+        XCTAssertEqual(ObserverStatusPresentations.medium(snapshot: clearedStored), .caughtUp)
+        XCTAssertEqual(ObserverStatusPresentations.circular(snapshot: clearedStored), .caughtUp)
     }
 
     private static func slice(in text: String, from startToken: String, to endToken: String) throws -> Substring {

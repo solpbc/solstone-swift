@@ -765,6 +765,13 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
             if selected.isEnabled(for: event.kind) { return event }
             return selected.other ? event.asDetails : nil
         }
+        if var refused = self.refusedFiles {
+            refused = refused.filter { relPath in
+                guard let tracked = self.files[relPath] else { return selected.anySelected }
+                return selected.isEnabled(for: tracked.kind)
+            }
+            self.refusedFiles = refused.isEmpty ? nil : refused
+        }
         refreshBackfillProgress()
     }
 
@@ -971,6 +978,9 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
     var lastCheckedMs: Int64? = nil
     var fallbackToDetails: Int = 0
     var cantRead: Int = 0
+    /// Relative paths whose content or event the paired journal permanently refused.
+    /// Omitted from disk when nil/empty.
+    var refusedFiles: Set<String>? = nil
     var attention: FolderAttention? = nil
     /// Owner's choice to download files that are only in iCloud. `nil` = never chosen (off).
     var downloadsFromCloud: Bool? = nil
@@ -1043,6 +1053,32 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
         self.leftNames = names.isEmpty ? nil : names
     }
 
+    mutating func addRefusedFiles<S: Sequence>(_ paths: S) where S.Element == String {
+        var set = self.refusedFiles ?? []
+        let before = set.count
+        for path in paths {
+            set.insert(path)
+        }
+        if set.count != before {
+            self.refusedFiles = set
+        }
+    }
+
+    @discardableResult
+    mutating func clearRefusedFile(_ relPath: String) -> Bool {
+        guard var set = self.refusedFiles, set.remove(relPath) != nil else { return false }
+        self.refusedFiles = set.isEmpty ? nil : set
+        return true
+    }
+
+    @discardableResult
+    mutating func moveRefusedFile(from oldRel: String, to newRel: String) -> Bool {
+        guard var set = self.refusedFiles, set.remove(oldRel) != nil else { return false }
+        set.insert(newRel)
+        self.refusedFiles = set
+        return true
+    }
+
     /// Leave only the details of waiting photos to send, except for the changes in `kept`. Says
     /// whether there were any.
     @discardableResult
@@ -1080,6 +1116,7 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
         lastCheckedMs: Int64? = nil,
         fallbackToDetails: Int = 0,
         cantRead: Int = 0,
+        refusedFiles: Set<String>? = nil,
         attention: FolderAttention? = nil,
         downloadsFromCloud: Bool? = nil,
         cloudRequested: [String]? = nil,
@@ -1116,6 +1153,7 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
         self.lastCheckedMs = lastCheckedMs
         self.fallbackToDetails = fallbackToDetails
         self.cantRead = cantRead
+        self.refusedFiles = (refusedFiles?.isEmpty == false) ? refusedFiles : nil
         self.attention = attention
         self.downloadsFromCloud = downloadsFromCloud
         self.cloudRequested = cloudRequested
@@ -1154,6 +1192,7 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
         case lastCheckedMs
         case fallbackToDetails
         case cantRead
+        case refusedFiles
         case attention
         case downloadsFromCloud
         case cloudRequested
@@ -1197,6 +1236,8 @@ nonisolated struct FolderRecord: Codable, Equatable, Identifiable, Sendable {
         self.lastCheckedMs = try c.decodeIfPresent(Int64.self, forKey: .lastCheckedMs)
         self.fallbackToDetails = try c.decodeIfPresent(Int.self, forKey: .fallbackToDetails) ?? 0
         self.cantRead = try c.decodeIfPresent(Int.self, forKey: .cantRead) ?? 0
+        let decodedRefused = try c.decodeIfPresent(Set<String>.self, forKey: .refusedFiles)
+        self.refusedFiles = (decodedRefused?.isEmpty == false) ? decodedRefused : nil
         self.attention = try c.decodeIfPresent(FolderAttention.self, forKey: .attention)
         self.downloadsFromCloud = try c.decodeIfPresent(Bool.self, forKey: .downloadsFromCloud)
         self.cloudRequested = try c.decodeIfPresent([String].self, forKey: .cloudRequested)

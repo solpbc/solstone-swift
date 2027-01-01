@@ -3,6 +3,7 @@
 
 @testable import solstone_swift
 import Foundation
+import Observation
 import os
 import XCTest
 
@@ -2493,6 +2494,134 @@ nonisolated final class CalendarSourceEngineTests: XCTestCase {
         let harness = Self.harness()
         await harness.relaunch()
         XCTAssertEqual(harness.delivery.stagingClears, 1)
+    }
+
+    @MainActor
+    func testReturningSetupPersistsAcrossReopenClearsOnEmptySelectionAndTracksObservation() async throws {
+        let harness = Self.harness()
+        harness.provider.events = [Self.meeting("E-1", title: "Standup", CalendarFixtures.at(2026, 10, 20, 9, 0))]
+        await harness.ensureLaunched()
+        XCTAssertFalse(harness.engine.holdsUncounted, "first-time setup never holds")
+
+        // Confirm setup -> active, not holding.
+        await harness.setUpAndConfirm(.last30Days)
+        XCTAssertFalse(harness.engine.holdsUncounted)
+        XCTAssertNil(harness.engine.document.returningSetup)
+
+        // Observe restartOwed transition on restartFirstSetup().
+        let observedRestart = OSAllocatedUnfairLock(initialState: false)
+        withObservationTracking {
+            _ = harness.engine.holdsUncounted
+        } onChange: {
+            observedRestart.withLock { $0 = true }
+        }
+        harness.engine.restartFirstSetup()
+        XCTAssertTrue(observedRestart.withLock { $0 }, "restartOwed change must invalidate holdsUncounted observation")
+        XCTAssertTrue(harness.engine.holdsUncounted)
+        await harness.engine.waitUntilIdle()
+
+        XCTAssertEqual(harness.engine.document.returningSetup, true)
+        XCTAssertTrue(harness.engine.holdsUncounted)
+
+        // Persists across relaunch/reopen.
+        await harness.relaunch()
+        XCTAssertEqual(harness.engine.document.returningSetup, true)
+        XCTAssertTrue(harness.engine.holdsUncounted)
+
+        // Unchecking all calendars while !everOn clears returningSetup and holdsUncounted (no hollow-dot trap).
+        await harness.engine.setCalendar("cal-work", followed: false)
+        await harness.engine.waitUntilIdle()
+        XCTAssertNil(harness.engine.document.returningSetup)
+        XCTAssertFalse(harness.engine.holdsUncounted)
+
+        // Re-confirm, restart again, then confirm clears returningSetup.
+        await harness.setUpAndConfirm(.last30Days)
+        XCTAssertFalse(harness.engine.holdsUncounted)
+        harness.engine.restartFirstSetup()
+        await harness.engine.waitUntilIdle()
+        XCTAssertTrue(harness.engine.holdsUncounted)
+        await harness.setUpAndConfirm(.last30Days)
+        XCTAssertNil(harness.engine.document.returningSetup)
+        XCTAssertFalse(harness.engine.holdsUncounted)
+
+        // storeSynced transition from unreadable -> loaded invalidates holdsUncounted observation.
+        let blockedRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("CalendarUnreadable-\(UUID().uuidString)", isDirectory: true)
+        defer {
+            let docURL = blockedRoot.appendingPathComponent("source.json")
+            chmod(docURL.path, 0o644)
+            try? FileManager.default.removeItem(at: blockedRoot)
+        }
+        try FileManager.default.createDirectory(at: blockedRoot, withIntermediateDirectories: true)
+        let docURL = blockedRoot.appendingPathComponent("source.json")
+        try JSONEncoder().encode(CalendarSourceDocument()).write(to: docURL)
+        chmod(docURL.path, 0o000)
+
+        let unreadStore = CalendarSourceStore(rootURL: blockedRoot)
+        XCTAssertFalse(unreadStore.isLoaded)
+        let unreadProvider = FakeCalendarProvider(deviceTimeZone: CalendarFixtures.denver)
+        let unreadEngine = CalendarSourceEngine(
+            access: unreadProvider,
+            reader: unreadProvider,
+            store: unreadStore,
+            delivery: FakeCalendarDelivery()
+        )
+        XCTAssertTrue(unreadEngine.holdsUncounted)
+        let observedLoad = OSAllocatedUnfairLock(initialState: false)
+        withObservationTracking {
+            _ = unreadEngine.holdsUncounted
+        } onChange: {
+            observedLoad.withLock { $0 = true }
+        }
+        chmod(docURL.path, 0o644)
+        await unreadEngine.launch()
+        XCTAssertTrue(observedLoad.withLock { $0 }, "storeSynced change must invalidate holdsUncounted observation")
+        XCTAssertFalse(unreadEngine.holdsUncounted)
+
+        // Pre-change literal JSON fixture without returningSetup decodes cleanly.
+        let legacyJSON = """
+        {"schema":"solstone.calendar.source/1","everOn":false,"paused":false,"calendars":[],"imports":[],"recent":[]}
+        """
+        let decoded = try JSONDecoder().decode(CalendarSourceDocument.self, from: Data(legacyJSON.utf8))
+        XCTAssertNil(decoded.returningSetup)
+    }
+
+    @MainActor
+    func testReturningSetupIgnoresNotPresentFollowedCalendars() async throws {
+        let harness = Self.harness()
+        harness.provider.addCalendar("cal-removed", title: "Removed")
+        harness.provider.events = [Self.meeting("E-1", title: "Standup", CalendarFixtures.at(2026, 10, 20, 9, 0))]
+        await harness.setUpAndConfirm(.last30Days)
+
+        // Remove cal-removed from EventKit so reconcileCalendars marks it present=false while keeping followed=true.
+        harness.provider.calendarList.removeAll { $0.identifier == "cal-removed" }
+        harness.advance(minutes: 15)
+        await harness.check()
+        XCTAssertTrue(harness.engine.document.calendars.contains(where: { $0.identifier == "cal-removed" && $0.followed && !$0.present }))
+
+        // Restart setup: holds while visible cal-work is still followed.
+        harness.engine.restartFirstSetup()
+        await harness.engine.waitUntilIdle()
+        XCTAssertEqual(harness.engine.document.returningSetup, true)
+        XCTAssertTrue(harness.engine.holdsUncounted)
+
+        // Unchecking the only visible calendar clears returningSetup and holdsUncounted despite the invisible !present record.
+        await harness.engine.setCalendar("cal-work", followed: false)
+        await harness.engine.waitUntilIdle()
+        XCTAssertTrue(harness.engine.document.calendars.contains(where: { $0.identifier == "cal-removed" && $0.followed && !$0.present }))
+        XCTAssertNil(harness.engine.document.returningSetup)
+        XCTAssertFalse(harness.engine.holdsUncounted)
+
+        // Re-confirm with cal-work, then remove every calendar from EventKit; saveRestart() must not trap returningSetup.
+        await harness.setUpAndConfirm(.last30Days, calendarIDs: ["cal-work"])
+        harness.provider.calendarList.removeAll()
+        harness.advance(minutes: 15)
+        await harness.check()
+        XCTAssertFalse(harness.engine.document.calendars.contains(where: { $0.followed && $0.present }))
+        harness.engine.restartFirstSetup()
+        await harness.engine.waitUntilIdle()
+        XCTAssertNil(harness.engine.document.returningSetup)
+        XCTAssertFalse(harness.engine.holdsUncounted)
     }
 
     // MARK: helpers

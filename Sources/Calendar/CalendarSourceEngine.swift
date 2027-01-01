@@ -102,9 +102,14 @@ final class CalendarSourceEngine {
     }
 
     private(set) var access: CalendarAccess
-    private(set) var document: CalendarSourceDocument
+    private(set) var document: CalendarSourceDocument {
+        didSet { self.refreshHoldsUncounted() }
+    }
     private(set) var isCountingSetup = false
     private(set) var countingCalendarKeys: Set<String> = []
+    /// Whether this source holds work outside the send queue (unreadable store, owed restart,
+    /// or returning setup after a new pairing with followed calendars still awaiting confirmation).
+    private(set) var holdsUncounted = false
 
     // The main actor may see a revocation and a new grant while the worker is reading.
     @ObservationIgnored private var accessLosses = 0
@@ -130,10 +135,15 @@ final class CalendarSourceEngine {
     /// A new pairing whose return to the chooser is not saved yet. Nothing else runs until it is,
     /// in this launch or the next.
     @ObservationIgnored private var restartOwed: Bool {
-        didSet { self.store.isSetupOwed = self.restartOwed }
+        didSet {
+            self.store.isSetupOwed = self.restartOwed
+            self.refreshHoldsUncounted()
+        }
     }
     /// Whether `document` has been taken from a loaded store.
-    @ObservationIgnored private var storeSynced: Bool
+    @ObservationIgnored private var storeSynced: Bool {
+        didSet { self.refreshHoldsUncounted() }
+    }
     /// Routine checks that read the calendars. For tests.
     @ObservationIgnored private(set) var checkCount = 0
 
@@ -165,6 +175,18 @@ final class CalendarSourceEngine {
         self.document = store.document
         self.storeSynced = store.isLoaded
         self.restartOwed = store.isSetupOwed
+        self.refreshHoldsUncounted()
+    }
+
+    private func refreshHoldsUncounted() {
+        let next = !self.storeSynced
+            || self.restartOwed
+            || (!self.document.everOn
+                && self.document.returningSetup == true
+                && self.document.calendars.contains(where: { $0.followed && $0.present }))
+        if self.holdsUncounted != next {
+            self.holdsUncounted = next
+        }
     }
 
     // MARK: what the screens read
@@ -626,6 +648,9 @@ final class CalendarSourceEngine {
             let result = try await self.worker.switchOff(document: self.document, record: self.store.record, waiting: waiting.files)
             var document = result.document
             document.switchOffOwed = !waiting.complete || !result.cancelled.isEmpty
+            if !document.everOn, !document.calendars.contains(where: { $0.followed && $0.present }) {
+                document.returningSetup = nil
+            }
             guard document != self.document || !result.cancelled.isEmpty else { return waiting.unread }
             try await self.commit(files: result.files, upserts: result.upserts, document: document, cancelled: result.cancelled)
             calendarEngineLog.notice("calendar switched off, files cancelled=\(result.cancelled.count, privacy: .public)")
@@ -733,6 +758,9 @@ final class CalendarSourceEngine {
                 return
             }
             document.paused = self.document.paused
+            if !document.everOn, !document.calendars.contains(where: { $0.followed && $0.present }) {
+                document.returningSetup = nil
+            }
             try self.store.writeDocument(document)
             self.document = document
             await self.worker.removeFrozen(except: Set(document.imports.map(\.id)))
@@ -758,6 +786,7 @@ final class CalendarSourceEngine {
         // set then adds only what it leaves out.
         document.imports.insert(record, at: 0)
         document.everOn = true
+        document.returningSetup = nil
         // The setup read counts as a completed check.
         document.lastCompletedCheck = record.frozenAt
         document.lastNoticed = max(document.lastNoticed ?? record.frozenAt, record.frozenAt)
@@ -782,7 +811,10 @@ final class CalendarSourceEngine {
     /// then still point at every frozen set.
     private func saveRestart() async -> Bool {
         var document = self.document
+        let wasReturning = (document.everOn || document.returningSetup == true)
+            && document.calendars.contains(where: { $0.followed && $0.present })
         document.everOn = false
+        document.returningSetup = wasReturning ? true : nil
         document.span = nil
         document.spanStart = nil
         document.setupAt = nil
@@ -825,6 +857,9 @@ final class CalendarSourceEngine {
             document.switchOffOwed = true
         }
         document.calendars[index].followed = followed
+        if !document.everOn, !document.calendars.contains(where: { $0.followed && $0.present }) {
+            document.returningSetup = nil
+        }
         if document.everOn, followed {
             guard !self.document.calendars[index].followed else { return }
             // Publish the switch and its unconfirmed import in one write. A relaunch

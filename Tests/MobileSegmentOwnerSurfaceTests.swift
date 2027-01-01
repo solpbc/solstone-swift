@@ -536,6 +536,40 @@ nonisolated final class MobileSegmentOwnerSurfaceTests: XCTestCase {
             $0.detail?.contains(segmentID.uuidString) == true
         }))
     }
+
+    @MainActor
+    func testFailedSegmentWithoutFailureSidecarPreventsCaughtUp() async throws {
+        let harness = self.makeHarness()
+        try await harness.transferEngine.start()
+        self.addTeardownBlock { await harness.transferEngine.pause() }
+        let waiting = WaitingSources(
+            mobileSegment: harness.mobileSegmentHolder,
+            watch: harness.watchHolder,
+            share: harness.shareHolder,
+            journalHasTakenIn: { true }
+        )
+        XCTAssertEqual(waiting.current.quiet, .caughtUp)
+
+        let failedSegmentID = UUID()
+        try self.writeMixedBundle(store: harness.store, segmentID: failedSegmentID, lifecycle: .failed)
+        let failedDir = harness.store.segmentDirectoryURL(.failed, segmentID: failedSegmentID)
+        try FileManager.default.removeItem(at: harness.store.failureURL(in: failedDir))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: harness.store.failureURL(in: failedDir).path))
+
+        harness.mobileSegmentUploader.refreshCounts()
+        XCTAssertEqual(harness.mobileSegmentUploader.finalizeFailedCount, 0)
+        XCTAssertEqual(harness.mobileSegmentUploader.failedCount, 1)
+        XCTAssertEqual(harness.mobileSegmentHolder.failedCount, 1)
+        XCTAssertEqual(waiting.current.failed, 1)
+        XCTAssertEqual(waiting.current.quiet, .nothingYet)
+        XCTAssertFalse(waiting.current.canConfirmDelivery)
+
+        try FileManager.default.removeItem(at: failedDir)
+        harness.mobileSegmentUploader.refreshCounts()
+        XCTAssertEqual(harness.mobileSegmentHolder.failedCount, 0)
+        XCTAssertEqual(waiting.current.quiet, .caughtUp)
+        XCTAssertTrue(waiting.current.canConfirmDelivery)
+    }
 }
 
 @MainActor

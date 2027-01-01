@@ -87,6 +87,49 @@ nonisolated final class OnThisPhoneScopeLineTests: XCTestCase {
     }
 
     @MainActor
+    func testOnlineWithOnlyNeedsAttentionItemsSuppressesScopeLineAndNegativeTwin() {
+        let refusedOnly = OnThisPhoneMigration(onThisPhone: 0, needsAttention: 1)
+        XCTAssertNil(
+            onThisPhoneScopeLine(
+                state: .linkedOnline,
+                migration: refusedOnly,
+                showsAwaitingWords: false,
+                asksToPairAgain: false,
+                hasHeldItems: false,
+                hasWaiting: false,
+                status: .connectedIdle
+            )
+        )
+
+        // Negative twin: active transfer still shows the connected scope line.
+        let transferring = OnThisPhoneMigration(onThisPhone: 1, needsAttention: 0)
+        XCTAssertEqual(
+            onThisPhoneScopeLine(
+                state: .linkedOnline,
+                migration: transferring,
+                showsAwaitingWords: false,
+                asksToPairAgain: false,
+                hasHeldItems: false,
+                hasWaiting: true,
+                status: .connectedTransferring
+            ),
+            SourceVocabulary.onThisPhoneScopeConnected
+        )
+        XCTAssertEqual(
+            onThisPhoneScopeLine(
+                state: .linkedOnline,
+                migration: refusedOnly,
+                showsAwaitingWords: false,
+                asksToPairAgain: false,
+                hasHeldItems: false,
+                hasWaiting: true,
+                status: .connectedTransferring
+            ),
+            SourceVocabulary.onThisPhoneScopeConnected
+        )
+    }
+
+    @MainActor
     func testNoJournalAndNilShowDefaultScopeLine() {
         let migration = OnThisPhoneMigration(onThisPhone: 0, needsAttention: 0)
 

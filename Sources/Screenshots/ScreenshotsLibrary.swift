@@ -100,4 +100,13 @@ protocol ScreenshotsSending: AnyObject, Sendable {
     func drop(itemID: UUID) async
     /// What is still here, on its way or turned away.
     func copies() async -> [ScreenshotsCopy]
+    /// Initializes the backing queue if needed and returns every copy currently held or queued.
+    /// Throws when initialization fails so callers keep cleanup owed.
+    func initializedCopies() async throws -> [ScreenshotsCopy]
+}
+
+nonisolated extension ScreenshotsSending {
+    func initializedCopies() async throws -> [ScreenshotsCopy] {
+        await self.copies()
+    }
 }

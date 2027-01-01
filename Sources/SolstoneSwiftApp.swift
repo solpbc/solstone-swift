@@ -906,7 +906,7 @@ struct SolstoneSwiftApp: App {
             },
             journalDeliveries: journalDeliveries
         )
-        let photosOutbox: (any PhotosOutbox)? = photosIngestGate.map { gate in
+        let photosOutbox: PhotosTransferOutbox? = photosIngestGate.map { gate in
             PhotosTransferOutbox(
                 engine: transferEngine,
                 gate: gate,
@@ -984,16 +984,24 @@ struct SolstoneSwiftApp: App {
                 await photosLibraryEngine?.libraryChanged()
             }
         }
-        appConfig.store.registerOnNewPairing { [weak photosLibraryEngine] in
+        appConfig.store.registerOnNewPairing { [weak photosLibraryEngine, weak photosOutbox] in
             photosLibraryEngine?.restartFirstSetup()
+            if let photosOutbox {
+                Task { await photosOutbox.clearQueued() }
+            }
         }
         let photosOutboxSource: PhotosLibraryEngine? = photosLibraryEngine
         let photosOutboxPending: @MainActor @Sendable () -> Int = { photosLibraryEngine.outboxWaitingCount }
         let photosOutboxUnsendable: @MainActor @Sendable () -> Int = { photosLibraryEngine.outboxUnsendableCount }
+        let photosHasRefused: @MainActor @Sendable () -> Bool = {
+            photosLibraryEngine.document.enabled
+                && (transferStatusMirror.sources[PhotosLibraryWire.sourceKey]?.attentionCount ?? 0) > 0
+        }
 #else
         let photosOutboxSource: PhotosLibraryEngine? = nil
         let photosOutboxPending: @MainActor @Sendable () -> Int = { 0 }
         let photosOutboxUnsendable: @MainActor @Sendable () -> Int = { 0 }
+        let photosHasRefused: @MainActor @Sendable () -> Bool = { false }
 #endif
         let foldersStore = FoldersStore(fileURL: FoldersStore.defaultFileURL())
         let foldersClient = AuthenticatedFoldersClient(
@@ -1085,8 +1093,18 @@ struct SolstoneSwiftApp: App {
             folders: { (foldersEngine.displayWaitingCount, foldersEngine.waitingCount) },
             foldersHoldMore: { foldersEngine.holdsUncounted },
             photosHoldMore: { photosOutboxSource?.holdsUncounted == true },
-            hasRefusedFolderPhoto: { foldersEngine.hasRefusedPhoto },
+            hasRefusedItem: {
+                foldersEngine.hasRefusedItem
+                    || obsidianSource.status.hasRefused
+                    || screenshotsSource.snapshot.hasRefused
+                    || (screenshotsSource.snapshot.enabled
+                        && !screenshotsSource.snapshot.needsSpan
+                        && (transferStatusMirror.sources[ScreenshotsWire.sourceKey]?.attentionCount ?? 0) > 0)
+                    || photosHasRefused()
+            },
             obsidianHoldsMore: { obsidianSource.status.keepsUnqueuedNotes },
+            screenshotsHoldMore: { screenshotsSource.snapshot.holdsUncounted },
+            calendarHoldsMore: { calendarSource.holdsUncounted },
             glow: { [weak appConfig] in
                 let session = appConfig?.glowSession
                 return (session?.pendingCount ?? 0, session?.failedCount ?? 0)
@@ -1505,6 +1523,7 @@ struct SolstoneSwiftApp: App {
                     photosLibraryEngine: photosOutboxSource,
                     foldersEngine: foldersEngine,
                     watchGlowComposer: watchGlowComposer,
+                    watchRefusalReconciler: watchPipeline.watchRefusalReconciler,
                     garminWatchManager: garminWatchManager,
                     diagnosticLog: log,
                     isAppActive: isAppActive
@@ -2256,6 +2275,7 @@ struct SolstoneSwiftApp: App {
         photosLibraryEngine: PhotosLibraryEngine?,
         foldersEngine: FoldersEngine,
         watchGlowComposer: WatchGlowSegmentComposer?,
+        watchRefusalReconciler: WatchLedgerRefusalReconciler,
         garminWatchManager: GarminWatchManager,
         diagnosticLog: DiagnosticLog,
         isAppActive: Bool
@@ -2381,6 +2401,7 @@ struct SolstoneSwiftApp: App {
             reconcile: {
                 await mobileSegmentUploader.resumeFromDisk()
                 shareImportStore.refreshFromDisk()
+                await watchRefusalReconciler.reconcileNow()
                 await watchGlowComposer?.sweepAbandonedStaging()
                 await watchGlowComposer?.composeAllPending()
                 await garminWatchManager.leaveGlow()

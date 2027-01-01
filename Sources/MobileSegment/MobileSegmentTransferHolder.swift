@@ -49,11 +49,12 @@ final class MobileSegmentTransferHolder {
     }
 
     /// No-double-count invariant: a segment is in exactly one of three states:
-    /// store `pending/` before enqueue, store `failed/` for finalize failures,
-    /// or an engine item. The pending dir is removed only after enqueue returns;
-    /// the engine records queued state only after `commitStagedItem` succeeds.
+    /// store `pending/` before enqueue, store `failed/` (with or without a
+    /// `failure.json` sidecar), or an engine item. The pending dir is removed
+    /// only after enqueue returns; the engine records queued state only after
+    /// `commitStagedItem` succeeds.
     var failedCount: Int {
-        self.status.attentionCount + self.uploader.finalizeFailedCount
+        self.status.attentionCount + self.uploader.failedCount
     }
 
     /// Held refusals the engine is pacing. Counted in `failedCount`; see `sendableUploadTotals`.

@@ -654,18 +654,32 @@ final class FoldersEngine {
         folder.pending.count + (self.holdsPhotos(folder) ? self.photosWaitingForAnswer[folder.id] ?? 0 : 0)
     }
 
+    private func hasRefusedPhoto(in folder: FolderRecord) -> Bool {
+        guard folder.mode != .off, folder.sharedPhotoPathActive,
+              let photos = self.savedPhotoState(folderID: folder.id), photos.lastStatus?.state != "off"
+        else { return false }
+        return photos.eligibleWantedCount < photos.pendingWanted.count
+    }
+
     var hasRefusedPhoto: Bool {
         _ = self.revision
         guard self.store.isLoaded else { return false }
+        return self.store.ledger.folders.contains { self.hasRefusedPhoto(in: $0) }
+    }
+
+    var hasRefusedItem: Bool {
+        _ = self.revision
+        guard self.store.isLoaded else { return false }
         return self.store.ledger.folders.contains { folder in
-            guard folder.mode != .off, folder.sharedPhotoPathActive,
-                  let photos = self.savedPhotoState(folderID: folder.id), photos.lastStatus?.state != "off"
-            else { return false }
-            return photos.eligibleWantedCount < photos.pendingWanted.count
+            guard folder.mode != .off else { return false }
+            return self.hasRefusedPhoto(in: folder)
+                || folder.cantRead > 0
+                || !(folder.refusedFiles ?? []).isEmpty
         }
     }
 
-    /// Whether a folder keeps something `waitingCount` leaves out: what a paused folder found, or photos the
+    /// Whether a folder keeps something `waitingCount` leaves out: returning setup awaiting confirmation,
+    /// opted-in iCloud files still waiting to download, what a paused folder found, or photos the
     /// journal asked for, or chose for a stopped folder, that haven't gone. Those count until the journal says it doesn't take folder photos,
     /// and so does a list that can't be read or used. Without any list there is nothing to keep.
     var holdsUncounted: Bool {
@@ -673,6 +687,12 @@ final class FoldersEngine {
         if !self.store.isLoaded { return true }
         return self.store.ledger.folders.contains { folder in
             guard folder.mode != .off else { return false }
+            if folder.mode == .settingUp && folder.returning { return true }
+            if folder.mode != .settingUp && folder.downloadsFromCloudOn
+                && ((folder.cloudWaiting ?? 0) > 0 || !(folder.cloudRequested ?? []).isEmpty)
+            {
+                return true
+            }
             if !folder.canDeliver, self.waiting(in: folder) > 0 { return true }
             guard self.folderPhotosCapabilityListed != false, folder.sharedPhotoPathActive else { return false }
             let photos = self.savedPhotoState(folderID: folder.id)
@@ -1190,6 +1210,8 @@ final class FoldersEngine {
         }
         self.store.ledger.folders[idx].backfillTotal = 0
         self.store.ledger.folders[idx].backfillDone = 0
+        self.store.ledger.folders[idx].cantRead = 0
+        self.store.ledger.folders[idx].refusedFiles = nil
         self.store.ledger.folders[idx].attention = nil
         self.store.ledger.folders[idx].softwareSpanPrefixes = nil
         self.store.ledger.folders[idx].photoUncoveredSoftwarePrefixes = nil
@@ -1264,6 +1286,8 @@ final class FoldersEngine {
             }
             self.store.ledger.folders[idx].backfillDone = 0
             self.store.ledger.folders[idx].refreshBackfillProgress()
+            self.store.ledger.folders[idx].cantRead = 0
+            self.store.ledger.folders[idx].refusedFiles = nil
             self.store.ledger.folders[idx].spanFromMs = nil
             self.store.ledger.folders[idx].inventory = nil
             self.store.ledger.folders[idx].photoHistoryOptedIn = false
@@ -2361,6 +2385,7 @@ final class FoldersEngine {
         // far back it went. The folder can be chosen again too, and the look has only the earlier access.
         guard live.canonicalPath == snapshot.canonicalPath, live.kinds == snapshot.kinds,
               live.files == snapshot.files, live.inventory == snapshot.inventory, live.pending == snapshot.pending,
+              live.refusedFiles == snapshot.refusedFiles,
               live.bookmarkData == snapshot.bookmarkData, live.spanFromMs == snapshot.spanFromMs,
               (self.softwareChoiceEpoch[folderID] ?? 0) == choiceEpoch,
               self.pairingGeneration == generation
@@ -2588,6 +2613,14 @@ final class FoldersEngine {
             requested.removeAll(where: matches)
             if requested.count != beforeReq {
                 folder.cloudRequested = requested.isEmpty ? nil : requested
+                changed = true
+            }
+        }
+        if var refused = folder.refusedFiles {
+            let beforeRefused = refused.count
+            refused = refused.filter { !matches($0) }
+            if refused.count != beforeRefused {
+                folder.refusedFiles = refused.isEmpty ? nil : refused
                 changed = true
             }
         }
@@ -2915,6 +2948,7 @@ final class FoldersEngine {
                     oldTracked.mtimeMs = cand.mtimeMs
                 }
                 folder.files[cand.relPath] = oldTracked
+                if folder.moveRefusedFile(from: oldRel, to: cand.relPath) { changed = true }
                 Self.moveWaitingChanges(from: oldRel, to: cand, tracked: oldTracked, in: &folder, clock: clock, nowMs: nowMs)
                 if edited && !cloudOnlyPaths.contains(cand.relPath) { modifiedCandidates.append(cand) }
                 changed = true
@@ -2927,6 +2961,7 @@ final class FoldersEngine {
         var removalIDs = Set<String>()
         for oldRel in disappearedPaths where !matchedDisappeared.contains(oldRel) {
             guard let old = folder.files.removeValue(forKey: oldRel) else { continue }
+            _ = folder.clearRefusedFile(oldRel)
             changed = true
             // The journal has a note until the document it became has gone.
             let isNote = old.kind == .note || old.lastNoteText != nil
@@ -2973,6 +3008,15 @@ final class FoldersEngine {
                     extensionLower: FoldersClassifier.extensionLower(for: (knownAs as NSString).lastPathComponent)
                 )
             ))
+        }
+
+        if walk.complete, let refused = folder.refusedFiles {
+            for rel in refused where folder.files[rel] == nil && !seenPaths.contains(rel)
+                && !walk.deferredPaths.contains(where: { FolderSoftwarePackages.pathInPrefixCI(rel, prefix: $0) })
+                && !walk.unreachablePrefixes.contains(where: { FolderSoftwarePackages.pathInPrefixCI(rel, prefix: $0) })
+            {
+                if folder.clearRefusedFile(rel) { changed = true }
+            }
         }
 
         // 3. Newly appeared files.
@@ -3084,6 +3128,7 @@ final class FoldersEngine {
                 deliveredToJournal: false,
                 excludedBeforeSpan: false
             )
+            _ = folder.clearRefusedFile(file.relPath)
             changed = true
         }
 
@@ -3115,6 +3160,7 @@ final class FoldersEngine {
             }
             if delivery == .ignore {
                 if folder.stopTakingIn(file.relPath) { changed = true }
+                if folder.clearRefusedFile(file.relPath) { changed = true }
                 continue
             }
 
@@ -3164,6 +3210,7 @@ final class FoldersEngine {
                 continue
             }
             tracked.contentHash = newHash
+            _ = folder.clearRefusedFile(file.relPath)
             /// Whether a change was queued before the file's kind was known. The journal may have a note
             /// that was tried, so what takes its place is dated after it.
             func isOfAnotherKind(_ event: FolderPendingEvent) -> Bool {
@@ -3950,6 +3997,9 @@ final class FoldersEngine {
 
             for ev in matching {
                 if refusedPaths.contains(ev.relPath) && ev.delivery == .content {
+                    if ev.verb != .removed {
+                        self.store.ledger.folders[idx].addRefusedFiles([ev.relPath])
+                    }
                     var metaOnly = ev
                     self.store.ledger.folders[idx].files[ev.relPath]?.lastSentHash = ev.contentHash
                     metaOnly.delivery = .metadataOnly
@@ -3959,6 +4009,9 @@ final class FoldersEngine {
                     metaOnly.retryAtMs = nil
                     fallbackEvents.append(metaOnly)
                     continue
+                }
+                if outcome.tookSomethingIn, ev.delivery == .content, !refusedPaths.contains(ev.relPath), ev.verb != .removed {
+                    self.store.ledger.folders[idx].clearRefusedFile(ev.relPath)
                 }
                 if ev.fallbackDetails == true { self.store.ledger.folders[idx].fallbackToDetails += 1 }
                 if ev.backfill {
@@ -4001,10 +4054,14 @@ final class FoldersEngine {
         case .allFilesRefused(let paths):
             let refusedSet = Set(paths)
             var converted = 0
+            var refusedToRecord: [String] = []
             for i in self.store.ledger.folders[idx].pending.indices {
                 let ev = self.store.ledger.folders[idx].pending[i]
                 guard ids.contains(ev.id) else { continue }
                 if ev.delivery == .content && (refusedSet.isEmpty || refusedSet.contains(ev.relPath)) {
+                    if ev.verb != .removed {
+                        refusedToRecord.append(ev.relPath)
+                    }
                     self.store.ledger.folders[idx].files[ev.relPath]?.lastSentHash = ev.contentHash
                     self.store.ledger.folders[idx].pending[i].delivery = .metadataOnly
                     self.store.ledger.folders[idx].pending[i].fallbackDetails = true
@@ -4016,12 +4073,19 @@ final class FoldersEngine {
             }
             if converted == 0 {
                 // A local refusal sent nothing. Keep siblings and any newer replacement.
+                for ev in matching where ev.verb != .removed && (refusedSet.isEmpty || refusedSet.contains(ev.relPath)) {
+                    refusedToRecord.append(ev.relPath)
+                }
                 self.store.ledger.folders[idx].pending.removeAll {
                     ids.contains($0.id) && (refusedSet.isEmpty || refusedSet.contains($0.relPath))
                 }
             }
+            self.store.ledger.folders[idx].addRefusedFiles(refusedToRecord)
 
         case .invalidPermanent:
+            self.store.ledger.folders[idx].addRefusedFiles(
+                matching.filter { $0.verb != .removed }.map(\.relPath)
+            )
             self.store.ledger.folders[idx].pending.removeAll { ids.contains($0.id) }
 
         case .timeCalled:

@@ -333,7 +333,7 @@ nonisolated enum WatchPipelineReducer {
         else {
             return false
         }
-        return self.uploadQueueCount(input) > 0
+        return max(0, input.pendingCount) + max(0, input.inFlightCount) > 0
     }
 
     nonisolated static func isOrphanStuck(_ input: WatchPipelineInput) -> Bool {

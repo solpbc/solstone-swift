@@ -39,9 +39,14 @@ nonisolated struct WaitingSnapshot: Equatable, Sendable {
     /// A folder keeps something no count here shows.
     var foldersHoldMore = false
     var photosHoldMore = false
-    var hasRefusedFolderPhoto = false
+    /// An active source holds a permanently refused or unreadable item.
+    var hasRefusedItem = false
     /// Obsidian is on and keeps notes that aren't in the send queue yet.
     var obsidianHoldsMore = false
+    /// Screenshots is waiting for setup confirmation or its list cannot be read yet.
+    var screenshotsHoldMore = false
+    /// Calendar is waiting for setup confirmation or its store cannot be read yet.
+    var calendarHoldsMore = false
     /// The paired journal is known to have taken something in from this device.
     var journalHasTakenIn = false
     /// The same, for what came from a watch.
@@ -55,10 +60,13 @@ nonisolated struct WaitingSnapshot: Equatable, Sendable {
     var isKnown: Bool { mobileKnown && safariKnown }
     var backlog: WatchAwareBacklog { WatchAwareBacklog(total, known: isKnown) }
     var hasPendingFolderFiles: Bool { foldersCount + hiddenFolders > 0 }
-    var keepsMore: Bool { keepsGlow || hiddenFolders > 0 || foldersHoldMore || photosHoldMore || obsidianHoldsMore }
+    var keepsMore: Bool {
+        keepsGlow || hiddenFolders > 0 || foldersHoldMore || photosHoldMore || obsidianHoldsMore
+            || screenshotsHoldMore || calendarHoldsMore
+    }
     var quiet: WaitingQuiet {
         if keepsMore || !isKnown { return .holding }
-        return journalHasTakenIn && !hasRefusedFolderPhoto ? .caughtUp : .nothingYet
+        return journalHasTakenIn && failed == 0 && !hasRefusedItem ? .caughtUp : .nothingYet
     }
     /// Nothing is kept back, and what came from a watch is known to have gone in too.
     var canSayWatchCaughtUp: Bool { quiet == .caughtUp && journalHasTakenInFromWatch }
@@ -128,8 +136,10 @@ final class WaitingSources {
         folders: @escaping @MainActor () -> (shown: Int, full: Int) = { (0, 0) },
         foldersHoldMore: @escaping @MainActor () -> Bool = { false },
         photosHoldMore: @escaping @MainActor () -> Bool = { false },
-        hasRefusedFolderPhoto: @escaping @MainActor () -> Bool = { false },
+        hasRefusedItem: @escaping @MainActor () -> Bool = { false },
         obsidianHoldsMore: @escaping @MainActor () -> Bool = { false },
+        screenshotsHoldMore: @escaping @MainActor () -> Bool = { false },
+        calendarHoldsMore: @escaping @MainActor () -> Bool = { false },
         glow: @escaping @MainActor () -> (pending: Int, failed: Int) = { (0, 0) },
         keepsGarminGlow: @escaping @MainActor () -> Bool = { false },
         journalHasTakenIn: @escaping @MainActor () -> Bool = { false },
@@ -151,8 +161,10 @@ final class WaitingSources {
             result.keepsGlow = watch.keepsGlow || keepsGarminGlow()
             result.foldersHoldMore = foldersHoldMore()
             result.photosHoldMore = photosHoldMore()
-            result.hasRefusedFolderPhoto = hasRefusedFolderPhoto()
+            result.hasRefusedItem = hasRefusedItem()
             result.obsidianHoldsMore = obsidianHoldsMore()
+            result.screenshotsHoldMore = screenshotsHoldMore()
+            result.calendarHoldsMore = calendarHoldsMore()
             result.journalHasTakenIn = journalHasTakenIn()
             result.journalHasTakenInFromWatch = journalHasTakenInFromWatch()
             return result

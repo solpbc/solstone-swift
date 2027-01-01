@@ -2877,6 +2877,261 @@ nonisolated final class ScreenshotsSourceTests: XCTestCase {
         XCTAssertNotEqual(engine.snapshot.lastChecked, beforeFailureChecked)
     }
 
+    @MainActor
+    func testRefusedScreenshotsDeletionReconciliationPairingResetAndHoldsUncounted() async throws {
+        // 1. First setup and off never set holdsUncounted; returning setup and unread store do.
+        let url = self.makeRoot().appendingPathComponent("state.json")
+        let library = FakeScreenshotsLibrary()
+        library.status = .full
+        let tooBig = ScreenshotsAsset(
+            localIdentifier: "too-big",
+            created: Date().addingTimeInterval(-3_600),
+            uniformTypeIdentifier: "public.png",
+            pixelWidth: 20_000,
+            pixelHeight: 20_000
+        )
+        let badType = Self.asset("bad-type", age: -3_500, uti: "public.heic")
+        library.assets = [tooBig, badType]
+        library.exports = [
+            "too-big": .bytes(Data("giant".utf8), uniformTypeIdentifier: "public.png"),
+            "bad-type": .bytes(Data("not-an-image".utf8), uniformTypeIdentifier: "public.heic"),
+        ]
+        let sender = FakeScreenshotsSender()
+        let engine = ScreenshotsSourceEngine(
+            library: library,
+            store: ScreenshotsStore(fileURL: url),
+            sender: sender,
+            timeZone: TimeZone(identifier: "America/Denver")!
+        )
+        engine.isPaired = { true }
+        XCTAssertFalse(engine.snapshot.holdsUncounted)
+        XCTAssertFalse(engine.snapshot.hasRefused)
+
+        await engine.turnOn()
+        XCTAssertFalse(engine.snapshot.holdsUncounted, "first setup never holds")
+        await engine.confirm()
+        XCTAssertFalse(engine.snapshot.holdsUncounted)
+        XCTAssertTrue(engine.snapshot.hasRefused)
+        XCTAssertEqual(Set(engine.snapshot.finals.map(\.phase)), [.tooBig, .refusedType])
+
+        // 2. Deleting .tooBig via delta (apply(deleted:)) transitions to .deleted.
+        library.assets.removeAll { $0.localIdentifier == "too-big" }
+        library.changeResult = .delta(inserted: [], updated: [], deleted: ["too-big"], token: Data("tok-del-1".utf8))
+        await engine.libraryChanged()
+        XCTAssertEqual(engine.snapshot.finals.map(\.localIdentifier), ["bad-type"])
+        XCTAssertTrue(engine.snapshot.hasRefused)
+
+        // 3. Deleting .refusedType via expired-token rescan transitions to .deleted and clears hasRefused.
+        library.assets.removeAll { $0.localIdentifier == "bad-type" }
+        library.changeResult = .expired
+        await engine.libraryChanged()
+        XCTAssertTrue(engine.snapshot.finals.isEmpty)
+        XCTAssertFalse(engine.snapshot.hasRefused)
+
+        // 4. Returning setup (turnOff -> turnOn, and restartFirstSetup) sets holdsUncounted until confirm or turnOff.
+        engine.turnOff()
+        XCTAssertFalse(engine.snapshot.holdsUncounted)
+        await engine.turnOn()
+        XCTAssertTrue(engine.snapshot.holdsUncounted)
+        await engine.confirm()
+        XCTAssertFalse(engine.snapshot.holdsUncounted)
+
+        // 5. Unreadable store (listUnread) sets published holdsUncounted until store opens.
+        let blocked = try BlockedList(url)
+        let unreadable = self.open(url, library, FakeScreenshotsSender())
+        XCTAssertTrue(unreadable.snapshot.holdsUncounted)
+        try blocked.clear()
+        await unreadable.launch()
+        XCTAssertFalse(unreadable.snapshot.holdsUncounted)
+
+        // 6. Pairing switch clears prior journalRefused finals AND drops held TransferEngine attention copies while keeping queued copies.
+        TransferURLProtocol.reset()
+        defer { TransferURLProtocol.reset() }
+        let transferRoot = self.makeRoot()
+        let cutover = self.makeTransferCutoverHarness(
+            rootURL: transferRoot.appendingPathComponent("Transfers", isDirectory: true),
+            sessionConfiguration: makeTransferTestURLSessionConfiguration(),
+            endpointResolver: TransferEndpointResolverStub(JournalRig.online)
+        )
+        let transfer = cutover.engine
+        let mirror = cutover.mirror
+        self.addTeardownBlock { await transfer.pause() }
+        TransferURLProtocol.handler = { request, _ in
+            (
+                transferTestResponse(for: request, statusCode: 400),
+                Data(#"{"error":"Ingest request refused","reason_code":"segment_invalid","detail":""}"#.utf8)
+            )
+        }
+        try await transfer.start()
+
+        let lib2 = FakeScreenshotsLibrary()
+        lib2.status = .full
+        let shot = Self.asset("refused-shot", age: -1_800, uti: "public.png")
+        lib2.assets = [shot]
+        lib2.exports = ["refused-shot": .bytes(Self.pngBytes(width: 4, height: 4), uniformTypeIdentifier: "public.png")]
+        let wired = await self.source(lib2, transfer, root: transferRoot)
+        await wired.turnOn()
+        await wired.confirm()
+        try await self.waitUntil("screenshot refused into attention and finals") {
+            wired.snapshot.hasRefused && (mirror.sources[ScreenshotsWire.sourceKey]?.attentionCount ?? 0) == 1
+        }
+
+        // Enqueue a second queued screenshot while engine is paused to verify restartFirstSetup keeps queued copies.
+        await transfer.pause()
+        let queuedShot = Self.asset("queued-shot", age: -900, uti: "public.png")
+        lib2.assets.append(queuedShot)
+        lib2.exports["queued-shot"] = .bytes(Self.pngBytes(width: 6, height: 6), uniformTypeIdentifier: "public.png")
+        lib2.changeResult = .delta(inserted: ["queued-shot"], updated: [], deleted: [], token: Data("tok-q".utf8))
+        await wired.libraryChanged()
+        try await self.waitUntil("queued screenshot present") {
+            (mirror.sources[ScreenshotsWire.sourceKey]?.queuedCount ?? 0) == 1
+        }
+
+        wired.restartFirstSetup()
+        XCTAssertTrue(wired.snapshot.holdsUncounted)
+        XCTAssertFalse(wired.snapshot.hasRefused)
+        XCTAssertTrue(wired.snapshot.finals.isEmpty)
+        try await self.waitUntil("attention copy dropped while queued copy remains") {
+            (mirror.sources[ScreenshotsWire.sourceKey]?.attentionCount ?? 0) == 0
+                && (mirror.sources[ScreenshotsWire.sourceKey]?.queuedCount ?? 0) == 1
+        }
+    }
+
+    @MainActor
+    func testOrphanHeldAndRequeuedCopiesSelfHealAcrossRelaunchAndPairedWhileUnread() async throws {
+        TransferURLProtocol.reset()
+        defer { TransferURLProtocol.reset() }
+
+        // 1. Pre-existing orphan .attention copy self-heals on launch() while keeping owned .queued copies.
+        let rootA = self.makeRoot()
+        let cutoverA = self.makeTransferCutoverHarness(
+            rootURL: rootA.appendingPathComponent("Transfers", isDirectory: true),
+            sessionConfiguration: makeTransferTestURLSessionConfiguration(),
+            endpointResolver: TransferEndpointResolverStub(JournalRig.online)
+        )
+        self.addTeardownBlock { await cutoverA.engine.pause() }
+        TransferURLProtocol.handler = { request, _ in
+            (
+                transferTestResponse(for: request, statusCode: 400),
+                Data(#"{"error":"Ingest request refused","reason_code":"segment_invalid","detail":""}"#.utf8)
+            )
+        }
+        try await cutoverA.engine.start()
+
+        let libA = FakeScreenshotsLibrary()
+        libA.status = .full
+        let refusedShot = Self.asset("orphan-refused", age: -1_800, uti: "public.png")
+        libA.assets = [refusedShot]
+        libA.exports = ["orphan-refused": .bytes(Self.pngBytes(width: 4, height: 4), uniformTypeIdentifier: "public.png")]
+        let engineA = await self.source(libA, cutoverA.engine, root: rootA)
+        await engineA.turnOn()
+        await engineA.confirm()
+        try await self.waitUntil("refused screenshot settles in attention") {
+            engineA.snapshot.hasRefused && (cutoverA.mirror.sources[ScreenshotsWire.sourceKey]?.attentionCount ?? 0) == 1
+        }
+
+        await cutoverA.engine.pause()
+        let ownedQueued = Self.asset("owned-queued", age: -900, uti: "public.png")
+        libA.assets.append(ownedQueued)
+        libA.exports["owned-queued"] = .bytes(Self.pngBytes(width: 6, height: 6), uniformTypeIdentifier: "public.png")
+        libA.changeResult = .delta(inserted: ["owned-queued"], updated: [], deleted: [], token: Data("tok-orphan-a".utf8))
+        await engineA.libraryChanged()
+        try await self.waitUntil("owned queued screenshot staged") {
+            (cutoverA.mirror.sources[ScreenshotsWire.sourceKey]?.queuedCount ?? 0) == 1
+        }
+
+        // Strip the refused item from state.json without setting dropHeldCopiesOwed to simulate a pre-existing orphan.
+        let stateURLA = rootA.appendingPathComponent("state.json")
+        var docA = try Self.savedList(stateURLA)
+        docA.items.removeAll { $0.localIdentifier == "orphan-refused" }
+        docA.dropHeldCopiesOwed = nil
+        try JSONEncoder().encode(docA).write(to: stateURLA)
+
+        let reopenedA = await self.source(libA, cutoverA.engine, root: rootA)
+        await reopenedA.launch()
+        try await self.waitUntil("orphan attention copy dropped on launch while owned queued copy stays") {
+            (cutoverA.mirror.sources[ScreenshotsWire.sourceKey]?.attentionCount ?? 0) == 0
+                && (cutoverA.mirror.sources[ScreenshotsWire.sourceKey]?.queuedCount ?? 0) == 1
+        }
+
+        // 2. pairedWhileUnread + TransferEngine requeue (attention -> queued) before openList() drops the orphaned requeued copy.
+        let rootB = self.makeRoot()
+        let cutoverB = self.makeTransferCutoverHarness(
+            rootURL: rootB.appendingPathComponent("Transfers", isDirectory: true),
+            sessionConfiguration: makeTransferTestURLSessionConfiguration(),
+            endpointResolver: TransferEndpointResolverStub(JournalRig.online)
+        )
+        self.addTeardownBlock { await cutoverB.engine.pause() }
+        try await cutoverB.engine.start()
+
+        let libB = FakeScreenshotsLibrary()
+        libB.status = .full
+        let shotB = Self.asset("unread-refused", age: -1_800, uti: "public.png")
+        libB.assets = [shotB]
+        libB.exports = ["unread-refused": .bytes(Self.pngBytes(width: 5, height: 5), uniformTypeIdentifier: "public.png")]
+        let engineB = await self.source(libB, cutoverB.engine, root: rootB)
+        await engineB.turnOn()
+        await engineB.confirm()
+        try await self.waitUntil("shotB refused into attention") {
+            engineB.snapshot.hasRefused && (cutoverB.mirror.sources[ScreenshotsWire.sourceKey]?.attentionCount ?? 0) == 1
+        }
+
+        await cutoverB.engine.pause()
+        let queuedB = Self.asset("unread-queued", age: -900, uti: "public.png")
+        libB.assets.append(queuedB)
+        libB.exports["unread-queued"] = .bytes(Self.pngBytes(width: 7, height: 7), uniformTypeIdentifier: "public.png")
+        libB.changeResult = .delta(inserted: ["unread-queued"], updated: [], deleted: [], token: Data("tok-unread-b".utf8))
+        await engineB.libraryChanged()
+        try await self.waitUntil("queuedB present") {
+            (cutoverB.mirror.sources[ScreenshotsWire.sourceKey]?.queuedCount ?? 0) == 1
+        }
+
+        // Block state.json while pairing switches, and move Journal A's attention item back to queued (as followPairingIfChanged does).
+        let stateURLB = rootB.appendingPathComponent("state.json")
+        let blockedB = try BlockedList(stateURLB)
+        let unreadB = await self.source(libB, cutoverB.engine, root: rootB)
+        XCTAssertTrue(unreadB.snapshot.holdsUncounted)
+        unreadB.restartFirstSetup()
+        let refusedSnapshotsB = await cutoverB.engine.itemSnapshots(sourceKey: ScreenshotsWire.sourceKey)
+        let refusedItemIDB = try XCTUnwrap(refusedSnapshotsB.first(where: { $0.state == .attention })?.itemID)
+        let movedB = try await cutoverB.engine.retryAttention(itemID: refusedItemIDB)
+        XCTAssertTrue(movedB)
+        try await self.waitUntil("requeued attention copy sits in queued") {
+            (cutoverB.mirror.sources[ScreenshotsWire.sourceKey]?.attentionCount ?? 0) == 0
+                && (cutoverB.mirror.sources[ScreenshotsWire.sourceKey]?.queuedCount ?? 0) == 2
+        }
+
+        try blockedB.clear()
+        await unreadB.launch()
+        try await self.waitUntil("orphaned requeued copy dropped on launch while owned queued copy stays") {
+            (cutoverB.mirror.sources[ScreenshotsWire.sourceKey]?.attentionCount ?? 0) == 0
+                && (cutoverB.mirror.sources[ScreenshotsWire.sourceKey]?.queuedCount ?? 0) == 1
+        }
+        XCTAssertNil(try Self.savedList(stateURLB).dropHeldCopiesOwed)
+
+        // 3. initializedCopies() failure keeps dropHeldCopiesOwed persisted and retries on foreground().
+        let urlC = self.makeRoot().appendingPathComponent("state.json")
+        let libC = FakeScreenshotsLibrary()
+        libC.status = .full
+        let senderC = FakeScreenshotsSender()
+        let orphanHash = ScreenshotsWire.sha256Hex(Data("orphan-bytes".utf8))
+        senderC.copiesResult = [ScreenshotsCopy(localIdentifier: "gone", hash: orphanHash, held: true)]
+        let engineC = self.open(urlC, libC, senderC)
+        await engineC.turnOn()
+        await engineC.confirm()
+
+        senderC.initCopiesError = URLError(.cannotOpenFile)
+        engineC.restartFirstSetup()
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(try Self.savedList(urlC).dropHeldCopiesOwed, true)
+        XCTAssertTrue(senderC.dropped.isEmpty)
+
+        senderC.initCopiesError = nil
+        await engineC.foreground()
+        XCTAssertEqual(senderC.dropped, [ScreenshotsWire.itemID(forHash: orphanHash)])
+        XCTAssertNil(try Self.savedList(urlC).dropHeldCopiesOwed)
+    }
+
     private static func pngBytes(width: Int, height: Int) -> Data {
         let colorSpace = CGColorSpaceCreateDeviceRGB()
         let bytesPerRow = width * 4
@@ -3163,7 +3418,7 @@ private nonisolated final class FakeScreenshotsLibrary: ScreenshotsLibrary, @unc
 }
 
 private nonisolated final class FakeScreenshotsSender: ScreenshotsSending, @unchecked Sendable {
-    private let storage = OSAllocatedUnfairLock<([ScreenshotsUpload], [UUID])>(initialState: ([], []))
+    private let storage = OSAllocatedUnfairLock<([ScreenshotsUpload], [UUID], [ScreenshotsCopy], (any Error)?)>(initialState: ([], [], [], nil))
     private let sendHook = OSAllocatedUnfairLock<(@Sendable (ScreenshotsUpload) async -> Void)?>(initialState: nil)
 
     var onSend: (@Sendable (ScreenshotsUpload) async -> Void)? {
@@ -3181,14 +3436,36 @@ private nonisolated final class FakeScreenshotsSender: ScreenshotsSending, @unch
         set { self.storage.withLock { $0.1 = newValue } }
     }
 
+    var copiesResult: [ScreenshotsCopy] {
+        get { self.storage.withLock { $0.2 } }
+        set { self.storage.withLock { $0.2 = newValue } }
+    }
+
+    var initCopiesError: (any Error)? {
+        get { self.storage.withLock { $0.3 } }
+        set { self.storage.withLock { $0.3 = newValue } }
+    }
+
     func send(_ upload: ScreenshotsUpload) async throws {
         self.storage.withLock { $0.0.append(upload) }
         await self.onSend?(upload)
     }
 
     func drop(itemID: UUID) async {
-        self.storage.withLock { $0.1.append(itemID) }
+        self.storage.withLock {
+            $0.1.append(itemID)
+            $0.2.removeAll { ScreenshotsWire.itemID(forHash: $0.hash) == itemID }
+        }
     }
 
-    func copies() async -> [ScreenshotsCopy] { [] }
+    func copies() async -> [ScreenshotsCopy] {
+        self.storage.withLock { $0.2 }
+    }
+
+    func initializedCopies() async throws -> [ScreenshotsCopy] {
+        if let error = self.storage.withLock({ $0.3 }) {
+            throw error
+        }
+        return self.storage.withLock { $0.2 }
+    }
 }

@@ -28,6 +28,9 @@ nonisolated struct ScreenshotsDocument: Codable, Equatable, Sendable {
     /// still waiting. A new pairing asks how far back too, and what was waiting then still goes.
     /// It stays until the copies that choice leaves out are gone.
     var turnedOnAgain: Bool?
+    /// Set on a new pairing until held/orphaned copies from the earlier journal have been dropped
+    /// from the transfer queue. Omitted from disk when nil.
+    var dropHeldCopiesOwed: Bool? = nil
     var fullAccessWasHeld = false
     var pauseWindows: [ScreenshotsPauseWindow] = []
     var changeToken: Data?

@@ -1479,6 +1479,52 @@ extension PhotosOutboxTests {
         let droppedAfterRestage = await coldEngine.droppedItemIDs.contains(photoItemID)
         XCTAssertFalse(droppedAfterRestage, "re-staging after clearQueued must clear droppedItemIDs")
     }
+
+    @MainActor
+    func testPairingResetClearsPhotosAttentionSoNewJournalIsNotPoisoned() async throws {
+        TransferURLProtocol.reset()
+        defer { TransferURLProtocol.reset() }
+
+        let rig = try await PhotosOutboxRig(self)
+        TransferURLProtocol.handler = { request, _ in
+            (
+                transferTestResponse(for: request, statusCode: 400),
+                Data(#"{"error":"refused","reason_code":"envelope_invalid"}"#.utf8)
+            )
+        }
+        let itemID = try await rig.stageOne(assetID: "journal-a-refused", jpeg: Data("jpeg-refused".utf8))
+        try await rig.expect("attention", itemID: itemID, label: "journal A refuses photo", paced: nil)
+
+        try await rig.waitFor("mirror reflects photos attention") {
+            (rig.mirror.sources[PhotosLibraryWire.sourceKey]?.attentionCount ?? 0) == 1
+        }
+        let waiting = WaitingSources(
+            mobileSegment: rig.mobile,
+            watch: rig.watch,
+            share: rig.share,
+            photos: { rig.photos.outboxWaitingCount },
+            hasRefusedItem: {
+                rig.photos.document.enabled
+                    && (rig.mirror.sources[PhotosLibraryWire.sourceKey]?.attentionCount ?? 0) > 0
+            },
+            journalHasTakenIn: { true }
+        )
+        XCTAssertEqual(waiting.current.quiet, .nothingYet)
+
+        // Pairing switch resets Photos Library AND clears the outbox (including attention items).
+        rig.photos.restartFirstSetup()
+        await rig.outbox.clearQueued()
+        try await rig.waitFor("mirror drops photos attention on pairing switch") {
+            (rig.mirror.sources[PhotosLibraryWire.sourceKey]?.attentionCount ?? 0) == 0
+        }
+
+        // Re-enabling on Journal B must not inherit Journal A's refusal.
+        let reenabled = await rig.photos.enableAndScan()
+        XCTAssertTrue(reenabled)
+        XCTAssertTrue(rig.photos.document.enabled)
+        XCTAssertEqual(waiting.current.quiet, .caughtUp)
+        rig.close()
+    }
 }
 
 /// The journal's lease endpoint, recording how many copies each lease asked for.

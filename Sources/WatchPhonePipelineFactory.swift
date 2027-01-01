@@ -5,6 +5,57 @@ import Foundation
 import os
 
 @MainActor
+final class WatchLedgerRefusalReconciler {
+    private weak var ledger: WatchSegmentLedger?
+    private let transferEngine: TransferEngine
+    private var inFlightTask: Task<Void, Never>?
+    private var needsAnotherPass = false
+
+    init(ledger: WatchSegmentLedger, transferEngine: TransferEngine) {
+        self.ledger = ledger
+        self.transferEngine = transferEngine
+    }
+
+    /// Triggers a coalesced reconciliation pass on the main actor so rapid hook bursts
+    /// always end by applying `TransferEngine`'s latest watch snapshots.
+    func scheduleReconcile() {
+        if self.inFlightTask != nil {
+            self.needsAnotherPass = true
+            return
+        }
+        self.inFlightTask = Task<Void, Never> { @MainActor [weak self] in
+            await self?.runLoop()
+        }
+    }
+
+    /// Runs (or joins) reconciliation and waits until the latest `TransferEngine` watch
+    /// snapshots have been applied to the ledger.
+    func reconcileNow() async {
+        if let existing = self.inFlightTask {
+            self.needsAnotherPass = true
+            await existing.value
+            return
+        }
+        let task = Task<Void, Never> { @MainActor [weak self] in
+            await self?.runLoop()
+        }
+        self.inFlightTask = task
+        await task.value
+    }
+
+    private func runLoop() async {
+        defer { self.inFlightTask = nil }
+        repeat {
+            self.needsAnotherPass = false
+            guard let ledger = self.ledger else { return }
+            guard await self.transferEngine.isInitializedForLaunch else { return }
+            let snapshots = await self.transferEngine.itemSnapshots(sourceKey: ObserverAudioTransferSource.watch)
+            WatchSegmentDrain.reconcileLedgerRefusals(ledger: ledger, from: snapshots)
+        } while self.needsAnotherPass
+    }
+}
+
+@MainActor
 struct WatchPhonePipeline {
     let watchUploaderHolder: WatchUploaderHolder
     let watchSegmentDrain: WatchSegmentDrain?
@@ -12,6 +63,7 @@ struct WatchPhonePipeline {
     let watchGlowInbox: WatchGlowInbox?
     let watchGlowComposer: WatchGlowSegmentComposer?
     let watchSegmentLedger: WatchSegmentLedger
+    let watchRefusalReconciler: WatchLedgerRefusalReconciler
     let phoneSessionHistoryStore: WatchPhoneSessionHistoryStore
     let watchLink: WatchLink
 }
@@ -54,7 +106,9 @@ func makeWatchPhonePipeline(
         drain?.removeStaged(id)
     }
 
-    Task { [transferEngine, weak drain, weak ledger] in
+    let refusalReconciler = WatchLedgerRefusalReconciler(ledger: ledger, transferEngine: transferEngine)
+
+    Task { [transferEngine, weak drain, weak ledger, refusalReconciler] in
         await transferEngine.registerDeliveredHook(sourceKey: ObserverAudioTransferSource.watch) { [weak drain, weak ledger] manifest, _ in
             if manifest.observerIngest?.platform == "garmin" {
                 return
@@ -65,6 +119,28 @@ func makeWatchPhonePipeline(
             await MainActor.run {
                 ledger?.recordHanded(id: id)
                 drain?.removeStaged(id)
+            }
+        }
+        await transferEngine.registerAttentionHook(sourceKey: ObserverAudioTransferSource.watch) { [refusalReconciler] manifest in
+            if manifest.observerIngest?.platform == "garmin" {
+                return
+            }
+            guard manifest.observerIngest?.sessionID != nil else {
+                return
+            }
+            await MainActor.run {
+                refusalReconciler.scheduleReconcile()
+            }
+        }
+        await transferEngine.registerRequeuedHook(sourceKey: ObserverAudioTransferSource.watch) { [refusalReconciler] manifest in
+            if manifest.observerIngest?.platform == "garmin" {
+                return
+            }
+            guard manifest.observerIngest?.sessionID != nil else {
+                return
+            }
+            await MainActor.run {
+                refusalReconciler.scheduleReconcile()
             }
         }
     }
@@ -157,6 +233,7 @@ func makeWatchPhonePipeline(
         watchGlowInbox: glowInbox,
         watchGlowComposer: glowComposer,
         watchSegmentLedger: ledger,
+        watchRefusalReconciler: refusalReconciler,
         phoneSessionHistoryStore: phoneSessionHistoryStore,
         watchLink: link
     )

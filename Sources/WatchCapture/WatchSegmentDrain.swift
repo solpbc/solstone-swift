@@ -41,6 +41,10 @@ final class WatchSegmentDrain {
     }
 
     func drain() async {
+        if await self.transferEngine.isInitializedForLaunch {
+            let snapshots = await self.transferEngine.itemSnapshots(sourceKey: ObserverAudioTransferSource.watch)
+            Self.reconcileLedgerRefusals(ledger: self.ledger, from: snapshots)
+        }
         let directories: [URL]
         do {
             directories = try self.fileManager.contentsOfDirectory(
@@ -75,6 +79,28 @@ final class WatchSegmentDrain {
         self.inFlight.remove(id)
         watchSegmentDrainLog.info("watch staged segment removed id=\(id.uuidString, privacy: .public)")
     }
+
+    static func reconcileLedgerRefusals(
+        ledger: WatchSegmentLedger,
+        from snapshots: [TransferItemSnapshot]
+    ) {
+        var attentionIDs: Set<UUID> = []
+        var queuedIDs: Set<UUID> = []
+        for snapshot in snapshots {
+            guard snapshot.manifest.observerIngest?.platform != "garmin",
+                  let id = snapshot.manifest.observerIngest?.sessionID
+            else { continue }
+            switch snapshot.state {
+            case .attention:
+                attentionIDs.insert(id)
+            case .queued, .dispatching, .held, .paused, .salvaged, .staged:
+                queuedIDs.insert(id)
+            case .delivered, .dropped:
+                break
+            }
+        }
+        ledger.reconcileRefused(attentionIDs: attentionIDs, queuedIDs: queuedIDs)
+    }
 }
 
 private extension WatchSegmentDrain {
@@ -93,7 +119,9 @@ private extension WatchSegmentDrain {
             // A file callback can beat launch maintenance. Load committed work before
             // checking for an existing copy. Initialization alone never starts dispatch.
             try await self.transferEngine.initialize()
-            if await self.hasQueuedTransferItem(segmentID: id) {
+            let snapshots = await self.transferEngine.itemSnapshots(sourceKey: ObserverAudioTransferSource.watch)
+            Self.reconcileLedgerRefusals(ledger: self.ledger, from: snapshots)
+            if Self.hasQueuedTransferItem(segmentID: id, in: snapshots) {
                 return
             }
             // The owner removed the queued copy, and the app ended before this one went with it.
@@ -129,9 +157,8 @@ private extension WatchSegmentDrain {
         }
     }
 
-    func hasQueuedTransferItem(segmentID: UUID) async -> Bool {
-        let snapshots = await self.transferEngine.itemSnapshots(sourceKey: ObserverAudioTransferSource.watch)
-        return snapshots.contains { snapshot in
+    private static func hasQueuedTransferItem(segmentID: UUID, in snapshots: [TransferItemSnapshot]) -> Bool {
+        snapshots.contains { snapshot in
             snapshot.manifest.observerIngest?.sessionID == segmentID
         }
     }

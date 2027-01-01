@@ -4877,4 +4877,243 @@ final class FoldersTests: XCTestCase {
             XCTFail("expected ready intake snapshot after fallback delivery")
         }
     }
+
+    @MainActor
+    func testRefusedFilesLifecycleMetadataFallbackProtectionAndClearing() async throws {
+        let tBase: Int64 = 1_795_689_600_000
+        let root = try self.makeTempDir()
+        let dir = root.appendingPathComponent("RefusedLifecycle", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let badPDF = dir.appendingPathComponent("bad.pdf")
+        let goodMD = dir.appendingPathComponent("good.md")
+        try self.writeFile(badPDF, data: Data("%PDF-1.4 bad".utf8), mtimeMs: tBase + 10_000)
+        try self.writeFile(goodMD, data: Data("hello".utf8), mtimeMs: tBase + 20_000)
+
+        let clock = StubFolderClock(ms: tBase + 360_000)
+        let engine = FoldersEngine(
+            store: FoldersStore(fileURL: root.appendingPathComponent("ledger.json")),
+            fileSystem: ThreadCheckingFileSystem(),
+            transport: StubFoldersTransport(),
+            clock: clock
+        )
+        let pickedID = await engine.handlePickedFolder(url: dir)
+        let folderID = try XCTUnwrap(pickedID)
+        let confirmed1 = await engine.confirmFolder(folderID: folderID, range: .last30Days)
+        XCTAssertTrue(confirmed1)
+        XCTAssertFalse(engine.hasRefusedItem)
+
+        // 1. deliveredWithRefusedContent sets hasRefusedItem; automatic metadata-only fallback acceptance keeps it true.
+        let nextD1 = await engine.nextDelivery()
+        let d1 = try XCTUnwrap(nextD1)
+        engine.recordOutcome(delivery: d1, outcome: .deliveredWithRefusedContent(["bad.pdf"]))
+        XCTAssertTrue(engine.hasRefusedItem)
+        XCTAssertEqual(engine.folder(id: folderID)?.refusedFiles, ["bad.pdf"])
+
+        let nextFallback = await engine.nextDelivery()
+        let fallback = try XCTUnwrap(nextFallback)
+        XCTAssertEqual(fallback.events.map(\.relPath), ["bad.pdf"])
+        XCTAssertEqual(fallback.events.first?.delivery, .metadataOnly)
+        engine.recordOutcome(delivery: fallback, outcome: .delivered)
+        XCTAssertTrue(engine.hasRefusedItem, "metadata-only fallback acceptance must never clear refusedFiles")
+        XCTAssertEqual(engine.folder(id: folderID)?.refusedFiles, ["bad.pdf"])
+
+        // 2. Editing the refused file clears refusal and re-sends; clean content delivery keeps it cleared.
+        clock.advance(ms: 400_000)
+        try self.writeFile(badPDF, data: Data("%PDF-1.4 fixed content".utf8), mtimeMs: clock.nowMs() - 10_000)
+        await engine.scanAll()
+        XCTAssertFalse(engine.hasRefusedItem)
+        // Advance past document revision cooldown so revised content delivery is emitted.
+        clock.advance(ms: FolderConstants.documentRevisionCooldownMs + 360_000)
+        await engine.scanAll()
+        let nextRevised = await engine.nextDelivery()
+        let revised = try XCTUnwrap(nextRevised)
+        XCTAssertEqual(revised.events.first?.delivery, .content)
+        // Directly verify that a .content .delivered outcome clears a pre-existing refusedFiles entry.
+        engine.store.ledger.folders[0].refusedFiles = ["bad.pdf"]
+        XCTAssertTrue(engine.hasRefusedItem)
+        engine.recordOutcome(delivery: revised, outcome: .delivered)
+        XCTAssertFalse(engine.hasRefusedItem)
+        XCTAssertNil(engine.folder(id: folderID)?.refusedFiles)
+
+        // 3. allFilesRefused(paths) and allFilesRefused([]) (empty paths) both mark refusedFiles.
+        let secondPDF = dir.appendingPathComponent("second.pdf")
+        try self.writeFile(secondPDF, data: Data("%PDF-1.4 second".utf8), mtimeMs: clock.nowMs() - 10_000)
+        await engine.scanAll()
+        clock.advance(ms: 360_000)
+        let nextD2 = await engine.nextDelivery()
+        let d2 = try XCTUnwrap(nextD2)
+        engine.recordOutcome(delivery: d2, outcome: .allFilesRefused(["second.pdf"]))
+        XCTAssertTrue(engine.hasRefusedItem)
+        XCTAssertEqual(engine.folder(id: folderID)?.refusedFiles, ["second.pdf"])
+        // Metadata-only fallback delivery keeps refusal.
+        let nextD2Fallback = await engine.nextDelivery()
+        let d2Fallback = try XCTUnwrap(nextD2Fallback)
+        engine.recordOutcome(delivery: d2Fallback, outcome: .delivered)
+        XCTAssertTrue(engine.hasRefusedItem)
+
+        // Rename carries refusal oldRel -> newRel, then deleting newRel clears it.
+        let renamedPDF = dir.appendingPathComponent("renamed.pdf")
+        try FileManager.default.moveItem(at: secondPDF, to: renamedPDF)
+        await engine.scanAll()
+        XCTAssertTrue(engine.hasRefusedItem)
+        XCTAssertEqual(engine.folder(id: folderID)?.refusedFiles, ["renamed.pdf"])
+        try FileManager.default.removeItem(at: renamedPDF)
+        await engine.scanAll()
+        XCTAssertFalse(engine.hasRefusedItem)
+        XCTAssertNil(engine.folder(id: folderID)?.refusedFiles)
+
+        // Drain pending removal event before testing allFilesRefused([]) with empty paths.
+        clock.advance(ms: 360_000)
+        while let pending = await engine.nextDelivery() {
+            engine.recordOutcome(delivery: pending, outcome: .delivered)
+        }
+
+        let emptyRefusalPDF = dir.appendingPathComponent("empty-paths.pdf")
+        try self.writeFile(emptyRefusalPDF, data: Data("%PDF-1.4 empty-paths".utf8), mtimeMs: clock.nowMs() - 10_000)
+        await engine.scanAll()
+        clock.advance(ms: 360_000)
+        let nextD3 = await engine.nextDelivery()
+        let d3 = try XCTUnwrap(nextD3)
+        engine.recordOutcome(delivery: d3, outcome: .allFilesRefused([]))
+        XCTAssertTrue(engine.hasRefusedItem)
+        XCTAssertEqual(engine.folder(id: folderID)?.refusedFiles, ["empty-paths.pdf"])
+
+        // Disabling that kind via setKinds clears refusedFiles for that kind.
+        var noDocs = FolderKinds.allOn
+        noDocs.documents = false
+        engine.setKinds(folderID: folderID, kinds: noDocs)
+        XCTAssertFalse(engine.hasRefusedItem)
+        XCTAssertNil(engine.folder(id: folderID)?.refusedFiles)
+        engine.setKinds(folderID: folderID, kinds: .allOn)
+
+        // 4. invalidPermanent records non-removed paths, NEVER .removed events (no unremovable ghost paths).
+        try FileManager.default.removeItem(at: goodMD)
+        await engine.scanAll()
+        clock.advance(ms: 360_000)
+        let nextRemovedDelivery = await engine.nextDelivery()
+        let removedDelivery = try XCTUnwrap(nextRemovedDelivery)
+        XCTAssertTrue(removedDelivery.events.allSatisfy { $0.verb == .removed })
+        engine.recordOutcome(delivery: removedDelivery, outcome: .invalidPermanent)
+        XCTAssertFalse(engine.hasRefusedItem, "invalidPermanent on .removed must never add a ghost path")
+        XCTAssertNil(engine.folder(id: folderID)?.refusedFiles)
+
+        let permBad = dir.appendingPathComponent("perm.md")
+        try self.writeFile(permBad, data: Data("perm bad".utf8), mtimeMs: clock.nowMs() - 10_000)
+        await engine.scanAll()
+        clock.advance(ms: 360_000)
+        let nextPermDelivery = await engine.nextDelivery()
+        let permDelivery = try XCTUnwrap(nextPermDelivery)
+        engine.recordOutcome(delivery: permDelivery, outcome: .invalidPermanent)
+        XCTAssertTrue(engine.hasRefusedItem)
+        XCTAssertEqual(engine.folder(id: folderID)?.refusedFiles, ["perm.md"])
+
+        // 5. turnOff clears both refusedFiles and cantRead.
+        engine.store.ledger.folders[0].cantRead = 2
+        engine.turnOff(folderID: folderID)
+        XCTAssertFalse(engine.hasRefusedItem)
+        XCTAssertEqual(engine.folder(id: folderID)?.cantRead, 0)
+        XCTAssertNil(engine.folder(id: folderID)?.refusedFiles)
+
+        // 6. restartFirstSetup clears both refusedFiles and cantRead.
+        engine.turnOn(folderID: folderID)
+        let confirmed2 = await engine.confirmFolder(folderID: folderID, range: .last30Days)
+        XCTAssertTrue(confirmed2)
+        engine.store.ledger.folders[0].cantRead = 3
+        engine.store.ledger.folders[0].refusedFiles = ["perm.md"]
+        XCTAssertTrue(engine.hasRefusedItem)
+        engine.restartFirstSetup()
+        XCTAssertFalse(engine.hasRefusedItem)
+        XCTAssertEqual(engine.folder(id: folderID)?.cantRead, 0)
+        XCTAssertNil(engine.folder(id: folderID)?.refusedFiles)
+    }
+
+    @MainActor
+    func testFoldersHoldsUncountedForReturningSetupAndOptedInCloudWithNegativeTwins() async throws {
+        let root = try self.makeTempDir()
+        let dir = root.appendingPathComponent("HoldsUncounted", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let engine = FoldersEngine(
+            store: FoldersStore(fileURL: root.appendingPathComponent("ledger.json")),
+            fileSystem: ThreadCheckingFileSystem(),
+            transport: StubFoldersTransport(),
+            clock: StubFolderClock(ms: 1_795_689_600_000)
+        )
+        let pickedID = await engine.handlePickedFolder(url: dir)
+        let folderID = try XCTUnwrap(pickedID)
+
+        // First-time setup (!returning) never holds, even if cloud fields are set.
+        XCTAssertEqual(engine.folder(id: folderID)?.mode, .settingUp)
+        XCTAssertEqual(engine.folder(id: folderID)?.returning, false)
+        engine.store.ledger.folders[0].downloadsFromCloud = true
+        engine.store.ledger.folders[0].cloudWaiting = 2
+        XCTAssertFalse(engine.holdsUncounted)
+
+        // Confirm -> active with opted-in cloudWaiting > 0 holds.
+        let confirmed = await engine.confirmFolder(folderID: folderID, range: .last30Days)
+        XCTAssertTrue(confirmed)
+        engine.store.ledger.folders[0].downloadsFromCloud = true
+        engine.store.ledger.folders[0].cloudWaiting = 2
+        engine.store.ledger.folders[0].cloudRequested = nil
+        XCTAssertTrue(engine.holdsUncounted)
+
+        // cloudWaiting == 0 with non-empty cloudRequested also holds.
+        engine.store.ledger.folders[0].cloudWaiting = 0
+        engine.store.ledger.folders[0].cloudRequested = ["cloud.pdf"]
+        XCTAssertTrue(engine.holdsUncounted)
+
+        // Negative twin: cloudWaiting == 0 and cloudRequested == nil clears hold.
+        engine.store.ledger.folders[0].cloudRequested = nil
+        XCTAssertFalse(engine.holdsUncounted)
+
+        // Negative twin: downloadsFromCloud == false never holds on cloudWaiting / cloudRequested.
+        engine.store.ledger.folders[0].downloadsFromCloud = false
+        engine.store.ledger.folders[0].cloudWaiting = 4
+        engine.store.ledger.folders[0].cloudRequested = ["cloud.pdf"]
+        XCTAssertFalse(engine.holdsUncounted)
+
+        // Returning setup after restartFirstSetup() holds unconditionally until confirmed or turned off.
+        engine.restartFirstSetup()
+        XCTAssertEqual(engine.folder(id: folderID)?.mode, .settingUp)
+        XCTAssertEqual(engine.folder(id: folderID)?.returning, true)
+        XCTAssertTrue(engine.holdsUncounted)
+
+        // Turning off clears returning hold.
+        engine.turnOff(folderID: folderID)
+        XCTAssertFalse(engine.holdsUncounted)
+
+        // Turning on again enters returning setup -> holds until confirmed.
+        engine.turnOn(folderID: folderID)
+        XCTAssertEqual(engine.folder(id: folderID)?.mode, .settingUp)
+        XCTAssertEqual(engine.folder(id: folderID)?.returning, true)
+        XCTAssertTrue(engine.holdsUncounted)
+    }
+
+    func testPreChangeFolderRecordJSONWithoutRefusedFilesDecodesCleanly() throws {
+        let legacyJSON = """
+        {
+          "id": "folder-legacy",
+          "name": "Notes",
+          "displayLabel": "Notes",
+          "canonicalPath": "/tmp/Notes",
+          "isCloudProvider": false,
+          "mode": "on",
+          "returning": true,
+          "kinds": {"notes":true,"documents":true,"transcripts":true,"screenshots":true,"photos":true,"other":true},
+          "files": {},
+          "pending": [],
+          "backfillTotal": 0,
+          "backfillDone": 0,
+          "itemsTakenIn": 1,
+          "fallbackToDetails": 0,
+          "cantRead": 0,
+          "photoPathOptedIn": false,
+          "photoHistoryOptedIn": false,
+          "keepOriginals": false,
+          "photoInterpretation": "mixed"
+        }
+        """
+        let decoded = try JSONDecoder().decode(FolderRecord.self, from: Data(legacyJSON.utf8))
+        XCTAssertEqual(decoded.id, "folder-legacy")
+        XCTAssertNil(decoded.refusedFiles)
+    }
 }

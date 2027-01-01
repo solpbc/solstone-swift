@@ -354,6 +354,7 @@ actor TransferEngine {
     }
 
     private var attentionHooks: [String: TransferAttentionHook] = [:]
+    private var requeuedHooks: [String: TransferAttentionHook] = [:]
     private var workPassScheduled = false
     private var workPassRunning = false
     /// When the last look at the queue began. What came due since then hasn't been looked at.
@@ -1165,6 +1166,12 @@ actor TransferEngine {
     /// moves to needs attention, for a producer that paces itself on what is still queued.
     func registerAttentionHook(sourceKey: String, hook: @escaping TransferAttentionHook) {
         self.attentionHooks[sourceKey] = hook
+    }
+
+    /// Registers a best-effort hook for one source key that runs when a held attention item
+    /// moves back to queued for retry.
+    func registerRequeuedHook(sourceKey: String, hook: @escaping TransferAttentionHook) {
+        self.requeuedHooks[sourceKey] = hook
     }
 
     /// Registers a best-effort delivered hook for one source key. Hooks fire at
@@ -3336,6 +3343,11 @@ extension TransferEngine {
     ) {
         self.lastEventSummary = detail
         if nextState == .attention, previousState != .attention, let hook = self.attentionHooks[item.manifest.sourceKey] {
+            let manifest = item.manifest
+            Task.detached {
+                await hook(manifest)
+            }
+        } else if previousState == .attention, nextState == .queued, let hook = self.requeuedHooks[item.manifest.sourceKey] {
             let manifest = item.manifest
             Task.detached {
                 await hook(manifest)

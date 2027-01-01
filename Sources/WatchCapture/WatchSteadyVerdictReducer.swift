@@ -160,6 +160,7 @@ nonisolated enum WatchSteadyVerdictReducer {
         }
 
         if queueReady, canSayCaughtUp,
+           input.failedCount == 0,
            case .available = input.phoneLedgerSnapshot,
            waiting.freshWatchWaitingCountOrNil == 0,
            max(0, waiting.phone.count) == 0,

@@ -202,6 +202,9 @@ nonisolated struct CalendarSourceDocument: Codable, Equatable, Sendable {
     /// A calendar was switched off and its waiting notes are not all cancelled yet. Nil in settings
     /// from before switching off cancelled anything.
     var switchOffOwed: Bool? = nil
+    /// Set when a previously confirmed calendar returns to setup after a new pairing.
+    /// Cleared on confirm or when no calendars remain followed. Omitted from disk when nil.
+    var returningSetup: Bool? = nil
 
     mutating func noteRecent(_ notes: [CalendarRecentNote]) {
         guard !notes.isEmpty else { return }

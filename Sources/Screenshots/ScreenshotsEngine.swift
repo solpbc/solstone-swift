@@ -42,11 +42,17 @@ struct ScreenshotsSnapshot: Equatable {
     var finals: [ScreenshotsFinal] = []
     /// A choice the owner made here isn't saved yet. It counts all the same.
     var choiceUnsaved = false
+    /// Whether this source holds work outside `waiting` (returning setup confirmation or unreadable list).
+    var holdsUncounted = false
     var view: ScreenshotsViewState = ScreenshotsPresentation.viewState(ScreenshotsViewInput(
         everOn: false, enabled: false, paused: false, needsSpan: false, access: .notDetermined,
         fullAccessWasHeld: false, paired: false, capabilityNotListed: false, backfillOpen: false,
         progressDone: 0, progressTotal: 0
     ))
+
+    var hasRefused: Bool {
+        self.enabled && !self.needsSpan && !self.finals.isEmpty
+    }
 }
 
 enum ScreenshotsConfirm: Equatable {
@@ -173,6 +179,7 @@ final class ScreenshotsSourceEngine {
         self.appIsActive = true
         guard self.openList() else { return }
         self.refreshAccess()
+        await self.dropOrphanCopiesIfOwed()
         await self.dropCopiesLeftOut()
         await self.noteLostAnswers()
         // Remove deletions before enabling dispatch. The admission check covers edits
@@ -196,6 +203,7 @@ final class ScreenshotsSourceEngine {
         self.appIsActive = true
         guard self.store.opened != .notNow else { return await self.launch() }
         self.refreshAccess()
+        await self.dropOrphanCopiesIfOwed()
         await self.countAgainOnANewDay()
         await self.catchUp(forceFollowUp: false)
         await self.checkCopiesOutsideCatchUp()
@@ -429,8 +437,8 @@ final class ScreenshotsSourceEngine {
             return
         }
         self.catchUpEpoch &+= 1
-        // What the earlier journal had is no record of what this one has.
-        self.store.document.items.removeAll { $0.phase == .delivered }
+        // What the earlier journal had or refused is no record of what this one takes.
+        self.store.document.items.removeAll { Self.phasesClearedOnNewPairing.contains($0.phase) }
         self.store.document.progressDone = 0
         self.store.document.progressTotal = 0
         // The last count was the earlier journal's: it is not this one's consent.
@@ -441,10 +449,36 @@ final class ScreenshotsSourceEngine {
         if self.store.document.everOn && self.store.document.enabled {
             self.store.document.needsSpan = true
         }
+        self.store.document.dropHeldCopiesOwed = true
         self.save()
         self.publish()
+        Task { await self.dropOrphanCopiesIfOwed() }
         guard self.snapshot.view.showChooser else { return }
         Task { await self.count() }
+    }
+
+    /// Drops transfer-queue copies left without any active owner after a pairing switch
+    /// (whether still in attention or requeued by a pairing change), keeping cleanup owed
+    /// until the transfer engine initializes cleanly.
+    private func dropOrphanCopiesIfOwed() async {
+        guard self.store.document.dropHeldCopiesOwed == true,
+              self.store.opened != .notNow, self.store.opened != .damaged
+        else { return }
+        let epoch = self.catchUpEpoch
+        let copies: [ScreenshotsCopy]
+        do {
+            copies = try await self.sender.initializedCopies()
+        } catch {
+            screenshotsEngineLog.error("screenshots orphan copy cleanup deferred: \(String(describing: type(of: error)), privacy: .public)")
+            return
+        }
+        for copy in copies {
+            await self.dropQueuedItemIfUnused(hash: copy.hash)
+        }
+        if self.catchUpEpoch == epoch {
+            self.store.document.dropHeldCopiesOwed = nil
+            self.save()
+        }
     }
 
     func noteCapability(_ capability: SourceCapabilityGate.Capability) {
@@ -494,6 +528,11 @@ final class ScreenshotsSourceEngine {
         let queued = self.store.document.items.filter { $0.phase == .queued }.compactMap(\.hash)
         for hash in Set(queued).intersection(held) {
             self.noteRefused(hash: hash)
+        }
+        if self.store.opened != .notNow, self.store.opened != .damaged {
+            for copy in copies where copy.held {
+                await self.dropQueuedItemIfUnused(hash: copy.hash)
+            }
         }
         // With no copy left, the journal most likely has it. It goes again, and the journal knows
         // a screenshot it already has by its bytes and keeps no second one.
@@ -675,7 +714,7 @@ final class ScreenshotsSourceEngine {
         guard self.canApplyCatchUp(epoch: epoch), self.library.canBeRead else { return false }
         let presentIDs = Set(assets.map(\.localIdentifier))
         let absentWaitingIDs = self.store.document.items.compactMap { item -> String? in
-            guard Self.phasesWithACopy.contains(item.phase), !presentIDs.contains(item.localIdentifier) else {
+            guard Self.phasesTrackedForDeletion.contains(item.phase), !presentIDs.contains(item.localIdentifier) else {
                 return nil
             }
             return item.localIdentifier
@@ -738,7 +777,7 @@ final class ScreenshotsSourceEngine {
         var changed = false
         for id in deleted {
             guard let index = self.store.document.items.firstIndex(where: { $0.localIdentifier == id }) else { continue }
-            guard Self.phasesWithACopy.contains(self.store.document.items[index].phase) else { continue }
+            guard Self.phasesTrackedForDeletion.contains(self.store.document.items[index].phase) else { continue }
             if let hash = self.store.document.items[index].hash {
                 hashesToDrop.append(hash)
             }
@@ -758,6 +797,14 @@ final class ScreenshotsSourceEngine {
     /// A screenshot being handed over, on its way or refused can have a copy waiting to go. So can
     /// one that couldn't be read again after it was refused.
     private static let phasesWithACopy: Set<ScreenshotsPhase> = [.pending, .queued, .journalRefused, .unreadable]
+    /// Any active or refused screenshot row whose deletion in Photos should transition to `.deleted`.
+    private static let phasesTrackedForDeletion: Set<ScreenshotsPhase> = [
+        .pending, .queued, .journalRefused, .unreadable, .tooBig, .refusedType,
+    ]
+    /// Per-journal outcomes cleared when pairing switches to a new journal.
+    private static let phasesClearedOnNewPairing: Set<ScreenshotsPhase> = [
+        .delivered, .journalRefused, .unreadable, .tooBig, .refusedType,
+    ]
 
     /// A Photos change may be just a favourite. Compare exactly what the journal would get.
     /// Only waiting rows own bytes. Never reopen a screenshot already delivered.
@@ -1142,6 +1189,7 @@ final class ScreenshotsSourceEngine {
                 ScreenshotsFinal(localIdentifier: $0.localIdentifier, phase: $0.phase)
             },
             choiceUnsaved: self.snapshot.choiceUnsaved,
+            holdsUncounted: input.listUnread || (document.everOn && document.enabled && document.needsSpan),
             view: ScreenshotsPresentation.viewState(input)
         )
     }

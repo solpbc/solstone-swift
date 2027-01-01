@@ -113,4 +113,11 @@ final class ScreenshotsTransferDelivery: ScreenshotsSending {
             return ScreenshotsCopy(localIdentifier: localIdentifier, hash: hash, held: item.state == .attention)
         }
     }
+
+    func initializedCopies() async throws -> [ScreenshotsCopy] {
+        if !(await self.engine.isInitializedForLaunch) {
+            try await self.engine.initialize()
+        }
+        return await self.copies()
+    }
 }

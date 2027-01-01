@@ -100,6 +100,9 @@ nonisolated func onThisPhoneScopeLine(
         if !waitingIsKnown || ((hasWaiting || migration.onThisPhone > 0) && status != .connectedTransferring) {
             return AppStrings.ios_app_onthisphonescopewaiting()
         }
+        if migration.onThisPhone == 0 && !hasWaiting && migration.needsAttention > 0 {
+            return nil
+        }
         return SourceVocabulary.onThisPhoneScopeConnected
     case .noJournal, nil:
         return SourceVocabulary.onThisPhoneScope

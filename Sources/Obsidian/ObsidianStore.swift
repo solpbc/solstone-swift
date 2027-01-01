@@ -92,6 +92,8 @@ nonisolated struct ObsidianVaultState: Codable, Equatable, Sendable {
             self.table[path]?.displacedImmutableWindowStart = nil
         }
         self.sameNameChecked = false
+        self.tooLargeCount = 0
+        self.unavailableCount = 0
     }
 }
 

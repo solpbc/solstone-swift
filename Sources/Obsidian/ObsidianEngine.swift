@@ -64,6 +64,11 @@ nonisolated struct ObsidianSourceStatus: Equatable, Sendable {
     /// after turning off, or in an earlier vault, goes only if the owner chooses it again.
     var keepsUnqueuedNotes: Bool = false
 
+    /// Whether the active vault skipped oversized notes that cannot go into the journal.
+    var hasRefused: Bool {
+        self.isEnabled && self.tooLargeCount > 0
+    }
+
     var tileState: SourceState {
         if self.attention != nil { return .needsAttention }
         if self.selectedVaultID == nil { return .readyToSetUp }
@@ -604,7 +609,11 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
         let previous = vault
         vault.sameNameChecked = true
         self.store.document.vaults[vaultID] = vault
-        do { try self.save(); return true }
+        do {
+            try self.save()
+            self.refreshStatus()
+            return true
+        }
         catch {
             self.store.document.vaults[vaultID] = previous
             self.isChoiceUnsaved = true
@@ -927,7 +936,15 @@ final class ObsidianSourceEngine: ObsidianEngineControlling {
                 + vault.outboxItems.filter { !adoptedIDs.contains($0.itemID) }.reduce(0) { $0 + $1.lineCount }
                 + activeTransfers.reduce(0) { $0 + ObsidianTransfer.noteCount($1.manifest) }
             if self.store.document.enabled {
-                status.keepsUnqueuedNotes = !vault.pendingChanges.isEmpty
+                let awaitingSameName = vault.lastChecked != nil
+                    && !vault.sameNameChecked
+                    && (vault.table.values.contains(where: \.contentIsCurrent) || vault.foundNotesCount > 0 || self.isScanning)
+                let hasUnrepresentedNotes = vault.table.values.contains { $0.contentIsCurrent && $0.representedPath == nil }
+                status.keepsUnqueuedNotes = self.store.isUnreadable
+                    || self.isSetupOwed
+                    || awaitingSameName
+                    || hasUnrepresentedNotes
+                    || !vault.pendingChanges.isEmpty
                     || vault.outboxItems.contains { !adoptedIDs.contains($0.itemID) }
             }
         }

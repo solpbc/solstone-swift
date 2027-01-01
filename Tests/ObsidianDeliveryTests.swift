@@ -1285,4 +1285,105 @@ final class ObsidianDeliveryTests: XCTestCase {
         XCTAssertEqual(holder.failedCount, 1)
         await rig.tearDown()
     }
+
+    @MainActor
+    func testRefusedTooLargePostRepairHoldAndStoreUnreadablePreservation() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ObsidianStatusHoldTests-\(UUID().uuidString)", isDirectory: true)
+        defer {
+            let storeFile = root.appendingPathComponent("Unreadable/store.json")
+            chmod(storeFile.path, 0o644)
+            try? FileManager.default.removeItem(at: root)
+        }
+        let store = ObsidianStore(rootURL: root.appendingPathComponent("Source", isDirectory: true))
+        var vault = ObsidianVaultState(id: "vault-1", folderName: "Vault")
+        vault.lastChecked = Date(timeIntervalSince1970: 1_700_000_000)
+        vault.sameNameChecked = true
+        vault.foundNotesCount = 1
+        vault.tooLargeCount = 2
+        vault.unavailableCount = 1
+        vault.table["note.md"] = ObsidianNoteRecord(
+            path: "note.md",
+            documentIdentifier: 1,
+            mtimeMs: 1_700_000_000_000,
+            sizeBytes: 12,
+            contentHash: ObsidianWire.sha256Hex(Data("hello".utf8)),
+            text: "hello",
+            lastReportedTime: nil,
+            lastReportedWindowKey: nil,
+            firstObservedMissingAt: nil,
+            representedPath: "note.md",
+            contentIsCurrent: true
+        )
+        store.document.vaults["vault-1"] = vault
+        store.document.selectedVaultID = "vault-1"
+        store.document.enabled = false
+        try store.save()
+
+        let engine = ObsidianSourceEngine(store: store)
+
+        // Brand-new / disabled vault never reports hasRefused or holds on !sameNameChecked.
+        XCTAssertFalse(engine.status.hasRefused)
+        XCTAssertFalse(engine.status.keepsUnqueuedNotes)
+
+        // Enable vault: tooLargeCount > 0 sets hasRefused, and sameNameChecked == true does not hold.
+        store.document.enabled = true
+        engine.refreshStatus()
+        XCTAssertTrue(engine.status.hasRefused)
+        XCTAssertFalse(engine.status.keepsUnqueuedNotes)
+
+        // restartFirstSetup() resets tooLargeCount/unavailableCount, clears representedPath, and holds.
+        engine.restartFirstSetup()
+        XCTAssertEqual(engine.status.tooLargeCount, 0)
+        XCTAssertEqual(engine.status.unavailableCount, 0)
+        XCTAssertFalse(engine.status.hasRefused)
+        XCTAssertFalse(engine.isAcceptedForSameName(vaultID: "vault-1"))
+        XCTAssertTrue(engine.status.keepsUnqueuedNotes)
+
+        // Completing the same-name check early (e.g. from a carried-over transfer) still holds
+        // while current notes remain unrepresented (representedPath == nil) ahead of the post-re-pair scan.
+        XCTAssertTrue(engine.markSameNameAccepted(vaultID: "vault-1"))
+        XCTAssertTrue(engine.status.keepsUnqueuedNotes)
+
+        // Once the post-re-pair scan re-represents the notes, the returning hold clears.
+        store.document.vaults["vault-1"]?.table["note.md"]?.representedPath = "note.md"
+        engine.refreshStatus()
+        XCTAssertFalse(engine.status.keepsUnqueuedNotes)
+
+        // Turning off clears a post-re-pair returning hold even with unrepresented notes.
+        engine.restartFirstSetup()
+        XCTAssertTrue(engine.status.keepsUnqueuedNotes)
+        engine.turnOff()
+        XCTAssertFalse(engine.status.keepsUnqueuedNotes)
+
+        // unavailableCount > 0 with no sendable notes sets neither hasRefused nor keepsUnqueuedNotes.
+        var unavailableOnly = ObsidianVaultState(id: "vault-unavail", folderName: "Unavail")
+        unavailableOnly.lastChecked = Date(timeIntervalSince1970: 1_700_000_000)
+        unavailableOnly.sameNameChecked = false
+        unavailableOnly.unavailableCount = 3
+        unavailableOnly.tooLargeCount = 0
+        store.document.vaults["vault-unavail"] = unavailableOnly
+        store.document.selectedVaultID = "vault-unavail"
+        store.document.enabled = true
+        engine.refreshStatus()
+        XCTAssertFalse(engine.status.hasRefused)
+        XCTAssertFalse(engine.status.keepsUnqueuedNotes)
+
+        // store.isUnreadable == true is preserved even when a selected vault is present and enabled.
+        let unreadableRoot = root.appendingPathComponent("Unreadable", isDirectory: true)
+        let seedStore = ObsidianStore(rootURL: unreadableRoot)
+        seedStore.document.vaults["v"] = ObsidianVaultState(id: "v", folderName: "V")
+        seedStore.document.selectedVaultID = "v"
+        seedStore.document.enabled = true
+        try seedStore.save()
+        chmod(seedStore.storeFileURL.path, 0o000)
+
+        let unreadableStore = ObsidianStore(rootURL: unreadableRoot)
+        XCTAssertTrue(unreadableStore.isUnreadable)
+        unreadableStore.document.vaults["v"] = ObsidianVaultState(id: "v", folderName: "V")
+        unreadableStore.document.selectedVaultID = "v"
+        unreadableStore.document.enabled = true
+        let unreadableEngine = ObsidianSourceEngine(store: unreadableStore)
+        XCTAssertTrue(unreadableEngine.status.keepsUnqueuedNotes, "store.isUnreadable must stay OR'd when a vault is selected")
+    }
 }
