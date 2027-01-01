@@ -32,6 +32,7 @@ final class TransferConsumerSurfaceTests: XCTestCase {
         )
         let shareDelivery = Date(timeIntervalSince1970: 1_780_480_800)
         zeroSurfaces.shareHolder.store.lastDeliveredAt = shareDelivery
+        XCTAssertEqual(zeroSurfaces.shareHolder.lastUploadAt, shareDelivery)
 
         XCTAssertNil(lastCaptureSyncedAt(
             mobileSegment: zeroSurfaces.mobileSegmentHolder,
@@ -165,6 +166,7 @@ final class TransferConsumerSurfaceTests: XCTestCase {
         )
         XCTAssertEqual(totals.pending, 3)
         XCTAssertEqual(totals.failed, 2)
+        XCTAssertEqual(harness.watch.lastUploadAt, clock.wallNow())
         XCTAssertEqual(uploadInFlight(mirror: harness.mirror), 1)
 
         let syncModel = ConnectionSyncModel(clock: MockObserverClock()) {

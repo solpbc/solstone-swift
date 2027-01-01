@@ -977,12 +977,18 @@ final class ImportOXTests: XCTestCase {
             deletePairing: { saved.withLock { $0 = nil } }
         )
         let root = self.tempRoot!
+        let endpoints = EndpointCache(fileURL: root.appendingPathComponent("endpoints.json"))
+        let suite = root.lastPathComponent
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
         let config = AppConfig(
             confirmationStore: confirmation, store: credentials,
-            appGroupMirror: AppGroupMirror(rootURLProvider: { root })
+            endpointCache: endpoints,
+            appGroupMirror: AppGroupMirror(rootURLProvider: { root }),
+            journalVersion: JournalVersionMetadata(defaults: defaults)
         )
         config.seedUITestPairing(deviceID: "journal-a")
-        let tunnel = TunnelManager(transport: MockCFTunnelTransport(), store: credentials)
+        let tunnel = TunnelManager(transport: MockCFTunnelTransport(), endpointCache: endpoints, store: credentials)
         tunnel.forceConnected(port: 7071, via: .lan)
         let pairingCurrent = holder.pairingCheck(
             appConfig: config, tunnel: tunnel, instanceID: "journal-a", localPort: 7071
