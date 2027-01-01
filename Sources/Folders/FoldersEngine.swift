@@ -655,14 +655,16 @@ final class FoldersEngine {
     }
 
     /// Whether a folder keeps something `waitingCount` leaves out: what a paused folder found, or photos the
-    /// journal asked for that haven't gone.
+    /// journal asked for that haven't gone. Those count until the journal says it doesn't take folder photos,
+    /// and so does a list that can't be read right now.
     var holdsUncounted: Bool {
         _ = self.revision
+        if self.store.fault == .unreadable { return true }
         return self.store.ledger.folders.contains { folder in
             guard folder.mode != .off else { return false }
             if !folder.canDeliver, self.waiting(in: folder) > 0 { return true }
-            return self.folderPhotosCapabilityListed == true && folder.sharedPhotoPathActive
-                && self.photoStates[folder.id]?.pendingWanted.isEmpty == false
+            return self.folderPhotosCapabilityListed != false && folder.sharedPhotoPathActive
+                && self.savedPhotoState(folderID: folder.id)?.pendingWanted.isEmpty == false
         }
     }
 

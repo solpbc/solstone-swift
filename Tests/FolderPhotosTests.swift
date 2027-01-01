@@ -650,6 +650,22 @@ final class FolderPhotosTests: XCTestCase {
             XCTAssertTrue(engine.holdsUncounted, answer.rawValue)
             XCTAssertFalse(journal.hasTakenIn, answer.rawValue)
 
+            // Started again offline, the journal hasn't said yet whether it takes folder photos.
+            let laterTransport = FolderPhotosStubTransport()
+            laterTransport.folderPhotosCapability = nil
+            let later = FoldersEngine(
+                store: FoldersStore(fileURL: root.appendingPathComponent("ledger.json")), transport: laterTransport,
+                clock: FolderPhotosStubClock(ms: 1_796_700_000_000)
+            )
+            later.isPairedProvider = { true }
+            XCTAssertTrue(later.holdsUncounted, "before the journal is asked")
+            await later.refreshJournalMetadata()
+            XCTAssertNil(later.folderPhotosCapabilityListed)
+            XCTAssertTrue(later.holdsUncounted, "no answer")
+            laterTransport.folderPhotosCapability = false
+            await later.refreshJournalMetadata()
+            XCTAssertFalse(later.holdsUncounted, "this journal doesn't take folder photos")
+
             transport.pixelUploadResultOverride = .ack(PhotoPixelReceiptAck(
                 collection: .folder(deviceCID: "cid-ios-test", folderID: fid), candidateID: candidateID,
                 wantedRevision: "wrev-1", clientClass: answer, receiptID: "rcpt-1"
