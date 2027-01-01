@@ -45,6 +45,19 @@ nonisolated enum GlowGuideScene: String, Equatable, Hashable, Sendable, CaseIter
     }
 }
 
+/// What the system currently refuses, so the drawings never show it working.
+nonisolated struct GlowGuideAccess: Equatable, Hashable, Sendable {
+    let microphoneDenied: Bool
+    let cameraBlocked: Bool
+}
+
+/// A day sky means the microphone is taking in. `split` is the resting diagram of both.
+nonisolated enum GlowGuideSky: Equatable, Sendable {
+    case day
+    case night
+    case split
+}
+
 nonisolated enum GlowGuideTiming {
     static let modeMobileNightStart: Double = 0.23
     static let modeMobileNightEnd: Double = 0.64
@@ -86,6 +99,32 @@ nonisolated enum GlowGuideTiming {
 
     static func isModeMobileNight(t: Double) -> Bool {
         t >= self.modeMobileNightStart && t < self.modeMobileNightEnd
+    }
+
+    static func sky(scene: GlowGuideScene, t: Double, isStatic: Bool, access: GlowGuideAccess) -> GlowGuideSky {
+        if access.microphoneDenied { return .night }
+        guard scene == .modeMobile else { return .day }
+        if isStatic { return .split }
+        return self.isModeMobileNight(t: t) ? .night : .day
+    }
+
+    /// The text-free notice that answers a tap on something the system refuses.
+    /// It rests in the still frame, and in motion it follows the tap.
+    static func showsAccessNotice(scene: GlowGuideScene, t: Double, isStatic: Bool, access: GlowGuideAccess) -> Bool {
+        switch scene {
+        case .modeMobile: access.microphoneDenied && (isStatic || (t >= 0.60 && t < 0.94))
+        case .camOpenOff: access.cameraBlocked && (isStatic || (t >= 0.28 && t < 0.88))
+        default: false
+        }
+    }
+
+    static func camOpenOffShowsOpenCamera(t: Double, isStatic: Bool, access: GlowGuideAccess) -> Bool {
+        !access.cameraBlocked && !isStatic && t >= 0.25
+            && self.easeInOut(self.inv(t, 0.80, 0.88)) < 0.5
+    }
+
+    static func camOpenOffShowsOutline(isStatic: Bool, access: GlowGuideAccess) -> Bool {
+        !access.cameraBlocked && isStatic
     }
 
     /// Keyboard stays hidden (`0`) on the initial day voice beat (`t < 0.23`), rises in night mode,
@@ -145,6 +184,15 @@ private struct ArtworkPalette {
     let pipOnInk: Color
     let pipOffInk: Color
     let ghost: Color
+
+    // For strokes over the night sky, and (`splitTrail`) for ones that cross from it onto a mock.
+    static let nightTrail = hex(0xF2A451)
+    static let nightGhost = hex(0xFCF3E4, opacity: 0.42)
+    static let splitTrail = hex(0xB06A1A)
+    static let noticeBg = hex(0x1E1916, opacity: 0.92)
+    static let noticeBorder = hex(0x514840)
+    static let noticeText = hex(0xFCF3E4)
+    static let noticeAction = hex(0xF2A451)
 
     private static func hex(_ value: UInt32, opacity: Double = 1) -> Color {
         Color(
@@ -292,6 +340,7 @@ enum GlowGuideArtwork {
         isStatic: Bool,
         isPad: Bool,
         camera: GlowGuideCamera,
+        access: GlowGuideAccess,
         dark: Bool
     ) {
         let vb = scene.viewBox
@@ -308,23 +357,23 @@ enum GlowGuideArtwork {
 
         switch scene {
         case .openPhone:
-            self.drawOpenPhone(&ctx, t: t, isStatic: isStatic, camera: camera, p: palette)
+            self.drawOpenPhone(&ctx, t: t, isStatic: isStatic, camera: camera, access: access, p: palette)
         case .openIpad:
-            self.drawOpenIpad(&ctx, t: t, isStatic: isStatic, camera: camera, p: palette)
+            self.drawOpenIpad(&ctx, t: t, isStatic: isStatic, camera: camera, access: access, p: palette)
         case .modeMobile:
-            self.drawModeMobile(&ctx, t: t, isStatic: isStatic, isPad: isPad, camera: camera, p: palette)
+            self.drawModeMobile(&ctx, t: t, isStatic: isStatic, isPad: isPad, camera: camera, access: access, p: palette)
         case .camSwitchDual:
-            self.drawCamSwitchDual(&ctx, t: t, isStatic: isStatic, isPad: isPad, p: palette)
+            self.drawCamSwitchDual(&ctx, t: t, isStatic: isStatic, isPad: isPad, access: access, p: palette)
         case .camSwitchSingle:
-            self.drawCamSwitchSingle(&ctx, t: t, isStatic: isStatic, isPad: isPad, p: palette)
+            self.drawCamSwitchSingle(&ctx, t: t, isStatic: isStatic, isPad: isPad, access: access, p: palette)
         case .camOpenOff:
-            self.drawCamOpenOff(&ctx, t: t, isStatic: isStatic, isPad: isPad, p: palette)
+            self.drawCamOpenOff(&ctx, t: t, isStatic: isStatic, isPad: isPad, access: access, p: palette)
         case .camMove:
-            self.drawCamMove(&ctx, t: t, isStatic: isStatic, isPad: isPad, p: palette)
+            self.drawCamMove(&ctx, t: t, isStatic: isStatic, isPad: isPad, access: access, p: palette)
         case .camPinch:
-            self.drawCamPinch(&ctx, t: t, isStatic: isStatic, isPad: isPad, p: palette)
+            self.drawCamPinch(&ctx, t: t, isStatic: isStatic, isPad: isPad, access: access, p: palette)
         case .closePhone:
-            self.drawClosePhone(&ctx, t: t, isStatic: isStatic, isPad: isPad, camera: camera, p: palette)
+            self.drawClosePhone(&ctx, t: t, isStatic: isStatic, isPad: isPad, camera: camera, access: access, p: palette)
         }
     }
 
@@ -335,6 +384,7 @@ enum GlowGuideArtwork {
         t: Double,
         isStatic: Bool,
         camera: GlowGuideCamera,
+        access: GlowGuideAccess,
         p: ArtworkPalette
     ) {
         let sh = ShellFrame.phone(cx: 110, cy: 88, w: 92, h: 148)
@@ -343,10 +393,13 @@ enum GlowGuideArtwork {
         let pillY = sh.y + 34
         let startY = sh.y + 26
         let endY = sh.y + 92
+        let sky = T.sky(scene: .openPhone, t: t, isStatic: isStatic, access: access)
+        let night = sky == .night
+        let trail = night ? ArtworkPalette.splitTrail : p.touchTrail
 
         if isStatic {
             self.drawShell(&ctx, sh, p: p) { screen in
-                self.drawDaySky(&screen, rect: sh.rect, ripplePhase: 0.45, maxR: 38, p: p)
+                self.drawSky(&screen, sky, rect: sh.rect, ripplePhase: 0.45, maxR: 38, p: p)
                 self.withOpacity(&screen, 0.9) { layer in
                     self.drawCameraPill(&layer, x: pillX, y: pillY, scaleX: pillScale, scaleY: pillScale, mode: camera, p: p)
                 }
@@ -356,9 +409,9 @@ enum GlowGuideArtwork {
             }
             let sy0 = sh.y + 24
             let sy1 = sh.y + 78
-            self.drawDashedLine(&ctx, x1: 110, y1: sy0, x2: 110, y2: sy1, color: p.touchTrail, width: 2, dash: [3, 3])
-            self.drawArrowHead(&ctx, x: 110, y: sy1 + 1, angleDeg: 90, color: p.touchTrail, size: 5)
-            self.drawCircle(&ctx, cx: 110, cy: sy0, r: 7, fill: p.touchFillDay, stroke: p.touchStrokeDay, strokeWidth: 1.6)
+            self.drawDashedLine(&ctx, x1: 110, y1: sy0, x2: 110, y2: sy1, color: trail, width: 2, dash: [3, 3])
+            self.drawArrowHead(&ctx, x: 110, y: sy1 + 1, angleDeg: 90, color: trail, size: 5)
+            self.drawCircle(&ctx, cx: 110, cy: sy0, r: 7, fill: night ? p.touchFillNight : p.touchFillDay, stroke: night ? p.touchStrokeNight : p.touchStrokeDay, strokeWidth: 1.6)
             return
         }
 
@@ -372,10 +425,12 @@ enum GlowGuideArtwork {
         let homeOp = reset > 0 ? (reset < 0.5 ? 0 : T.inv(reset, 0.5, 1)) : 1
         let dayOp = reset > 0 ? 1 - T.easeOut(T.inv(reset, 0, 0.6)) : 1
         let pillOp = commit * dayOp
+        // The home bar sits on the night sky once the home mock has slid past it.
+        let barOnNight = night && reset < 0.5 && homeY > sh.h - 8
 
-        self.drawShell(&ctx, sh, p: p) { screen in
+        self.drawShell(&ctx, sh, p: p, barColor: barOnNight ? ArtworkPalette.creamInk : nil) { screen in
             self.withOpacity(&screen, dayOp) { layer in
-                self.drawDaySky(&layer, rect: sh.rect, ripplePhase: T.inv(t, 0.48, 0.82), maxR: 40, p: p)
+                self.drawSky(&layer, sky, rect: sh.rect, ripplePhase: T.inv(t, 0.48, 0.82), maxR: 40, p: p)
             }
             self.withOpacity(&screen, pillOp) { layer in
                 self.drawCameraPill(&layer, x: pillX, y: pillY, scaleX: pillScale, scaleY: pillScale, mode: camera, p: p)
@@ -391,7 +446,7 @@ enum GlowGuideArtwork {
         let trailOp = drag * (1 - lift) * 0.65
         if trailOp > 0.001 {
             self.withOpacity(&ctx, trailOp) { layer in
-                self.drawDashedLine(&layer, x1: 110, y1: startY, x2: 110, y2: ty, color: p.touchTrail, width: 2.2, dash: [3, 3.5])
+                self.drawDashedLine(&layer, x1: 110, y1: startY, x2: 110, y2: ty, color: trail, width: 2.2, dash: [3, 3.5])
             }
         }
         let touchOp = press * (1 - lift) * (1 - reset)
@@ -403,6 +458,7 @@ enum GlowGuideArtwork {
         t: Double,
         isStatic: Bool,
         camera: GlowGuideCamera,
+        access: GlowGuideAccess,
         p: ArtworkPalette
     ) {
         let sh = ShellFrame.tablet(cx: 120, cy: 80, w: 174, h: 118)
@@ -410,18 +466,21 @@ enum GlowGuideArtwork {
         let pillScale = camera == .off ? 0.66 : 0.62
         let pillX = sh.x + sh.w - 20
         let pillY = sh.y + 28
+        let sky = T.sky(scene: .openIpad, t: t, isStatic: isStatic, access: access)
+        let night = sky == .night
 
         if isStatic {
             self.drawShell(&ctx, sh, p: p) { screen in
                 self.drawHomeMock(&screen, sh: sh, p: p)
                 var clipped = screen
                 clipped.clip(to: Path(CGRect(x: sh.x, y: sh.y, width: sh.w * 0.38, height: 54)))
-                self.drawDaySky(&clipped, rect: sh.rect, ripplePhase: 0.45, maxR: 52, p: p)
+                self.drawSky(&clipped, sky, rect: sh.rect, ripplePhase: 0.45, maxR: 52, p: p)
                 self.drawCameraPill(&clipped, x: pillX, y: pillY, scaleX: pillScale, scaleY: pillScale, mode: camera, p: p)
             }
-            self.drawDashedLine(&ctx, x1: colCx, y1: sh.y + 18, x2: colCx, y2: sh.y + 64, color: p.touchTrail, width: 2, dash: [3, 3], cap: .butt)
-            self.drawArrowHead(&ctx, x: colCx, y: sh.y + 65, angleDeg: 90, color: p.touchTrail, size: 4.5)
-            self.drawCircle(&ctx, cx: colCx, cy: sh.y + 18, r: 6.5, fill: p.touchFillDay, stroke: p.touchStrokeDay, strokeWidth: 1.5)
+            let trail = night ? ArtworkPalette.splitTrail : p.touchTrail
+            self.drawDashedLine(&ctx, x1: colCx, y1: sh.y + 18, x2: colCx, y2: sh.y + 64, color: trail, width: 2, dash: [3, 3], cap: .butt)
+            self.drawArrowHead(&ctx, x: colCx, y: sh.y + 65, angleDeg: 90, color: trail, size: 4.5)
+            self.drawCircle(&ctx, cx: colCx, cy: sh.y + 18, r: 6.5, fill: night ? p.touchFillNight : p.touchFillDay, stroke: night ? p.touchStrokeNight : p.touchStrokeDay, strokeWidth: 1.5)
             self.withOpacity(&ctx, 0.7) { layer in
                 self.drawDashedLine(&layer, x1: sh.x + sh.w * 0.38 + 4, y1: sh.y + 38, x2: sh.x + sh.w * 0.64, y2: sh.y + 38, color: p.touchTrail, width: 1.6, dash: [3, 3], cap: .butt)
             }
@@ -439,13 +498,14 @@ enum GlowGuideArtwork {
         let cw = T.lerp(sh.w * 0.38, sh.w, expand)
         let ch = T.lerp(drag * 58, sh.h, expand)
         let glowOp = 1 - reset
+        let barOnNight = night && glowOp > 0.5 && ch >= sh.h - 8
 
-        self.drawShell(&ctx, sh, p: p) { screen in
+        self.drawShell(&ctx, sh, p: p, barColor: barOnNight ? ArtworkPalette.creamInk : nil) { screen in
             self.drawHomeMock(&screen, sh: sh, p: p)
             if glowOp > 0.001, cw > 0.01, ch > 0.01 {
                 self.withOpacity(&screen, glowOp) { layer in
                     layer.clip(to: Path(CGRect(x: sh.x, y: sh.y, width: cw, height: ch)))
-                    self.drawDaySky(&layer, rect: sh.rect, ripplePhase: T.inv(t, 0.48, 0.82), maxR: 54, p: p)
+                    self.drawSky(&layer, sky, rect: sh.rect, ripplePhase: T.inv(t, 0.48, 0.82), maxR: 54, p: p)
                     self.withOpacity(&layer, expand) { pillLayer in
                         self.drawCameraPill(&pillLayer, x: pillX, y: pillY, scaleX: pillScale, scaleY: pillScale, mode: camera, p: p)
                     }
@@ -455,12 +515,14 @@ enum GlowGuideArtwork {
 
         let ty = T.lerp(sh.y + 20, sh.y + 72, drag)
         let trailOp = drag * (1 - lift) * 0.6
+        // The finger is over the mock until the sky has grown under it.
+        let fingerOnNight = night && ch > ty - sh.y
         if trailOp > 0.001 {
             self.withOpacity(&ctx, trailOp) { layer in
-                self.drawDashedLine(&layer, x1: colCx, y1: sh.y + 20, x2: colCx, y2: ty, color: p.touchTrail, width: 2, dash: [3, 3])
+                self.drawDashedLine(&layer, x1: colCx, y1: sh.y + 20, x2: colCx, y2: ty, color: night && expand > 0 ? ArtworkPalette.splitTrail : p.touchTrail, width: 2, dash: [3, 3])
             }
         }
-        self.drawTouchDisc(&ctx, x: colCx, y: ty, opacity: press * (1 - lift) * (1 - reset), scale: T.lerp(1.16, 0.88, press), ripplePhase: T.inv(t, 0.14, 0.26), onNight: false, p: p)
+        self.drawTouchDisc(&ctx, x: colCx, y: ty, opacity: press * (1 - lift) * (1 - reset), scale: T.lerp(1.16, 0.88, press), ripplePhase: T.inv(t, 0.14, 0.26), onNight: fingerOnNight, p: p)
         self.drawKeycapRow(&ctx, cx: 120, y: 150, labels: ["⌘", "G"], pressed: 0, p: p)
     }
 
@@ -470,6 +532,7 @@ enum GlowGuideArtwork {
         isStatic: Bool,
         isPad: Bool,
         camera: GlowGuideCamera,
+        access: GlowGuideAccess,
         p: ArtworkPalette
     ) {
         let sh = isPad
@@ -479,9 +542,16 @@ enum GlowGuideArtwork {
         let kbH = isPad ? 36.0 : 42.0
         let micY = isPad ? 150.0 : 159.0
 
+        if access.microphoneDenied {
+            self.drawModeMobileMicrophoneOff(&ctx, t: t, isStatic: isStatic, sh: sh, isPad: isPad, camera: camera, access: access, p: p)
+            return
+        }
+
+        let sky = T.sky(scene: .modeMobile, t: t, isStatic: isStatic, access: access)
+
         if isStatic {
             self.drawShell(&ctx, sh, p: p, barColor: p.bezelStroke) { screen in
-                self.drawDaySky(&screen, rect: sh.rect, ripplePhase: 0.45, maxR: 32, p: p)
+                self.drawSky(&screen, .day, rect: sh.rect, ripplePhase: 0.45, maxR: 32, p: p)
                 var rightHalf = screen
                 rightHalf.clip(to: Path(CGRect(x: 110, y: sh.y, width: sh.w / 2, height: sh.h)))
                 self.drawNightSky(&rightHalf, rect: sh.rect, p: p)
@@ -502,14 +572,14 @@ enum GlowGuideArtwork {
             return
         }
 
-        let isNight = T.isModeMobileNight(t: t)
+        let isNight = sky == .night
         let kbUp = T.modeMobileKeyboardProgress(t: t)
         let pillScale = camera == .off ? 0.56 : 0.52
 
         self.drawShell(&ctx, sh, p: p, barColor: isNight ? ArtworkPalette.creamInk : p.bezelStroke) { screen in
             if !isNight {
                 let ph = t < T.modeMobileNightStart ? T.inv(t, 0, T.modeMobileNightStart) : T.inv(t, 0.66, 0.96)
-                self.drawDaySky(&screen, rect: sh.rect, ripplePhase: ph, maxR: isPad ? 46 : 36, p: p)
+                self.drawSky(&screen, sky, rect: sh.rect, ripplePhase: ph, maxR: isPad ? 46 : 36, p: p)
             } else {
                 self.drawNightSky(&screen, rect: sh.rect, p: p)
                 let type1 = T.easeOut(T.inv(t, 0.29, 0.40))
@@ -573,21 +643,105 @@ enum GlowGuideArtwork {
         }
     }
 
+    /// With the microphone refused a glow is in typing mode from the start, and a tap at the edge stays there.
+    private static func drawModeMobileMicrophoneOff(
+        _ ctx: inout GraphicsContext,
+        t: Double,
+        isStatic: Bool,
+        sh: ShellFrame,
+        isPad: Bool,
+        camera: GlowGuideCamera,
+        access: GlowGuideAccess,
+        p: ArtworkPalette
+    ) {
+        let bandW = isPad ? 18.0 : 13.0
+        let kbH = isPad ? 36.0 : 42.0
+        let micY = isPad ? 150.0 : 159.0
+        let sky = T.sky(scene: .modeMobile, t: t, isStatic: isStatic, access: access)
+        let showsNotice = T.showsAccessNotice(scene: .modeMobile, t: t, isStatic: isStatic, access: access)
+        let reset = isStatic ? 0 : T.easeOut(T.inv(t, 0.92, 1))
+        let type1 = isStatic ? 1 : T.easeOut(T.inv(t, 0.10, 0.24)) * (1 - reset)
+        let type2 = isStatic ? 1 : T.easeOut(T.inv(t, 0.26, 0.38)) * (1 - reset)
+        let w1 = type1 * (isPad ? 56.0 : 38.0)
+        let w2 = type2 * (isPad ? 38.0 : 26.0)
+
+        self.drawShell(&ctx, sh, p: p, barColor: ArtworkPalette.creamInk) { screen in
+            self.drawSky(&screen, sky, rect: sh.rect, ripplePhase: 0, maxR: 0, p: p)
+            if isStatic {
+                self.withOpacity(&screen, 0.75) { layer in
+                    layer.fill(Path(CGRect(x: sh.x + sh.w - bandW, y: sh.y, width: bandW, height: sh.h)), with: .color(p.edgeGlow))
+                }
+            } else {
+                let edgeCue = T.easeOut(T.inv(t, 0.46, 0.54)) * (1 - T.easeOut(T.inv(t, 0.64, 0.72))) * 0.75
+                self.withOpacity(&screen, edgeCue) { layer in
+                    layer.fill(Path(CGRect(x: sh.x, y: sh.y, width: bandW, height: sh.h)), with: .color(p.edgeGlow))
+                    layer.fill(Path(CGRect(x: sh.x + sh.w - bandW, y: sh.y, width: bandW, height: sh.h)), with: .color(p.edgeGlow))
+                }
+                let ripple = T.inv(t, 0.16, 0.36)
+                self.withOpacity(&screen, sin(ripple * Double.pi) * 0.45) { layer in
+                    let onLine2 = type2 > 0.02
+                    self.drawCircle(&layer, cx: 110 + (onLine2 ? w2 : w1) / 2 + 2, cy: sh.y + sh.h * (onLine2 ? 0.345 : 0.275) + 3, r: 3 + T.easeOut(ripple) * 24, fill: nil, stroke: p.nightRipple, strokeWidth: 1.2)
+                }
+            }
+            if w1 > 0.1 {
+                self.withOpacity(&screen, 0.88) { layer in
+                    self.fillRoundedRect(&layer, x: 110 - w1 / 2, y: sh.y + sh.h * 0.29, w: w1, h: 3.4, r: 1.7, color: p.nightText)
+                }
+            }
+            if w2 > 0.1 {
+                self.withOpacity(&screen, 0.72) { layer in
+                    self.fillRoundedRect(&layer, x: 110 - w2 / 2, y: sh.y + sh.h * 0.36, w: w2, h: 3.4, r: 1.7, color: p.nightText)
+                }
+            }
+            if !isStatic {
+                let onLine2 = type2 > 0.02
+                let caretOp = (sin(t * 48) > -0.25 ? 0.95 : 0.20) * (1 - reset)
+                self.withOpacity(&screen, caretOp) { layer in
+                    self.fillRoundedRect(&layer, x: 110 + (onLine2 ? w2 : w1) / 2 + 2, y: sh.y + sh.h * (onLine2 ? 0.345 : 0.275), w: 1.4, h: 7.5, r: 0.7, color: p.nightText)
+                }
+            }
+            self.drawKeyboard(&screen, x: sh.x, y: sh.y + sh.h - kbH, w: sh.w, h: kbH, p: p)
+            if !isStatic {
+                let pillScale = camera == .off ? 0.56 : 0.52
+                self.drawCameraPill(&screen, x: sh.x + sh.w - 15, y: sh.y + 24, scaleX: pillScale, scaleY: pillScale, mode: camera, p: p)
+            }
+            if showsNotice {
+                let opacity = isStatic ? 1 : T.easeOut(T.inv(t, 0.60, 0.68)) * (1 - T.easeOut(T.inv(t, 0.86, 0.94)))
+                self.drawAccessNotice(&screen, x: sh.x + 6, y: sh.y + 16, w: 52, h: 13, opacity: opacity)
+            }
+        }
+
+        self.drawMicPip(&ctx, cx: 110, cy: micY, muted: true, p: p)
+
+        if isStatic {
+            self.drawTouchDisc(&ctx, x: sh.x + sh.w - bandW / 2, y: sh.y + sh.h * 0.52, opacity: 0.9, scale: 0.95, ripplePhase: 0, onNight: true, p: p)
+            return
+        }
+        let tap = T.inv(t, 0.52, 0.64)
+        if tap > 0 && tap < 1 {
+            let op = sin(tap * Double.pi)
+            self.drawTouchDisc(&ctx, x: sh.x + bandW / 2, y: sh.y + sh.h * 0.50, opacity: op, scale: T.lerp(1.15, 0.84, op), ripplePhase: T.inv(t, 0.56, 0.64), onNight: true, p: p)
+        }
+    }
+
     private static func drawCamSwitchDual(
         _ ctx: inout GraphicsContext,
         t: Double,
         isStatic: Bool,
         isPad: Bool,
+        access: GlowGuideAccess,
         p: ArtworkPalette
     ) {
         let sh = self.cameraShell(isPad: isPad)
         let px = 110.0
         let py = 86.0
         let baseScale = 1.55
+        let sky = T.sky(scene: .camSwitchDual, t: t, isStatic: isStatic, access: access)
+        let barColor: Color? = sky == .night ? ArtworkPalette.creamInk : nil
 
         if isStatic {
-            self.drawShell(&ctx, sh, p: p) { screen in
-                self.drawDaySky(&screen, rect: sh.rect, ripplePhase: 0, maxR: 0, p: p)
+            self.drawShell(&ctx, sh, p: p, barColor: barColor) { screen in
+                self.drawSky(&screen, sky, rect: sh.rect, ripplePhase: 0, maxR: 0, p: p)
                 self.drawCameraPill(&screen, x: px, y: py, scaleX: baseScale, scaleY: baseScale, mode: .both, frontOnTop: true, p: p)
             }
             self.drawTouchDisc(&ctx, x: px, y: py + 15, opacity: 0.9, scale: 0.96, ripplePhase: 0.3, onNight: false, p: p)
@@ -602,8 +756,8 @@ enum GlowGuideArtwork {
         let mode: GlowGuideCamera = (t < 0.20 || t >= 0.90) ? .front : (t < 0.54 ? .both : .rear)
         let bottomFlash = sin(T.inv(t, 0.49, 0.55) * Double.pi) * 0.85
 
-        self.drawShell(&ctx, sh, p: p) { screen in
-            self.drawDaySky(&screen, rect: sh.rect, ripplePhase: 0, maxR: 0, p: p)
+        self.drawShell(&ctx, sh, p: p, barColor: barColor) { screen in
+            self.drawSky(&screen, sky, rect: sh.rect, ripplePhase: 0, maxR: 0, p: p)
             self.drawCameraPill(&screen, x: px, y: py, scaleX: sc, scaleY: sc, mode: mode, frontOnTop: true, bottomFlash: bottomFlash, p: p)
         }
 
@@ -621,16 +775,20 @@ enum GlowGuideArtwork {
         t: Double,
         isStatic: Bool,
         isPad: Bool,
+        access: GlowGuideAccess,
         p: ArtworkPalette
     ) {
         let sh = self.cameraShell(isPad: isPad)
         let px = 110.0
         let py = 86.0
         let baseScale = 1.55
+        let sky = T.sky(scene: .camSwitchSingle, t: t, isStatic: isStatic, access: access)
+        let barColor: Color? = sky == .night ? ArtworkPalette.creamInk : nil
+        let trail = sky == .night ? ArtworkPalette.nightTrail : p.touchTrail
 
         if isStatic {
-            self.drawShell(&ctx, sh, p: p) { screen in
-                self.drawDaySky(&screen, rect: sh.rect, ripplePhase: 0, maxR: 0, p: p)
+            self.drawShell(&ctx, sh, p: p, barColor: barColor) { screen in
+                self.drawSky(&screen, sky, rect: sh.rect, ripplePhase: 0, maxR: 0, p: p)
                 self.drawCameraPill(&screen, x: px, y: py, scaleX: baseScale, scaleY: baseScale, mode: .rear, p: p)
             }
             self.withOpacity(&ctx, 0.9) { layer in
@@ -641,8 +799,8 @@ enum GlowGuideArtwork {
                 var arc = Path()
                 let transform = CGAffineTransform(translationX: px, y: cy).scaledBy(x: 26, y: 16)
                 arc.addRelativeArc(center: .zero, radius: 1, startAngle: .radians(start), delta: .radians(end - start), transform: transform)
-                layer.stroke(arc, with: .color(p.touchTrail), style: StrokeStyle(lineWidth: 1.7, dash: [3, 2.5]))
-                self.drawArrowHead(&layer, x: px + 25, y: py - 33, angleDeg: 36, color: p.touchTrail, size: 4)
+                layer.stroke(arc, with: .color(trail), style: StrokeStyle(lineWidth: 1.7, dash: [3, 2.5]))
+                self.drawArrowHead(&layer, x: px + 25, y: py - 33, angleDeg: 36, color: trail, size: 4)
             }
             self.drawTouchDisc(&ctx, x: px, y: py, opacity: 0.9, scale: 0.96, ripplePhase: 0, onNight: false, p: p)
             return
@@ -653,8 +811,8 @@ enum GlowGuideArtwork {
         let sx = (flip > 0 && flip < 1) ? max(0.15, abs(cos(flip * Double.pi))) : 1
         let mode: GlowGuideCamera = (t >= 0.29 && t < 0.84) ? .rear : .front
 
-        self.drawShell(&ctx, sh, p: p) { screen in
-            self.drawDaySky(&screen, rect: sh.rect, ripplePhase: 0, maxR: 0, p: p)
+        self.drawShell(&ctx, sh, p: p, barColor: barColor) { screen in
+            self.drawSky(&screen, sky, rect: sh.rect, ripplePhase: 0, maxR: 0, p: p)
             self.drawCameraPill(&screen, x: px, y: py, scaleX: baseScale * sx, scaleY: baseScale, mode: mode, p: p)
         }
         if tap > 0 && tap < 1 {
@@ -668,36 +826,51 @@ enum GlowGuideArtwork {
         t: Double,
         isStatic: Bool,
         isPad: Bool,
+        access: GlowGuideAccess,
         p: ArtworkPalette
     ) {
         let sh = self.cameraShell(isPad: isPad)
         let px = 110.0
-        let py = 86.0
+        // A refused camera makes room above the closed capsule for the notice.
+        let py = access.cameraBlocked ? 94.0 : 86.0
+        let sky = T.sky(scene: .camOpenOff, t: t, isStatic: isStatic, access: access)
+        let night = sky == .night
+        let barColor: Color? = night ? ArtworkPalette.creamInk : nil
+        let showsNotice = T.showsAccessNotice(scene: .camOpenOff, t: t, isStatic: isStatic, access: access)
 
         if isStatic {
-            self.drawShell(&ctx, sh, p: p) { screen in
-                self.drawDaySky(&screen, rect: sh.rect, ripplePhase: 0, maxR: 0, p: p)
+            self.drawShell(&ctx, sh, p: p, barColor: barColor) { screen in
+                self.drawSky(&screen, sky, rect: sh.rect, ripplePhase: 0, maxR: 0, p: p)
                 self.drawCameraPill(&screen, x: px, y: py, scaleX: 1.45, scaleY: 1.45, mode: .off, p: p)
+                if showsNotice {
+                    self.drawAccessNotice(&screen, x: sh.x + 9, y: sh.y + 17, w: sh.w - 18, h: 15, opacity: 1)
+                }
             }
-            let outline = Path(roundedRect: CGRect(x: px - 22, y: py - 32, width: 44, height: 64), cornerRadius: 22)
-            ctx.stroke(outline, with: .color(p.ghost), style: StrokeStyle(lineWidth: 1.4, dash: [3, 3]))
-            self.drawTouchDisc(&ctx, x: px, y: py, opacity: 0.9, scale: 0.95, ripplePhase: 0.3, onNight: false, p: p)
+            if T.camOpenOffShowsOutline(isStatic: isStatic, access: access) {
+                let outline = Path(roundedRect: CGRect(x: px - 22, y: py - 32, width: 44, height: 64), cornerRadius: 22)
+                ctx.stroke(outline, with: .color(night ? ArtworkPalette.nightGhost : p.ghost), style: StrokeStyle(lineWidth: 1.4, dash: [3, 3]))
+            }
+            self.drawTouchDisc(&ctx, x: px, y: py, opacity: 0.9, scale: 0.95, ripplePhase: 0.3, onNight: night, p: p)
             return
         }
 
         let tap = T.inv(t, 0.18, 0.30)
         let open = T.springOut(T.inv(t, 0.25, 0.42))
-        let reset = T.easeInOut(T.inv(t, 0.80, 0.88))
-        let isOpen = t >= 0.25 && reset < 0.5
-        let sc = isOpen ? T.lerp(0.9, 1.52, open) : 1.38
+        let isOpen = T.camOpenOffShowsOpenCamera(t: t, isStatic: isStatic, access: access)
+        let closedScale = access.cameraBlocked ? 1.42 - sin(T.inv(t, 0.22, 0.34) * Double.pi) * 0.10 : 1.38
+        let sc = isOpen ? T.lerp(0.9, 1.52, open) : closedScale
 
-        self.drawShell(&ctx, sh, p: p) { screen in
-            self.drawDaySky(&screen, rect: sh.rect, ripplePhase: 0, maxR: 0, p: p)
+        self.drawShell(&ctx, sh, p: p, barColor: barColor) { screen in
+            self.drawSky(&screen, sky, rect: sh.rect, ripplePhase: 0, maxR: 0, p: p)
             self.drawCameraPill(&screen, x: px, y: py, scaleX: sc, scaleY: sc, mode: isOpen ? .front : .off, p: p)
+            if showsNotice {
+                let opacity = T.easeOut(T.inv(t, 0.28, 0.38)) * (1 - T.easeOut(T.inv(t, 0.78, 0.88)))
+                self.drawAccessNotice(&screen, x: sh.x + 9, y: sh.y + 17, w: sh.w - 18, h: 15, opacity: opacity)
+            }
         }
         if tap > 0 && tap < 1 {
             let op = sin(tap * Double.pi)
-            self.drawTouchDisc(&ctx, x: px, y: py, opacity: op, scale: T.lerp(1.15, 0.86, op), ripplePhase: T.inv(t, 0.22, 0.30), onNight: false, p: p)
+            self.drawTouchDisc(&ctx, x: px, y: py, opacity: op, scale: T.lerp(1.15, 0.86, op), ripplePhase: T.inv(t, 0.22, 0.30), onNight: night, p: p)
         }
     }
 
@@ -706,9 +879,14 @@ enum GlowGuideArtwork {
         t: Double,
         isStatic: Bool,
         isPad: Bool,
+        access: GlowGuideAccess,
         p: ArtworkPalette
     ) {
         let sh = self.cameraShell(isPad: isPad)
+        let sky = T.sky(scene: .camMove, t: t, isStatic: isStatic, access: access)
+        let barColor: Color? = sky == .night ? ArtworkPalette.creamInk : nil
+        let trail = sky == .night ? ArtworkPalette.nightTrail : p.touchTrail
+        let ghost = sky == .night ? ArtworkPalette.nightGhost : p.ghost
         let x0 = isPad ? sh.x + sh.w - 30 : sh.x + sh.w - 22
         let y0 = isPad ? sh.y + 30 : sh.y + 38
         let x1 = isPad ? sh.x + 32 : sh.x + 24
@@ -722,16 +900,16 @@ enum GlowGuideArtwork {
         curve.addQuadCurve(to: CGPoint(x: x1, y: y1), control: CGPoint(x: cpx, y: cpy))
 
         if isStatic {
-            self.drawShell(&ctx, sh, p: p) { screen in
-                self.drawDaySky(&screen, rect: sh.rect, ripplePhase: 0, maxR: 0, p: p)
+            self.drawShell(&ctx, sh, p: p, barColor: barColor) { screen in
+                self.drawSky(&screen, sky, rect: sh.rect, ripplePhase: 0, maxR: 0, p: p)
                 self.withOpacity(&screen, 0.85) { layer in
-                    layer.stroke(Path(roundedRect: ghostRect, cornerRadius: 11), with: .color(p.ghost), style: StrokeStyle(lineWidth: 1.2, dash: [2.5, 2.5]))
+                    layer.stroke(Path(roundedRect: ghostRect, cornerRadius: 11), with: .color(ghost), style: StrokeStyle(lineWidth: 1.2, dash: [2.5, 2.5]))
                 }
                 self.withOpacity(&screen, 0.75) { layer in
-                    layer.stroke(curve, with: .color(p.touchTrail), style: StrokeStyle(lineWidth: 1.8, lineCap: .round, dash: [3, 3]))
+                    layer.stroke(curve, with: .color(trail), style: StrokeStyle(lineWidth: 1.8, lineCap: .round, dash: [3, 3]))
                 }
                 self.withOpacity(&screen, 0.85) { layer in
-                    self.drawArrowHead(&layer, x: x1 + 9, y: y1 - 7, angleDeg: 138, color: p.touchTrail, size: 4.2)
+                    self.drawArrowHead(&layer, x: x1 + 9, y: y1 - 7, angleDeg: 138, color: trail, size: 4.2)
                 }
                 self.drawCameraPill(&screen, x: x1, y: y1, scaleX: 0.82, scaleY: 0.82, mode: .front, p: p)
             }
@@ -752,13 +930,13 @@ enum GlowGuideArtwork {
         let sc = 0.82 + hold * 0.08
         let pillOp = reset > 0 ? abs(cos(reset * Double.pi)) : 1
 
-        self.drawShell(&ctx, sh, p: p) { screen in
-            self.drawDaySky(&screen, rect: sh.rect, ripplePhase: 0, maxR: 0, p: p)
+        self.drawShell(&ctx, sh, p: p, barColor: barColor) { screen in
+            self.drawSky(&screen, sky, rect: sh.rect, ripplePhase: 0, maxR: 0, p: p)
             self.withOpacity(&screen, drag * (1 - drop) * 0.65) { layer in
-                layer.stroke(Path(roundedRect: ghostRect, cornerRadius: 11), with: .color(p.ghost), style: StrokeStyle(lineWidth: 1.2, dash: [2.5, 2.5]))
+                layer.stroke(Path(roundedRect: ghostRect, cornerRadius: 11), with: .color(ghost), style: StrokeStyle(lineWidth: 1.2, dash: [2.5, 2.5]))
             }
             self.withOpacity(&screen, drag * (1 - drop) * 0.60) { layer in
-                layer.stroke(curve, with: .color(p.touchTrail), style: StrokeStyle(lineWidth: 1.8, lineCap: .round, dash: [3, 3]))
+                layer.stroke(curve, with: .color(trail), style: StrokeStyle(lineWidth: 1.8, lineCap: .round, dash: [3, 3]))
             }
             self.withOpacity(&screen, pillOp) { layer in
                 self.drawCameraPill(&layer, x: px, y: py, scaleX: sc, scaleY: sc, mode: .front, shadowOpacity: hold * 0.8, p: p)
@@ -772,25 +950,31 @@ enum GlowGuideArtwork {
         t: Double,
         isStatic: Bool,
         isPad: Bool,
+        access: GlowGuideAccess,
         p: ArtworkPalette
     ) {
         let sh = self.cameraShell(isPad: isPad)
         let px = 110.0
         let py = 86.0
         let ghostRect = CGRect(x: px - 24, y: py - 35, width: 48, height: 70)
+        let sky = T.sky(scene: .camPinch, t: t, isStatic: isStatic, access: access)
+        let night = sky == .night
+        let barColor: Color? = night ? ArtworkPalette.creamInk : nil
+        let trail = night ? ArtworkPalette.nightTrail : p.touchTrail
+        let ghost = night ? ArtworkPalette.nightGhost : p.ghost
 
         if isStatic {
-            self.drawShell(&ctx, sh, p: p) { screen in
-                self.drawDaySky(&screen, rect: sh.rect, ripplePhase: 0, maxR: 0, p: p)
+            self.drawShell(&ctx, sh, p: p, barColor: barColor) { screen in
+                self.drawSky(&screen, sky, rect: sh.rect, ripplePhase: 0, maxR: 0, p: p)
                 self.withOpacity(&screen, 0.9) { layer in
-                    layer.stroke(Path(roundedRect: ghostRect, cornerRadius: 24), with: .color(p.ghost), style: StrokeStyle(lineWidth: 1.3, dash: [3, 3]))
+                    layer.stroke(Path(roundedRect: ghostRect, cornerRadius: 24), with: .color(ghost), style: StrokeStyle(lineWidth: 1.3, dash: [3, 3]))
                 }
                 self.drawCameraPill(&screen, x: px, y: py, scaleX: 1.25, scaleY: 1.25, mode: .off, p: p)
             }
-            self.drawLine(&ctx, x1: px - 36, y1: py - 34, x2: px - 14, y2: py - 14, color: p.touchTrail, width: 1.8)
-            self.drawArrowHead(&ctx, x: px - 13, y: py - 13, angleDeg: 42, color: p.touchTrail, size: 4)
-            self.drawLine(&ctx, x1: px + 36, y1: py + 34, x2: px + 14, y2: py + 14, color: p.touchTrail, width: 1.8)
-            self.drawArrowHead(&ctx, x: px + 13, y: py + 13, angleDeg: -138, color: p.touchTrail, size: 4)
+            self.drawLine(&ctx, x1: px - 36, y1: py - 34, x2: px - 14, y2: py - 14, color: trail, width: 1.8)
+            self.drawArrowHead(&ctx, x: px - 13, y: py - 13, angleDeg: 42, color: trail, size: 4)
+            self.drawLine(&ctx, x1: px + 36, y1: py + 34, x2: px + 14, y2: py + 14, color: trail, width: 1.8)
+            self.drawArrowHead(&ctx, x: px + 13, y: py + 13, angleDeg: -138, color: trail, size: 4)
             return
         }
 
@@ -815,22 +999,22 @@ enum GlowGuideArtwork {
         }
         let ghostOp = pinch * (1 - reopenSpring) * (t >= 0.88 ? 0 : 0.75)
 
-        self.drawShell(&ctx, sh, p: p) { screen in
-            self.drawDaySky(&screen, rect: sh.rect, ripplePhase: 0, maxR: 0, p: p)
+        self.drawShell(&ctx, sh, p: p, barColor: barColor) { screen in
+            self.drawSky(&screen, sky, rect: sh.rect, ripplePhase: 0, maxR: 0, p: p)
             self.withOpacity(&screen, ghostOp) { layer in
-                layer.stroke(Path(roundedRect: ghostRect, cornerRadius: 24), with: .color(p.ghost), style: StrokeStyle(lineWidth: 1.3, dash: [3, 3]))
+                layer.stroke(Path(roundedRect: ghostRect, cornerRadius: 24), with: .color(ghost), style: StrokeStyle(lineWidth: 1.3, dash: [3, 3]))
             }
             self.drawCameraPill(&screen, x: px, y: py, scaleX: sc, scaleY: sc, mode: mode, p: p)
         }
 
         let spread = T.lerp(34, 10, pinch)
         let dop = appear * (1 - lift)
-        self.drawTouchDisc(&ctx, x: px - spread * 0.78, y: py - spread, opacity: dop, scale: 0.86, ripplePhase: 0, onNight: false, p: p)
-        self.drawTouchDisc(&ctx, x: px + spread * 0.78, y: py + spread, opacity: dop, scale: 0.86, ripplePhase: 0, onNight: false, p: p)
+        self.drawTouchDisc(&ctx, x: px - spread * 0.78, y: py - spread, opacity: dop, scale: 0.86, ripplePhase: 0, onNight: night, p: p)
+        self.drawTouchDisc(&ctx, x: px + spread * 0.78, y: py + spread, opacity: dop, scale: 0.86, ripplePhase: 0, onNight: night, p: p)
 
         if reopenTap > 0 && reopenTap < 1 {
             let op = sin(reopenTap * Double.pi)
-            self.drawTouchDisc(&ctx, x: px, y: py, opacity: op, scale: T.lerp(1.12, 0.86, op), ripplePhase: T.inv(t, 0.65, 0.72), onNight: false, p: p)
+            self.drawTouchDisc(&ctx, x: px, y: py, opacity: op, scale: T.lerp(1.12, 0.86, op), ripplePhase: T.inv(t, 0.65, 0.72), onNight: night, p: p)
         }
     }
 
@@ -840,6 +1024,7 @@ enum GlowGuideArtwork {
         isStatic: Bool,
         isPad: Bool,
         camera: GlowGuideCamera,
+        access: GlowGuideAccess,
         p: ArtworkPalette
     ) {
         let sh = isPad
@@ -850,17 +1035,20 @@ enum GlowGuideArtwork {
         let pillY = sh.y + 30
         let startY = sh.y + sh.h - 24
         let endY = sh.y + (isPad ? 28 : 42)
+        let sky = T.sky(scene: .closePhone, t: t, isStatic: isStatic, access: access)
+        let night = sky == .night
 
         if isStatic {
             self.drawShell(&ctx, sh, p: p) { screen in
                 self.drawHomeMock(&screen, sh: sh, p: p)
                 self.withTranslation(&screen, dx: 0, dy: -sh.h * 0.45) { layer in
-                    self.drawDaySky(&layer, rect: sh.rect, ripplePhase: 0, maxR: 0, p: p)
+                    self.drawSky(&layer, sky, rect: sh.rect, ripplePhase: 0, maxR: 0, p: p)
                     self.drawCameraPill(&layer, x: pillX, y: pillY, scaleX: pillScale, scaleY: pillScale, mode: camera, p: p)
                 }
             }
-            self.drawDashedLine(&ctx, x1: 110, y1: startY, x2: 110, y2: endY, color: p.touchTrail, width: 2, dash: [3, 3], cap: .butt)
-            self.drawArrowHead(&ctx, x: 110, y: endY - 1, angleDeg: -90, color: p.touchTrail, size: 5)
+            let trail = night ? ArtworkPalette.splitTrail : p.touchTrail
+            self.drawDashedLine(&ctx, x1: 110, y1: startY, x2: 110, y2: endY, color: trail, width: 2, dash: [3, 3], cap: .butt)
+            self.drawArrowHead(&ctx, x: 110, y: endY - 1, angleDeg: -90, color: trail, size: 5)
             self.drawCircle(&ctx, cx: 110, cy: startY, r: 7, fill: p.touchFillDay, stroke: p.touchStrokeDay, strokeWidth: 1.6)
             if isPad {
                 self.drawKeycapRow(&ctx, cx: 110, y: 150, labels: ["esc", "⌘W"], pressed: 0, p: p)
@@ -877,11 +1065,14 @@ enum GlowGuideArtwork {
         let gy = reset > 0.5 ? 0 : -(drag * (sh.h * 0.45) + dismiss * (sh.h * 0.65))
         let glowOp = reset > 0 ? (reset < 0.5 ? 0 : T.inv(reset, 0.5, 1)) : 1
 
-        self.drawShell(&ctx, sh, p: p) { screen in
+        // The finger and the home bar are on the glow until it slides away.
+        let barOnNight = night && glowOp > 0.5 && gy > -8
+
+        self.drawShell(&ctx, sh, p: p, barColor: barOnNight ? ArtworkPalette.creamInk : nil) { screen in
             self.drawHomeMock(&screen, sh: sh, p: p)
             self.withOpacity(&screen, glowOp) { layer in
                 self.withTranslation(&layer, dx: 0, dy: gy) { moved in
-                    self.drawDaySky(&moved, rect: sh.rect, ripplePhase: T.inv(t, 0, 0.30), maxR: 34, p: p)
+                    self.drawSky(&moved, sky, rect: sh.rect, ripplePhase: T.inv(t, 0, 0.30), maxR: 34, p: p)
                     self.drawCameraPill(&moved, x: pillX, y: pillY, scaleX: pillScale, scaleY: pillScale, mode: camera, p: p)
                 }
             }
@@ -891,10 +1082,10 @@ enum GlowGuideArtwork {
         let trailOp = drag * (1 - lift) * 0.62
         if trailOp > 0.001 {
             self.withOpacity(&ctx, trailOp) { layer in
-                self.drawDashedLine(&layer, x1: 110, y1: startY, x2: 110, y2: ty, color: p.touchTrail, width: 2.2, dash: [3, 3.5])
+                self.drawDashedLine(&layer, x1: 110, y1: startY, x2: 110, y2: ty, color: night ? ArtworkPalette.nightTrail : p.touchTrail, width: 2.2, dash: [3, 3.5])
             }
         }
-        self.drawTouchDisc(&ctx, x: 110, y: ty, opacity: press * (1 - lift) * (1 - reset), scale: T.lerp(1.16, 0.88, press), ripplePhase: T.inv(t, 0.16, 0.26), onNight: false, p: p)
+        self.drawTouchDisc(&ctx, x: 110, y: ty, opacity: press * (1 - lift) * (1 - reset), scale: T.lerp(1.16, 0.88, press), ripplePhase: T.inv(t, 0.16, 0.26), onNight: night, p: p)
         if isPad {
             self.drawKeycapRow(&ctx, cx: 110, y: 150, labels: ["esc", "⌘W"], pressed: 0, p: p)
         }
@@ -935,6 +1126,47 @@ enum GlowGuideArtwork {
         let barOp = sh.isTablet ? 0.50 : 0.55
         self.withOpacity(&ctx, barOp) { layer in
             self.fillRoundedRect(&layer, x: sh.cx - barW / 2, y: sh.y + sh.h - 5.5, w: barW, h: barH, r: barH / 2, color: barColor ?? p.bezelStroke)
+        }
+    }
+
+    /// Every scene paints its glow screen through here, so a refused microphone never reaches the day sky.
+    private static func drawSky(
+        _ ctx: inout GraphicsContext,
+        _ sky: GlowGuideSky,
+        rect: CGRect,
+        ripplePhase: Double,
+        maxR: Double,
+        p: ArtworkPalette
+    ) {
+        if sky == .night {
+            self.drawNightSky(&ctx, rect: rect, p: p)
+        } else {
+            self.drawDaySky(&ctx, rect: rect, ripplePhase: ripplePhase, maxR: maxR, p: p)
+        }
+    }
+
+    private static func drawAccessNotice(
+        _ ctx: inout GraphicsContext,
+        x: Double,
+        y: Double,
+        w: Double,
+        h: Double,
+        opacity: Double
+    ) {
+        self.withOpacity(&ctx, opacity) { layer in
+            let pill = Path(roundedRect: CGRect(x: x, y: y, width: w, height: h), cornerRadius: 4)
+            layer.fill(pill, with: .color(ArtworkPalette.noticeBg))
+            layer.stroke(pill, with: .color(ArtworkPalette.noticeBorder), lineWidth: 0.9)
+            let inner = w - 10
+            let actionW = max(inner * 0.30, 8)
+            let textW = max(inner - actionW - 4.5, 8)
+            let barY = y + (h - 2.4) / 2
+            var message = layer
+            message.opacity *= 0.85
+            self.fillRoundedRect(&message, x: x + 5, y: barY, w: textW, h: 2.4, r: 1.2, color: ArtworkPalette.noticeText)
+            var action = layer
+            action.opacity *= 0.95
+            self.fillRoundedRect(&action, x: x + 5 + textW + 4.5, y: barY, w: actionW, h: 2.4, r: 1.2, color: ArtworkPalette.noticeAction)
         }
     }
 

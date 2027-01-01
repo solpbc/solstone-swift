@@ -395,6 +395,66 @@ nonisolated final class GlowGuideTests: XCTestCase {
         XCTAssertEqual(GlowGuideTiming.modeMobileKeyboardProgress(t: 0.95), 0)
     }
 
+    // MARK: - Refused access
+
+    private static let allowed = GlowGuideAccess(microphoneDenied: false, cameraBlocked: false)
+    private static let micOff = GlowGuideAccess(microphoneDenied: true, cameraBlocked: false)
+    private static let cameraBlocked = GlowGuideAccess(microphoneDenied: false, cameraBlocked: true)
+    private static let times = stride(from: 0.0, through: 1.0, by: 0.01).map { $0 } + [0.2299, 0.23, 0.6399, 0.64, 0.83]
+
+    func testARefusedMicrophoneNeverPaintsADaySky() {
+        for scene in GlowGuideScene.allCases {
+            for isStatic in [true, false] {
+                for t in Self.times {
+                    XCTAssertEqual(GlowGuideTiming.sky(scene: scene, t: t, isStatic: isStatic, access: Self.micOff), .night,
+                                   "\(scene) static=\(isStatic) t=\(t)")
+                    let expected: GlowGuideSky = scene != .modeMobile ? .day
+                        : (isStatic ? .split : (GlowGuideTiming.isModeMobileNight(t: t) ? .night : .day))
+                    XCTAssertEqual(GlowGuideTiming.sky(scene: scene, t: t, isStatic: isStatic, access: Self.allowed), expected)
+                }
+            }
+        }
+    }
+
+    func testAccessNoticeRestsInTheStillFrameAndFollowsTheTap() {
+        for (scene, access, shows, hidden) in [
+            (GlowGuideScene.modeMobile, Self.micOff, 0.70, 0.40),
+            (GlowGuideScene.camOpenOff, Self.cameraBlocked, 0.50, 0.10),
+        ] {
+            XCTAssertTrue(GlowGuideTiming.showsAccessNotice(scene: scene, t: 0, isStatic: true, access: access))
+            XCTAssertTrue(GlowGuideTiming.showsAccessNotice(scene: scene, t: shows, isStatic: false, access: access))
+            XCTAssertFalse(GlowGuideTiming.showsAccessNotice(scene: scene, t: hidden, isStatic: false, access: access))
+        }
+        for scene in GlowGuideScene.allCases {
+            for t in Self.times {
+                XCTAssertFalse(GlowGuideTiming.showsAccessNotice(scene: scene, t: t, isStatic: false, access: Self.allowed))
+                XCTAssertFalse(GlowGuideTiming.showsAccessNotice(scene: scene, t: t, isStatic: true, access: Self.allowed))
+            }
+        }
+    }
+
+    func testABlockedCameraNeverOpensAndASwitchedOffOneStillDoes() {
+        XCTAssertFalse(GlowGuideTiming.camOpenOffShowsOutline(isStatic: true, access: Self.cameraBlocked))
+        XCTAssertTrue(GlowGuideTiming.camOpenOffShowsOutline(isStatic: true, access: Self.allowed))
+        for t in Self.times {
+            XCTAssertFalse(GlowGuideTiming.camOpenOffShowsOpenCamera(t: t, isStatic: false, access: Self.cameraBlocked))
+        }
+        XCTAssertTrue(GlowGuideTiming.camOpenOffShowsOpenCamera(t: 0.5, isStatic: false, access: Self.allowed))
+    }
+
+    func testCameraReminderIsOnlyGivenForACameraThatCanBeTurnedOn() {
+        let reminder = AppStrings.ios_glow_guide_footer_camerasoff()
+        let off = GlowGuideModel(isPad: false, supportsDualCamera: true, camera: .off)
+        XCTAssertTrue(off.footerLines.contains(reminder))
+        for status in [AVAuthorizationStatus.denied, .restricted] {
+            for setting in GlowGuideCamera.allCases {
+                let blocked = GlowGuideModel(isPad: false, supportsDualCamera: true, camera: setting, cameraAccess: status)
+                XCTAssertTrue(blocked.access.cameraBlocked)
+                XCTAssertFalse(blocked.footerLines.contains(reminder))
+            }
+        }
+    }
+
     // MARK: - Copy-key wiring (no string literal pinning)
 
     func testGuideReflectsBlockedInputsWithoutAssumingAPermissionAnswer() {
@@ -406,7 +466,7 @@ nonisolated final class GlowGuideTests: XCTestCase {
                 }
                 XCTAssertEqual(guide(false, .notDetermined), guide(false, .authorized))
                 let muted = guide(true, .authorized)
-                XCTAssertTrue(muted.microphoneDenied)
+                XCTAssertTrue(muted.access.microphoneDenied)
                 XCTAssertEqual(muted.camera, setting)
                 XCTAssertEqual(muted.lead, setting == .off
                     ? AppStrings.ios_glow_guide_mobile_body_micdeniedcamerasoff()

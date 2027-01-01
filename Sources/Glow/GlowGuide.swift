@@ -26,7 +26,7 @@ nonisolated struct GlowGuideModel: Equatable, Sendable {
     let camera: GlowGuideCamera
     let title: String
     let lead: String
-    let microphoneDenied: Bool
+    let access: GlowGuideAccess
     let tiles: [GlowGuideTile]
     let footerLines: [String]
     let cta: String
@@ -48,7 +48,7 @@ nonisolated struct GlowGuideModel: Equatable, Sendable {
     ) {
         let cameraBlocked = cameraAccess == .denied || cameraAccess == .restricted
         let camera: GlowGuideCamera = cameraBlocked ? .off : setting
-        self.microphoneDenied = microphoneDenied
+        self.access = GlowGuideAccess(microphoneDenied: microphoneDenied, cameraBlocked: cameraBlocked)
         self.isPad = isPad
         self.supportsDualCamera = supportsDualCamera
         self.camera = camera
@@ -156,7 +156,8 @@ nonisolated struct GlowGuideModel: Equatable, Sendable {
                 ? AppStrings.ios_glow_guide_footer_shortcuts_ipad()
                 : AppStrings.ios_glow_guide_footer_shortcuts_iphone(),
         ]
-        if camera == .off {
+        // The drag-and-pinch reminder is only true of a camera the owner can turn on.
+        if camera == .off && !cameraBlocked {
             footer.append(AppStrings.ios_glow_guide_footer_camerasoff())
         }
         footer.append(AppStrings.ios_glow_guide_footer_ios())
@@ -383,6 +384,7 @@ private struct GlowGuidePrimaryButtonStyle: ButtonStyle {
 
 private struct GlowGuideActiveStage: View {
     let tile: GlowGuideTile
+    let access: GlowGuideAccess
     let playing: Bool
     let clock: GlowGuideClock
     let dark: Bool
@@ -399,6 +401,7 @@ private struct GlowGuideActiveStage: View {
                     isStatic: false,
                     isPad: self.tile.isPad,
                     camera: self.tile.camera,
+                    access: self.access,
                     dark: self.dark
                 )
             }
@@ -728,12 +731,14 @@ struct GlowGuide: View {
                                 isStatic: true,
                                 isPad: tile.isPad,
                                 camera: tile.camera,
+                                access: model.access,
                                 dark: dark
                             )
                         }
                     } else {
                         GlowGuideActiveStage(
                             tile: tile,
+                            access: model.access,
                             playing: self.isPlaying,
                             clock: self.clock,
                             dark: dark
@@ -788,7 +793,7 @@ struct GlowGuide: View {
         .accessibilityAddTraits(isActive ? .isSelected : [])
         .accessibilityIdentifier("glow.guide.tile.\(tile.scene.identifier)")
 
-        if tile.scene == .modeMobile && !model.microphoneDenied {
+        if tile.scene == .modeMobile && !model.access.microphoneDenied {
             let muted = self.playback.isModeMobileMicMuted(tiles: model.tiles, reduceMotion: self.reduceMotion)
             button.accessibilityValue(muted ? model.micMutedLabel : model.micOnLabel)
         } else {
