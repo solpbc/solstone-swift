@@ -654,6 +654,17 @@ final class FoldersEngine {
         folder.pending.count + (self.holdsPhotos(folder) ? self.photosWaitingForAnswer[folder.id] ?? 0 : 0)
     }
 
+    var hasRefusedPhoto: Bool {
+        _ = self.revision
+        guard self.store.isLoaded else { return false }
+        return self.store.ledger.folders.contains { folder in
+            guard folder.mode != .off, folder.sharedPhotoPathActive,
+                  let photos = self.savedPhotoState(folderID: folder.id), photos.lastStatus?.state != "off"
+            else { return false }
+            return photos.eligibleWantedCount < photos.pendingWanted.count
+        }
+    }
+
     /// Whether a folder keeps something `waitingCount` leaves out: what a paused folder found, or photos the
     /// journal asked for, or chose for a stopped folder, that haven't gone. Those count until the journal says it doesn't take folder photos,
     /// and so does a list that can't be read or used. Without any list there is nothing to keep.

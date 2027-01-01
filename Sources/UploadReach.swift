@@ -39,6 +39,7 @@ nonisolated struct WaitingSnapshot: Equatable, Sendable {
     /// A folder keeps something no count here shows.
     var foldersHoldMore = false
     var photosHoldMore = false
+    var hasRefusedFolderPhoto = false
     /// Obsidian is on and keeps notes that aren't in the send queue yet.
     var obsidianHoldsMore = false
     /// The paired journal is known to have taken something in from this device.
@@ -57,7 +58,7 @@ nonisolated struct WaitingSnapshot: Equatable, Sendable {
     var keepsMore: Bool { keepsGlow || hiddenFolders > 0 || foldersHoldMore || photosHoldMore || obsidianHoldsMore }
     var quiet: WaitingQuiet {
         if keepsMore || !isKnown { return .holding }
-        return journalHasTakenIn ? .caughtUp : .nothingYet
+        return journalHasTakenIn && !hasRefusedFolderPhoto ? .caughtUp : .nothingYet
     }
     /// Nothing is kept back, and what came from a watch is known to have gone in too.
     var canSayWatchCaughtUp: Bool { quiet == .caughtUp && journalHasTakenInFromWatch }
@@ -127,6 +128,7 @@ final class WaitingSources {
         folders: @escaping @MainActor () -> (shown: Int, full: Int) = { (0, 0) },
         foldersHoldMore: @escaping @MainActor () -> Bool = { false },
         photosHoldMore: @escaping @MainActor () -> Bool = { false },
+        hasRefusedFolderPhoto: @escaping @MainActor () -> Bool = { false },
         obsidianHoldsMore: @escaping @MainActor () -> Bool = { false },
         glow: @escaping @MainActor () -> (pending: Int, failed: Int) = { (0, 0) },
         keepsGarminGlow: @escaping @MainActor () -> Bool = { false },
@@ -149,6 +151,7 @@ final class WaitingSources {
             result.keepsGlow = watch.keepsGlow || keepsGarminGlow()
             result.foldersHoldMore = foldersHoldMore()
             result.photosHoldMore = photosHoldMore()
+            result.hasRefusedFolderPhoto = hasRefusedFolderPhoto()
             result.obsidianHoldsMore = obsidianHoldsMore()
             result.journalHasTakenIn = journalHasTakenIn()
             result.journalHasTakenInFromWatch = journalHasTakenInFromWatch()

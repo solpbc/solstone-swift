@@ -322,6 +322,8 @@ nonisolated final class StatusPaneTests: XCTestCase {
             // Something is kept back, so "nothing waiting" would be untrue too.
             (WaitingSnapshot(hiddenFolders: 1, journalHasTakenIn: true), SourceVocabulary.connectedLabel, nil),
             (WaitingSnapshot(foldersHoldMore: true, journalHasTakenIn: true), SourceVocabulary.connectedLabel, nil),
+            (WaitingSnapshot(hasRefusedFolderPhoto: true, journalHasTakenIn: true), SourceVocabulary.connectedLabel, SourceVocabulary.nothingWaitingToSync),
+            (WaitingSnapshot(photosHoldMore: true, hasRefusedFolderPhoto: true, journalHasTakenIn: true), SourceVocabulary.connectedLabel, nil),
             (WaitingSnapshot(photosHoldMore: true, journalHasTakenIn: true), SourceVocabulary.connectedLabel, nil),
             (WaitingSnapshot(foldersHoldMore: true), SourceVocabulary.connectedLabel, nil),
             (WaitingSnapshot(obsidianHoldsMore: true, journalHasTakenIn: true), SourceVocabulary.connectedLabel, nil),

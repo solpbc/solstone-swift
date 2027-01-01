@@ -1085,6 +1085,7 @@ struct SolstoneSwiftApp: App {
             folders: { (foldersEngine.displayWaitingCount, foldersEngine.waitingCount) },
             foldersHoldMore: { foldersEngine.holdsUncounted },
             photosHoldMore: { photosOutboxSource?.holdsUncounted == true },
+            hasRefusedFolderPhoto: { foldersEngine.hasRefusedPhoto },
             obsidianHoldsMore: { obsidianSource.status.keepsUnqueuedNotes },
             glow: { [weak appConfig] in
                 let session = appConfig?.glowSession

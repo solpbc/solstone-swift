@@ -1772,6 +1772,7 @@ final class FolderPhotosTests: XCTestCase {
                 ]
             ),
         ]
+        let reoffer = transport.wantedQueue
         await restartedEngine.syncFolderPhotos(folderID: fid, allowRemote: false)
         XCTAssertEqual(transport.uploadedPixels.count, 1)
         let fullReadsBeforePause = restartedEngine.photoIOCounters.snapshot().fullReads
@@ -1788,6 +1789,18 @@ final class FolderPhotosTests: XCTestCase {
         transport.journalPaused = false
         await restartedEngine.syncFolderPhotos(folderID: fid, allowRemote: false)
         XCTAssertEqual(transport.uploadedPixels.count, 2, "Resumed folder on iOS must deliver retained wanted lease")
+
+        transport.pixelUploadResultOverride = .permanentFailure(statusCode: 400, reasonCode: "file_metadata_invalid")
+        transport.wantedQueue = reoffer
+        await restartedEngine.syncFolderPhotos(folderID: fid, allowRemote: false)
+        XCTAssertEqual(transport.uploadedPixels.count, 3)
+        let afterRefusal = FoldersEngine(store: FoldersStore(fileURL: storeURL), transport: transport, clock: clock)
+        afterRefusal.isPairedProvider = { true }
+        await afterRefusal.refreshJournalMetadata()
+        XCTAssertTrue(afterRefusal.hasRefusedPhoto)
+        XCTAssertFalse(afterRefusal.holdsUncounted)
+        afterRefusal.setKinds(folderID: fid, kinds: kindsWithoutPhotos)
+        XCTAssertFalse(afterRefusal.hasRefusedPhoto)
     }
 
     func testFailedSpendOfSavedActivationSendsZeroScanStartThenRecovers() async throws {
