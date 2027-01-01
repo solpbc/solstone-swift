@@ -1097,9 +1097,11 @@ private struct OnThisPhoneRow: View {
                     .multilineTextAlignment(.trailing)
             }
 
-            Text(self.item.rowDescriptorText)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            if !self.item.rowDescriptorText.isEmpty {
+                Text(self.item.rowDescriptorText)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
 
             if let size = OnThisPhoneItemDetailPresentation.sizeText(bytes: self.item.bytes) {
                 Text(size).font(.caption).foregroundStyle(.secondary)

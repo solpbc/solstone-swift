@@ -538,6 +538,7 @@ final class ObsidianTransferHolder {
             let manifest = snapshot.manifest
             let part = manifest.payloadParts.first
             let attention = manifest.attention
+            let count = ObsidianTransfer.noteCount(manifest)
             return OnThisPhoneItem(
                 id: OnThisPhoneItemID.obsidianTransferIDString(itemID: snapshot.itemID),
                 sourceKind: .obsidian,
@@ -554,6 +555,8 @@ final class ObsidianTransferHolder {
                 segment: manifest.observerIngest?.segment,
                 deliveredAt: nil,
                 rawFileURL: nil,
+                itemCount: count > 0 ? count : nil,
+                vaultName: ObsidianTransfer.folderName(from: manifest),
                 failureReason: attention.map(\.ownerFailureReason),
                 failureAttemptCount: snapshot.attempts > 0 ? snapshot.attempts : nil,
                 retryAvailable: snapshot.state == .attention,

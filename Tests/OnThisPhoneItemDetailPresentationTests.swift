@@ -622,6 +622,192 @@ nonisolated final class OnThisPhoneItemDetailPresentationTests: XCTestCase {
         ])
         XCTAssertFalse(rows.contains { $0.label == "next" || $0.value.contains("tap retry") })
     }
+
+    func testCalendarAndObsidianNeverShowRawTransferFilename() throws {
+        let itemTime = Self.date(year: 2026, month: 6, day: 14, hour: 9, minute: 30)
+        let rawCalendar = "calendar_dcfd2b98a82e0939f41234567890abcdef1234567890abcdef12345678a059f.jsonl"
+        let rawObsidian = "obsidian_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.jsonl"
+
+        let calendarWithCount = Self.item(
+            sourceKind: .calendar,
+            sendState: .needsAttention,
+            filename: rawCalendar,
+            bytes: 111,
+            itemTime: itemTime,
+            itemCount: 3,
+            failureReason: "HTTP 503",
+            failureAttemptCount: 2,
+            retryAvailable: true
+        )
+        let expectedEvents = try XCTUnwrap(calendarWithCount.countLabel())
+        XCTAssertEqual(calendarWithCount.rowDescriptorText, expectedEvents)
+        XCTAssertEqual(calendarWithCount.rowPayloadText, expectedEvents)
+        XCTAssertEqual(calendarWithCount.dropDescriptor(kinds: [.calendar]), expectedEvents)
+        XCTAssertEqual(OnThisPhoneItemDetailPresentation.summaryBig(for: calendarWithCount), expectedEvents)
+        XCTAssertTrue(calendarWithCount.voiceOverText.contains(expectedEvents))
+        XCTAssertFalse(calendarWithCount.voiceOverText.contains(".jsonl"))
+        let calendarRows = OnThisPhoneItemDetailPresentation.detailRows(
+            for: calendarWithCount,
+            locale: Self.locale,
+            timeZone: Self.timeZone
+        )
+        XCTAssertFalse(calendarRows.contains { $0.label == SourceVocabulary.onThisPhoneFileLabel })
+        XCTAssertFalse(calendarRows.contains { $0.value.contains(".jsonl") })
+        XCTAssertEqual(calendarRows.map(\.label), [
+            SourceVocabulary.onThisPhoneWhenLabel,
+            SourceVocabulary.onThisPhoneFailureReasonLabel,
+            SourceVocabulary.onThisPhoneFailureStatusLabel,
+        ])
+
+        let calendarWithoutCount = Self.item(
+            sourceKind: .calendar,
+            filename: rawCalendar,
+            bytes: 111,
+            itemTime: itemTime,
+            itemCount: nil
+        )
+        XCTAssertTrue(calendarWithoutCount.rowDescriptorText.isEmpty)
+        XCTAssertEqual(
+            OnThisPhoneItemDetailPresentation.summaryBig(for: calendarWithoutCount),
+            SourceVocabulary.onThisPhoneSourceName(for: .calendar)
+        )
+        for text in [
+            calendarWithoutCount.rowDescriptorText,
+            calendarWithoutCount.rowPayloadText,
+            calendarWithoutCount.voiceOverText,
+            calendarWithoutCount.dropDescriptor(kinds: [.calendar]),
+            OnThisPhoneItemDetailPresentation.summaryBig(for: calendarWithoutCount),
+        ] {
+            XCTAssertFalse(text.contains("calendar_"))
+            XCTAssertFalse(text.contains(".jsonl"))
+        }
+
+        let obsidianWithCount = Self.item(
+            sourceKind: .obsidian,
+            filename: rawObsidian,
+            bytes: 2048,
+            itemTime: itemTime,
+            itemCount: 4,
+            vaultName: "Personal"
+        )
+        let expectedNotes = try XCTUnwrap(obsidianWithCount.countLabel())
+        XCTAssertEqual(obsidianWithCount.rowDescriptorText, expectedNotes)
+        XCTAssertEqual(obsidianWithCount.rowPayloadText, expectedNotes)
+        XCTAssertEqual(obsidianWithCount.dropDescriptor(kinds: [.obsidian]), expectedNotes)
+        XCTAssertEqual(OnThisPhoneItemDetailPresentation.summaryBig(for: obsidianWithCount), expectedNotes)
+        XCTAssertFalse(obsidianWithCount.voiceOverText.contains(".jsonl"))
+        let obsidianRows = OnThisPhoneItemDetailPresentation.detailRows(
+            for: obsidianWithCount,
+            locale: Self.locale,
+            timeZone: Self.timeZone
+        )
+        XCTAssertEqual(obsidianRows, [
+            OnThisPhoneDetailRow(label: AppStrings.ios_obsidian_vault(), value: "Personal"),
+            OnThisPhoneDetailRow(label: SourceVocabulary.onThisPhoneWhenLabel, value: Self.fullDateTime(itemTime)),
+        ])
+
+        let obsidianWithoutCount = Self.item(
+            sourceKind: .obsidian,
+            filename: rawObsidian,
+            bytes: 2048,
+            itemTime: itemTime,
+            itemCount: nil,
+            vaultName: "Personal"
+        )
+        XCTAssertEqual(obsidianWithoutCount.rowDescriptorText, "Personal")
+        XCTAssertEqual(obsidianWithoutCount.rowPayloadText, "Personal")
+        XCTAssertEqual(
+            OnThisPhoneItemDetailPresentation.summaryBig(for: obsidianWithoutCount),
+            SourceVocabulary.onThisPhoneSourceName(for: .obsidian)
+        )
+        XCTAssertFalse(obsidianWithoutCount.voiceOverText.contains(".jsonl"))
+
+        let obsidianBlankVault = Self.item(
+            sourceKind: .obsidian,
+            filename: rawObsidian,
+            bytes: 2048,
+            itemTime: itemTime,
+            itemCount: 1,
+            vaultName: "   \n "
+        )
+        XCTAssertFalse(
+            OnThisPhoneItemDetailPresentation.detailRows(
+                for: obsidianBlankVault,
+                locale: Self.locale,
+                timeZone: Self.timeZone
+            ).contains { $0.label == AppStrings.ios_obsidian_vault() }
+        )
+    }
+
+    func testCalendarAndObsidianTransferHoldersPopulateCountsAndVaultName() throws {
+        let now = Self.date(year: 2026, month: 6, day: 14, hour: 9, minute: 30)
+        let calendarManifest = TransferManifest(
+            itemID: UUID(),
+            source: CalendarTransfer.sourceKey,
+            createdAt: now,
+            priority: TransferPriorityInputs(basePriority: .low, sourceKey: CalendarTransfer.sourceKey),
+            payloadParts: [
+                TransferPayloadPartDescriptor(
+                    partID: CalendarTransfer.partID,
+                    kind: .file,
+                    relativePath: "calendar_0123456789abcdef.jsonl",
+                    filename: "calendar_0123456789abcdef.jsonl",
+                    contentType: CalendarTransfer.contentType,
+                    byteCount: 111,
+                    contentHash: "0123456789abcdef"
+                ),
+            ],
+            endpoint: TransferEndpointDescriptor(destinationKind: .observerIngest, path: "/app/devices/ingest"),
+            meta: .object(["source": .string(CalendarTransfer.sourceKey), "notes": .int(2)]),
+            appVersion: "1.0"
+        )
+        let calendarItem = try XCTUnwrap(CalendarTransferHolder.items(snapshots: [
+            TransferItemSnapshot(
+                manifest: calendarManifest,
+                state: .queued,
+                attempts: 0,
+                refusalPaced: false
+            ),
+        ]).first)
+        XCTAssertEqual(calendarItem.itemCount, 2)
+        XCTAssertFalse(calendarItem.rowDescriptorText.contains(".jsonl"))
+
+        let obsidianManifest = TransferManifest(
+            itemID: UUID(),
+            source: ObsidianTransfer.sourceKey,
+            createdAt: now,
+            priority: TransferPriorityInputs(basePriority: .low, sourceKey: ObsidianTransfer.sourceKey),
+            payloadParts: [
+                TransferPayloadPartDescriptor(
+                    partID: ObsidianTransfer.partID,
+                    kind: .file,
+                    relativePath: "obsidian_fedcba9876543210.jsonl",
+                    filename: "obsidian_fedcba9876543210.jsonl",
+                    contentType: ObsidianTransfer.contentType,
+                    byteCount: 256,
+                    contentHash: "fedcba9876543210"
+                ),
+            ],
+            endpoint: TransferEndpointDescriptor(destinationKind: .observerIngest, path: "/app/devices/ingest"),
+            meta: .object([
+                "vaultID": .string("vault-1"),
+                "folderName": .string("JournalVault"),
+                "notes": .int(5),
+            ]),
+            appVersion: "1.0"
+        )
+        let obsidianItem = try XCTUnwrap(ObsidianTransferHolder.items(snapshots: [
+            TransferItemSnapshot(
+                manifest: obsidianManifest,
+                state: .queued,
+                attempts: 0,
+                refusalPaced: false
+            ),
+        ]).first)
+        XCTAssertEqual(obsidianItem.itemCount, 5)
+        XCTAssertEqual(obsidianItem.vaultName, "JournalVault")
+        XCTAssertFalse(obsidianItem.rowDescriptorText.contains(".jsonl"))
+    }
 }
 
 private extension OnThisPhoneItemDetailPresentationTests {
@@ -645,6 +831,8 @@ private extension OnThisPhoneItemDetailPresentationTests {
         rawFileURL: URL? = nil,
         audioDurationS: Double? = nil,
         locationFixCount: Int? = nil,
+        itemCount: Int? = nil,
+        vaultName: String? = nil,
         failureReason: String? = nil,
         failureAttemptCount: Int? = nil,
         sourceLabel: String? = nil,
@@ -671,6 +859,8 @@ private extension OnThisPhoneItemDetailPresentationTests {
             rawFileURL: rawFileURL,
             audioDurationS: audioDurationS,
             locationFixCount: locationFixCount,
+            itemCount: itemCount,
+            vaultName: vaultName,
             failureReason: failureReason,
             failureAttemptCount: failureAttemptCount,
             sourceLabel: sourceLabel,

@@ -8,6 +8,8 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Fixed
 
+- on iphone and ipad, files dragged onto the journal while dashboard lock covered it could still be accepted for import. now dragged files are ignored while dashboard lock covers it.
+- on iphone and ipad, waiting calendar events and Obsidian notes on "on this device" showed a raw internal filename in the list, on their own page and in VoiceOver. now they show how many events or notes are waiting, and for Obsidian notes, that page lists the vault name when it's known.
 - on iphone and ipad, if solstone quit while audio was on, control center could still say audio was on even after you opened the app again. now when you reopen solstone, the audio button shows off. until you open the app, both the lock screen and control center can still say audio is on after audio stops.
 
 - on iphone and ipad, a widget could say "unavailable" a minute after you left the app. now it keeps the last count for up to a day. the small and medium widgets show when it was counted.

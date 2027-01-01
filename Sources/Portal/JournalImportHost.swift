@@ -669,6 +669,9 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
     private var busy = false
     private var pickerContinuation: CheckedContinuation<[URL]?, Never>?
     private var pendingDrop: (token: String, staging: JournalDropStaging)?
+    private var pendingDropExpiryTask: Task<Void, Never>?
+    var dropLifetime: Duration = .seconds(60)
+    var hasPendingDrop: Bool { self.pendingDrop != nil }
     private var isTornDown = false
 
     /// `nil` when the bundle has no usable contract or the entry address has no origin, so the
@@ -1032,7 +1035,10 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
         self.webView = webView
         dashboard?.activeHost = self
         dashboard?.changed = { [weak self] in
-            if self?.dashboard?.covered == true { self?.webView?.endEditing(true) }
+            if self?.dashboard?.covered == true {
+                self?.webView?.endEditing(true)
+                self?.clearPendingDrop()
+            }
             self?.updatePanelCover()
             self?.sendDashboardState()
         }
@@ -1102,6 +1108,8 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
     }
 
     private func clearPendingDrop() {
+        self.pendingDropExpiryTask?.cancel()
+        self.pendingDropExpiryTask = nil
         self.pendingDrop?.staging.cancelAndCleanup()
         self.pendingDrop = nil
     }
@@ -1514,7 +1522,12 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
 
     private func pick(_ message: [String: Any]) async -> [String: Any] {
         guard let intake = self.intake else { return ["outcome": "refused"] }
-        guard !self.busy else { return ["outcome": "busy"] }
+        guard !self.busy else {
+            if let token = message["drop"] as? String, self.pendingDrop?.token == token {
+                self.clearPendingDrop()
+            }
+            return ["outcome": "busy"]
+        }
         guard let area = message["area"] as? String, !area.isEmpty, area.utf8.count <= 96,
               let context = message["context"] as? [String: Any],
               let flag = message["multiple"] as? NSNumber, CFGetTypeID(flag) == CFBooleanGetTypeID(),
@@ -1529,7 +1542,13 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
         let generation = self.documentGeneration
 
         if let token = message["drop"] as? String {
+            if self.dashboard?.covered == true {
+                self.clearPendingDrop()
+                return ["outcome": "refused"]
+            }
             guard let drop = self.pendingDrop, drop.token == token else { return ["outcome": "refused"] }
+            self.pendingDropExpiryTask?.cancel()
+            self.pendingDropExpiryTask = nil
             self.pendingDrop = nil
             defer { drop.staging.cancelAndCleanup() }
             let entries = await drop.staging.waitForEntries()
@@ -1682,7 +1701,8 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
     // MARK: - Drops
 
     func dropInteraction(_ interaction: UIDropInteraction, canHandle session: any UIDropSession) -> Bool {
-        self.intake != nil && self.pageReady && !self.isTornDown && session.hasItemsConforming(toTypeIdentifiers: [UTType.data.identifier])
+        self.intake != nil && self.pageReady && !self.isTornDown && self.dashboard?.covered != true
+            && session.hasItemsConforming(toTypeIdentifiers: [UTType.data.identifier])
             && session.items.contains { item in
                 JournalDropStaging.contentType(for: item.itemProvider.registeredTypeIdentifiers) != nil
             }
@@ -1701,11 +1721,19 @@ final class JournalImportHost: NSObject, WKScriptMessageHandlerWithReply, UIDocu
     /// general import.
     @discardableResult
     func offerDrop(_ providers: [NSItemProvider]) -> String? {
-        guard self.pageReady, !providers.isEmpty, let webView = self.webView else { return nil }
+        guard self.pageReady, !self.isTornDown, self.dashboard?.covered != true,
+              !providers.isEmpty, let webView = self.webView
+        else { return nil }
         self.clearPendingDrop()
         let token = UUID().uuidString.lowercased()
         let staging = JournalDropStaging.start(providers: providers, token: token, maxFiles: Self.maxFiles)
         self.pendingDrop = (token, staging)
+        let lifetime = self.dropLifetime
+        self.pendingDropExpiryTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: lifetime)
+            guard !Task.isCancelled, let self, self.pendingDrop?.token == token else { return }
+            self.clearPendingDrop()
+        }
         let event = (try? JSONEncoder().encode(self.contract.drop)).flatMap { String(data: $0, encoding: .utf8) } ?? "\"\""
         let script = "window.dispatchEvent(new CustomEvent(\(event),{cancelable:true,detail:{token:'\(token)'}}))"
         webView.evaluateJavaScript(script, in: nil, in: .page) { _ in }

@@ -866,6 +866,98 @@ final class JournalImportHostTests: XCTestCase {
 
     // MARK: - Helpers
 
+    func testCoveredDashboardRefusesDropOfferAndClearsPendingDropOnLock() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let pref = DashboardLockPreference(directory: directory, capability: { (true, nil) }) { _ in true }
+        await pref.setEnabled(true)
+        let dashboard = DashboardAdmission(preference: pref)
+        let (web, host) = try self.makeWebView(intake: FakeImportIntake(), dashboard: dashboard)
+        defer { host.teardown(controller: web.configuration.userContentController) }
+        _ = try await self.send(["type": "host.ready"], to: host)
+        XCTAssertTrue(dashboard.covered)
+
+        let sourceDir = FileManager.default.temporaryDirectory.appendingPathComponent("drop-lock-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: sourceDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: sourceDir) }
+        let sourceFile = sourceDir.appendingPathComponent("secret.txt")
+        try Data("secret".utf8).write(to: sourceFile)
+        let provider = try XCTUnwrap(NSItemProvider(contentsOf: sourceFile))
+
+        XCTAssertNil(host.offerDrop([provider]))
+        XCTAssertFalse(host.hasPendingDrop)
+
+        // Positive twin: once unlocked, drops are accepted and staged.
+        await dashboard.unlock()
+        XCTAssertFalse(dashboard.covered)
+        let token = try XCTUnwrap(host.offerDrop([provider]))
+        XCTAssertTrue(host.hasPendingDrop)
+        let stagingDir = FileManager.default.temporaryDirectory.appendingPathComponent("journal-drop-\(token)", isDirectory: true)
+        let stagedDeadline = Date().addingTimeInterval(5)
+        while Date() < stagedDeadline, !FileManager.default.fileExists(atPath: stagingDir.path) {
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: stagingDir.path))
+
+        // Locking while a drop is pending clears the staged copy and refuses a late pick.
+        dashboard.revoke()
+        XCTAssertTrue(dashboard.covered)
+        XCTAssertFalse(host.hasPendingDrop)
+        let goneDeadline = Date().addingTimeInterval(5)
+        while Date() < goneDeadline, FileManager.default.fileExists(atPath: stagingDir.path) {
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: stagingDir.path))
+        var pick = self.pickCase
+        pick["id"] = "locked-drop"
+        pick["drop"] = token
+        let reply = try await self.send(pick, to: host)
+        XCTAssertEqual(reply["outcome"] as? String, "refused")
+    }
+
+    func testUnclaimedPendingDropExpiresAndCleansUpStagedDirectory() async throws {
+        let (web, host) = try self.makeWebView(intake: FakeImportIntake())
+        defer { host.teardown(controller: web.configuration.userContentController) }
+        host.dropLifetime = .seconds(1)
+        _ = try await self.send(["type": "host.ready"], to: host)
+
+        let sourceDir = FileManager.default.temporaryDirectory.appendingPathComponent("drop-expire-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: sourceDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: sourceDir) }
+        let sourceFile = sourceDir.appendingPathComponent("note.txt")
+        try Data("ephemeral".utf8).write(to: sourceFile)
+
+        let provider = NSItemProvider()
+        provider.suggestedName = "note.txt"
+        provider.registerFileRepresentation(
+            forTypeIdentifier: UTType.plainText.identifier, fileOptions: [], visibility: .all
+        ) { completion in
+            completion(sourceFile, false, nil)
+            return nil
+        }
+        let token = try XCTUnwrap(host.offerDrop([provider]))
+        XCTAssertTrue(host.hasPendingDrop)
+        let stagingDir = FileManager.default.temporaryDirectory.appendingPathComponent("journal-drop-\(token)", isDirectory: true)
+        let stagedDeadline = Date().addingTimeInterval(5)
+        while Date() < stagedDeadline, !FileManager.default.fileExists(atPath: stagingDir.path) {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: stagingDir.path))
+
+        let goneDeadline = Date().addingTimeInterval(5)
+        while Date() < goneDeadline, (host.hasPendingDrop || FileManager.default.fileExists(atPath: stagingDir.path)) {
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        XCTAssertFalse(host.hasPendingDrop)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: stagingDir.path))
+
+        var pick = self.pickCase
+        pick["id"] = "expired-drop"
+        pick["drop"] = token
+        let reply = try await self.send(pick, to: host)
+        XCTAssertEqual(reply["outcome"] as? String, "refused")
+    }
+
     private func makeHost(
         _ intake: FakeImportIntake,
         presentPicker: (@MainActor (UIViewController) -> Bool)? = nil

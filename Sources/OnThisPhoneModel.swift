@@ -165,6 +165,8 @@ nonisolated struct OnThisPhoneItem: Identifiable, Sendable, Equatable {
     let rawFileURL: URL?
     let audioDurationS: Double?
     let locationFixCount: Int?
+    let itemCount: Int?
+    let vaultName: String?
     let failureReason: String?
     let failureAttemptCount: Int?
     let sourceLabel: String?
@@ -197,6 +199,8 @@ nonisolated struct OnThisPhoneItem: Identifiable, Sendable, Equatable {
         rawFileURL: URL?,
         audioDurationS: Double? = nil,
         locationFixCount: Int? = nil,
+        itemCount: Int? = nil,
+        vaultName: String? = nil,
         failureReason: String? = nil,
         failureAttemptCount: Int? = nil,
         sourceLabel: String? = nil,
@@ -224,6 +228,8 @@ nonisolated struct OnThisPhoneItem: Identifiable, Sendable, Equatable {
         self.rawFileURL = rawFileURL
         self.audioDurationS = audioDurationS
         self.locationFixCount = locationFixCount
+        self.itemCount = itemCount
+        self.vaultName = vaultName
         self.failureReason = failureReason
         self.failureAttemptCount = failureAttemptCount
         self.sourceLabel = sourceLabel
@@ -255,6 +261,33 @@ nonisolated struct OnThisPhoneItem: Identifiable, Sendable, Equatable {
         (self.itemTime ?? self.deliveredAt)?.formatted(date: .omitted, time: .shortened).latinDigits ?? ""
     }
 
+    private static func groupedCount(_ value: Int, locale: Locale) -> String {
+        let formatter = NumberFormatter()
+        formatter.locale = locale
+        formatter.numberStyle = .decimal
+        return formatter.string(from: NSNumber(value: value))?.latinDigits ?? String(value)
+    }
+
+    func countLabel(locale: Locale = .current) -> String? {
+        guard let count = self.itemCount, count > 0 else { return nil }
+        let display = Self.groupedCount(count, locale: locale)
+        switch self.sourceKind {
+        case .calendar:
+            return AppStrings.ios_intake_count_events(count, display)
+        case .obsidian:
+            return AppStrings.ios_intake_count_notes(count, display)
+        case .audio, .location, .screencast, .share:
+            return nil
+        }
+    }
+
+    var trimmedVaultName: String? {
+        guard let trimmed = self.vaultName?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !trimmed.isEmpty
+        else { return nil }
+        return trimmed
+    }
+
     var rowDescriptorText: String {
         switch self.sourceKind {
         case .audio:
@@ -271,8 +304,12 @@ nonisolated struct OnThisPhoneItem: Identifiable, Sendable, Equatable {
             } ?? SourceVocabulary.notProvided
         case .screencast:
             return self.filename ?? SourceVocabulary.notProvided
-        case .share, .calendar, .obsidian:
+        case .share:
             return self.filename ?? SourceVocabulary.notProvided
+        case .calendar:
+            return self.countLabel() ?? ""
+        case .obsidian:
+            return self.countLabel() ?? self.trimmedVaultName ?? ""
         }
     }
 
@@ -288,8 +325,12 @@ nonisolated struct OnThisPhoneItem: Identifiable, Sendable, Equatable {
                 ?? self.withTime(SourceVocabulary.onThisPhoneDropKinds([.location]))
         case .screencast:
             return SourceVocabulary.onThisPhoneDropScreencastDescriptor
-        case .share, .calendar, .obsidian:
+        case .share:
             return self.filename ?? SourceVocabulary.notProvided
+        case .calendar:
+            return self.countLabel() ?? self.withTime(SourceVocabulary.onThisPhoneSourceName(for: .calendar))
+        case .obsidian:
+            return self.countLabel() ?? self.withTime(SourceVocabulary.onThisPhoneSourceName(for: .obsidian))
         }
     }
 
@@ -342,8 +383,12 @@ nonisolated struct OnThisPhoneItem: Identifiable, Sendable, Equatable {
             return AppStrings.ios_frame_onthisphonemodel_n230("\(countText)", itemTime.formatted().latinDigits)
         case .screencast:
             return self.filename ?? SourceVocabulary.notProvided
-        case .share, .calendar, .obsidian:
+        case .share:
             return self.filename ?? SourceVocabulary.notProvided
+        case .calendar:
+            return self.countLabel() ?? self.rowTimestampText
+        case .obsidian:
+            return self.countLabel() ?? self.trimmedVaultName ?? self.rowTimestampText
         }
     }
 

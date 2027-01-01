@@ -108,9 +108,9 @@ nonisolated enum OnThisPhoneItemDetailPresentation {
         case .share:
             return item.filename ?? SourceVocabulary.onThisPhone
         case .calendar:
-            return item.filename ?? SourceVocabulary.onThisPhoneSourceName(for: .calendar)
+            return item.countLabel() ?? SourceVocabulary.onThisPhoneSourceName(for: .calendar)
         case .obsidian:
-            return item.filename ?? SourceVocabulary.onThisPhoneSourceName(for: .obsidian)
+            return item.countLabel() ?? SourceVocabulary.onThisPhoneSourceName(for: .obsidian)
         }
     }
 
@@ -380,7 +380,7 @@ nonisolated enum OnThisPhoneItemDetailPresentation {
         } ?? SourceVocabulary.notProvided
 
         switch item.sourceKind {
-        case .audio, .screencast, .share, .calendar, .obsidian:
+        case .audio, .screencast, .share:
             var rows = [
                 OnThisPhoneDetailRow(
                     label: SourceVocabulary.onThisPhoneFileLabel,
@@ -391,20 +391,15 @@ nonisolated enum OnThisPhoneItemDetailPresentation {
                 ),
                 OnThisPhoneDetailRow(label: SourceVocabulary.onThisPhoneWhenLabel, value: when),
             ]
-            if let sourceLabel = self.nonEmpty(item.sourceLabel) {
-                rows.append(OnThisPhoneDetailRow(label: SourceVocabulary.onThisPhoneSourceLabel, value: sourceLabel))
+            self.appendContextAndFailureRows(for: item, to: &rows)
+            return rows
+        case .calendar, .obsidian:
+            var rows: [OnThisPhoneDetailRow] = []
+            if item.sourceKind == .obsidian, let vault = item.trimmedVaultName {
+                rows.append(OnThisPhoneDetailRow(label: AppStrings.ios_obsidian_vault(), value: vault))
             }
-            if let failureReason = self.nonEmpty(item.failureReason) {
-                rows.append(OnThisPhoneDetailRow(label: SourceVocabulary.onThisPhoneFailureReasonLabel, value: failureReason))
-            }
-            if item.retryAvailable || item.sendState == .needsAttention,
-               let failureAttemptCount = item.failureAttemptCount
-            {
-                rows.append(OnThisPhoneDetailRow(
-                    label: SourceVocabulary.onThisPhoneFailureStatusLabel,
-                    value: SourceVocabulary.onThisPhoneFailureAttemptStatus(count: failureAttemptCount)
-                ))
-            }
+            rows.append(OnThisPhoneDetailRow(label: SourceVocabulary.onThisPhoneWhenLabel, value: when))
+            self.appendContextAndFailureRows(for: item, to: &rows)
             return rows
         case .location:
             return [
@@ -421,6 +416,25 @@ nonisolated enum OnThisPhoneItemDetailPresentation {
 }
 
 private extension OnThisPhoneItemDetailPresentation {
+    nonisolated static func appendContextAndFailureRows(
+        for item: OnThisPhoneItem,
+        to rows: inout [OnThisPhoneDetailRow]
+    ) {
+        if let sourceLabel = self.nonEmpty(item.sourceLabel) {
+            rows.append(OnThisPhoneDetailRow(label: SourceVocabulary.onThisPhoneSourceLabel, value: sourceLabel))
+        }
+        if let failureReason = self.nonEmpty(item.failureReason) {
+            rows.append(OnThisPhoneDetailRow(label: SourceVocabulary.onThisPhoneFailureReasonLabel, value: failureReason))
+        }
+        if item.retryAvailable || item.sendState == .needsAttention,
+           let failureAttemptCount = item.failureAttemptCount
+        {
+            rows.append(OnThisPhoneDetailRow(
+                label: SourceVocabulary.onThisPhoneFailureStatusLabel,
+                value: SourceVocabulary.onThisPhoneFailureAttemptStatus(count: failureAttemptCount)
+            ))
+        }
+    }
     nonisolated static func isThumbnailContentType(_ contentType: String?) -> Bool {
         guard let contentType = contentType?.lowercased() else { return false }
         switch contentType {

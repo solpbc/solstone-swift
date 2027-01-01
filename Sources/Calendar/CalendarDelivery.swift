@@ -276,6 +276,7 @@ final class CalendarTransferHolder {
             let manifest = snapshot.manifest
             let part = manifest.payloadParts.first
             let attention = manifest.attention
+            let count = CalendarTransfer.noteCount(manifest)
             return OnThisPhoneItem(
                 id: OnThisPhoneItemID.calendarTransferIDString(itemID: snapshot.itemID),
                 sourceKind: .calendar,
@@ -292,6 +293,7 @@ final class CalendarTransferHolder {
                 segment: manifest.observerIngest?.segment,
                 deliveredAt: nil,
                 rawFileURL: nil,
+                itemCount: count > 0 ? count : nil,
                 failureReason: attention.map(\.ownerFailureReason),
                 failureAttemptCount: snapshot.attempts > 0 ? snapshot.attempts : nil,
                 retryAvailable: snapshot.state == .attention,
