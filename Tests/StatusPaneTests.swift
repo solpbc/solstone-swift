@@ -283,7 +283,8 @@ nonisolated final class StatusPaneTests: XCTestCase {
                     let lead = StatusPaneLead.resolve(
                         pillState: pill,
                         waitingTotal: 0,
-                        showsConnectionDetails: showsConnectionDetails
+                        showsConnectionDetails: showsConnectionDetails,
+                        quiet: .caughtUp
                     )
                     XCTAssertNotEqual(lead.region.accessibilityIdentifier, "shell.pane.status.awaitingMarkConfirmation")
                     XCTAssertNil(lead.subline)
