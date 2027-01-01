@@ -47,6 +47,8 @@ private final class WatchConnectivityBackgroundRefreshTask: WatchBackgroundRefre
         self.id = ObjectIdentifier(task)
     }
 
+    var systemTask: AnyObject { self.task }
+
     func complete() {
         self.task.setTaskCompletedWithSnapshot(false)
     }

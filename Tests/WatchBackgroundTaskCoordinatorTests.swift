@@ -149,6 +149,59 @@ nonisolated final class WatchBackgroundTaskCoordinatorTests: XCTestCase {
         XCTAssertEqual(third.completeCallCount, 1)
     }
 
+    /// A freed task's address, and so its `id`, can go to the next one.
+    @MainActor
+    func testNewTaskWithACompletedTasksIDIsStillCompleted() async {
+        let session = MockWatchConnectivitySession()
+        let coordinator = WatchBackgroundTaskCoordinator(session: session, clock: MockObserverClock())
+        session.activationState = .activated
+        session.hasContentPending = false
+        let reusedID = ObjectIdentifier(session)
+
+        weak var freed: AnyObject?
+        do {
+            let first = SpyWatchBackgroundRefreshTask(id: reusedID)
+            freed = first.systemTask
+            coordinator.handle(first)
+            XCTAssertEqual(first.completeCallCount, 1)
+        }
+        XCTAssertNil(freed, "a completed task must not be kept alive")
+
+        let second = SpyWatchBackgroundRefreshTask(id: reusedID)
+        coordinator.handle(second)
+        XCTAssertEqual(second.completeCallCount, 1)
+
+        session.hasContentPending = true
+        let held = SpyWatchBackgroundRefreshTask(id: reusedID)
+        coordinator.handle(held)
+        session.hasContentPending = false
+        session.emitSessionEvent()
+        XCTAssertEqual(held.completeCallCount, 1)
+    }
+
+    @MainActor
+    func testTheSameSystemTaskHandedTwiceIsCompletedOnce() async {
+        let session = MockWatchConnectivitySession()
+        let coordinator = WatchBackgroundTaskCoordinator(session: session, clock: MockObserverClock())
+        session.activationState = .activated
+        session.hasContentPending = false
+        let systemTask = NSObject()
+        let first = SpyWatchBackgroundRefreshTask(systemTask: systemTask)
+        let again = SpyWatchBackgroundRefreshTask(systemTask: systemTask)
+
+        coordinator.handle(first)
+        coordinator.handle(first)
+        coordinator.handle(again)
+        XCTAssertEqual(first.completeCallCount, 1)
+        XCTAssertEqual(again.completeCallCount, 0)
+
+        session.hasContentPending = true
+        coordinator.handle(again)
+        session.hasContentPending = false
+        session.emitSessionEvent()
+        XCTAssertEqual(again.completeCallCount, 0)
+    }
+
     @MainActor
     func testEvaluationReadsSessionStateFreshOnEachEvent() async {
         let session = MockWatchConnectivitySession()
@@ -202,11 +255,14 @@ nonisolated final class WatchBackgroundTaskCoordinatorTests: XCTestCase {
 
 @MainActor
 private final class SpyWatchBackgroundRefreshTask: WatchBackgroundRefreshTask {
-    var id: ObjectIdentifier {
-        ObjectIdentifier(self)
-    }
-
+    let id: ObjectIdentifier
+    let systemTask: AnyObject
     private(set) var completeCallCount = 0
+
+    init(systemTask: AnyObject = NSObject(), id: ObjectIdentifier? = nil) {
+        self.systemTask = systemTask
+        self.id = id ?? ObjectIdentifier(systemTask)
+    }
 
     func complete() {
         self.completeCallCount += 1

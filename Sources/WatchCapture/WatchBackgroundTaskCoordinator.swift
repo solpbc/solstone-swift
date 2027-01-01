@@ -10,6 +10,9 @@ nonisolated private let watchBackgroundTaskLog = Logger(subsystem: "app.solstone
 @MainActor
 protocol WatchBackgroundRefreshTask: AnyObject {
     var id: ObjectIdentifier { get }
+    /// The system's own task. A later one can be given a freed one's `id`, so only the object
+    /// says whether it was already completed.
+    var systemTask: AnyObject { get }
     func complete()
 }
 
@@ -21,7 +24,8 @@ final class WatchBackgroundTaskCoordinator {
     private let storageActor: WatchCaptureStorageActor?
 
     private var heldTasks: [ObjectIdentifier: any WatchBackgroundRefreshTask] = [:]
-    private var completedTaskIDs: Set<ObjectIdentifier> = []
+    private var completedTasks: [ObjectIdentifier: CompletedTask] = [:]
+    private var completedTaskCount = 0
     private var deadlineTask: Task<Void, Never>?
 
     init(
@@ -49,7 +53,7 @@ final class WatchBackgroundTaskCoordinator {
             return
         }
 
-        guard !self.completedTaskIDs.contains(task.id) else { return }
+        guard !self.isCompleted(task) else { return }
         let didInsert = self.heldTasks.updateValue(task, forKey: task.id) == nil
         if didInsert {
             watchBackgroundTaskLog.debug("watch background: held task count=\(self.heldTasks.count, privacy: .public)")
@@ -59,6 +63,15 @@ final class WatchBackgroundTaskCoordinator {
 }
 
 private extension WatchBackgroundTaskCoordinator {
+    /// Weak, so a freed task is never matched by the next one at its address.
+    struct CompletedTask {
+        weak var systemTask: AnyObject?
+    }
+
+    func isCompleted(_ task: any WatchBackgroundRefreshTask) -> Bool {
+        self.completedTasks[task.id]?.systemTask === task.systemTask
+    }
+
     func handleSessionEvent() {
         guard self.evaluate() else { return }
         self.completeAllHeld(reason: "session-ready")
@@ -69,16 +82,17 @@ private extension WatchBackgroundTaskCoordinator {
     }
 
     func complete(_ task: any WatchBackgroundRefreshTask, reason: String) {
-        guard !self.completedTaskIDs.contains(task.id) else { return }
+        guard !self.isCompleted(task) else { return }
         self.heldTasks.removeValue(forKey: task.id)
-        self.completedTaskIDs.insert(task.id)
+        self.completedTasks[task.id] = CompletedTask(systemTask: task.systemTask)
+        self.completedTaskCount += 1
         task.complete()
         if let storageActor {
             Task { @MainActor in
                 await storageActor.recordRelayBackgroundWake(
                     reason: reason,
                     heldTaskCount: self.heldTasks.count,
-                    completedTaskCount: self.completedTaskIDs.count,
+                    completedTaskCount: self.completedTaskCount,
                     deadlineCount: reason == "deadline" ? 1 : 0,
                     at: self.clock.now()
                 )
