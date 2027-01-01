@@ -8,9 +8,11 @@ import XCTest
 @MainActor
 private final class ObserverCaptureControlReloadSpy: ObserverCaptureControlReloading {
     private(set) var kinds: [String] = []
+    var onReload: (() -> Void)?
 
     func reloadControls(ofKind kind: String) {
         self.kinds.append(kind)
+        self.onReload?()
     }
 }
 
@@ -36,6 +38,40 @@ nonisolated final class ObserverCaptureControlMirrorWriterTests: XCTestCase {
         try? FileManager.default.removeItem(at: self.rootURL)
         self.rootURL = nil
         super.tearDown()
+    }
+
+    @MainActor
+    func testLaunchCorrectsCachedControlEvenAfterExpiryOrAnotherWritersOff() throws {
+        let root = self.rootURL!
+        let clock = MirrorWriterDateSource(Date(timeIntervalSince1970: 1_776_144_000))
+        let mirror = AppGroupMirror(rootURLProvider: { root }, now: { clock.value }, reloadTimelines: {})
+        let pairing = AppGroupMirror.PairingSnapshot(journalName: "mark", isPaired: true)
+        for age in [0.0, 120.0] {
+            let countTime = clock.value
+            try mirror.updateSessionAndSources(
+                pairing: pairing, microphonePermission: .granted,
+                session: .live(mode: .meeting, startedAt: clock.value),
+                sourceStates: [.observer: .active, .location: .active], backlogCount: 7,
+                awaitingMarkConfirmation: false
+            ).get()
+            clock.value.addTimeInterval(age)
+            let controls = ObserverCaptureControlReloadSpy()
+            controls.onReload = {
+                let stored = mirror.latestStoredSnapshot()
+                XCTAssertEqual(stored?.snapshot.session, .notLive)
+                XCTAssertFalse(ObserverCaptureControlState.value(
+                    storedSnapshot: stored?.snapshot, isFresh: stored?.isFresh ?? false
+                ).isOn)
+            }
+            ObserverCaptureControlMirrorWriter.resetAfterExit(mirror: mirror, controls: controls)
+            let updated = try XCTUnwrap(mirror.snapshot())
+            XCTAssertEqual(updated.pairing, pairing)
+            XCTAssertEqual(updated.sourceStates[.location], age == 0 ? .active : nil)
+            XCTAssertEqual(updated.backlogCount, 7)
+            XCTAssertEqual(updated.countedAt, countTime)
+            ObserverCaptureControlMirrorWriter.resetAfterExit(mirror: mirror, controls: controls)
+            XCTAssertEqual(controls.kinds, [observerCaptureControlKind, observerCaptureControlKind])
+        }
     }
 
     @MainActor

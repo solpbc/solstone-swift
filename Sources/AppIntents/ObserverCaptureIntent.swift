@@ -79,6 +79,21 @@ struct ObserverCaptureControlCenterReloader: ObserverCaptureControlReloading {
 
 @MainActor
 enum ObserverCaptureControlMirrorWriter {
+    /// An app process cannot inherit a recording. Even if another writer already
+    /// cleared the file, Control Center can still be showing its previous value.
+    static func resetAfterExit(
+        mirror: AppGroupMirror,
+        controls: any ObserverCaptureControlReloading = ObserverCaptureControlCenterReloader()
+    ) {
+        if case .live = mirror.latestStoredSnapshot()?.snapshot.session {
+            if case .failure(let error) = self.update(session: .notLive, mirror: mirror, controls: controls) {
+                observerCaptureIntentLog.error("audio control reset failed: \(String(describing: error), privacy: .public)")
+            }
+        } else {
+            controls.reloadControls(ofKind: observerCaptureControlKind)
+        }
+    }
+
     @discardableResult
     static func update(
         session: AppGroupMirror.SessionState,

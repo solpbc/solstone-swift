@@ -602,6 +602,7 @@ nonisolated final class ObserverCaptureActionButtonTests: XCTestCase {
             controls: controls
         )
         XCTAssertEqual(stopController.stopCalls, 2)
+        XCTAssertEqual(stopController.startCalls, 0)
         XCTAssertEqual(mirror.snapshot()?.session, .notLive)
         XCTAssertEqual(controls.kinds.count, controlsBeforeStop + 2)
 
