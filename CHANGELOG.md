@@ -6,6 +6,8 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ## [Unreleased]
 
+## [2.0.54 (210)] - 2027-01-01
+
 ### Fixed
 
 - on iphone and ipad, files dragged onto the journal while dashboard lock covers it are now ignored.
