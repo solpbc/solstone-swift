@@ -250,6 +250,9 @@ nonisolated final class HomeStatusPillStateTests: XCTestCase {
                 let held = HomeStatusPillLabel(state: .caughtUp, backlog: .known(0), isHeld: true, isOnSky: true)
                 let dot = try XCTUnwrap(Self.contrastOfParts(held, on: ground, scheme).first)
                 XCTAssertGreaterThanOrEqual(dot, 3, "hollow dot on \(ground)")
+                XCTAssertTrue(try Self.showsGroundInsideDot(held, on: ground, scheme), "hollow dot on \(ground)")
+                let green = HomeStatusPillLabel(state: .caughtUp, backlog: .known(0), isOnSky: true)
+                XCTAssertFalse(try Self.showsGroundInsideDot(green, on: ground, scheme), "green dot on \(ground)")
             }
         }
         // As the pill in the bar draws it, the same measurement finds the gray word and the orange dot.
@@ -260,22 +263,22 @@ nonisolated final class HomeStatusPillStateTests: XCTestCase {
         XCTAssertLessThan(try XCTUnwrap(inTheBar.last), 3)
     }
 
-    /// The strongest contrast with the ground in each part, from the left. A gap of 2.5 points ends a part.
+    private static let scale: CGFloat = 3
+    private static let padding: CGFloat = 4
+
+    /// A status drawn on a ground, with the color at each place in it.
     @MainActor
-    private static func contrastOfParts(_ label: HomeStatusPillLabel, on hex: String, _ scheme: ColorScheme) throws -> [Double] {
+    private static func draw(
+        _ label: HomeStatusPillLabel, on hex: String, _ scheme: ColorScheme
+    ) throws -> (ground: [Double], width: Int, height: Int, color: (Int, Int) -> [Double]) {
         let value = try XCTUnwrap(Int(hex.dropFirst(), radix: 16))
         let ground = [value >> 16 & 255, value >> 8 & 255, value & 255].map { Double($0) / 255 }
-        func luminance(_ color: [Double]) -> Double {
-            let linear = color.map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
-            return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
-        }
-        let scale: CGFloat = 3
         let renderer = ImageRenderer(
-            content: label.fixedSize().padding(4)
+            content: label.fixedSize().padding(Self.padding)
                 .background(Color(.sRGB, red: ground[0], green: ground[1], blue: ground[2]))
                 .environment(\.colorScheme, scheme)
         )
-        renderer.scale = scale
+        renderer.scale = Self.scale
         let image = try XCTUnwrap(renderer.cgImage)
         let width = image.width, height = image.height
         var bytes = [UInt8](repeating: 0, count: width * height * 4)
@@ -287,18 +290,40 @@ nonisolated final class HomeStatusPillStateTests: XCTestCase {
             ))
             context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
         }
-        let behind = luminance(ground)
+        let drawn = bytes
+        return (ground, width, height, { x, y in
+            let i = (y * width + x) * 4
+            return drawn[i..<(i + 3)].map { Double($0) / 255 }
+        })
+    }
+
+    /// Whether the middle of the dot is the ground itself, give or take a rounding.
+    @MainActor
+    private static func showsGroundInsideDot(_ label: HomeStatusPillLabel, on hex: String, _ scheme: ColorScheme) throws -> Bool {
+        let drawn = try Self.draw(label, on: hex, scheme)
+        let middle = drawn.color(Int((Self.padding + HomeStatusDot.baseSize / 2) * Self.scale), drawn.height / 2)
+        return zip(middle, drawn.ground).allSatisfy { abs($0 - $1) < 0.02 }
+    }
+
+    /// The strongest contrast with the ground in each part, from the left. A gap of 2.5 points ends a part.
+    @MainActor
+    private static func contrastOfParts(_ label: HomeStatusPillLabel, on hex: String, _ scheme: ColorScheme) throws -> [Double] {
+        func luminance(_ color: [Double]) -> Double {
+            let linear = color.map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+            return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+        }
+        let drawn = try Self.draw(label, on: hex, scheme)
+        let behind = luminance(drawn.ground)
         var parts: [Double] = [], current = 1.0, blank = 0
-        for x in 0..<width {
+        for x in 0..<drawn.width {
             var strongest = 1.0
-            for y in 0..<height {
-                let i = (y * width + x) * 4
-                let here = luminance(bytes[i..<(i + 3)].map { Double($0) / 255 })
+            for y in 0..<drawn.height {
+                let here = luminance(drawn.color(x, y))
                 strongest = max(strongest, (max(here, behind) + 0.05) / (min(here, behind) + 0.05))
             }
             // Below this it is the ground itself, give or take a rounding.
             if strongest > 1.005 { current = max(current, strongest); blank = 0 } else { blank += 1 }
-            if current > 1, Double(blank) > 2.5 * scale { parts.append(current); current = 1 }
+            if current > 1, Double(blank) > 2.5 * Self.scale { parts.append(current); current = 1 }
         }
         if current > 1 { parts.append(current) }
         return parts
