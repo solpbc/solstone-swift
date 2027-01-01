@@ -356,9 +356,6 @@ struct SolstoneSwiftApp: App {
         InnerTLSOrphanPurgeBarrier.shared.start()
         let log = DiagnosticLog(defaults: .standard)
         let appGroupMirror = AppGroupMirror()
-        if !Self.isUnitTest && !Self.isUITest && !Self.isIntegrationMode {
-            ObserverCaptureControlMirrorWriter.resetAfterExit(mirror: appGroupMirror)
-        }
         let appConfig = AppConfig(store: SPLRuntime.pairingStore, appGroupMirror: appGroupMirror)
         WebTileOpener.shared.config = appConfig
         appConfig.tilePins.tileAccessLost = { WebTileOpener.shared.flow.tilesOff() }
@@ -1353,9 +1350,7 @@ struct SolstoneSwiftApp: App {
                     await watchSegmentDrain?.drain()
                 },
                 endStaleObserverActivitiesIfIdle: {
-                    if case .idle = observerManager.state {
-                        await observerManager.endStaleObserverActivities()
-                    }
+                    await observerManager.clearStaleAudioStatusIfIdle(mirror: appGroupMirror)
                 }
             )
         )

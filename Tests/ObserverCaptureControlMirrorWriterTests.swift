@@ -6,7 +6,7 @@ import Foundation
 import XCTest
 
 @MainActor
-private final class ObserverCaptureControlReloadSpy: ObserverCaptureControlReloading {
+final class ObserverCaptureControlReloadSpy: ObserverCaptureControlReloading {
     private(set) var kinds: [String] = []
     var onReload: (() -> Void)?
 

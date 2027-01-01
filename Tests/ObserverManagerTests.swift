@@ -63,6 +63,26 @@ nonisolated final class ObserverManagerTests: XCTestCase {
     }
 
     @MainActor
+    func testFirstForegroundOnlyClearsStatusWhileIdle() async throws {
+        let root = self.tempDirectory
+        let mirror = AppGroupMirror(rootURLProvider: { root }, reloadTimelines: {})
+        let controls = ObserverCaptureControlReloadSpy()
+        await self.manager.clearStaleAudioStatusIfIdle(mirror: mirror, controls: controls)
+        XCTAssertEqual(self.liveActivity.endAllCallCount, 1)
+        XCTAssertEqual(controls.kinds, [observerCaptureControlKind])
+
+        let outcome = await self.manager.startSession(mode: .meeting)
+        XCTAssertEqual(outcome, .started)
+        let session = self.manager.currentMirrorSession
+        try ObserverCaptureControlMirrorWriter.update(session: session, mirror: mirror, controls: controls).get()
+        let prior = controls.kinds
+        await self.manager.clearStaleAudioStatusIfIdle(mirror: mirror, controls: controls)
+        XCTAssertEqual(self.liveActivity.endAllCallCount, 1)
+        XCTAssertEqual(controls.kinds, prior)
+        XCTAssertEqual(mirror.snapshot()?.session, session)
+    }
+
+    @MainActor
     func testStartSessionTransitionsToActive() async {
         let outcome = await self.manager.startSession(mode: .meeting)
 

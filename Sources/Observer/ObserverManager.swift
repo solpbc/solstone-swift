@@ -423,6 +423,17 @@ final class ObserverManager {
         return outcome
     }
 
+    // iOS can launch us in the background and leave the rendered control untouched.
+    // Reconcile both displays on first foreground, unless audio has already started.
+    func clearStaleAudioStatusIfIdle(
+        mirror: AppGroupMirror,
+        controls: any ObserverCaptureControlReloading = ObserverCaptureControlCenterReloader()
+    ) async {
+        guard case .idle = self.state else { return }
+        ObserverCaptureControlMirrorWriter.resetAfterExit(mirror: mirror, controls: controls)
+        await self.endStaleObserverActivities()
+    }
+
     func endStaleObserverActivities() async {
         await self.liveActivity.endAll()
     }
