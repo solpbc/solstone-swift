@@ -8,7 +8,8 @@ import Foundation
 ///
 /// The first three describe this device and the journal it sends to; the rest are the item's
 /// own envelope as it was sent. The journal decides a settled refusal from the envelope alone,
-/// so while all of these hold, sending the same item again gets the same answer.
+/// so while all of these hold, sending the same item again gets the same answer. A journal that
+/// had no room can get some back while they all hold, which is what the daily offer is for.
 nonisolated struct TransferRefusalConditions: Codable, Equatable, Sendable {
     /// This app's build (`CFBundleVersion`). `nil` when it was not known.
     var appBuild: String?

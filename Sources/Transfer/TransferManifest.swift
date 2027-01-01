@@ -485,8 +485,8 @@ nonisolated struct TransferAttentionInfo: Codable, Equatable, Sendable {
     /// carry device identifiers or forwarded library errors. `nil` for every other attention
     /// reason, and for records stored before this field existed.
     var journalReasonCode: String?
-    /// Present only for a settled refusal: one the journal gave from the item's own envelope,
-    /// decided when the refusal was received. It records what the refusal was made under, and
+    /// Present only for a settled refusal, one the journal gave from the item's own envelope,
+    /// and for a large file the journal had no room for. Decided when the refusal was received. It records what the refusal was made under, and
     /// while all of it still holds the round on each new connection skips the item for a day.
     /// `nil` for every other attention, and for refusals stored before this field existed.
     var refusedUnder: TransferRefusalConditions?
