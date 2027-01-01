@@ -7,14 +7,18 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
+# Only exit 1 means no matches.
+generators="$(rg -n 'UI(Notification|Impact)FeedbackGenerator\(' Sources)" || [[ $? == 1 ]]
 status=0
 while IFS=: read -r file line _; do
+  [[ -n "$file" ]] || continue
   start=$(( line > 4 ? line - 4 : 1 ))
-  if ! sed -n "${start},${line}p" "$file" | rg -q 'UserSettings\.haptics'; then
+  block="$(sed -n "${start},${line}p" "$file")"
+  if [[ "$block" != *'UserSettings.haptics'* ]]; then
     echo "haptics gating missing near ${file}:${line}"
     status=1
   fi
-done < <(rg -n 'UI(Notification|Impact)FeedbackGenerator\(' Sources)
+done <<<"$generators"
 
 if [ "$status" -ne 0 ]; then
   exit "$status"

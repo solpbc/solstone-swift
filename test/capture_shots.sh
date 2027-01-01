@@ -37,8 +37,7 @@ AX5="accessibility-extra-extra-extra-large"
 
 log() { printf '[shots] %s\n' "$*"; }
 
-SIM_UDID="$(xcrun simctl list devices available \
-  | awk -v n="$SIM_NAME" -F'[()]' '$0 ~ n" \\(" {print $2; exit}')"
+SIM_UDID="$(bash test/capture_sim_udid.sh "$SIM_NAME")" || SIM_UDID=""
 [[ -n "$SIM_UDID" ]] || { echo "[shots] no available simulator named '$SIM_NAME'" >&2; exit 1; }
 log "simulator: $SIM_NAME ($SIM_UDID)"
 

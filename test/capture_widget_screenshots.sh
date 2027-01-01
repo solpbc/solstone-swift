@@ -47,7 +47,7 @@ log() { printf '[widget-shots] %s\n' "$*"; }
 [[ -x "$AXE" ]] || { echo "[widget-shots] AXe is unavailable at $AXE" >&2; exit 1; }
 [[ -d "$APP_PATH" ]] || { echo "[widget-shots] simulator app not found: $APP_PATH" >&2; exit 1; }
 
-SIM_UDID="$(xcrun simctl list devices available | awk -v n="$SIM_NAME" -F'[()]' '$0 ~ n" \\(" {print $2; exit}')"
+SIM_UDID="$(bash test/capture_sim_udid.sh "$SIM_NAME")" || SIM_UDID=""
 [[ -n "$SIM_UDID" ]] || { echo "[widget-shots] no available simulator named '$SIM_NAME'" >&2; exit 1; }
 
 mkdir -p "$OUT_DIR"

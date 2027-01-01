@@ -14,28 +14,26 @@ TARGETS=(
   Sources/Calendar
 )
 
+# Only exit 1 means no matches. Check the search before consuming its output.
+buttons="$(rg -n '\bButton\b\s*\{' "${TARGETS[@]}")" || [[ $? == 1 ]]
 status=0
 while IFS=: read -r file line _; do
+  [[ -n "$file" ]] || continue
   end=$(( line + 60 ))
   block="$(sed -n "${line},${end}p" "$file")"
+  [[ "$block" == *'Image(systemName:'* ]] || continue
   if ! grep -Eq 'frame\(minWidth: 44, minHeight: 44(, [^)]*)?\)|frame\(maxWidth: \.infinity, minHeight: 44(, [^)]*)?\)|frame\(width: 56, height: 56\)|controlSize\(\.large\)' <<<"$block"; then
     echo "tap target sizing missing for icon-only control near ${file}:${line}"
     status=1
   fi
-done < <(rg -n '\bButton\b\s*\{[^{]*$|\bButton\b\s*\{' "${TARGETS[@]}" | while IFS=: read -r file line text; do
-  end=$(( line + 60 ))
-  if sed -n "${line},${end}p" "$file" | rg -q 'Image\(systemName:'; then
-    printf '%s:%s:%s\n' "$file" "$line" "$text"
-  fi
-done)
+done <<<"$buttons"
 
-if rg -n 'Color\((red:|white:|hue:)|Color\(hex:|UIColor\((red:|white:|hue:)' "${TARGETS[@]}" >/tmp/solstone-wave5-colors.$$; then
+colors="$(rg -n 'Color\((red:|white:|hue:)|Color\(hex:|UIColor\((red:|white:|hue:)' "${TARGETS[@]}")" || [[ $? == 1 ]]
+if [[ -n "$colors" ]]; then
   echo "raw color literals found in Wave 5 UI files:"
-  cat /tmp/solstone-wave5-colors.$$
-  rm -f /tmp/solstone-wave5-colors.$$
+  echo "$colors"
   exit 1
 fi
-rm -f /tmp/solstone-wave5-colors.$$
 
 if [ "$status" -ne 0 ]; then
   exit "$status"

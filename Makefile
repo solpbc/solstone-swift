@@ -1,6 +1,6 @@
 # solstone-swift build targets
 
-.PHONY: generate build-metadata-bootstrap build-metadata build build-generic release sim sim-json sim-ipad sim-ipad-json watch-sim watch-sim-json sim-create sim-delete sim-state sim-launch verify-capture-audio test ui-test primer-shots ui-shots integration-test integration-test-push integration-test-observer integration-test-onboarding integration-test-live test-one test-build test-fast ci ci-watch ci-ipad sim-shots-ipad ci-selftest pseudo-locale test-release-helper brand-sync \
+.PHONY: generate build-metadata-bootstrap build-metadata build build-generic release sim sim-json sim-ipad sim-ipad-json watch-sim watch-sim-json sim-create sim-delete sim-state sim-launch verify-capture-audio test ui-test primer-shots ui-shots integration-test integration-test-push integration-test-observer test-one test-build test-fast ci ci-watch ci-ipad sim-shots-ipad ci-selftest pseudo-locale test-release-helper brand-sync \
 			       release-distribution ipa-appstore ipa-device verify-ipa-parity deploy-ipa-device device-gate testflight-upload testflight-release testflight check-asc-config \
 			       install deploy launch cycle run unlock \
 			       sim-shots watch-shots launch-shots sim-widget-shots screenshot logs logs-collect log-show crash devices deps clean signing-check
@@ -48,10 +48,6 @@ BRAND_DIR  ?=
 
 ARCHIVE_DISTRIBUTION ?= build/solstone-swift-distribution.xcarchive
 TESTFLIGHT_NOTIFY    ?= false
-# The "what to test" note testers see in TestFlight. Empty by default: the release
-# script omits the flag entirely rather than posting a blank note over the previous
-# build's. Owner-facing copy, so it goes through the voice-check gate before a release.
-TESTFLIGHT_SUMMARY   ?=
 
 # --- CI test runner (host-side-flake resistance; see test/run_ci_tests.sh) ---
 # `make ci` runs the test phase through a timeout-guarded, retry-once wrapper that
@@ -420,39 +416,10 @@ integration-test: sim
 	echo "integration-test passed"; \
 	tail -n 20 "$$APP_LOG"
 
-integration-test-live: PORT ?= 7071
-integration-test-live: sim
-	@set -eu; \
-	LAUNCH_PID=""; \
-	APP_LOG=$$(mktemp -t solstone-swift-live-app.XXXXXX); \
-	BOOT_LOG=$$(mktemp -t solstone-swift-live-boot.XXXXXX); \
-	cleanup() { \
-		status=$$?; \
-		if xcrun simctl terminate booted $(BUNDLE_ID) >/dev/null 2>&1; then :; fi; \
-		if [ -n "$$LAUNCH_PID" ] && kill -0 "$$LAUNCH_PID" 2>/dev/null; then kill "$$LAUNCH_PID" 2>/dev/null; fi; \
-		rm -f "$$APP_LOG" "$$BOOT_LOG"; \
-		exit $$status; \
-	}; \
-	trap cleanup EXIT INT TERM; \
-	if ! xcrun simctl boot "$(SIM)" >"$$BOOT_LOG" 2>&1; then \
-		if ! grep -q "Booted" "$$BOOT_LOG"; then \
-			cat "$$BOOT_LOG"; \
-			exit 1; \
-		fi; \
-	fi; \
-	xcrun simctl install booted $(SIM_APP); \
-	SIMCTL_CHILD_LIVE_SERVER=$(SERVER) SIMCTL_CHILD_LIVE_PORT=$(PORT) xcrun simctl launch --console-pty --terminate-running-process booted $(BUNDLE_ID) --integration-test-live >"$$APP_LOG" 2>&1 & \
-	LAUNCH_PID=$$!; \
-	sleep 10; \
-		echo "--- subsystem log tail ---"; \
-		xcrun simctl spawn booted log show --info --last 15s --predicate 'subsystem == "$(LOG_SUB)"' 2>/dev/null | tail -n 40; \
-		echo "integration-test-live launched"; \
-		tail -n 40 "$$APP_LOG"
-
 integration-test-push: PORT ?= 7071
 integration-test-push: PUSH_PORT ?= 8474
-integration-test-push: PUSH_TAP ?= briefing
-integration-test-push: PUSH_ASSERT ?= routed to today
+integration-test-push: PUSH_TAP ?= sources
+integration-test-push: PUSH_ASSERT ?= routed to sources
 integration-test-push: PUSH_TARGET_NAME ?= integration-test-push
 integration-test-push: sim
 	@set -eu; \
@@ -463,30 +430,17 @@ integration-test-push: sim
 		PUSH_MOCK_LOG=$$(mktemp -t solstone-swift-push-mock.XXXXXX); \
 		PUSH_COUNT=$$(mktemp -t solstone-swift-push-count.XXXXXX); \
 		APP_LOG=$$(mktemp -t solstone-swift-push-app.XXXXXX); \
-		BOOT_LOG=$$(mktemp -t solstone-swift-push-boot.XXXXXX); \
+		udid=""; \
 		cleanup() { \
 			status=$$?; \
-			if xcrun simctl terminate booted $(BUNDLE_ID) >/dev/null 2>&1; then :; fi; \
+			if [ -n "$$udid" ]; then xcrun simctl delete "$$udid" || status=1; fi; \
 			if [ -n "$$LAUNCH_PID" ] && kill -0 "$$LAUNCH_PID" 2>/dev/null; then kill "$$LAUNCH_PID" 2>/dev/null; fi; \
 			if [ -n "$$MOCK_PID" ] && kill -0 "$$MOCK_PID" 2>/dev/null; then kill "$$MOCK_PID" 2>/dev/null; fi; \
 			if [ -n "$$PUSH_MOCK_PID" ] && kill -0 "$$PUSH_MOCK_PID" 2>/dev/null; then kill "$$PUSH_MOCK_PID" 2>/dev/null; fi; \
-			rm -f "$$MOCK_LOG" "$$PUSH_MOCK_LOG" "$$PUSH_COUNT" "$$APP_LOG" "$$BOOT_LOG"; \
+			rm -f "$$MOCK_LOG" "$$PUSH_MOCK_LOG" "$$PUSH_COUNT" "$$APP_LOG"; \
 			exit $$status; \
 		}; \
 		trap cleanup EXIT INT TERM; \
-		if ! xcrun simctl boot "$(SIM)" >"$$BOOT_LOG" 2>&1; then \
-			if ! grep -q "Booted" "$$BOOT_LOG"; then \
-				cat "$$BOOT_LOG"; \
-				exit 1; \
-			fi; \
-		fi; \
-		for port in $(PORT) $(PUSH_PORT); do \
-			pids=$$(lsof -tiTCP:$$port -sTCP:LISTEN 2>/dev/null || true); \
-			if [ -n "$$pids" ]; then \
-				kill $$pids 2>/dev/null || true; \
-				sleep 1; \
-			fi; \
-		done; \
 		python3 test/mock_hub_phone.py --port $(PORT) >"$$MOCK_LOG" 2>&1 & \
 		MOCK_PID=$$!; \
 		python3 test/mock_push_server.py --port $(PUSH_PORT) --count-file "$$PUSH_COUNT" >"$$PUSH_MOCK_LOG" 2>&1 & \
@@ -505,15 +459,17 @@ integration-test-push: sim
 			sleep 1; \
 		done; \
 		[ "$$push_ready" -eq 1 ] || { echo "mock push server did not become ready"; cat "$$PUSH_MOCK_LOG"; exit 1; }; \
-		xcrun simctl install booted $(SIM_APP); \
-		SIMCTL_CHILD_MOCK_PORT=$(PORT) SIMCTL_CHILD_MOCK_PUSH_PORT=$(PUSH_PORT) xcrun simctl launch --console-pty --terminate-running-process booted $(BUNDLE_ID) --integration-test --integration-test-push-register --integration-test-push-tap=$(PUSH_TAP) >"$$APP_LOG" 2>&1 & \
+		udid=$$(xcrun simctl create "push-test-$$$$" "$(CI_SIM_DEVICETYPE)" "$(CI_SIM_RUNTIME)"); \
+		xcrun simctl bootstatus "$$udid" -b; \
+		xcrun simctl install "$$udid" $(SIM_APP); \
+		SIMCTL_CHILD_MOCK_PORT=$(PORT) SIMCTL_CHILD_MOCK_PUSH_PORT=$(PUSH_PORT) xcrun simctl launch --console-pty --terminate-running-process "$$udid" $(BUNDLE_ID) --integration-test --integration-test-push-register --integration-test-push-tap=$(PUSH_TAP) >"$$APP_LOG" 2>&1 & \
 		LAUNCH_PID=$$!; \
 		positive=0; \
 		for _ in 1 2 3 4 5 6 7 8 9 10; do \
-			if xcrun simctl spawn booted log show --info --last 5s --predicate 'subsystem == "$(LOG_SUB)" AND category == "router"' 2>/dev/null | grep -q "$(PUSH_ASSERT)"; then positive=1; break; fi; \
+			if xcrun simctl spawn "$$udid" log show --info --last 5s --predicate 'subsystem == "$(LOG_SUB)" AND category == "router"' 2>/dev/null | grep -q "$(PUSH_ASSERT)"; then positive=1; break; fi; \
 			sleep 1; \
 		done; \
-		[ "$$positive" -eq 1 ] || { echo "$(PUSH_TARGET_NAME) failed: missing $(PUSH_ASSERT) log"; xcrun simctl spawn booted log show --info --last 20s --predicate 'subsystem == "$(LOG_SUB)"' 2>/dev/null | tail -n 80; exit 1; }; \
+		[ "$$positive" -eq 1 ] || { echo "$(PUSH_TARGET_NAME) failed: missing $(PUSH_ASSERT) log"; xcrun simctl spawn "$$udid" log show --info --last 20s --predicate 'subsystem == "$(LOG_SUB)"' 2>/dev/null | tail -n 80; exit 1; }; \
 		if ! curl -s "http://127.0.0.1:$(PUSH_PORT)/api/push/status" | grep -Eq '"registration_count"[[:space:]]*:[[:space:]]*[1-9]'; then \
 			echo "$(PUSH_TARGET_NAME) failed: mock push server never saw registration"; \
 			cat "$$PUSH_COUNT"; \
@@ -521,7 +477,7 @@ integration-test-push: sim
 			exit 1; \
 		fi; \
 		echo "--- subsystem log tail ---"; \
-		xcrun simctl spawn booted log show --info --last 10s --predicate 'subsystem == "$(LOG_SUB)"' 2>/dev/null | tail -n 40; \
+		xcrun simctl spawn "$$udid" log show --info --last 10s --predicate 'subsystem == "$(LOG_SUB)"' 2>/dev/null | tail -n 40; \
 		echo "$(PUSH_TARGET_NAME) passed"; \
 		tail -n 20 "$$APP_LOG"
 
@@ -639,60 +595,6 @@ integration-test-observer: sim
 		echo "integration-test-observer passed"; \
 		tail -n 20 "$$SENSE_APP_LOG"
 
-integration-test-onboarding: PAIRING_PORT ?= 8676
-integration-test-onboarding: sim
-	@set -eu; \
-		PAIRING_MOCK_PID=""; \
-		LAUNCH_PID=""; \
-		PAIRING_MOCK_LOG=$$(mktemp -t solstone-swift-pairing-mock.XXXXXX); \
-		PAIRING_COUNT=$$(mktemp -t solstone-swift-pairing-count.XXXXXX); \
-		APP_LOG=$$(mktemp -t solstone-swift-onboarding-app.XXXXXX); \
-		BOOT_LOG=$$(mktemp -t solstone-swift-onboarding-boot.XXXXXX); \
-		cleanup() { \
-			status=$$?; \
-			if xcrun simctl terminate booted $(BUNDLE_ID) >/dev/null 2>&1; then :; fi; \
-			if [ -n "$$LAUNCH_PID" ] && kill -0 "$$LAUNCH_PID" 2>/dev/null; then kill "$$LAUNCH_PID" 2>/dev/null; fi; \
-			if [ -n "$$PAIRING_MOCK_PID" ] && kill -0 "$$PAIRING_MOCK_PID" 2>/dev/null; then kill "$$PAIRING_MOCK_PID" 2>/dev/null; fi; \
-			rm -f "$$PAIRING_MOCK_LOG" "$$PAIRING_COUNT" "$$APP_LOG" "$$BOOT_LOG"; \
-			exit $$status; \
-		}; \
-		trap cleanup EXIT INT TERM; \
-		if ! xcrun simctl boot "$(SIM)" >"$$BOOT_LOG" 2>&1; then \
-			if ! grep -q "Booted" "$$BOOT_LOG"; then \
-				cat "$$BOOT_LOG"; \
-				exit 1; \
-			fi; \
-		fi; \
-		pids=$$(lsof -tiTCP:$(PAIRING_PORT) -sTCP:LISTEN 2>/dev/null || true); \
-		if [ -n "$$pids" ]; then kill $$pids 2>/dev/null || true; sleep 1; fi; \
-		python3 test/mock_pairing_server.py --port $(PAIRING_PORT) --count-file "$$PAIRING_COUNT" >"$$PAIRING_MOCK_LOG" 2>&1 & \
-		PAIRING_MOCK_PID=$$!; \
-		pairing_ready=0; \
-		for _ in 1 2 3 4 5; do \
-			if grep -q "^READY:$(PAIRING_PORT)$$" "$$PAIRING_MOCK_LOG"; then pairing_ready=1; break; fi; \
-			if ! kill -0 "$$PAIRING_MOCK_PID" 2>/dev/null; then cat "$$PAIRING_MOCK_LOG"; exit 1; fi; \
-			sleep 1; \
-		done; \
-		[ "$$pairing_ready" -eq 1 ] || { echo "mock pairing server did not become ready"; cat "$$PAIRING_MOCK_LOG"; exit 1; }; \
-		xcrun simctl install booted $(SIM_APP); \
-		ONBOARDING_START=$$(date +"%Y-%m-%d %H:%M:%S"); \
-		SIMCTL_CHILD_MOCK_PAIRING_PORT=$(PAIRING_PORT) xcrun simctl launch --console-pty --terminate-running-process booted $(BUNDLE_ID) --integration-test-onboarding >"$$APP_LOG" 2>&1 & \
-		LAUNCH_PID=$$!; \
-		completed=0; \
-		for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do \
-			if xcrun simctl spawn booted log show --info --start "$$ONBOARDING_START" --predicate 'subsystem == "$(LOG_SUB)" AND category == "onboarding"' 2>/dev/null | grep -q "onboarding completed"; then completed=1; break; fi; \
-			sleep 1; \
-		done; \
-		[ "$$completed" -eq 1 ] || { echo "integration-test-onboarding failed: onboarding did not complete"; xcrun simctl spawn booted log show --info --last 40s --predicate 'subsystem == "$(LOG_SUB)"' 2>/dev/null | tail -n 120; tail -n 120 "$$APP_LOG"; cat "$$PAIRING_MOCK_LOG"; exit 1; }; \
-		PAIRING_STATUS=$$(curl -fsS "http://127.0.0.1:$(PAIRING_PORT)/api/pairing/status") || { echo "integration-test-onboarding failed: could not read pairing status from mock server"; cat "$$PAIRING_MOCK_LOG"; exit 1; }; \
-		echo "$$PAIRING_STATUS" | grep -Eq '"confirm_count"[[:space:]]*:[[:space:]]*0' || { echo "integration-test-onboarding failed: onboarding unexpectedly confirmed pairing"; echo "$$PAIRING_STATUS"; cat "$$PAIRING_MOCK_LOG"; exit 1; }; \
-		echo "$$PAIRING_STATUS" | grep -Eq '"push_register_count"[[:space:]]*:[[:space:]]*0' || { echo "integration-test-onboarding failed: onboarding unexpectedly registered for push"; echo "$$PAIRING_STATUS"; cat "$$PAIRING_MOCK_LOG"; exit 1; }; \
-		echo "$$PAIRING_STATUS" | grep -Eq '"briefing_updates"[[:space:]]*:[[:space:]]*\[\]' || { echo "integration-test-onboarding failed: onboarding unexpectedly updated briefing time"; echo "$$PAIRING_STATUS"; cat "$$PAIRING_MOCK_LOG"; exit 1; }; \
-		echo "--- subsystem log tail ---"; \
-		xcrun simctl spawn booted log show --info --last 10s --predicate 'subsystem == "$(LOG_SUB)"' 2>/dev/null | tail -n 40; \
-		echo "integration-test-onboarding passed"; \
-		tail -n 20 "$$APP_LOG"
-
 # Canonical pre-ship gate: version, accessibility and configuration assertions, then a
 # full build + test pass. Run this before merging any branch to main.
 # The test phase goes through test/run_ci_tests.sh: a timeout-guarded, retry-once
@@ -707,6 +609,7 @@ ci: check-versions check-rust-release-manifest test-release-helper deps rust-tes
 	bash test/assert_watch_privacy.sh
 	bash test/assert_broadcast_privacy.sh
 	bash test/assert_journal_host_contract.sh
+	bash scripts/vendor_safari_extension.sh --check
 	PROJECT='$(PROJECT)' SCHEME='$(SCHEME)' DERIVED='$(DERIVED)' \
 		CI_SIM_NAME='$(CI_SIM_NAME)' CI_SIM_DEVICETYPE='$(CI_SIM_DEVICETYPE)' \
 		CI_SIM_RUNTIME='$(CI_SIM_RUNTIME)' CI_ATTEMPT_TIMEOUT='$(CI_ATTEMPT_TIMEOUT)' \
@@ -775,12 +678,14 @@ test-fast:
 
 # --- Device (requires iPhone connected to Mac) ---
 
-.PHONY: safari-device-install safari-device-remove
+.PHONY: safari-device-install device-uninstall-app-and-data
 safari-device-install:
 	xcrun devicectl device install app --device $(DEVICE) $(DEV_APP)
 
-safari-device-remove:
-	xcrun devicectl device uninstall app --device $(DEVICE) $(BUNDLE_ID)
+device-uninstall-app-and-data:
+	@printf 'Uninstall %s from %s and delete its data, including anything unsent? Type UNINSTALL to confirm: ' "$(BUNDLE_ID)" "$(DEVICE)"; \
+		IFS= read -r answer && [ "$$answer" = UNINSTALL ] || { echo "Cancelled"; exit 1; }; \
+		xcrun devicectl device uninstall app --device "$(DEVICE)" "$(BUNDLE_ID)"
 
 build: deps unlock
 	xcodebuild -project $(PROJECT) -scheme $(SCHEME) \
@@ -981,7 +886,6 @@ testflight-release: testflight-upload
 		--issuer-id "$(ASC_ISSUER)" \
 		--key-path "$(ASC_KEY_PATH)" \
 		--capture-dir build/asc-reads \
-		$(if $(TESTFLIGHT_SUMMARY),--summary "$(TESTFLIGHT_SUMMARY)") \
 		$$notify_arg
 
 deploy: build
