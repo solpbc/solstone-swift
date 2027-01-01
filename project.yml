@@ -644,7 +644,6 @@ targets:
     resources:
       - Tests/Fixtures/ShareImportBodies
       - Tests/Fixtures/AudioRecovery
-      - Tests/Fixtures/IntegrationGate
       - Tests/Fixtures/WatchCaptureStoragePreActor
       - Tests/Fixtures/PushEnvelope
       - Tests/Fixtures/solstone-core-about

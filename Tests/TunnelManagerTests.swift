@@ -5181,8 +5181,9 @@ nonisolated final class TunnelManagerTests: XCTestCase {
             let manager = makeManager(transport: transport, store: store)
             await manager.connect()
             do {
-                _ = try await store.disableRelayAccess(pairingGen: 0, mutationGen: 0)
+                let disabled = try await store.disableRelayAccess(pairingGen: 0, mutationGen: 0)
                 XCTAssertFalse(saveFails)
+                XCTAssertTrue(disabled)
             } catch { XCTAssertTrue(saveFails) }
             XCTAssertEqual(manager.state, .connected(localPort: 54321, via: .lan))
             XCTAssertEqual(transport.connectCallCount, 1)
@@ -5191,13 +5192,33 @@ nonisolated final class TunnelManagerTests: XCTestCase {
             XCTAssertFalse(Self.lanCandidates(from: transport.capturedCandidates).isEmpty)
             XCTAssertEqual(Self.relayCandidateCount(from: transport.capturedCandidates), 0)
             await manager.disconnect(reason: .backgroundDrain)
-            let priorDials = transport.connectCallCount
-            manager.installIntegrationGateRelayOnlyCandidatePolicy()
-            await manager.connect()
-            XCTAssertEqual(transport.connectCallCount, priorDials)
-            XCTAssertEqual(manager.integrationGateCandidateBuildSummary?.returnedRelayCandidateCount, 0)
-            XCTAssertEqual(manager.integrationGateCandidateBuildSummary?.returnedDirectCandidateCount, 0)
-            await manager.disconnect(reason: .backgroundDrain)
+
+            let emptyBase = Self.fixturePairing(localEndpoints: [])
+            let emptyHolder = OSAllocatedUnfairLock<StoredPairing?>(initialState: emptyBase)
+            let emptyStore = PairingCredentialStore(
+                loadPairing: { emptyHolder.withLock { $0 } },
+                savePairing: { updated in
+                    if saveFails { throw URLError(.cannotWriteToFile) }
+                    emptyHolder.withLock { $0 = updated }
+                },
+                deletePairing: { emptyHolder.withLock { $0 = nil } }
+            )
+            do {
+                let disabled = try await emptyStore.disableRelayAccess(pairingGen: 0, mutationGen: 0)
+                XCTAssertFalse(saveFails)
+                XCTAssertTrue(disabled)
+            } catch { XCTAssertTrue(saveFails) }
+            let emptyTransport = MockCFTunnelTransport()
+            emptyTransport.connectionMode = .plViaSpl
+            let emptyManager = makeManager(
+                transport: emptyTransport,
+                endpointCache: EndpointCache(fileURL: Self.tempFileURL()),
+                store: emptyStore
+            )
+            await emptyManager.connect()
+            XCTAssertEqual(emptyTransport.connectCallCount, 0)
+            XCTAssertEqual(emptyManager.state, .error(.unreachable))
+            await emptyManager.disconnect(reason: .backgroundDrain)
         }
     }
 
@@ -5326,6 +5347,174 @@ nonisolated final class TunnelManagerTests: XCTestCase {
         await manager.disconnect(reason: .backgroundDrain)
     }
 
+    @MainActor
+    func testPostConnectLanRefreshPopulatesEndpointCache() async throws {
+        let port = 54401
+        let requests = OSAllocatedUnfairLock<[(method: String?, path: String?)]>(initialState: [])
+        let refreshedEndpoint = TransportEndpoint.lan(host: "10.0.0.30", port: 7657, scope: "local")
+        PostConnectRefreshURLProtocol.register(port: port) { request in
+            requests.withLock { $0.append((request.httpMethod, request.url?.path)) }
+            let response = HTTPURLResponse(
+                url: try XCTUnwrap(request.url),
+                statusCode: 200,
+                httpVersion: nil,
+                headerFields: nil
+            )!
+            let body = Data(#"{"v":2,"endpoints":[{"ip":"10.0.0.30","port":7657,"scope":"local"}],"ttl_s":3600,"generated_at":"2026-10-08T22:00:00Z"}"#.utf8)
+            return (response, body)
+        }
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [PostConnectRefreshURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+        defer {
+            session.invalidateAndCancel()
+            PostConnectRefreshURLProtocol.unregister(port: port)
+        }
+        let cache = EndpointCache(fileURL: Self.tempFileURL(), session: session)
+        let transport = MockCFTunnelTransport()
+        transport.connectionMode = .plViaSpl
+        transport.nextResult = .success(port)
+        let manager = makeManager(transport: transport, endpointCache: cache, pairing: Self.fixturePairing())
+
+        await manager.connect()
+
+        for _ in 0..<100 {
+            let cached = await cache.endpoints()
+            if !requests.withLock({ $0 }).isEmpty, cached.contains(refreshedEndpoint) {
+                break
+            }
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        let recorded = requests.withLock { $0 }
+        XCTAssertGreaterThanOrEqual(recorded.count, 1)
+        XCTAssertEqual(recorded.first?.method, "GET")
+        XCTAssertEqual(recorded.first?.path, "/app/network/local-endpoints")
+        let cachedLan = await cache.endpoints().filter {
+            if case .lan = $0 { return true }
+            return false
+        }
+        XCTAssertTrue(cachedLan.contains(refreshedEndpoint))
+        await manager.disconnect(reason: .backgroundDrain)
+    }
+
+    @MainActor
+    func testPostConnectRefreshSavesTheJournalsAddressesOnThePairing() async throws {
+        let port = 54402
+        let requests = OSAllocatedUnfairLock<[(method: String?, path: String?)]>(initialState: [])
+        PostConnectRefreshURLProtocol.register(port: port) { request in
+            requests.withLock { $0.append((request.httpMethod, request.url?.path)) }
+            let response = HTTPURLResponse(
+                url: try XCTUnwrap(request.url),
+                statusCode: 200,
+                httpVersion: nil,
+                headerFields: nil
+            )!
+            let body = Data(#"{"v":2,"endpoints":[{"ip":"203.0.113.7","port":7657,"scope":"lan"},{"ip":"10.0.0.30","port":7657,"scope":"vpn"}],"ttl_s":3600,"generated_at":"2026-10-08T22:00:00Z"}"#.utf8)
+            return (response, body)
+        }
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [PostConnectRefreshURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+        defer {
+            session.invalidateAndCancel()
+            PostConnectRefreshURLProtocol.unregister(port: port)
+        }
+        let saved = OSAllocatedUnfairLock<StoredPairing?>(initialState: nil)
+        let transport = MockCFTunnelTransport()
+        transport.connectionMode = .plViaSpl
+        transport.nextResult = .success(port)
+        let pairing = Self.fixturePairing(localEndpoints: [
+            LocalEndpoint(host: "10.0.0.10", port: 7657, scope: "lan"),
+        ])
+        let manager = makeManager(
+            transport: transport,
+            endpointCache: EndpointCache(fileURL: Self.tempFileURL(), session: session),
+            pairing: pairing,
+            savePairing: { updated in saved.withLock { $0 = updated } }
+        )
+
+        await manager.connect()
+
+        let expected = [
+            LocalEndpoint(host: "203.0.113.7", port: 7657, scope: "lan"),
+            LocalEndpoint(host: "10.0.0.30", port: 7657, scope: "vpn"),
+        ]
+        for _ in 0..<100 {
+            if saved.withLock({ $0 }) != nil, manager.pairedJournalAddresses().endpoints == expected {
+                break
+            }
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        let recorded = requests.withLock { $0 }
+        XCTAssertGreaterThanOrEqual(recorded.count, 1)
+        XCTAssertEqual(recorded.first?.path, "/app/network/local-endpoints")
+        // why: the retired 10.0.0.10 drops out; reaching the journal through the relay keeps nothing extra.
+        XCTAssertEqual(saved.withLock { $0 }?.localEndpoints, expected)
+        XCTAssertEqual(manager.pairedJournalAddresses().endpoints, expected)
+        await manager.disconnect(reason: .backgroundDrain)
+    }
+
+    @MainActor
+    func testAnEmptyAddressListKeepsTheSavedAddresses() async throws {
+        let port = 54403
+        let requests = OSAllocatedUnfairLock<[(method: String?, path: String?)]>(initialState: [])
+        let finishedCount = OSAllocatedUnfairLock<Int>(initialState: 0)
+        PostConnectRefreshURLProtocol.register(
+            port: port,
+            handler: { request in
+                requests.withLock { $0.append((request.httpMethod, request.url?.path)) }
+                let response = HTTPURLResponse(
+                    url: try XCTUnwrap(request.url),
+                    statusCode: 200,
+                    httpVersion: nil,
+                    headerFields: nil
+                )!
+                let body = Data(#"{"v":2,"endpoints":[],"ttl_s":3600,"generated_at":"2026-10-08T22:00:00Z"}"#.utf8)
+                return (response, body)
+            },
+            onFinished: {
+                finishedCount.withLock { $0 += 1 }
+            }
+        )
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [PostConnectRefreshURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+        defer {
+            session.invalidateAndCancel()
+            PostConnectRefreshURLProtocol.unregister(port: port)
+        }
+        let saved = OSAllocatedUnfairLock<Bool>(initialState: false)
+        let transport = MockCFTunnelTransport()
+        transport.connectionMode = .plViaSpl
+        transport.nextResult = .success(port)
+        let original = [LocalEndpoint(host: "10.0.0.10", port: 7657, scope: "lan")]
+        let pairing = Self.fixturePairing(localEndpoints: original)
+        let manager = makeManager(
+            transport: transport,
+            endpointCache: EndpointCache(fileURL: Self.tempFileURL(), session: session),
+            pairing: pairing,
+            savePairing: { _ in saved.withLock { $0 = true } }
+        )
+
+        await manager.connect()
+
+        for _ in 0..<100 where finishedCount.withLock({ $0 }) == 0 {
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        for _ in 0..<20 {
+            await Task.yield()
+        }
+        try await Task.sleep(nanoseconds: 200_000_000)
+        let recorded = requests.withLock { $0 }
+        XCTAssertEqual(recorded.count, 1)
+        XCTAssertEqual(recorded.first?.method, "GET")
+        XCTAssertEqual(recorded.first?.path, "/app/network/local-endpoints")
+        XCTAssertEqual(finishedCount.withLock { $0 }, 1)
+        XCTAssertFalse(saved.withLock { $0 })
+        XCTAssertEqual(manager.pairedJournalAddresses().endpoints, original)
+        await manager.disconnect(reason: .backgroundDrain)
+    }
+
 }
 
 private extension EndpointCache {
@@ -5408,6 +5597,54 @@ private final class NonHTTPProbeURLProtocol: URLProtocol, @unchecked Sendable {
         )
         self.client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         self.client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
+}
+
+private final class PostConnectRefreshURLProtocol: URLProtocol, @unchecked Sendable {
+    struct Entry: Sendable {
+        let handler: @Sendable (URLRequest) throws -> (HTTPURLResponse, Data)
+        let onFinished: (@Sendable () -> Void)?
+    }
+
+    private static let entries = OSAllocatedUnfairLock<[Int: Entry]>(initialState: [:])
+
+    static func register(
+        port: Int,
+        handler: @escaping @Sendable (URLRequest) throws -> (HTTPURLResponse, Data),
+        onFinished: (@Sendable () -> Void)? = nil
+    ) {
+        self.entries.withLock { $0[port] = Entry(handler: handler, onFinished: onFinished) }
+    }
+
+    static func unregister(port: Int) {
+        _ = self.entries.withLock { $0.removeValue(forKey: port) }
+    }
+
+    override class func canInit(with request: URLRequest) -> Bool {
+        request.url?.host == "127.0.0.1"
+    }
+
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest {
+        request
+    }
+
+    override func startLoading() {
+        guard let port = self.request.url?.port,
+              let entry = Self.entries.withLock({ $0[port] }) else {
+            self.client?.urlProtocol(self, didFailWithError: URLError(.cancelled))
+            return
+        }
+        do {
+            let (response, data) = try entry.handler(self.request)
+            self.client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            self.client?.urlProtocol(self, didLoad: data)
+            self.client?.urlProtocolDidFinishLoading(self)
+            entry.onFinished?()
+        } catch {
+            self.client?.urlProtocol(self, didFailWithError: error)
+        }
     }
 
     override func stopLoading() {}

@@ -1753,9 +1753,8 @@ struct RootShellView: View {
         ].contains(where: \.showsSourcesBadge)
     }
 
-    // Inline switch is pinned by ConnectionSyncGrepTests:9-14 and
-    // IntegrationGateG4G5ConnectionSyncTests:176-186. Do not replace with
-    // dayHomeJournalState(isPaired:status:).
+    // Inline switch is pinned by ConnectionSyncGrepTests.testRootShellHomeStateNoLongerReadsTunnelConnected.
+    // Do not replace with dayHomeJournalState(isPaired:status:).
     private var dayHomeJournalState: DayHomeJournalState {
         if !self.appConfig.isPaired {
             return .noJournal

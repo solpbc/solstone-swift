@@ -87,9 +87,6 @@ struct SolstoneSwiftApp: App {
     @State private var integrationObserverStopTask: Task<Void, Never>?
     @State private var didAutoStartIntegrationObserver = false
     @State private var didAutoStopIntegrationObserver = false
-#if DEBUG && targetEnvironment(simulator)
-    @State private var integrationGateDriver: IntegrationGateDriver?
-#endif
     @Environment(\.scenePhase) private var scenePhase
 
     nonisolated static var isIntegrationMode: Bool {
@@ -1358,21 +1355,6 @@ struct SolstoneSwiftApp: App {
             finishSyncing.registerLaunchHandler()
             calendarBackgroundRefresh.register()
         }
-#if DEBUG && targetEnvironment(simulator)
-        let integrationGateDriver: IntegrationGateDriver?
-        if IntegrationGateDriver.shouldRun() {
-            integrationGateDriver = IntegrationGateDriver(
-                dependencies: IntegrationGateDependencies(
-                    keychainStore: SPLRuntime.keychainStore,
-                    tunnelManager: tunnel,
-                    transport: transport,
-                    connectionSyncModel: connectionSyncModel
-                )
-            )
-        } else {
-            integrationGateDriver = nil
-        }
-#endif
         let journalSendRelease = JournalSendRelease(
             credentialStore: appConfig.store,
             confirmationStore: SPLRuntime.confirmationStore,
@@ -1698,9 +1680,6 @@ struct SolstoneSwiftApp: App {
         self._deviceMigrationOwner = State(initialValue: deviceMigrationOwner)
         self._pairFlowPresence = State(initialValue: pairFlowPresence)
         self._ageSignal = State(initialValue: ageSignal)
-#if DEBUG && targetEnvironment(simulator)
-        self._integrationGateDriver = State(initialValue: integrationGateDriver)
-#endif
         self.appDelegate.pendingRoute.coordinate(
             journal: pendingJournalOpen, social: pendingSocialJoin, glow: pendingGlowOpen,
             cancelLiveTap: {
@@ -1855,11 +1834,6 @@ struct SolstoneSwiftApp: App {
                     _ = await self.observerManager.stopSession()
                 }
             }
-#if DEBUG && targetEnvironment(simulator)
-            .task {
-                await self.integrationGateDriver?.run()
-            }
-#endif
             .task(priority: .userInitiated) {
                 self.sourceIntakeModel.reload()
                 self.mobileSegmentUploader.scheduleRefreshCounts()

@@ -435,8 +435,8 @@ nonisolated final class ConnectAttemptRecordTests: XCTestCase {
         let rig = Rig()
         let first = await self.startDial(rig)
         rig.transport.emit(.awaitingBroker)
-#if DEBUG && targetEnvironment(simulator)
-        await self.waitUntil { rig.manager.integrationGateLastTransportStage == .awaitingBroker }
+#if DEBUG
+        await self.waitUntil { rig.manager.lastTransportStageForTesting == .awaitingBroker }
 #endif
         rig.transport.finishConnect(.failure(CancellationError()))
         await first.value

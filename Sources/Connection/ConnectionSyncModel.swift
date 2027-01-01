@@ -177,10 +177,4 @@ final class ConnectionSyncModel {
         self.status = next
         connectionSyncLog.debug("connection sync status \(verb, privacy: .public) \(previous.statusLine, privacy: .public) -> \(next.statusLine, privacy: .public)")
     }
-
-#if DEBUG && targetEnvironment(simulator)
-    func integrationGateCurrentInputs() -> ConnectionSyncInputs {
-        self.sample()
-    }
-#endif
 }

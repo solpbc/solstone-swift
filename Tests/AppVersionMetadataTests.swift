@@ -5,9 +5,8 @@
 import Foundation
 import XCTest
 
-// criterion 10: build metadata uses real generated values.
 @MainActor
-final class IntegrationGateBuildMetadataTests: XCTestCase {
+final class AppVersionMetadataTests: XCTestCase {
     func testAppVersionReportsResolvedSPLMetadata() throws {
         let resolved = try Self.resolvedSPLRust()
         let head = try Self.gitHead()

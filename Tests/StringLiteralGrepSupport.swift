@@ -38,26 +38,6 @@ nonisolated enum StringLiteralGrepSupport {
         }
     }
 
-    static func removingStructuralLiterals(from line: String) throws -> String {
-        var sanitized = line
-        for pattern in self.structuralLiteralPatterns {
-            let regex = try NSRegularExpression(pattern: pattern)
-            let range = NSRange(sanitized.startIndex..<sanitized.endIndex, in: sanitized)
-            sanitized = regex.stringByReplacingMatches(
-                in: sanitized,
-                range: range,
-                withTemplate: ""
-            )
-        }
-        return sanitized
-    }
-
-    static let structuralLiteralPatterns = [
-        #"Image\s*\(\s*systemName\s*:\s*"(?:\\.|[^"\\])*"\s*\)"#,
-        #"URL\s*\(\s*string\s*:\s*"(?:\\.|[^"\\])*"\s*\)"#,
-        #"font\s*\(\s*\.custom\s*\(\s*"(?:\\.|[^"\\])*"\s*,[^)]*\)\s*\)"#,
-    ]
-
     static func stringLiterals(in line: String) throws -> [String] {
         let regex = try NSRegularExpression(pattern: #""(?:\\.|[^"\\])*""#)
         let range = NSRange(line.startIndex..<line.endIndex, in: line)

@@ -25,42 +25,6 @@ private struct PathMeaningfulSignature: Equatable, Sendable {
     let isSatisfied: Bool
 }
 
-#if DEBUG && targetEnvironment(simulator)
-struct IntegrationGateCandidateBuildSummary: Sendable, Equatable {
-    let originalLocalEndpointCount: Int
-    let cachedDirectCandidateCount: Int
-    let bootstrapDirectCandidateCount: Int
-    let returnedDirectCandidateCount: Int
-    let returnedRelayCandidateCount: Int
-}
-
-private struct IntegrationGateRelayOnlyCandidatePolicy: Sendable {
-    func bootstrapPairing(from pairing: StoredPairing) -> StoredPairing {
-        StoredPairing(
-            instanceID: pairing.instanceID,
-            homeLabel: pairing.homeLabel,
-            relayEndpoint: pairing.relayEndpoint,
-            fingerprint: pairing.fingerprint,
-            clientCertPEM: pairing.clientCertPEM,
-            clientKeyPEM: pairing.clientKeyPEM,
-            caChainPEM: pairing.caChainPEM,
-            relayEnrollment: pairing.relayEnrollment,
-            localEndpoints: [],
-            pairedAt: pairing.pairedAt
-        )
-    }
-
-    func filterCachedCandidates(_ candidates: [TransportEndpoint]) -> [TransportEndpoint] {
-        candidates.filter { endpoint in
-            if case .lan = endpoint {
-                return false
-            }
-            return true
-        }
-    }
-}
-#endif
-
 enum ReconnectReasonBucket: String, CaseIterable, Sendable {
     case transportClosed
     case pathChanged
@@ -415,12 +379,8 @@ final class TunnelManager {
 #if DEBUG
     /// Every report in order, for tests that check an attempt was recorded exactly once.
     @ObservationIgnored private(set) var archivedAttemptsForTesting: [AttemptReport] = []
-#endif
-#if DEBUG && targetEnvironment(simulator)
-    @ObservationIgnored private var integrationGateRelayOnlyCandidatePolicy: IntegrationGateRelayOnlyCandidatePolicy?
-    @ObservationIgnored private(set) var integrationGateCandidateBuildSummary: IntegrationGateCandidateBuildSummary?
-    @ObservationIgnored private(set) var integrationGateLastTransportStage: TransportStage?
-    @ObservationIgnored private(set) var integrationGateLastReconnectReasonBucket: ReconnectReasonBucket?
+    /// Most recent transport stage delivered via `handleStageChange`, for attempt-record tests.
+    @ObservationIgnored private(set) var lastTransportStageForTesting: TransportStage?
 #endif
 
     init(
@@ -547,10 +507,6 @@ final class TunnelManager {
         self.clearConnectionHistory()
     }
 
-    var transportGenerationSnapshot: TransportGenerationSnapshot {
-        self.transport.generationSnapshot
-    }
-
     private func beginAttempt() -> UInt64 {
         // Before the telemetry below is cleared: an attempt nothing ended still gets its record.
         self.archiveAttempt(epoch: self.openAttempt?.epoch, outcome: .abandoned)
@@ -675,22 +631,6 @@ final class TunnelManager {
             }
         }
     }
-
-#if DEBUG && targetEnvironment(simulator)
-    func installIntegrationGateRelayOnlyCandidatePolicy() {
-        self.integrationGateRelayOnlyCandidatePolicy = IntegrationGateRelayOnlyCandidatePolicy()
-        self.integrationGateCandidateBuildSummary = nil
-    }
-
-    func clearIntegrationGateRelayOnlyCandidatePolicy() {
-        self.integrationGateRelayOnlyCandidatePolicy = nil
-        self.integrationGateCandidateBuildSummary = nil
-    }
-
-    var integrationGateActiveProductionUploadCount: Int {
-        self.activeLocalTransferCountProvider()
-    }
-#endif
 
     func revalidateConnectedTunnelForForeground() async -> Bool {
         guard let entry = self.activeConnection else { return false }
@@ -1096,9 +1036,6 @@ final class TunnelManager {
             let bucket = self.pendingReconnectReason ?? .other
             self.reconnectReasonCounts[bucket, default: 0] += 1
             self.noteReconnectOccurred()
-#if DEBUG && targetEnvironment(simulator)
-            self.integrationGateLastReconnectReasonBucket = bucket
-#endif
             self.pendingReconnectReason = nil
         }
         self.state = .connecting
@@ -1248,12 +1185,6 @@ final class TunnelManager {
                 if !skipEndpointRefresh {
                 Task { @MainActor [weak self] in
                     guard let self, self.isCurrentAttempt(attemptEpoch) else { return }
-#if DEBUG && targetEnvironment(simulator)
-                    if self.integrationGateRelayOnlyCandidatePolicy != nil {
-                        // why: relay-only gate runs must not repopulate LAN candidates after connect; production refresh still runs below.
-                        return
-                    }
-#endif
                     do {
                         guard let fetched = try await self.endpointCache.refresh(viaLoopbackPort: localPort),
                               self.isCurrentAttempt(attemptEpoch) else { return }
@@ -1292,28 +1223,22 @@ final class TunnelManager {
                         tunnelError = .unreachable
                     }
                 } else if tunnelError == .revoked {
-                    var shouldSettlePairing = true
-#if DEBUG && targetEnvironment(simulator)
-                    shouldSettlePairing = self.integrationGateRelayOnlyCandidatePolicy == nil
-#endif
-                    if shouldSettlePairing {
-                        // why: for an ordinary pairing this error means none was found, never that the
-                        // journal refused it, so one that is still stored is kept.
-                        if snap.pairing?.isKeyed == true {
-                            _ = try? await self.store.revokeIfCurrentGeneration(
-                                pairingGen: attemptPairingGen,
-                                mutationGen: attemptMutationGen,
-                                mayPublish: { permit.isValid }
-                            )
-                            guard !Task.isCancelled, self.isCurrentAttempt(epoch) else { return }
-                        }
-                        if self.store.snapshot().pairing == nil {
-                            await self.endpointCache.wipe()
-                            guard !Task.isCancelled, self.isCurrentAttempt(epoch) else { return }
-                        } else {
-                            // An ordinary pairing, a newer credential revision, or a failed delete.
-                            tunnelError = .unreachable
-                        }
+                    // why: for an ordinary pairing this error means none was found, never that the
+                    // journal refused it, so one that is still stored is kept.
+                    if snap.pairing?.isKeyed == true {
+                        _ = try? await self.store.revokeIfCurrentGeneration(
+                            pairingGen: attemptPairingGen,
+                            mutationGen: attemptMutationGen,
+                            mayPublish: { permit.isValid }
+                        )
+                        guard !Task.isCancelled, self.isCurrentAttempt(epoch) else { return }
+                    }
+                    if self.store.snapshot().pairing == nil {
+                        await self.endpointCache.wipe()
+                        guard !Task.isCancelled, self.isCurrentAttempt(epoch) else { return }
+                    } else {
+                        // An ordinary pairing, a newer credential revision, or a failed delete.
+                        tunnelError = .unreachable
                     }
                 }
                 self.failActiveStage()
@@ -1327,9 +1252,6 @@ final class TunnelManager {
                 guard !Task.isCancelled, self.isCurrentAttempt(epoch) else { return }
                 if self.shouldScheduleReconnect(after: error) {
                     self.pendingReconnectReason = .connectFailed
-#if DEBUG && targetEnvironment(simulator)
-                    self.integrationGateLastReconnectReasonBucket = .connectFailed
-#endif
                     self.scheduleReconnect(for: tunnelError, epoch: epoch)
                 } else {
                     self.cancelReconnect()
@@ -1593,9 +1515,8 @@ final class TunnelManager {
         self.dialedPairingIdentity = nil
         self.latestListenerObservation = nil
         self.latestStartedProbeSequenceByEpoch = [:]
-#if DEBUG && targetEnvironment(simulator)
-        self.integrationGateLastReconnectReasonBucket = nil
-        self.integrationGateLastTransportStage = nil
+#if DEBUG
+        self.lastTransportStageForTesting = nil
 #endif
         self.connectionStages = []
         self.lastFailedDial = nil
@@ -1949,9 +1870,6 @@ final class TunnelManager {
             return
         }
         self.pendingReconnectReason = reason.bucket
-#if DEBUG && targetEnvironment(simulator)
-        self.integrationGateLastReconnectReasonBucket = reason.bucket
-#endif
         log.error("[solstone-swift] forcing reconnect: \(reason.logLabel, privacy: .public)")
         self.diagnosticLog?.append(
             category: .tunnel,
@@ -2047,9 +1965,6 @@ final class TunnelManager {
                     if status.isSatisfied, rearmsReconnect, allowBackgroundAutoReconnect {
                         if self.pendingReconnectReason == nil {
                             self.pendingReconnectReason = .pathRestore
-#if DEBUG && targetEnvironment(simulator)
-                            self.integrationGateLastReconnectReasonBucket = .pathRestore
-#endif
                         }
                         self.scheduleReconnect(for: error, advancingBackoff: self.retryTask == nil)
                     }
@@ -2568,31 +2483,11 @@ final class TunnelManager {
         guard permit.isValid, post.pairingGeneration == initialSnap.pairingGeneration else { throw CancellationError() }
         guard let postPairing = post.pairing else { throw TunnelError.revoked }
 
-        let bootstrapPairing: StoredPairing
-#if DEBUG && targetEnvironment(simulator)
-        if let integrationGateRelayOnlyCandidatePolicy {
-            bootstrapPairing = integrationGateRelayOnlyCandidatePolicy.bootstrapPairing(from: postPairing)
-        } else {
-            bootstrapPairing = postPairing
-        }
-#else
-        bootstrapPairing = postPairing
-#endif
-        let bootstrapCandidates = TransportEndpoint.candidates(for: bootstrapPairing)
+        let bootstrapCandidates = TransportEndpoint.candidates(for: postPairing)
 
-#if DEBUG && targetEnvironment(simulator)
-        let effectiveCachedCandidates: [TransportEndpoint]
-        if let integrationGateRelayOnlyCandidatePolicy {
-            effectiveCachedCandidates = integrationGateRelayOnlyCandidatePolicy.filterCachedCandidates(cachedCandidates)
-        } else {
-            effectiveCachedCandidates = cachedCandidates
-        }
-#else
-        let effectiveCachedCandidates = cachedCandidates
-#endif
         var seenDirects = Set<String>()
         var directCandidates: [TransportEndpoint] = []
-        for endpoint in effectiveCachedCandidates + bootstrapCandidates {
+        for endpoint in cachedCandidates + bootstrapCandidates {
             guard let key = self.directCandidateKey(for: endpoint),
                   seenDirects.insert(key).inserted
             else {
@@ -2613,17 +2508,6 @@ final class TunnelManager {
         }
 
         let candidates = directCandidates + relayCandidates
-#if DEBUG && targetEnvironment(simulator)
-        if integrationGateRelayOnlyCandidatePolicy != nil {
-            self.integrationGateCandidateBuildSummary = IntegrationGateCandidateBuildSummary(
-                originalLocalEndpointCount: postPairing.localEndpoints.count,
-                cachedDirectCandidateCount: cachedCandidates.filter { self.directCandidateKey(for: $0) != nil }.count,
-                bootstrapDirectCandidateCount: bootstrapCandidates.filter { self.directCandidateKey(for: $0) != nil }.count,
-                returnedDirectCandidateCount: candidates.filter { self.directCandidateKey(for: $0) != nil }.count,
-                returnedRelayCandidateCount: relayCandidates.count
-            )
-        }
-#endif
         if candidates.isEmpty {
             throw TunnelError.unreachable
         }
@@ -2655,8 +2539,8 @@ final class TunnelManager {
     }
 
     private func handleStageChange(_ event: TransportStage, epoch: UInt64, dialGeneration: UInt64) {
-#if DEBUG && targetEnvironment(simulator)
-        self.integrationGateLastTransportStage = event
+#if DEBUG
+        self.lastTransportStageForTesting = event
 #endif
         switch event {
         case .preparingCandidates, .awaitingBroker:
