@@ -1481,7 +1481,10 @@ private extension DayHomeView {
     }
 
     private func statusPillLabel(_ state: HomeStatusPillState) -> HomeStatusPillLabel {
-        HomeStatusPillLabel(state: state, backlog: self.backlogCount)
+        HomeStatusPillLabel(
+            state: state, backlog: self.backlogCount,
+            isHeld: state == .caughtUp && self.waiting.current.quiet == .holding
+        )
     }
 
     @ViewBuilder

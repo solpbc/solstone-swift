@@ -247,6 +247,9 @@ nonisolated final class HomeStatusPillStateTests: XCTestCase {
                         }
                     }
                 }
+                let held = HomeStatusPillLabel(state: .caughtUp, backlog: .known(0), isHeld: true, isOnSky: true)
+                let dot = try XCTUnwrap(Self.contrastOfParts(held, on: ground, scheme).first)
+                XCTAssertGreaterThanOrEqual(dot, 3, "hollow dot on \(ground)")
             }
         }
         // As the pill in the bar draws it, the same measurement finds the gray word and the orange dot.

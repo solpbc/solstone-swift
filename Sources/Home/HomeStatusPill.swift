@@ -141,6 +141,8 @@ nonisolated enum HomeStatusPillState: Equatable, Sendable {
 /// is never decorative — it means material is moving right now.
 struct HomeStatusDot: View {
     let state: HomeStatusPillState
+    /// It says "connected" while something here is kept back, so the dot is hollow and not green.
+    var isHeld = false
     /// Straight on the sky, whose light grounds run from cream to a mid brown. No green or orange keeps
     /// 3:1 on all of them, so there the shape is drawn in the label color and the hue sits inside it.
     var isOnSky = false
@@ -173,6 +175,8 @@ struct HomeStatusDot: View {
     @ViewBuilder
     private var dotShape: some View {
         switch self.state {
+        case _ where self.isHeld:
+            Circle().strokeBorder(self.isOnSky ? Color.primary : Color.secondary, lineWidth: 1.5)
         case .importsReadyToReview:
             ZStack {
                 Circle().strokeBorder(self.tint, lineWidth: 1.5)
@@ -193,11 +197,11 @@ struct HomeStatusDot: View {
     }
 
     private var shouldPulse: Bool {
-        self.state.shouldPulse(reduceMotion: self.reduceMotion)
+        !self.isHeld && self.state.shouldPulse(reduceMotion: self.reduceMotion)
     }
 
     /// The green and the orange dot. All the others are drawn whole in the label color there.
-    private var isRinged: Bool { self.isOnSky && (self.state == .caughtUp || self.state == .syncing) }
+    private var isRinged: Bool { self.isOnSky && !self.isHeld && (self.state == .caughtUp || self.state == .syncing) }
 
     private var tint: Color {
         switch self.state {
@@ -220,6 +224,7 @@ struct HomeStatusDot: View {
 struct HomeStatusPillLabel: View {
     let state: HomeStatusPillState
     let backlog: WatchAwareBacklog
+    var isHeld = false
     /// Under the greeting there is no pill behind it, so nothing in it is gray there.
     var isOnSky = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -235,7 +240,7 @@ struct HomeStatusPillLabel: View {
         // away from its label as the text scales, and at accessibility sizes the dot
         // ended up detached below the word it belongs to.
         HStack(alignment: .center, spacing: Self.spacing) {
-            HomeStatusDot(state: self.state, isOnSky: self.isOnSky)
+            HomeStatusDot(state: self.state, isHeld: self.isHeld, isOnSky: self.isOnSky)
             if self.state.leadsWithAction {
                 // The count comes last here, so at the largest sizes the words wrap rather than cut it off.
                 TwoPartStatus(text: self.state.composedText(backlog: self.backlog))

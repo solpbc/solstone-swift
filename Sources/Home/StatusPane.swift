@@ -171,6 +171,8 @@ nonisolated struct StatusPaneLead: Equatable, Sendable {
 
     var lead: Lead
     var subline: String?
+    /// It says only "connected", as something here is kept back.
+    var isHeld = false
     let region: Region
     let showsStandingSyncFootnote: Bool
 
@@ -211,6 +213,7 @@ nonisolated struct StatusPaneLead: Equatable, Sendable {
         case .holding:
             if pillState == .caughtUp || pillState == .syncing || pillState == .waiting {
                 resolved.lead = .headline(SourceVocabulary.connectedLabel)
+                resolved.isHeld = true
             }
         }
         return resolved
@@ -508,7 +511,7 @@ struct StatusPane: View {
                 .padding(.top, caption == nil ? 4 : 8)
             case .headline(let headline):
                 HStack(spacing: 8) {
-                    HomeStatusDot(state: self.pillState)
+                    HomeStatusDot(state: self.pillState, isHeld: self.leadModel.isHeld)
                     ShellTitle(headline, size: 26, relativeTo: .title)
                         .foregroundStyle(.primary)
                 }
