@@ -75,6 +75,7 @@ final class LaunchMaintenanceCoordinatorTests: XCTestCase {
         }
         await self.drain(until: { blocker.pendingReleaseCount == 1 })
 
+        XCTAssertEqual(harness.log.count(of: "stale"), 1)
         harness.coordinator.cancel()
         let second = Task { @MainActor in
             await harness.coordinator.runForegroundMaintenance()
@@ -92,6 +93,7 @@ final class LaunchMaintenanceCoordinatorTests: XCTestCase {
 
         XCTAssertEqual(harness.log.entries, [
             "startScreencast",
+            "stale",
             "reconcile:launch",
             "resumeImport",
         ] + Self.migrationExpectedOrder)
@@ -209,13 +211,13 @@ final class LaunchMaintenanceCoordinatorTests: XCTestCase {
 private extension LaunchMaintenanceCoordinatorTests {
     static let migrationExpectedOrder = [
         "startScreencast",
+        "stale",
         "reconcile:launch",
         "resumeImport",
         "migrateMobile",
         "reconcile:mobileSegmentResume",
         "replayWatchACKs",
         "drainWatch",
-        "stale",
     ]
 
     struct Harness {

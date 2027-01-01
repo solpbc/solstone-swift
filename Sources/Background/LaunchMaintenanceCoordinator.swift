@@ -67,6 +67,12 @@ final class LaunchMaintenanceCoordinator {
         var passSucceeded = true
 
         self.operations.startScreencastObserving()
+        // A brief open can end during import or Watch recovery. Clear stale audio status first.
+        passSucceeded = await self.run("endStaleObserverActivitiesIfIdle", passSucceeded: passSucceeded) {
+            try await self.operations.endStaleObserverActivitiesIfIdle()
+        }
+        guard !Task.isCancelled else { return }
+
         await self.operations.reconcileScreencast(.launch)
         guard !Task.isCancelled else { return }
 
@@ -102,10 +108,6 @@ final class LaunchMaintenanceCoordinator {
             try await self.operations.drainWatch()
         }
         guard !Task.isCancelled else { return }
-
-        passSucceeded = await self.run("endStaleObserverActivitiesIfIdle", passSucceeded: passSucceeded) {
-            try await self.operations.endStaleObserverActivitiesIfIdle()
-        }
 
         if !Task.isCancelled && passSucceeded {
             self.hasCompleted = true
