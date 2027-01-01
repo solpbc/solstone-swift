@@ -655,7 +655,7 @@ final class FoldersEngine {
     }
 
     /// Whether a folder keeps something `waitingCount` leaves out: what a paused folder found, or photos the
-    /// journal asked for that haven't gone. Those count until the journal says it doesn't take folder photos,
+    /// journal asked for, or chose for a stopped folder, that haven't gone. Those count until the journal says it doesn't take folder photos,
     /// and so does a list that can't be read or used. Without any list there is nothing to keep.
     var holdsUncounted: Bool {
         _ = self.revision
@@ -663,9 +663,20 @@ final class FoldersEngine {
         return self.store.ledger.folders.contains { folder in
             guard folder.mode != .off else { return false }
             if !folder.canDeliver, self.waiting(in: folder) > 0 { return true }
-            return self.folderPhotosCapabilityListed != false && folder.sharedPhotoPathActive
-                && self.savedPhotoState(folderID: folder.id)?.pendingWanted.isEmpty == false
+            guard self.folderPhotosCapabilityListed != false, folder.sharedPhotoPathActive else { return false }
+            let photos = self.savedPhotoState(folderID: folder.id)
+            return photos?.pendingWanted.isEmpty == false || self.keepsChosenPhotos(stopped: folder, photos?.lastStatus)
         }
+    }
+
+    /// The journal can have chosen photos it hasn't asked for yet, and it doesn't ask while a folder is stopped.
+    /// Its own number also has photos this device said it can't copy, so it isn't used while the folder is on.
+    /// A paused folder's status is still fetched, so it counts until the first answer after a launch. That of a
+    /// folder that needs attention isn't.
+    private func keepsChosenPhotos(stopped folder: FolderRecord, _ status: PhotoCollectionStatus?) -> Bool {
+        guard let status else { return folder.mode == .paused && folder.attention == nil && self.isPaired }
+        let isStopped = folder.mode == .paused || folder.attention != nil || status.state == "paused"
+        return isStopped && status.state != "off" && status.counts.waitingOnDevice > 0
     }
 
     /// Before pairing the count opens the local inventory. After pairing show only closed

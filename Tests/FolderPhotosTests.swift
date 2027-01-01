@@ -689,6 +689,80 @@ final class FolderPhotosTests: XCTestCase {
         }
     }
 
+    func testAStoppedFolderIsKeptBackByWhatTheJournalChoseAndHasNotAskedFor() async throws {
+        let root = try self.makeTempDir("stopped")
+        let folderDir = root.appendingPathComponent("Trips", isDirectory: true)
+        try FileManager.default.createDirectory(at: folderDir, withIntermediateDirectories: true)
+        let photo = folderDir.appendingPathComponent("IMG_001.jpg")
+        try self.makeJPEG().write(to: photo)
+        try FileManager.default.setAttributes(
+            [.modificationDate: Date(timeIntervalSince1970: 1_796_699_700)], ofItemAtPath: photo.path
+        )
+        let clock = FolderPhotosStubClock(ms: 1_796_700_000_000)
+        func launch(_ transport: FolderPhotosStubTransport) -> FoldersEngine {
+            let engine = FoldersEngine(
+                store: FoldersStore(fileURL: root.appendingPathComponent("ledger.json")), transport: transport, clock: clock
+            )
+            engine.isPairedProvider = { true }
+            return engine
+        }
+        let transport = FolderPhotosStubTransport()
+        let engine = launch(transport)
+        await engine.refreshJournalMetadata()
+        let picked = await engine.handlePickedFolder(url: folderDir)
+        let fid = try XCTUnwrap(picked)
+        _ = await engine.confirmFolder(folderID: fid, range: .everything)
+        await engine.awaitPhotoSyncTasks()
+        clock.advance(ms: 600_000)
+        await engine.drainPending()
+        XCTAssertEqual(engine.folder(id: fid)?.pending.count, 0)
+        func answer(_ state: String, chosen: Int) -> PhotoCollectionStatus {
+            PhotoCollectionStatus(
+                collection: .folder(deviceCID: "cid-ios-test", folderID: fid), state: state,
+                upgradeState: .sharedPhotoPathActive, counts: PhotoCollectionCounts(waitingOnDevice: chosen)
+            )
+        }
+
+        transport.statusOverride = answer("on", chosen: 84)
+        await engine.syncFolderPhotos(folderID: fid, allowRemote: false)
+        XCTAssertEqual(engine.photoStatus(for: fid)?.counts.waitingOnDevice, 84)
+        XCTAssertFalse(engine.holdsUncounted, "a folder that is on")
+
+        for chosen in [84, 0] {
+            transport.statusOverride = answer("paused", chosen: chosen)
+            await engine.syncFolderPhotos(folderID: fid, allowRemote: false)
+            XCTAssertEqual(engine.holdsUncounted, chosen > 0, "paused by the journal, \(chosen)")
+        }
+
+        engine.pause(folderID: fid)
+        await engine.awaitPhotoSyncTasks()
+        XCTAssertFalse(engine.holdsUncounted, "nothing is left to send")
+        transport.statusOverride = answer("paused", chosen: 84)
+        await engine.syncFolderPhotos(folderID: fid, allowRemote: false)
+        XCTAssertTrue(engine.holdsUncounted, "paused")
+
+        // Started again while paused, it asks for the folder's status, which isn't saved.
+        for chosen in [84, 0] {
+            let laterTransport = FolderPhotosStubTransport()
+            laterTransport.statusOverride = answer("paused", chosen: chosen)
+            let later = launch(laterTransport)
+            XCTAssertNil(later.photoStatus(for: fid))
+            XCTAssertTrue(later.holdsUncounted, "before the journal answers")
+            later.store.ledger.folders[0].attention = .unreadable
+            XCTAssertFalse(later.holdsUncounted, "a folder that needs attention doesn't ask")
+            later.store.ledger.folders[0].attention = nil
+            await later.foreground()
+            XCTAssertEqual(later.photoStatus(for: fid)?.counts.waitingOnDevice, chosen)
+            XCTAssertEqual(later.holdsUncounted, chosen > 0, "\(chosen)")
+        }
+
+        transport.statusOverride = answer("on", chosen: 84)
+        await engine.resume(folderID: fid)
+        XCTAssertEqual(engine.photoStatus(for: fid)?.counts.waitingOnDevice, 84)
+        XCTAssertFalse(engine.holdsUncounted, "on again")
+        XCTAssertTrue(transport.uploadedPixels.isEmpty)
+    }
+
     func testExistingFolderOptInDowngradesQueuedPhotoAndScanOlderPhotoHistoryKeepsRangeNone() async throws {
         let root = try self.makeTempDir("existing-optin")
         let folderDir = root.appendingPathComponent("Archive", isDirectory: true)
