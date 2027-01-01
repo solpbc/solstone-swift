@@ -603,6 +603,18 @@ final class FolderPhotosTests: XCTestCase {
         XCTAssertEqual(transport.uploadedPixels[1].meta.renditionKind, .original)
     }
 
+    func testAListThatCannotBeUsedCountsAsKeptBack() throws {
+        let url = try self.makeTempDir("list").appendingPathComponent("ledger.json")
+        func holds() -> Bool {
+            FoldersEngine(store: FoldersStore(fileURL: url), transport: FolderPhotosStubTransport()).holdsUncounted
+        }
+        XCTAssertFalse(holds(), "no folder was ever set up")
+        XCTAssertTrue(FoldersStore(fileURL: url).save())
+        XCTAssertFalse(holds(), "a list without folders")
+        try Data("{".utf8).write(to: url)
+        XCTAssertTrue(holds(), "a damaged list")
+    }
+
     func testAFolderPhotoCountsForItsJournalOnlyWhenItWentInAndIsKeptBackUntilThen() async throws {
         for (answer, tookIn) in [(.delivered, true), (.notWanted, false)] as [(PhotoPixelReceiptClientClass, Bool)] {
             let root = try self.makeTempDir("counts-\(answer.rawValue)")

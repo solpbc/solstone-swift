@@ -656,10 +656,10 @@ final class FoldersEngine {
 
     /// Whether a folder keeps something `waitingCount` leaves out: what a paused folder found, or photos the
     /// journal asked for that haven't gone. Those count until the journal says it doesn't take folder photos,
-    /// and so does a list that can't be read right now.
+    /// and so does a list that can't be read or used. Without any list there is nothing to keep.
     var holdsUncounted: Bool {
         _ = self.revision
-        if self.store.fault == .unreadable { return true }
+        if !self.store.isLoaded { return true }
         return self.store.ledger.folders.contains { folder in
             guard folder.mode != .off else { return false }
             if !folder.canDeliver, self.waiting(in: folder) > 0 { return true }
