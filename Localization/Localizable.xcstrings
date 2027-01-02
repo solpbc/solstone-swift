@@ -26422,7 +26422,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "nothing waiting to sync"
+            "value": "同期を待っているものはありません"
           }
         },
         "ko": {
@@ -28922,7 +28922,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "didn't drop \"⁨%1$@⁩\". it's waiting to go into your journal now. once it's in, you can delete it there."
+            "value": "「⁨%1$@⁩」は削除しませんでした。今はジャーナルに入るのを待っています。入ったら、ジャーナルで削除できます。"
           }
         },
         "ko": {

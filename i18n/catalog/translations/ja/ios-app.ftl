@@ -455,6 +455,8 @@ ios.app.notconnectedrowaffordancepaired = ジャーナルが再接続すると�
 
 ios.app.notconnectedrowaffordanceunpaired = 先にジャーナルを接続してください。
 
+ios.app.nothingwaitingtosync = 同期を待っているものはありません
+
 ios.app.notpaired = 未ペアリング
 
 ios.app.notreachable = 接続できません
@@ -502,6 +504,8 @@ ios.app.onthisphonedropitems.locationscreen = 位置情報と画面の動画
 ios.app.onthisphonedropscreencastdescriptor = 画面の動画
 
 ios.app.onthisphonedropsnackbar = 「{ $descriptor }」を削除しました。
+
+ios.app.onthisphonedropwaiting = 「{ $descriptor }」は削除しませんでした。今はジャーナルに入るのを待っています。入ったら、ジャーナルで削除できます。
 
 ios.app.onthisphoneempty = まだ何もありません。ソースをオンにすると、共有したものをsolstoneアプリが受け取り、ジャーナルに入ります。
 
