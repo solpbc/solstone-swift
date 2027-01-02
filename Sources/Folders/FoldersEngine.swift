@@ -1288,6 +1288,8 @@ final class FoldersEngine {
             self.store.ledger.folders[idx].refreshBackfillProgress()
             self.store.ledger.folders[idx].cantRead = 0
             self.store.ledger.folders[idx].refusedFiles = nil
+            // The folder page's "only its details came in" count is the earlier journal's answer.
+            self.store.ledger.folders[idx].fallbackToDetails = 0
             self.store.ledger.folders[idx].spanFromMs = nil
             self.store.ledger.folders[idx].inventory = nil
             self.store.ledger.folders[idx].photoHistoryOptedIn = false
