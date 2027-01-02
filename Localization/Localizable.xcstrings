@@ -26428,7 +26428,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "nothing waiting to sync"
+            "value": "동기화 대기 중인 항목 없음"
           }
         },
         "mr": {
@@ -28928,7 +28928,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "didn't drop \"⁨%1$@⁩\". it's waiting to go into your journal now. once it's in, you can delete it there."
+            "value": "\"⁨%1$@⁩\" 항목을 삭제하지 않았습니다. 이 항목은 지금 내 저널에 들어가기를 기다리고 있습니다. 내 저널에 들어간 뒤에는 저널에서 삭제할 수 있습니다."
           }
         },
         "mr": {
