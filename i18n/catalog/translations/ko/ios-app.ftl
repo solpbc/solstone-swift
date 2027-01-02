@@ -2574,7 +2574,7 @@ ios.app.greetinglateafternoon = 안녕하세요
 
 ios.app.nothingwaitingtosync = 동기화 대기 중인 항목 없음
 
-ios.app.onthisphonedropwaiting = "{ $descriptor }" 항목을 삭제하지 않았습니다. 이 항목은 지금 내 저널에 들어가기를 기다리고 있습니다. 내 저널에 들어간 뒤에는 저널에서 삭제할 수 있습니다.
+ios.app.onthisphonedropwaiting = "{ $descriptor }" 항목을 삭제하지 않았습니다. 지금은 내 저널로 전송 대기 중입니다. 내 저널에 도착하면 거기서 삭제할 수 있습니다.
 
 ios.folders.software.confirmaction = 가져오기
 
