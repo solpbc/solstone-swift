@@ -1307,7 +1307,9 @@ nonisolated final class ResumableImportUploadTests: XCTestCase {
     /// An earlier version kept no record of what the stop happened under, so its date alone paces it.
     @MainActor
     func testAFileAnEarlierVersionStoppedForRoomIsPacedByItsDate() async throws {
-        for (index, age) in [TransferRefusalPacing.recheckInterval - 60, TransferRefusalPacing.recheckInterval, -2 * 86_400].enumerated() {
+        let day = TransferRefusalPacing.recheckInterval
+        let ages: [TimeInterval] = [day - 60, day, -2 * day]
+        for (index, age) in ages.enumerated() {
             let spool = TransferSpool(rootURL: self.tempDirectory.appendingPathComponent("Earlier-\(index)", isDirectory: true))
             let journal = self.installJournal(hasRoom: true)
             try self.seedStoppedShare(
