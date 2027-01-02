@@ -8,7 +8,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 
 ### Changed
 
-- on iphone and ipad, the "on this device" page no longer lets you drop something that's waiting to go into your journal, even if you haven't connected one yet. once it's in your journal, you can delete it there. audio, location, screen video and imports that won't go into your journal can still be dropped. on the import page, you can still remove or cancel a waiting import.
+- on iphone and ipad, the "on this device" page no longer lets you drop something that's waiting to go into your journal, even if you haven't connected one yet. once it's in your journal, you can delete it there. you can still drop audio, location, screen video or an import if it won't go into your journal. on the app's "import" page, you can still remove or cancel a waiting import.
 
 ### Fixed
 
@@ -21,7 +21,7 @@ All notable changes to the solstone app for iphone and ipad, including its embed
 - on iphone and ipad, "on this device" could also say a large file you shared would try again by itself after its upload expired, was discarded in your journal or didn't arrive intact. it won't, so "on this device" no longer says that. tap "try now" to send it again.
 - on apple watch, solstone could quit by itself after your iphone sent it something, and any audio that was on stopped and stayed off. this release fixes a cause of that.
 - on iphone and ipad, the app could say "a glow couldn't be saved on this device" when it had been saved and was already on its way to your journal. part of a glow longer than five minutes could also take longer to reach your journal. both are fixed, and you'll still see the message if saving fails.
-- on iphone and ipad, status, the widgets, "on this device", and your watch's page could say "all caught up" or keep showing syncing when something from this device, your apple watch, photos, screenshots, folders, or Obsidian couldn't go into your journal. they could also say "all caught up" while folders, screenshots, or calendar waited for you to finish setting them up again, while the app checked your Obsidian vault for a different journal, or while iCloud folder files you chose to include waited to download. now they say "connected" or "nothing waiting to sync" instead, and your watch's page says "quiet right now". connecting a different journal no longer carries over what an earlier journal couldn't take from photos, screenshots, folders, and Obsidian. folder files your journal turned away before this update still aren't counted.
+- on iphone and ipad, status, the widgets, "on this device", and your watch's page could say "all caught up" or keep showing syncing when something from this device, your apple watch, photos, screenshots, folders, or Obsidian couldn't go into your journal. they could also say "all caught up" while folders, screenshots, or calendar waited for you to finish setting them up again, while the app checked your Obsidian vault for a different journal, or while iCloud folder files you chose to include waited to download. now they say "connected" or "nothing waiting to sync" instead, and your watch's page says "quiet right now". if your journal turned away a folder file before this update, status can still say "all caught up". when you connect a different journal, what an earlier one couldn't take from photos, screenshots, and folders no longer counts against it.
 
 ## [2.0.54 (210)] - 2027-01-01
 
