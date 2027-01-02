@@ -4650,3 +4650,7 @@ ios.glow.guide.mobile.body.typingonly = 麦克风和相机权限已关闭，因�
 ios.pairing.move.needsnewpairing = 这台设备需要重新配对。从你的 journal 获取链接。
 
 ios.widget.countasof = 截至 { $when }
+
+ios.app.nothingwaitingtosync = 没有等待同步的内容
+
+ios.app.onthisphonedropwaiting = 未去掉“{ $descriptor }”。它目前正在等待进入你的 journal。进入后，你可以在那里删除。

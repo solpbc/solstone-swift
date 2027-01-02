@@ -4756,3 +4756,7 @@ ios.glow.guide.mobile.body.typingonly = మైక్రోఫోన్, కె�
 ios.pairing.move.needsnewpairing = ఈ పరికరానికి కొత్త పెయిరింగ్ అవసరం. మీ జర్నల్ నుండి లింక్ పొందండి.
 
 ios.widget.countasof = { $when } నాటికి
+
+ios.app.nothingwaitingtosync = సింక్ కోసం వేచి ఉన్నది ఏమీ లేదు
+
+ios.app.onthisphonedropwaiting = "{ $descriptor }" తీసివేయలేదు. ఇది ఇప్పుడు మీ జర్నల్‌కు వెళ్ళడానికి వేచి ఉంది. చేరాక అక్కడ తొలగించవచ్చు.

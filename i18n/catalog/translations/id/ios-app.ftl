@@ -2603,3 +2603,7 @@ ios.location.pausedlevelunknown = Anda menjeda pembaruan lokasi. tingkat detail 
 ios.location.pauseunknown = pembaruan lokasi berhenti karena pengaturan tersimpan Anda tidak menunjukkan apakah Anda menjedanya.
 
 ios.pairing.move.needsnewpairing = perangkat ini memerlukan pemasangan baru. dapatkan tautan dari jurnal Anda.
+
+ios.app.nothingwaitingtosync = tidak ada yang menunggu sinkronisasi
+
+ios.app.onthisphonedropwaiting = "{ $descriptor }" tidak dibuang. sekarang item ini menunggu masuk ke jurnal Anda. setelah masuk, Anda dapat menghapusnya di sana.

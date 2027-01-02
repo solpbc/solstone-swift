@@ -4749,3 +4749,7 @@ ios.glow.guide.mobile.body.typingonly = Mikrofon- und Kamerazugriff sind aus, da
 ios.pairing.move.needsnewpairing = dieses Gerät braucht eine neue Kopplung. hol dir einen Link aus deinem Journal.
 
 ios.widget.countasof = Stand { $when }
+
+ios.app.nothingwaitingtosync = nichts wartet auf den Abgleich
+
+ios.app.onthisphonedropwaiting = "{ $descriptor }" nicht entfernt. es wartet darauf, in dein Journal zu gehen. sobald es drin ist, dort löschbar.

@@ -4747,3 +4747,7 @@ ios.glow.guide.mobile.body.typingonly = माइक्रोफ़ोन और
 ios.pairing.move.needsnewpairing = इस डिवाइस को नई जोड़ी चाहिए। अपने जर्नल से लिंक लें।
 
 ios.widget.countasof = { $when } की स्थिति
+
+ios.app.nothingwaitingtosync = सिंक के इंतज़ार में कुछ नहीं
+
+ios.app.onthisphonedropwaiting = "{ $descriptor }" नहीं हटाया। यह अब आपके जर्नल में जाने के इंतज़ार में है। वहाँ जाने पर इसे मिटाया जा सकता है।

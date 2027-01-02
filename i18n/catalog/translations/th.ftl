@@ -4635,3 +4635,7 @@ ios.glow.guide.mobile.body.typingonly = ปิดสิทธิ์เข้า�
 ios.pairing.move.needsnewpairing = อุปกรณ์นี้ต้องจับคู่ใหม่ รับลิงก์จาก journal ของคุณ
 
 ios.widget.countasof = ข้อมูล ณ { $when }
+
+ios.app.nothingwaitingtosync = ไม่มีรายการรอซิงก์
+
+ios.app.onthisphonedropwaiting = ไม่ได้นำ "{ $descriptor }" ออก ตอนนี้กำลังรอเข้า journal ของคุณ เมื่อเข้าแล้ว คุณลบได้ที่นั่น

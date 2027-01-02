@@ -4851,3 +4851,7 @@ ios.glow.guide.mobile.body.typingonly = l’accès au microphone et à la camér
 ios.pairing.move.needsnewpairing = cet appareil a besoin d’une nouvelle association. obtiens un lien dans ton journal.
 
 ios.widget.countasof = relevé : { $when }
+
+ios.app.nothingwaitingtosync = rien en attente de synchronisation
+
+ios.app.onthisphonedropwaiting = retrait de "{ $descriptor }" non effectué. cet élément attend ton journal ; une fois reçu, tu peux l’y supprimer.

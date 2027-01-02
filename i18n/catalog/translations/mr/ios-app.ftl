@@ -2645,3 +2645,7 @@ ios.location.pausedlevelunknown = तुम्ही स्थान अपड�
 ios.location.pauseunknown = तुम्ही स्थान अपडेट पॉज केली आहेत की नाही हे सेव्ह केलेल्या सेटिंग्जमध्ये दिसत नसल्याने ती थांबली आहेत.
 
 ios.pairing.move.needsnewpairing = या डिव्हाइसला नवीन पेअरिंगची गरज आहे. तुमच्या जर्नलमधून लिंक घ्या.
+
+ios.app.nothingwaitingtosync = सिंक होण्याच्या प्रतीक्षेत काहीही नाही
+
+ios.app.onthisphonedropwaiting = "{ $descriptor }" काढले नाही. हा डेटा आता तुमच्या जर्नलमध्ये जाण्याच्या प्रतीक्षेत आहे. तिथे गेल्यावर हटवू शकता.

@@ -2701,3 +2701,7 @@ ios.location.pausedlevelunknown = você pausou as atualizações de localizaçã
 ios.location.pauseunknown = as atualizações de localização pararam porque suas configurações salvas não mostram se você as pausou.
 
 ios.pairing.move.needsnewpairing = este dispositivo precisa de um novo pareamento. pegue um link no seu diário.
+
+ios.app.nothingwaitingtosync = nada aguardando sincronizar
+
+ios.app.onthisphonedropwaiting = nada foi descartado: "{ $descriptor }". agora está aguardando para entrar no seu diário. quando entrar, você pode excluir por lá.

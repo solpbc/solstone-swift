@@ -4700,3 +4700,7 @@ ios.glow.guide.mobile.body.typingonly = မိုက်ခရိုဖုန်�
 ios.pairing.move.needsnewpairing = ဤစက်အတွက် တွဲချိတ်မှုအသစ် လိုအပ်သည်။ သင့်ဂျာနယ်မှ လင့်ခ် ရယူပါ။
 
 ios.widget.countasof = { $when } အထိ
+
+ios.app.nothingwaitingtosync = ထပ်တူညှိရန် စောင့်နေသည့်အရာ မရှိပါ
+
+ios.app.onthisphonedropwaiting = "{ $descriptor }" ကို မပယ်ခဲ့ပါ။ သင့်ဂျာနယ်ထဲ ဝင်ရန် ယခု စောင့်နေသည်။ ရောက်လျှင် ထိုနေရာ၌ ဖျက်နိုင်သည်။

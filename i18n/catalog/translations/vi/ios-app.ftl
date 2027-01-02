@@ -2597,3 +2597,7 @@ ios.location.pausedlevelunknown = bạn đã tạm dừng cập nhật vị trí
 ios.location.pauseunknown = cập nhật vị trí đã dừng vì cài đặt đã lưu không cho biết bạn đã tạm dừng hay chưa.
 
 ios.pairing.move.needsnewpairing = thiết bị này cần ghép nối lại. lấy liên kết từ nhật ký của bạn.
+
+ios.app.nothingwaitingtosync = chưa có gì chờ đồng bộ
+
+ios.app.onthisphonedropwaiting = đã không bỏ "{ $descriptor }". mục này đang chờ vào nhật ký của bạn. khi vào rồi, bạn có thể xóa ở đó.
